@@ -113,6 +113,27 @@ export default class TrucLamScene extends Phaser.Scene {
 			'tl_prop_dieu',
 			'tl_critter_ga',
 			'tl_critter_buom',
+			'tl_str_gate_village',
+			'tl_str_gate_monster',
+			'tl_str_gate_boss',
+			'tl_str_fence_h',
+			'tl_str_fence_v',
+			'tl_str_fence_corner',
+			'tl_str_bridge_v2',
+			'tl_flora_bamboo_tall',
+			'tl_flora_bamboo_med',
+			'tl_flora_shoots',
+			'tl_flora_banyan',
+			'tl_flora_stump',
+			'tl_flora_fern',
+			'tl_flora_shrub',
+			'tl_flora_flowers',
+			'tl_flora_mushrooms',
+			'tl_flora_reeds',
+			'tl_flora_grass',
+			'tl_flora_rock_lg',
+			'tl_flora_rock_md',
+			'tl_flora_pebbles',
 		]) {
 			if (SAMPLE_ASSETS.obstacles[key]) this.load.image(key, SAMPLE_ASSETS.obstacles[key])
 		}
@@ -178,8 +199,9 @@ export default class TrucLamScene extends Phaser.Scene {
 		}
 		for (const by of bridgeYs) {
 			const bx = streamCenterAt(by)
+			const brKey = this.textures.exists('tl_str_bridge_v2') ? 'tl_str_bridge_v2' : 'wooden_bridge'
 			addContactShadow(this, bx, by - 6, 196, 36, 12)
-			this.add.image(bx, by, 'wooden_bridge').setOrigin(0.5, 1).setScale(1.26).setDepth(14)
+			this.add.image(bx, by, brKey).setOrigin(0.5, 1).setScale(brKey === 'tl_str_bridge_v2' ? 1.48 : 1.26).setDepth(14)
 		}
 		// Cá chép nhảy & gợn sóng trong suối Trúc Lâm
 		this.spawnJumpingKoi(streamCenterAt(860) + 8, 860, 500)
@@ -450,15 +472,15 @@ export default class TrucLamScene extends Phaser.Scene {
 			.setVisible(false)
 
 		const backBtn = this.add
-			.text(GAME_W - 20, 16, '⛩ Về Sảnh Sơn Môn', {
-				font: 'bold 17px "Noto Serif", serif',
+			.text(GAME_W - 20, 12, '⛩ Về Sảnh', {
+				font: 'bold 13px "Noto Serif", serif',
 				color: '#ffe3a0',
-				backgroundColor: '#1c2836',
-				padding: { x: 14, y: 8 },
+				backgroundColor: '#1B1E2B',
+				padding: { x: 10, y: 6 },
 			})
 			.setOrigin(1, 0)
 			.setScrollFactor(0)
-			.setDepth(2400)
+			.setDepth(9200)
 			.setInteractive({ useHandCursor: true })
 		backBtn.on('pointerdown', () => this.exitToLobby())
 		attachMapPerformanceAndSprint(this, { baseSpeed: 260, sprintMult: 1.75 })
@@ -478,12 +500,59 @@ export default class TrucLamScene extends Phaser.Scene {
 				{ x: 3020, y: 846, color: 0xf59e0b },
 			],
 		})
-		// Nhóm quái tuần tra khớp 1:1 bản pixel map ↔ bản HD trong trận (3–4 con mỗi nhóm)
+		// 6c. Cổng tách khu Làng Trúc / Bãi Quái / Miếu Boss + Thảm thực vật rừng trúc dày
+		const gatesAndFences = [
+			['tl_str_gate_village', 880, 1345, 1.05, 32],
+			['tl_str_gate_monster', 1425, 1118, 1.05, 32],
+			['tl_str_gate_boss', 2365, 1125, 1.12, 34],
+			['tl_str_fence_h', 625, 1345, 0.92, 18],
+			['tl_str_fence_h', 715, 1345, 0.92, 18],
+			['tl_str_fence_h', 1045, 1345, 0.92, 18],
+			['tl_str_fence_h', 1135, 1345, 0.92, 18],
+			['tl_str_fence_h', 1295, 1345, 0.92, 18],
+			['tl_str_fence_v', 1395, 1465, 0.92, 18],
+			['tl_str_fence_v', 1395, 1555, 0.92, 18],
+			['tl_str_fence_corner', 1395, 1365, 0.92, 18],
+		]
+		for (const [k, x, y, sc, hh] of gatesAndFences) {
+			if (!this.textures.exists(k)) continue
+			addContactShadow(this, x, y - 2, 112 * sc, 22, y - 4)
+			const spr = this.add.image(x, y, k).setOrigin(0.5, 1).setScale(sc).setDepth(y)
+			this.cullables.push(spr)
+			if (k.includes('fence')) this.colliders.push({ x, y: y - 10, hw: 34, hh })
+		}
+		const forestFlora = [
+			['tl_flora_banyan', 360, 1280, 1.06, true], ['tl_flora_bamboo_tall', 450, 1255, 0.98, true],
+			['tl_flora_bamboo_med', 310, 1510, 0.95, true], ['tl_flora_shoots', 385, 1560, 0.85, false],
+			['tl_flora_fern', 490, 1580, 0.82, false], ['tl_flora_flowers', 760, 1690, 0.85, false],
+			['tl_flora_mushrooms', 1040, 1745, 0.82, false], ['tl_flora_stump', 1265, 1745, 0.88, true],
+			['tl_flora_shrub', 1525, 1310, 0.92, true], ['tl_flora_bamboo_tall', 1595, 1245, 1.0, true],
+			['tl_flora_fern', 1480, 965, 0.85, false], ['tl_flora_grass', 1580, 985, 0.85, false],
+			['tl_flora_rock_lg', 1640, 920, 0.95, true], ['tl_flora_rock_md', 1715, 955, 0.85, false],
+			['tl_flora_reeds', 1785, 860, 0.92, false], ['tl_flora_reeds', 1795, 1210, 0.92, false],
+			['tl_flora_pebbles', 1765, 1290, 0.85, false], ['tl_flora_reeds', 1800, 1540, 0.92, false],
+			['tl_flora_banyan', 2140, 1020, 1.08, true], ['tl_flora_bamboo_tall', 2220, 1045, 1.0, true],
+			['tl_flora_mushrooms', 2430, 1210, 0.88, false], ['tl_flora_rock_lg', 2480, 1020, 0.96, true],
+			['tl_flora_flowers', 2560, 1230, 0.88, false], ['tl_flora_shrub', 2740, 1050, 0.92, true],
+			['tl_flora_bamboo_tall', 2840, 1180, 1.02, true], ['tl_flora_grass', 2690, 1210, 0.85, false],
+			['tl_flora_bamboo_med', 680, 820, 0.96, true], ['tl_flora_shrub', 780, 845, 0.88, false],
+			['tl_flora_flowers', 890, 920, 0.84, false], ['tl_flora_grass', 1020, 895, 0.84, false],
+			['tl_flora_stump', 1180, 865, 0.88, true], ['tl_flora_rock_md', 1240, 915, 0.88, false],
+		]
+		for (const [k, x, y, sc, col] of forestFlora) {
+			if (!this.textures.exists(k)) continue
+			const sh = addContactShadow(this, x, y - 2, 72 * sc, 18 * sc, y - 3)
+			const spr = this.add.image(x, y, k).setOrigin(0.5, 1).setScale(sc).setDepth(y)
+			this.cullables.push(sh, spr)
+			if (col) this.colliders.push({ x, y: y - 10, hw: 24 * sc, hh: 12 })
+		}
+
+		// Nhóm quái tuần tra TÁCH RIÊNG qua cổng Bãi Quái & Miếu Trúc Yêu Vương (KHÔNG sát làng an toàn!)
 		spawnPatrolMonsters(this, 'truc_lam', [
-			{ x: 960, y: 1080, patrolDx: 85, monsterIds: ['truc_lam_m4', 'truc_lam_m7', 'truc_lam_m4'] },
+			{ x: 1580, y: 1080, patrolDx: 75, monsterIds: ['truc_lam_m4', 'truc_lam_m7', 'truc_lam_m4'] },
 			{ x: 1320, y: 680, patrolDx: -70, monsterIds: ['truc_lam_m7', 'truc_lam_m4', 'truc_lam_m7'] },
-			{ x: 1450, y: 1420, patrolDx: 75, monsterIds: ['truc_lam_m4', 'truc_lam_m7', 'truc_lam_m4', 'truc_lam_m7'] },
-			{ x: 2560, y: 1120, patrolDx: 65, bossOnly: true },
+			{ x: 2140, y: 1460, patrolDx: 75, monsterIds: ['truc_lam_m4', 'truc_lam_m7', 'truc_lam_m4', 'truc_lam_m7'] },
+			{ x: 2660, y: 1120, patrolDx: 65, bossOnly: true },
 		])
 
 		this.events.once('shutdown', () => {

@@ -50,6 +50,12 @@ export default class MaVucScene extends Phaser.Scene {
 		for (const k of [
 			'mv_prop_nha_chay', 'mv_prop_lo_dao_nghia', 'mv_prop_cot_vo', 'mv_prop_lo_lua',
 			'mv_prop_bia_ma', 'mv_prop_co_rach', 'mv_prop_ruong_ma',
+			'mv_str_camp', 'mv_str_gate_monster', 'mv_str_gate_boss',
+			'mv_str_fence_bone', 'mv_str_fence_iron', 'mv_str_forge',
+			'mv_flora_dead_tree_1', 'mv_flora_dead_tree_2', 'mv_flora_thorn_bush',
+			'mv_flora_rock_lg', 'mv_flora_rock_md', 'mv_flora_rock_sm',
+			'mv_flora_lava_crystal', 'mv_flora_pillar', 'mv_flora_lava_crack',
+			'mv_flora_bones', 'mv_flora_banner',
 		]) {
 			if (SAMPLE_ASSETS.obstacles[k]) this.load.image(k, SAMPLE_ASSETS.obstacles[k]);
 		}
@@ -524,16 +530,17 @@ export default class MaVucScene extends Phaser.Scene {
 			.setVisible(false);
 
 		const exitBtn = this.add
-			.text(1260, 14, '⛩ Về Sảnh Sơn Môn', {
-				fontSize: '14px',
+			.text(1260, 12, '⛩ Về Sảnh', {
+				fontFamily: '"Noto Serif", Georgia, serif',
+				fontSize: '13px',
 				fontStyle: 'bold',
 				color: '#fef3c7',
-				backgroundColor: 'rgba(120, 53, 15, 0.88)',
-				padding: { x: 12, y: 7 },
+				backgroundColor: 'rgba(27, 30, 43, 0.94)',
+				padding: { x: 10, y: 6 },
 			})
 			.setOrigin(1, 0)
 			.setScrollFactor(0)
-			.setDepth(9100)
+			.setDepth(9200)
 			.setInteractive({ useHandCursor: true });
 		exitBtn.on('pointerdown', () => this.exitToLobby());
 		attachMapPerformanceAndSprint(this, { baseSpeed: 255, sprintMult: 1.75 });
@@ -547,20 +554,44 @@ export default class MaVucScene extends Phaser.Scene {
 				{ x: 2980, y: 1240, color: 0xfbbf24 },
 			],
 		});
+		// Tách khu Bãi Quái & Điện Ma Long (Boss) qua cổng sắt ma giáo & cổng huyết ngọc!
 		spawnPatrolMonsters(this, 'ma_vuc', [
-			{ x: 980, y: 740, patrolDx: 75 },
-			{ x: 1280, y: 1840, patrolDx: -75 },
-			{ x: 2660, y: 1260, patrolDx: 65 },
-			{ x: 2360, y: 1240, patrolDx: 55, bossOnly: true },
+			{ x: 1020, y: 740, patrolDx: 75 },
+			{ x: 1320, y: 1840, patrolDx: -75 },
+			{ x: 2680, y: 1260, patrolDx: 65 },
+			{ x: 2560, y: 1210, patrolDx: 55, bossOnly: true },
 		]);
-		// M11 + Đợt 3: Nhà cháy, Lò Đảo Nghĩa, cột vỡ, bia ma, cờ rách & 5 NPC riêng vẽ qua Flow
+		// M11 + Refresh C: Trại lưu vong, cổng Bãi Quái, cổng Boss, rào xương & thực vật cháy dày đặc
 		[
-			['mv_prop_nha_chay', 1480, 1590, 1.18, 92, 38, 60],
-			['mv_prop_lo_dao_nghia', 1935, 1205, 1.12, 76, 34, 52],
-			['mv_prop_cot_vo', 1240, 1165, 1.05, 44, 22, 30],
-			['mv_prop_lo_lua', 1080, 1345, 1.05, 36, 18, 24],
-			['mv_prop_bia_ma', 820, 1445, 1.05, 48, 22, 32],
-			['mv_prop_co_rach', 540, 1185, 1.05, 28, 16, 24],
+			['mv_str_camp', 390, 1210, 1.15, 108, 42, 62],
+			['mv_str_forge', 1825, 1170, 1.05, 76, 34, 52],
+			['mv_str_gate_monster', 820, 1185, 1.08, 0, 0, 56],
+			['mv_str_gate_boss', 2380, 1215, 1.14, 0, 0, 64],
+			['mv_str_fence_bone', 640, 1140, 0.95, 80, 18, 48],
+			['mv_str_fence_bone', 640, 1380, 0.95, 80, 18, 48],
+			['mv_str_fence_iron', 730, 1200, 0.95, 22, 30, 24],
+			['mv_flora_dead_tree_1', 260, 1050, 1.06, 34, 18, 46],
+			['mv_flora_dead_tree_2', 520, 1035, 1.02, 32, 16, 42],
+			['mv_flora_dead_tree_1', 1120, 640, 1.06, 34, 18, 46],
+			['mv_flora_dead_tree_2', 1480, 660, 1.04, 32, 16, 42],
+			['mv_flora_dead_tree_1', 2160, 1040, 1.06, 34, 18, 46],
+			['mv_flora_thorn_bush', 475, 1390, 0.92, 0, 0, 34],
+			['mv_flora_thorn_bush', 960, 1395, 0.92, 0, 0, 34],
+			['mv_flora_thorn_bush', 1620, 1410, 0.92, 0, 0, 34],
+			['mv_flora_rock_lg', 1080, 1060, 0.98, 42, 20, 42],
+			['mv_flora_rock_md', 1200, 1090, 0.92, 32, 16, 34],
+			['mv_flora_rock_sm', 1320, 1110, 0.9, 0, 0, 26],
+			['mv_flora_lava_crystal', 1460, 1090, 1.02, 34, 16, 34],
+			['mv_flora_lava_crystal', 2295, 1140, 1.06, 36, 18, 36],
+			['mv_flora_lava_crystal', 2465, 1315, 1.06, 36, 18, 36],
+			['mv_flora_pillar', 1240, 1165, 1.05, 40, 20, 30],
+			['mv_flora_lava_crack', 1100, 1345, 0.98, 0, 0, 34],
+			['mv_flora_lava_crack', 1680, 1740, 0.98, 0, 0, 34],
+			['mv_flora_bones', 920, 1490, 0.96, 0, 0, 32],
+			['mv_flora_bones', 1760, 1480, 0.96, 0, 0, 32],
+			['mv_flora_banner', 540, 1185, 1.05, 24, 14, 24],
+			['mv_flora_banner', 2310, 1280, 1.05, 24, 14, 24],
+			['mv_prop_nha_chay', 1480, 1590, 1.15, 92, 38, 60],
 		].forEach(([k, x, y, sc, cw, ch, sh]) => {
 			if (this.textures.exists(k)) this.addProp(x, y, k, sc, cw, ch, sh);
 		});

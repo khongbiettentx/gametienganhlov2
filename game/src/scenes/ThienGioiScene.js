@@ -51,6 +51,12 @@ export default class ThienGioiScene extends Phaser.Scene {
 		for (const k of [
 			'tg_prop_thu_dai', 'tg_prop_sen_vang', 'tg_prop_cot_ngoc', 'tg_prop_cay_dao',
 			'tg_prop_den_cung', 'tg_prop_lu_ngoc', 'tg_prop_ruong_tien',
+			'tg_str_pavilion', 'tg_str_gate_garden', 'tg_str_gate_boss',
+			'tg_str_rail_h', 'tg_str_rail_v', 'tg_str_rail_corner',
+			'tg_flora_peach_1', 'tg_flora_peach_2', 'tg_flora_peach_sm',
+			'tg_flora_lotus_gold', 'tg_flora_lotus_pink',
+			'tg_flora_flowers_1', 'tg_flora_flowers_2', 'tg_flora_flowers_3',
+			'tg_flora_cloud_lg', 'tg_flora_cloud_sm', 'tg_flora_crane_statue', 'tg_flora_lantern',
 		]) {
 			if (SAMPLE_ASSETS.obstacles[k]) this.load.image(k, SAMPLE_ASSETS.obstacles[k]);
 		}
@@ -470,16 +476,17 @@ export default class ThienGioiScene extends Phaser.Scene {
 			.setVisible(false);
 
 		const exitBtn = this.add
-			.text(1260, 14, '⛩ Về Sảnh Sơn Môn', {
-				fontSize: '14px',
+			.text(1260, 12, '⛩ Về Sảnh', {
+				fontFamily: '"Noto Serif", Georgia, serif',
+				fontSize: '13px',
 				fontStyle: 'bold',
 				color: '#fef3c7',
-				backgroundColor: 'rgba(120, 53, 15, 0.88)',
-				padding: { x: 12, y: 7 },
+				backgroundColor: 'rgba(27, 30, 43, 0.94)',
+				padding: { x: 10, y: 6 },
 			})
 			.setOrigin(1, 0)
 			.setScrollFactor(0)
-			.setDepth(9100)
+			.setDepth(9200)
 			.setInteractive({ useHandCursor: true });
 		exitBtn.on('pointerdown', () => this.exitToLobby());
 		attachMapPerformanceAndSprint(this, { baseSpeed: 255, sprintMult: 1.75 });
@@ -493,20 +500,43 @@ export default class ThienGioiScene extends Phaser.Scene {
 				{ x: 2190, y: 1240, color: 0xfbbf24 },
 			],
 		});
+		// Tách Vườn Tiên khỏi Bãi Quái & Đỉnh Trang Cuối (Boss) bằng cổng bạch ngọc & cổng vàng kim!
 		spawnPatrolMonsters(this, 'thien_gioi', [
-			{ x: 980, y: 740, patrolDx: 75 },
+			{ x: 1080, y: 740, patrolDx: 75 },
 			{ x: 1580, y: 1880, patrolDx: -70 },
 			{ x: 2680, y: 1260, patrolDx: 65 },
-			{ x: 2360, y: 1260, patrolDx: 55, bossOnly: true },
+			{ x: 2590, y: 1240, patrolDx: 55, bossOnly: true },
 		]);
-		// M12 + Đợt 3: Thư đài, sen vàng, cột ngọc, cây đào, đèn cung, lư ngọc & 4 NPC mới (giữ lại Huyền Chân)
+		// M12 + Refresh C: Vọng lâu bạch ngọc, cổng Vườn Tiên, cổng vàng Boss, lan can & đào tiên/hoa mây dày
 		[
-			['tg_prop_thu_dai', 1620, 1215, 1.15, 88, 36, 56],
-			['tg_prop_sen_vang', 1290, 1795, 1.1, 68, 28, 44],
-			['tg_prop_cot_ngoc', 590, 1185, 1.05, 32, 18, 24],
-			['tg_prop_cay_dao', 1150, 1525, 1.1, 62, 26, 48],
-			['tg_prop_den_cung', 720, 1265, 1.0, 30, 16, 22],
-			['tg_prop_lu_ngoc', 1765, 1345, 1.0, 40, 18, 28],
+			['tg_str_pavilion', 1590, 1210, 1.08, 86, 36, 56],
+			['tg_str_gate_garden', 860, 1185, 1.08, 0, 0, 56],
+			['tg_str_gate_boss', 2390, 1220, 1.14, 0, 0, 64],
+			['tg_str_rail_h', 660, 1140, 0.96, 80, 16, 48],
+			['tg_str_rail_h', 660, 1385, 0.96, 80, 16, 48],
+			['tg_str_rail_v', 755, 1200, 0.96, 16, 28, 20],
+			['tg_str_rail_corner', 1040, 1385, 0.96, 42, 20, 34],
+			['tg_flora_peach_1', 310, 1055, 1.06, 42, 20, 52],
+			['tg_flora_peach_2', 440, 1035, 1.02, 34, 18, 46],
+			['tg_flora_peach_sm', 565, 1070, 0.95, 26, 14, 34],
+			['tg_flora_peach_1', 1150, 1525, 1.08, 42, 20, 52],
+			['tg_flora_peach_2', 1430, 1065, 1.02, 34, 18, 46],
+			['tg_flora_peach_1', 1940, 1045, 1.08, 42, 20, 52],
+			['tg_flora_lotus_gold', 1290, 1795, 1.08, 42, 20, 44],
+			['tg_flora_lotus_pink', 1170, 1860, 1.02, 0, 0, 40],
+			['tg_flora_lotus_pink', 1410, 1860, 1.02, 0, 0, 40],
+			['tg_flora_flowers_1', 490, 1390, 0.95, 0, 0, 34],
+			['tg_flora_flowers_2', 990, 1320, 0.92, 0, 0, 34],
+			['tg_flora_flowers_3', 1320, 1390, 0.95, 0, 0, 34],
+			['tg_flora_flowers_1', 1800, 1375, 0.95, 0, 0, 34],
+			['tg_flora_cloud_lg', 250, 1430, 1.08, 0, 0, 48],
+			['tg_flora_cloud_sm', 1020, 1110, 1.0, 0, 0, 36],
+			['tg_flora_cloud_lg', 2180, 1410, 1.08, 0, 0, 48],
+			['tg_flora_crane_statue', 610, 1210, 1.0, 22, 14, 24],
+			['tg_flora_crane_statue', 2310, 1265, 1.0, 22, 14, 24],
+			['tg_flora_lantern', 720, 1265, 1.0, 20, 12, 22],
+			['tg_flora_lantern', 1765, 1345, 1.0, 20, 12, 22],
+			['tg_flora_lantern', 2465, 1280, 1.0, 20, 12, 22],
 		].forEach(([k, x, y, sc, cw, ch, sh]) => {
 			if (this.textures.exists(k)) this.addProp(x, y, k, sc, cw, ch, sh);
 		});

@@ -35,8 +35,8 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 	preload() {
 		this.load.on('loaderror', (file) => console.error(`[SonMon] lỗi tải asset: ${file.url}`))
 		this.load.image('son_mon_bg', SAMPLE_ASSETS.backgrounds.son_mon_bg)
-		const tlTiles = SAMPLE_ASSETS.tilesets.truc_lam_tiles
-		this.load.image(tlTiles.key, tlTiles.path)
+		const smTiles = SAMPLE_ASSETS.tilesets.son_mon_tiles
+		this.load.image(smTiles.key, smTiles.path)
 		// M1: Chỉ nạp obstacle của Sơn Môn (không nạp thừa cả 40+ ảnh vùng khác)
 		for (const key of [
 			'son_mon_gate', 'bamboo_dense', 'bamboo_cluster', 'stone_pillar',
@@ -44,6 +44,11 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 			'incense_burner', 'bamboo_pavilion', 'training_dummy', 'demon_altar',
 			'celestial_altar', 'portal_gate', 'demon_brazier', 'lantern_wood',
 			'sm_prop_lo_ren', 'sm_prop_gia_kiem', 'sm_prop_bia_hoc_vien', 'sm_prop_lu_huong',
+			'sm_bld_hoc_vien', 'sm_bld_ren_phuong', 'sm_bld_vo_duong', 'sm_bld_dien_thu_thach',
+			'sm_flora_pine', 'sm_flora_peach', 'sm_flora_bamboo_tall', 'sm_flora_bamboo_low',
+			'sm_flora_bush', 'sm_flora_flower_bush', 'sm_flora_grass',
+			'sm_flora_rock_lg', 'sm_flora_rock_md', 'sm_flora_rock_sm',
+			'sm_flora_fence_h', 'sm_flora_fence_v', 'sm_flora_lantern', 'sm_flora_water_jar',
 		]) {
 			if (SAMPLE_ASSETS.obstacles[key]) this.load.image(key, SAMPLE_ASSETS.obstacles[key])
 		}
@@ -96,7 +101,7 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 			})
 		)
 		const map = this.make.tilemap({ data: mapData, tileWidth: 32, tileHeight: 32 })
-		const tileset = map.addTilesetImage('truc_lam_tiles', 'truc_lam_tiles', 32, 32)
+		const tileset = map.addTilesetImage('son_mon_tiles', 'son_mon_tiles', 32, 32)
 		map.createLayer(0, tileset, 0, 0).setDepth(0)
 
 		// Cổng Sơn Môn HD + bóng đổ mềm
@@ -119,45 +124,74 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 			if (b.collide) this.colliders.push({ x: b.x, y: b.y - 8, hw: 24, hh: 12 })
 		}
 
-		// 4 cụm công trình đầy đủ chức năng thay sảnh cũ (kèm bóng đổ tiếp xúc mềm)
+		// 4 TÒA NHÀ MỚI thay thế toàn bộ bia/bệ lẻ tẻ (kèm bóng đổ mềm, Y-sorting, va chạm chân)
 		const placements = [
-			{ key: 'stone_pillar', x: 430, y: 458, scale: 1, hw: 24, hh: 12, shW: 62 },
-			{ key: 'stone_pillar', x: 850, y: 458, scale: 1, hw: 24, hh: 12, shW: 62 },
-			{ key: 'stone_lantern', x: 350, y: 488, scale: 1, hw: 20, hh: 10, shW: 48 },
-			{ key: 'stone_lantern', x: 930, y: 488, scale: 1, hw: 20, hh: 10, shW: 48 },
-			{ key: 'peach_tree', x: 225, y: 615, scale: 0.94, hw: 28, hh: 14, shW: 136 },
-			{ key: 'peach_tree', x: 1085, y: 435, scale: 0.9, hw: 28, hh: 14, shW: 128 },
-			// Cụm Tây: Học Viện + Sổ Từ Vựng + Đài Rèn & Cửa Hàng
-			{ key: 'ancient_stele', x: 335, y: 615, scale: 1, hw: 26, hh: 12, shW: 86 },
-			{ key: 'scroll_stand', x: 315, y: 760, scale: 0.92, hw: 26, hh: 12, shW: 78 },
-			{ key: 'incense_burner', x: 365, y: 880, scale: 0.92, hw: 26, hh: 12, shW: 82 },
-			// Cụm Đông: Đình Luyện Công + Diễn Võ Trường (Boss Mẫu / Thủ Thành / Ghép Cặp)
-			{ key: 'bamboo_pavilion', x: 970, y: 590, scale: 0.95, hw: 68, hh: 22, shW: 196 },
-			{ key: 'training_dummy', x: 1095, y: 695, scale: 1, hw: 22, hh: 12, shW: 62 },
-			// Cụm Nam: Tế Đàn Phục Thù & Đài Vô Tận
-			{ key: 'demon_altar', x: 540, y: 890, scale: 0.88, hw: 44, hh: 16, shW: 128 },
-			{ key: 'celestial_altar', x: 770, y: 890, scale: 0.84, hw: 44, hh: 16, shW: 126 },
-			// Đợt 1 — Đạo cụ Sơn Môn vẽ qua Flow (Lò rèn, Giá kiếm, Bia Học Viện, Lư hương)
-			{ key: 'sm_prop_lo_ren', x: 255, y: 868, scale: 1.55, hw: 42, hh: 18, shW: 118 },
-			{ key: 'sm_prop_gia_kiem', x: 245, y: 928, scale: 1.35, hw: 34, hh: 14, shW: 96 },
-			{ key: 'sm_prop_bia_hoc_vien', x: 412, y: 618, scale: 1.35, hw: 28, hh: 14, shW: 84 },
-			{ key: 'sm_prop_lu_huong', x: 640, y: 548, scale: 1.3, hw: 26, hh: 12, shW: 78 },
+			// Cụm Tây-Bắc: Học Viện Đường (Học Viện Cổ Ngữ + Sổ Từ Vựng)
+			{ key: 'sm_bld_hoc_vien', x: 300, y: 585, scale: 0.96, hw: 118, hh: 42, shW: 280 },
+			// Cụm Tây-Nam: Rèn Phường (Lò rèn + Giá kiếm + Thợ rèn)
+			{ key: 'sm_bld_ren_phuong', x: 300, y: 865, scale: 0.94, hw: 114, hh: 40, shW: 270 },
+			// Cụm Đông: Võ Đường / Luyện Công (Luyện Công + Diễn Võ Trường)
+			{ key: 'sm_bld_vo_duong', x: 1005, y: 615, scale: 0.96, hw: 128, hh: 44, shW: 296 },
+			// Cụm Nam: Điện Thử Thách (Tế Đàn Phục Thù & Đài Vô Tận)
+			{ key: 'sm_bld_dien_thu_thach', x: 640, y: 950, scale: 0.98, hw: 76, hh: 36, shW: 196 },
+			// Đạo cụ nhấn nhỏ gọn đặt sát hiên nhà
+			{ key: 'sm_prop_gia_kiem', x: 460, y: 878, scale: 0.9, hw: 24, hh: 12, shW: 72 },
+			{ key: 'sm_prop_lu_huong', x: 640, y: 548, scale: 1.0, hw: 22, hh: 10, shW: 68 },
+			{ key: 'sm_flora_lantern', x: 440, y: 466, scale: 0.95, hw: 18, hh: 10, shW: 44 },
+			{ key: 'sm_flora_lantern', x: 840, y: 466, scale: 0.95, hw: 18, hh: 10, shW: 44 },
+			{ key: 'sm_flora_lantern', x: 525, y: 905, scale: 0.88, hw: 16, hh: 10, shW: 40 },
+			{ key: 'sm_flora_lantern', x: 755, y: 905, scale: 0.88, hw: 16, hh: 10, shW: 40 },
+			{ key: 'sm_flora_water_jar', x: 468, y: 612, scale: 0.85, hw: 18, hh: 10, shW: 44 },
+			{ key: 'sm_flora_water_jar', x: 855, y: 648, scale: 0.85, hw: 18, hh: 10, shW: 44 },
 		]
 		for (const p of placements) {
+			if (!this.textures.exists(p.key)) continue
 			addContactShadow(this, p.x, p.y - 2, p.shW || 84, 24, p.y - 2)
 			const spr = this.add.image(p.x, p.y, p.key).setOrigin(0.5, 1).setScale(p.scale).setDepth(p.y)
-			this.colliders.push({ x: p.x, y: p.y - 8, hw: p.hw, hh: 12 })
-			if (p.key === 'ancient_stele') this.steleSprite = spr
-			if (p.key === 'scroll_stand') this.librarySprite = spr
-			if (p.key === 'incense_burner') this.shopSprite = spr
-			if (p.key === 'bamboo_pavilion') this.dummySprite = spr
-			if (p.key === 'training_dummy') this.arenaDummySprite = spr
-			if (p.key === 'demon_altar') this.revengeAltarSprite = spr
-			if (p.key === 'celestial_altar') this.endlessAltarSprite = spr
-			if (p.key === 'stone_lantern') {
-				const glow = this.add.circle(p.x, p.y - 54, 34, 0xffd266, 0.24).setDepth(p.y + 1).setBlendMode(Phaser.BlendModes.ADD)
-				this.tweens.add({ targets: glow, alpha: 0.42, scale: 1.15, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
-			}
+			this.colliders.push({ x: p.x, y: p.y - 12, hw: p.hw, hh: p.hh })
+			if (p.key === 'sm_bld_hoc_vien') this.steleSprite = spr
+			if (p.key === 'sm_bld_ren_phuong') this.shopSprite = spr
+			if (p.key === 'sm_bld_vo_duong') this.dummySprite = spr
+			if (p.key === 'sm_bld_dien_thu_thach') this.revengeAltarSprite = spr
+		}
+		this.librarySprite = this.steleSprite
+		this.arenaDummySprite = this.dummySprite
+		this.endlessAltarSprite = this.revengeAltarSprite
+		// Lấp kín thảm thực vật dày thành cụm quanh sân, viền bản đồ & chân 4 tòa nhà (có bóng đổ + Y-sorting)
+		const floraClusters = [
+			// Rìa Bắc hai bên cổng Sơn Môn
+			['sm_flora_pine', 110, 460, 1.08, true], ['sm_flora_peach', 210, 445, 0.95, true],
+			['sm_flora_bamboo_tall', 165, 515, 0.92, true], ['sm_flora_bamboo_low', 260, 475, 0.85, false],
+			['sm_flora_pine', 1185, 455, 1.08, true], ['sm_flora_peach', 1075, 442, 0.95, true],
+			['sm_flora_bamboo_tall', 1125, 515, 0.92, true], ['sm_flora_bamboo_low', 1030, 478, 0.85, false],
+			// Cụm Tây & giữa Học Viện - Rèn Phường
+			['sm_flora_peach', 115, 650, 1.0, true], ['sm_flora_bush', 125, 705, 0.92, false],
+			['sm_flora_flower_bush', 195, 725, 0.9, false], ['sm_flora_grass', 260, 705, 0.88, false],
+			['sm_flora_rock_lg', 155, 765, 0.92, true], ['sm_flora_rock_md', 215, 780, 0.85, false],
+			['sm_flora_rock_sm', 445, 645, 0.85, false], ['sm_flora_flower_bush', 475, 650, 0.78, false],
+			// Cụm Đông quanh Võ Đường
+			['sm_flora_pine', 1225, 650, 1.02, true], ['sm_flora_bamboo_tall', 1190, 735, 0.96, true],
+			['sm_flora_bush', 1120, 720, 0.88, false], ['sm_flora_flower_bush', 910, 700, 0.82, false],
+			['sm_flora_grass', 965, 720, 0.88, false], ['sm_flora_rock_md', 1055, 735, 0.85, false],
+			// Hàng rào gỗ/đá bao sân & lối đi Nam
+			['sm_flora_fence_h', 240, 995, 0.92, true], ['sm_flora_fence_h', 405, 995, 0.92, true],
+			['sm_flora_fence_h', 875, 995, 0.92, true], ['sm_flora_fence_h', 1040, 995, 0.92, true],
+			['sm_flora_fence_v', 95, 860, 0.92, true], ['sm_flora_fence_v', 1215, 860, 0.92, true],
+			// Bụi hoa, cỏ cao & đá rêu rìa Nam (xóa hẳn mảng cỏ trống)
+			['sm_flora_pine', 145, 1020, 1.04, true], ['sm_flora_peach', 295, 1035, 0.95, true],
+			['sm_flora_bamboo_low', 465, 1025, 0.88, false], ['sm_flora_bush', 540, 1030, 0.85, false],
+			['sm_flora_flower_bush', 745, 1025, 0.85, false], ['sm_flora_bamboo_low', 825, 1030, 0.88, false],
+			['sm_flora_pine', 1135, 1025, 1.04, true], ['sm_flora_rock_lg', 960, 1025, 0.9, true],
+			['sm_flora_grass', 595, 725, 0.72, false], ['sm_flora_grass', 715, 730, 0.72, false],
+			['sm_flora_flower_bush', 815, 795, 0.78, false], ['sm_flora_rock_sm', 865, 815, 0.82, false],
+			['sm_flora_bush', 475, 795, 0.78, false], ['sm_flora_grass', 490, 920, 0.75, false],
+			['sm_flora_grass', 810, 925, 0.75, false], ['sm_flora_rock_md', 395, 930, 0.82, false],
+		]
+		for (const [k, x, y, sc, col] of floraClusters) {
+			if (!this.textures.exists(k)) continue
+			addContactShadow(this, x, y - 2, 74 * sc, 18 * sc, y - 3)
+			this.add.image(x, y, k).setOrigin(0.5, 1).setScale(sc).setDepth(y)
+			if (col) this.colliders.push({ x, y: y - 10, hw: 24 * sc, hh: 12 })
 		}
 		this.cranes = []
 
@@ -486,13 +520,13 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 			if (!this.dialogueLines && this.activeInteractable) this.activeInteractable.onTrigger()
 		})
 
-		// Góc trên phải: Trang Chủ + Sổ Quái (nút Túi [I] / Kỹ năng [K] / Bản đồ [M] nằm trong minimap)
+		// Góc trên phải: Trang Chủ + Sổ Quái (hàng trên gọn gàng y=12, cách minimap y=58 một khoảng rõ)
 		const homeBtn = this.add
-			.text(GAME_W - 20, 16, '🏠 Trang Chủ', {
-				font: 'bold 14px "Noto Serif", serif',
+			.text(GAME_W - 20, 12, '🏠 Trang Chủ', {
+				font: 'bold 13px "Noto Serif", serif',
 				color: '#ffe3a0',
-				backgroundColor: '#1c2836',
-				padding: { x: 12, y: 7 },
+				backgroundColor: '#1B1E2B',
+				padding: { x: 10, y: 6 },
 			})
 			.setOrigin(1, 0)
 			.setScrollFactor(0)
@@ -501,11 +535,11 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 		homeBtn.on('pointerdown', () => this.goMainMenu())
 
 		const bestBtn = this.add
-			.text(GAME_W - 144, 16, '👹 Sổ Quái', {
-				font: 'bold 14px "Noto Serif", serif',
+			.text(GAME_W - 134, 12, '👹 Sổ Quái', {
+				font: 'bold 13px "Noto Serif", serif',
 				color: '#fecaca',
-				backgroundColor: '#1e293b',
-				padding: { x: 11, y: 7 },
+				backgroundColor: '#1B1E2B',
+				padding: { x: 10, y: 6 },
 			})
 			.setOrigin(1, 0)
 			.setScrollFactor(0)
@@ -564,16 +598,24 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 			const tag = this.add
 				.text(cfg.x, cfg.id === 'gate' ? 154 : cfg.y - 124, cfg.label, {
 					font: 'bold 13px "Noto Serif", serif',
-					color: '#e8f4ff',
-					backgroundColor: '#0e1621cc',
-					padding: { x: 7, y: 3 },
+					color: '#F6EFD9',
+					backgroundColor: 'rgba(27,30,43,0.92)',
+					padding: { x: 8, y: 3 },
 				})
 				.setOrigin(0.5, 1)
-				.setDepth(900)
+				.setDepth(2250)
+				.setVisible(false)
 				.setInteractive({ useHandCursor: true })
 			tag.on('pointerdown', () => {
 				if (!this.dialogueLines) cfg.onTrigger()
 			})
+			cfg.labelObj = tag
+			if (cfg.sprite) {
+				cfg.sprite.on('pointerover', () => tag.setVisible(true))
+				cfg.sprite.on('pointerout', () => {
+					if (this.player && Phaser.Math.Distance.Between(this.player.x, this.player.y, cfg.x, cfg.y) > 160) tag.setVisible(false)
+				})
+			}
 		}
 		if (cfg.sprite) {
 			cfg.sprite.setInteractive({ useHandCursor: true })
@@ -906,6 +948,7 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 		let bestDist = Infinity
 		for (const item of this.interactables) {
 			const d = Phaser.Math.Distance.Between(this.player.x, this.player.y, item.x, item.y)
+			if (item.labelObj) item.labelObj.setVisible(d <= 165)
 			if (d <= item.radius && d < bestDist) {
 				bestDist = d
 				nearest = item

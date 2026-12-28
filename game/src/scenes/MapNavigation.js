@@ -443,10 +443,10 @@ const ZONE_MM_TITLE = {
 };
 
 export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], currentKey, features = [] }) {
-	const mmW = 166;
+	const mmW = 178;
 	const mmH = 104;
 	const mmX = 1260 - mmW;
-	const mmY = 54;
+	const mmY = 58;
 
 	// Load 2K World Map scroll texture lazily without racing spawnPatrolMonsters (BUG-01)
 	if (!scene.textures.exists('ui_world_map_scroll')) {
@@ -508,37 +508,41 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 		.setDepth(9154);
 
 	const mapBtn = scene.add
-		.text(mmX + mmW / 2, mmY + mmH + 12, '🗺 Bản đồ [M]', {
-			fontSize: '11px',
+		.text(mmX + mmW / 2, mmY + mmH + 6, '🗺 Bản đồ [M]', {
+			fontFamily: '"Noto Serif", Georgia, serif',
+			fontSize: '12px',
 			fontStyle: 'bold',
 			color: '#fef08a',
-			backgroundColor: 'rgba(15, 23, 42, 0.9)',
-			padding: { x: 9, y: 3 },
+			backgroundColor: 'rgba(27, 30, 43, 0.94)',
+			padding: { x: 18, y: 4 },
 		})
-		.setOrigin(0.5)
+		.setOrigin(0.5, 0)
 		.setScrollFactor(0)
 		.setDepth(9152)
 		.setInteractive({ useHandCursor: true });
 
-	// Quick buttons cho Túi đồ & Cây kỹ năng ngay trên Map (sử dụng ở B5/B7/B9)
+	// Cụm nút gọn ngay dưới Bản đồ [M], cách nhau 6px — KHÔNG bao giờ chồng chữ
 	const quickBag = scene.add
-		.text(mmX, mmY + mmH + 26, '🎒 Túi [I]', {
-			fontSize: '11px',
+		.text(mmX, mmY + mmH + 34, '🎒 Túi [I]', {
+			fontFamily: '"Noto Serif", Georgia, serif',
+			fontSize: '11.5px',
 			fontStyle: 'bold',
 			color: '#fde68a',
-			backgroundColor: 'rgba(30, 41, 59, 0.94)',
-			padding: { x: 8, y: 4 },
+			backgroundColor: 'rgba(27, 30, 43, 0.94)',
+			padding: { x: 9, y: 4 },
 		})
+		.setOrigin(0, 0)
 		.setScrollFactor(0)
 		.setDepth(9152)
 		.setInteractive({ useHandCursor: true });
 	const quickSkill = scene.add
-		.text(mmX + mmW, mmY + mmH + 26, '🌟 Kỹ năng [K]', {
-			fontSize: '11px',
+		.text(mmX + mmW, mmY + mmH + 34, '🌟 Kỹ năng [K]', {
+			fontFamily: '"Noto Serif", Georgia, serif',
+			fontSize: '11.5px',
 			fontStyle: 'bold',
 			color: '#bae6fd',
-			backgroundColor: 'rgba(30, 41, 59, 0.94)',
-			padding: { x: 8, y: 4 },
+			backgroundColor: 'rgba(27, 30, 43, 0.94)',
+			padding: { x: 9, y: 4 },
 		})
 		.setOrigin(1, 0)
 		.setScrollFactor(0)

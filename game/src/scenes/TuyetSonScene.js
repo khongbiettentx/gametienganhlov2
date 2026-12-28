@@ -49,6 +49,11 @@ export default class TuyetSonScene extends Phaser.Scene {
 		for (const k of [
 			'ts_prop_leu_trai', 'ts_prop_lua_trai', 'ts_prop_tinh_the', 'ts_prop_cay_thong',
 			'ts_prop_cui_kho', 'ts_prop_den_da', 'ts_prop_coc_cau', 'ts_prop_ruong_bang', 'ts_prop_yak',
+			'ts_str_tent', 'ts_str_gate_monster', 'ts_str_gate_boss',
+			'ts_str_fence_h', 'ts_str_fence_v', 'ts_str_bridge_rail',
+			'ts_flora_pine_tall', 'ts_flora_pine_med', 'ts_flora_pine_sm', 'ts_flora_stump',
+			'ts_flora_shrub', 'ts_flora_berry', 'ts_flora_snow_lg', 'ts_flora_snow_md', 'ts_flora_snow_sm',
+			'ts_flora_rock_lg', 'ts_flora_rock_md', 'ts_flora_rock_sm', 'ts_flora_crystals', 'ts_flora_torch',
 		]) {
 			if (SAMPLE_ASSETS.obstacles[k]) this.load.image(k, SAMPLE_ASSETS.obstacles[k]);
 		}
@@ -532,16 +537,17 @@ export default class TuyetSonScene extends Phaser.Scene {
 			.setVisible(false);
 
 		const exitBtn = this.add
-			.text(1260, 14, '⛩ Về Sảnh Sơn Môn', {
-				fontSize: '14px',
+			.text(1260, 12, '⛩ Về Sảnh', {
+				fontFamily: '"Noto Serif", Georgia, serif',
+				fontSize: '13px',
 				fontStyle: 'bold',
 				color: '#fef3c7',
-				backgroundColor: 'rgba(120, 53, 15, 0.88)',
-				padding: { x: 12, y: 7 },
+				backgroundColor: 'rgba(27, 30, 43, 0.94)',
+				padding: { x: 10, y: 6 },
 			})
 			.setOrigin(1, 0)
 			.setScrollFactor(0)
-			.setDepth(9100)
+			.setDepth(9200)
 			.setInteractive({ useHandCursor: true });
 		exitBtn.on('pointerdown', () => this.exitToLobby());
 		attachMapPerformanceAndSprint(this, { baseSpeed: 255, sprintMult: 1.75 });
@@ -555,21 +561,52 @@ export default class TuyetSonScene extends Phaser.Scene {
 				{ x: 2980, y: 1240, color: 0xef4444 },
 			],
 		});
+		// Tách khu Bãi Quái & Đỉnh Long (Boss) khỏi trại an toàn & Đài Nghe Cổ Ngữ!
 		spawnPatrolMonsters(this, 'tuyet_son', [
-			{ x: 960, y: 740, patrolDx: 75 },
+			{ x: 1080, y: 740, patrolDx: 75 },
 			{ x: 1460, y: 1960, patrolDx: -70 },
 			{ x: 2560, y: 1260, patrolDx: 65 },
-			{ x: 2240, y: 1180, patrolDx: 55, bossOnly: true },
+			{ x: 2740, y: 1180, patrolDx: 55, bossOnly: true },
 		]);
-		// M10 + Đợt 2: Lều trại, lửa trại, đàn yak, củi khô & 5 NPC riêng vẽ qua Flow
+		// M10 + Refresh B: Trại lều da lông, cổng Bãi Quái, cổng băng Đỉnh Long, thông tuyết & đống tuyết dày
 		[
-			['ts_prop_leu_trai', 390, 1215, 1.15, 108, 42, 62],
+			['ts_str_tent', 390, 1215, 1.15, 108, 42, 62],
+			['ts_str_tent', 540, 1170, 0.96, 86, 36, 52],
 			['ts_prop_lua_trai', 525, 1285, 1.0, 48, 22, 34],
+			['ts_str_gate_monster', 910, 1090, 1.08, 0, 0, 56],
+			['ts_str_gate_boss', 2480, 1210, 1.12, 0, 0, 62],
+			['ts_str_fence_h', 690, 1140, 0.95, 80, 18, 48],
+			['ts_str_fence_h', 690, 1380, 0.95, 80, 18, 48],
+			['ts_str_fence_v', 770, 1200, 0.95, 18, 30, 22],
+			['ts_str_bridge_rail', 1290, 1525, 1.0, 0, 0, 48],
 			['ts_prop_cui_kho', 780, 1495, 1.0, 52, 24, 34],
 			['ts_prop_yak', 1560, 1650, 1.05, 56, 24, 38],
 			['ts_prop_yak', 1690, 1715, 0.95, 50, 22, 34],
-			['ts_prop_coc_cau', 1730, 1520, 0.95, 36, 18, 24],
-			['ts_prop_tinh_the', 1430, 675, 1.05, 44, 20, 32],
+			['ts_flora_pine_tall', 240, 1060, 1.06, 36, 18, 48],
+			['ts_flora_pine_med', 330, 1040, 0.98, 32, 16, 44],
+			['ts_flora_pine_sm', 605, 1055, 0.95, 24, 14, 36],
+			['ts_flora_pine_tall', 1020, 610, 1.08, 36, 18, 48],
+			['ts_flora_pine_med', 1260, 595, 1.0, 32, 16, 44],
+			['ts_flora_pine_tall', 1540, 645, 1.06, 36, 18, 48],
+			['ts_flora_pine_med', 1840, 1040, 1.0, 32, 16, 44],
+			['ts_flora_pine_tall', 2280, 1030, 1.08, 36, 18, 48],
+			['ts_flora_stump', 820, 1365, 0.95, 28, 14, 30],
+			['ts_flora_shrub', 465, 1395, 0.92, 0, 0, 32],
+			['ts_flora_berry', 625, 1395, 0.92, 0, 0, 32],
+			['ts_flora_snow_lg', 1015, 1140, 0.96, 0, 0, 42],
+			['ts_flora_snow_md', 1145, 1345, 0.96, 0, 0, 36],
+			['ts_flora_snow_sm', 1650, 1295, 0.96, 0, 0, 28],
+			['ts_flora_snow_lg', 2145, 1390, 0.96, 0, 0, 42],
+			['ts_flora_rock_lg', 1420, 1060, 0.98, 42, 20, 42],
+			['ts_flora_rock_md', 1525, 1090, 0.92, 32, 16, 34],
+			['ts_flora_rock_sm', 1630, 1110, 0.92, 0, 0, 26],
+			['ts_flora_crystals', 1430, 675, 1.08, 36, 18, 36],
+			['ts_flora_crystals', 2405, 1135, 1.05, 36, 18, 36],
+			['ts_flora_crystals', 2560, 1320, 1.05, 36, 18, 36],
+			['ts_flora_torch', 855, 1140, 1.0, 14, 10, 22],
+			['ts_flora_torch', 965, 1140, 1.0, 14, 10, 22],
+			['ts_flora_torch', 2425, 1255, 1.0, 14, 10, 22],
+			['ts_flora_torch', 2535, 1255, 1.0, 14, 10, 22],
 		].forEach(([k, x, y, sc, cw, ch, sh]) => {
 			if (this.textures.exists(k)) this.addProp(x, y, k, sc, cw, ch, sh);
 		});

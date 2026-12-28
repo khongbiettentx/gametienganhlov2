@@ -86,6 +86,11 @@ export default class TangKinhCacScene extends Phaser.Scene {
 			'tk_prop_chong_sach',
 			'tk_prop_thang',
 			'tk_prop_ruong_vang',
+			'tk_str_gate_read', 'tk_str_screen', 'tk_str_gate_secret',
+			'tk_str_shelf_tall', 'tk_str_shelf_arch', 'tk_str_rail_h', 'tk_str_rail_v',
+			'tk_dec_bonsai_pine', 'tk_dec_bonsai_plum', 'tk_dec_bamboo_pot',
+			'tk_dec_carpet_roll', 'tk_dec_book_pile', 'tk_dec_tea_table',
+			'tk_dec_lantern_tall', 'tk_dec_lantern_hang', 'tk_dec_incense', 'tk_dec_courtyard_bamboo',
 		]) {
 			if (SAMPLE_ASSETS.obstacles[key]) this.load.image(key, SAMPLE_ASSETS.obstacles[key])
 		}
@@ -409,15 +414,15 @@ export default class TangKinhCacScene extends Phaser.Scene {
 		})
 
 		const backBtn = this.add
-			.text(GAME_W - 20, 16, '⛩ Về Sảnh Sơn Môn', {
-				font: 'bold 17px "Noto Serif", serif',
+			.text(GAME_W - 20, 12, '⛩ Về Sảnh', {
+				font: 'bold 13px "Noto Serif", serif',
 				color: '#ffe3a0',
-				backgroundColor: '#28170e',
-				padding: { x: 14, y: 8 },
+				backgroundColor: '#1B1E2B',
+				padding: { x: 10, y: 6 },
 			})
 			.setOrigin(1, 0)
 			.setScrollFactor(0)
-			.setDepth(1000)
+			.setDepth(9200)
 			.setInteractive({ useHandCursor: true })
 		backBtn.on('pointerdown', () => this.exitToLobby())
 		attachMapPerformanceAndSprint(this, { baseSpeed: 260, sprintMult: 1.75 })
@@ -430,27 +435,47 @@ export default class TangKinhCacScene extends Phaser.Scene {
 				{ x: 2420, y: 615, color: 0x38bdf8 },
 			],
 		})
+		// Tách khu bằng cổng đọc sách, vách bình phong lớn & cửa mật đạo Tầng Mật (Boss)
 		spawnPatrolMonsters(this, 'tang_kinh_cac', [
-			{ x: 760, y: 680, patrolDx: 60 },
-			{ x: 1720, y: 660, patrolDx: -60 },
-			{ x: 2180, y: 640, patrolDx: 55, bossOnly: true },
+			{ x: 1680, y: 650, patrolDx: 60 },
+			{ x: 1960, y: 720, patrolDx: -60 },
+			{ x: 2290, y: 640, patrolDx: 50, bossOnly: true },
 		])
-		// M9 + Đợt 2: 5 NPC riêng vẽ qua Flow + đạo cụ kệ xoay/thang/hồ sen + 3 rương vàng
+		// M9 + Refresh B: Kiến trúc trong nhà + trang trí dày đặc + 5 NPC riêng
 		const tkDecor = [
+			{ key: 'tk_str_gate_read', x: 560, y: 830, scale: 1.0, hw: 24, hh: 12 },
+			{ key: 'tk_str_screen', x: 1470, y: 745, scale: 1.05, hw: 92, hh: 22 },
+			{ key: 'tk_str_gate_secret', x: 2145, y: 645, scale: 1.0, hw: 26, hh: 14 },
+			{ key: 'tk_str_shelf_tall', x: 645, y: 515, scale: 1.0, hw: 52, hh: 18 },
+			{ key: 'tk_str_shelf_arch', x: 910, y: 515, scale: 1.0, hw: 56, hh: 18 },
+			{ key: 'tk_str_shelf_arch', x: 1680, y: 515, scale: 1.0, hw: 56, hh: 18 },
+			{ key: 'tk_str_shelf_tall', x: 1955, y: 515, scale: 1.0, hw: 52, hh: 18 },
+			{ key: 'tk_str_rail_h', x: 860, y: 995, scale: 0.95, hw: 80, hh: 14 },
+			{ key: 'tk_str_rail_h', x: 1640, y: 995, scale: 0.95, hw: 80, hh: 14 },
+			{ key: 'tk_str_rail_v', x: 1470, y: 915, scale: 0.95, hw: 14, hh: 28 },
+			{ key: 'tk_dec_bonsai_pine', x: 460, y: 640, scale: 0.95, hw: 28, hh: 14 },
+			{ key: 'tk_dec_bonsai_plum', x: 1090, y: 735, scale: 0.95, hw: 26, hh: 14 },
+			{ key: 'tk_dec_bonsai_plum', x: 1410, y: 735, scale: 0.95, hw: 26, hh: 14 },
+			{ key: 'tk_dec_bamboo_pot', x: 350, y: 930, scale: 0.95, hw: 22, hh: 12 },
+			{ key: 'tk_dec_courtyard_bamboo', x: 2150, y: 950, scale: 0.95, hw: 28, hh: 14 },
+			{ key: 'tk_dec_tea_table', x: 1250, y: 885, scale: 1.0, hw: 38, hh: 16 },
+			{ key: 'tk_dec_carpet_roll', x: 760, y: 790, scale: 0.88, hw: 26, hh: 12 },
+			{ key: 'tk_dec_book_pile', x: 1030, y: 935, scale: 0.92, hw: 26, hh: 12 },
+			{ key: 'tk_dec_book_pile', x: 1580, y: 915, scale: 0.92, hw: 26, hh: 12 },
+			{ key: 'tk_dec_lantern_tall', x: 455, y: 840, scale: 0.95, hw: 16, hh: 10 },
+			{ key: 'tk_dec_lantern_hang', x: 1180, y: 655, scale: 0.95, hw: 16, hh: 10 },
+			{ key: 'tk_dec_lantern_hang', x: 1320, y: 655, scale: 0.95, hw: 16, hh: 10 },
+			{ key: 'tk_dec_incense', x: 1250, y: 985, scale: 0.98, hw: 24, hh: 12 },
 			{ key: 'tk_prop_ke_xoay', x: 1080, y: 505, scale: 1.0, hw: 44, hh: 18 },
-			{ key: 'tk_prop_thang', x: 645, y: 510, scale: 1.0, hw: 20, hh: 14 },
-			{ key: 'tk_prop_thang', x: 1960, y: 510, scale: 1.0, hw: 20, hh: 14 },
-			{ key: 'tk_prop_ban_doc', x: 890, y: 840, scale: 1.05, hw: 34, hh: 16 },
-			{ key: 'tk_prop_chong_sach', x: 1620, y: 840, scale: 1.0, hw: 28, hh: 14 },
 			{ key: 'tk_prop_ho_sen', x: 1250, y: 650, scale: 1.15, hw: 48, hh: 22 },
-			{ key: 'tk_prop_den_go', x: 1450, y: 525, scale: 0.95, hw: 18, hh: 10 },
-			{ key: 'tk_prop_lu_huong', x: 1250, y: 985, scale: 1.0, hw: 24, hh: 12 },
 		]
 		for (const d of tkDecor) {
 			if (!this.textures.exists(d.key)) continue
 			addContactShadow(this, d.x, d.y - 2, d.hw * 2.1, 16, d.y - 3)
 			this.add.image(d.x, d.y, d.key).setOrigin(0.5, 1).setScale(d.scale).setDepth(d.y)
-			this.colliders.push({ x: d.x, y: d.y - 8, hw: d.hw, hh: d.hh })
+			if (d.key !== 'tk_str_gate_read' && d.key !== 'tk_str_gate_secret') {
+				this.colliders.push({ x: d.x, y: d.y - 8, hw: d.hw, hh: d.hh })
+			}
 		}
 		populateZoneNpcsAndSecrets(this, {
 			zoneKey: 'tang_kinh_cac',
