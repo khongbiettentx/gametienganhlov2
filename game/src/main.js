@@ -1,0 +1,25 @@
+import Phaser from 'phaser'
+
+import BattleScene from './scenes/BattleScene'
+import SonMonPreviewScene from './scenes/SonMonPreviewScene'
+import TrucLamScene from './scenes/TrucLamScene'
+import TangKinhCacScene from './scenes/TangKinhCacScene'
+import TuyetSonScene from './scenes/TuyetSonScene'
+import MaVucScene from './scenes/MaVucScene'
+import ThienGioiScene from './scenes/ThienGioiScene'
+import { GAME_W, GAME_H } from './config'
+
+const config = {
+	type: Phaser.AUTO,
+	parent: 'app',
+	width: GAME_W,
+	height: GAME_H,
+	backgroundColor: '#14161c',
+	scale: {
+		mode: Phaser.Scale.FIT,
+		autoCenter: Phaser.Scale.CENTER_BOTH,
+	},
+	scene: [BattleScene, SonMonPreviewScene, TrucLamScene, TangKinhCacScene, TuyetSonScene, MaVucScene, ThienGioiScene],
+}
+
+export default new Phaser.Game(config)

@@ -1,0 +1,230 @@
+# Tiến độ Phát triển Game: Kiếm Khách Chuyển Sinh – Bí Mật Cổ Ngữ
+
+- `MOC_DA_XONG:` M0 (Git init + sửa BUG-01..BUG-06)
+- `DANG_LAM_DO:` Chuyển sang M1 (Camera Culling, giới hạn hạt < 150, chạy nhanh Shift)
+- `BUOC_TIEP_THEO:` Gắn `attachMapPerformanceAndSprint` vào cả 6 map scene và dọn timer/listener khi rời scene
+- `ASSET_MOI:` Kế thừa 4 props + 2 NPC (`thon_truong`, `tieu_thuong`) từ `pixel_lang_truc/`
+- `TON_DONG:` Xem `CAN_VE.md` (thiếu 2 ảnh `walk_N` do quota 429) và `BUGS.md` (6/6 đã sửa)
+
+> File ghi chú tiến độ chính thức của dự án (`Phaser 3 + Vite + Howler`). Mỗi khi hoàn thành tính năng hoặc giai đoạn mới, cập nhật thêm vào đây.
+
+---
+
+## 1. Nền tảng & Chức năng gốc (Đã bảo toàn)
+- **Hệ thống chiến đấu cũ (`game/src/BattleScene.js`, `game/src/game.js`, `game/src/Fighter.js`):**
+  - Combat nhịp độ cao: Combo 1 → 2 → 3, Crit (<3s), Parry (<2s), Boss tụ ma khí, Trúng độc, Bùa Miễn Ngã, Đan Hồi Máu, Tuyệt kỹ Nộ 100%.
+  - Các chế độ chơi sẵn có: **Vượt Ải (3 ải)**, **Vô Tận**, **Phục Thù**, **Thủ Thành**, **Ghép Cặp**, **Luyện Công (Flashcard)**, **Tàng Kinh Các (Tra cứu/Thêm từ)**, **Trang bị & Cửa hàng**.
+- **Hiệu ứng & Âm thanh (`game/src/vfx.js`, `game/src/pixelfxTiming.js`, `game/src/audio.js`, `game/src/speech.js`):**
+  - Tái sử dụng trọn bộ **20 atlas `pixelfx`** trong `game/public/vfx/`, Web Audio SFX, Howler BGM và Web Speech TTS (`en-US`).
+
+---
+
+## 2. Lộ trình 7 Giai đoạn Nền tảng (Hoàn thành)
+- **Giai đoạn 1 – Khảo sát & Cài đặt môi trường:** Khôi phục `node_modules` (`npm install`), xác nhận `npm run build` & `npm run dev` (`http://localhost:8000/`).
+- **Giai đoạn 2 – Chuẩn hóa Asset mẫu (`game/src/assetsManifest.js`):**
+  - Nâng cấp spritesheet **Pixel Art HD Wuxia Anime** nền trong suốt (`64×64`/frame): `kiem_khach_sheet.png` (`256×128`: Idle + Walk) và `su_phu_sheet.png` (`256×64`: Idle).
+- **Giai đoạn 3 – Bản đồ Sơn Môn & Di chuyển (`game/src/scenes/SonMonPreviewScene.js`):**
+  - Nền sân gạch & núi đá vôi HD (`son_mon_bg.png`), Cổng Sơn Môn HD (`son_mon_gate.png`), 4 đạo cụ HD (`stone_pillar.png`, `stone_lantern.png`, `ancient_stele.png`, `training_dummy.png`), khóm trúc xanh (`bamboo_cluster.png`), 3 chim hạc bay (`crane_bird_sheet.png`).
+  - Va chạm tách trục X/Y mượt, Y-sorting (`depth = y`), tương tác NPC Sư phụ (`E`/Click), 3 vòng sáng lối vào (`Cổng Vượt Ải`, `Bia Học Viện Cổ Ngữ`, `Khu Luyện Công`) và cổng sang **Trúc Lâm**.
+- **Giai đoạn 4 – Nhân vật & Chiến đấu (`game/src/characters.js`, `game/src/game.js`, `game/src/ui.js`):**
+  - Bộ kỹ năng đầy đủ cho **Kiếm Khách**: 3 chủ động (`Song Kiếm Hợp Bích`, `Vạn Kiếm Quy Tông`, `Nhất Kiếm Đoạt Hồn`), 2 bị động (`Kiếm Tâm Thông Minh`, `Linh Giáp Hộ Thể`) và 1 tối thượng (`Thiên Ngoại Phi Tiên`).
+  - Bổ sung **Boss Mẫu** (`Huyết Ma Hộ Pháp`) ở chế độ thử nghiệm `👹 Đấu Boss Mẫu`, kích hoạt hiệu ứng `pixelfx` theo nguyên tố và **giải thích ngắn tiếng Việt** (`#qexplain`) khi trả lời sai.
+- **Giai đoạn 5 – Cốt truyện & Nhiệm vụ (`game/src/quests.js`):**
+  - Hội thoại chuyển sinh mở đầu (`Ký ức Chuyển Sinh`, tự hiện lần đầu, có nút `Bỏ qua ⏭`, lưu `kktv_quests_v1`).
+  - Chuỗi nhiệm vụ với Sư phụ Sơn Môn: **Nhiệm vụ chính 1** (`Khởi Đầu Cổ Ngữ`), **Nhiệm vụ chính 2** (`Thử Lửa Hộ Pháp`), **Nhiệm vụ phụ** (`Luyện Kiếm Mỗi Ngày`), cập nhật biểu tượng `!` / `★` / `?` và thưởng KN + Linh thạch.
+- **Giai đoạn 6 – Học Viện Cổ Ngữ (`game/src/academy.js`, `game/src/ui.js`):**
+  - Ngân hàng 4 kỹ năng (**Listening**, **Speaking**, **Reading**, **Writing**) × 3 cấp độ (`Cơ bản`, `Trung cấp`, `Nâng cao`), giải thích lỗi sai chi tiết, thống kê tỷ lệ đúng `%` và **Streak** hằng ngày (`kktv_academy_v1`).
+- **Giai đoạn 7 – Hoàn thiện & Kiểm thử End-to-End:**
+  - Sửa lỗi chạm nút `🎵 Nhạc: Bật` với `⛩ Về Sơn Môn` trong Học Viện Cổ Ngữ, kiểm thử toàn bộ luồng chơi và F5 lưu `localStorage`.
+
+---
+
+## 3. Mở rộng Thế giới & Đồ họa Pixel Art HD 2K (Đã hoàn thành)
+- **Khu vực 2 – Trúc Lâm v2 (`game/src/scenes/TrucLamScene.js`):**
+  - Mở rộng bản đồ lên **`3200 × 1200`** (lưới tile `32×32`: `100×27` ô) với Camera `startFollow` và parallax 2 chiều.
+  - Bộ asset AI hậu kỳ nền trong suốt (`truc_lam_tiles.png`, `bamboo_dense.png`, `wooden_bridge.png`, `spirit_herb.png`, `bamboo_pavilion.png`) + 9 bụi Linh Thảo thu thập, 2 cầu gỗ vượt suối, Đình nghỉ chân giữa rừng, lá trúc rơi và **cá chép koi nhảy tạo gợn sóng** trong suối.
+  - Cổng dịch chuyển hai chiều **Sơn Môn ↔ Trúc Lâm ↔ Tàng Kinh Các**.
+- **Khu vực 3 – Tàng Kinh Các v2 (`game/src/scenes/TangKinhCacScene.js`):**
+  - Mở rộng bản đồ đa gian **`2560 × 1200`** (Sảnh đón → Gian Đông Cơ Bản → Trung tâm đọc Cổ Ngữ → Gian Tây Nâng Cao → Hồ sen tiểu cảnh → Cổng Tuyết Sơn).
+  - Bộ 11 asset AI 2K hậu kỳ nền trong suốt (`tang_kinh_cac_bg.png`, `tang_kinh_cac_tiles.png` `32×32`, `bookshelf_ancient.png`, `reading_desk.png`, `scroll_stand.png`, `lantern_wood.png`, `incense_burner.png`, `book_stack.png`, `bonsai_pot.png`, `lotus_pad.png`, `koi_fish.png`).
+  - Hiệu ứng sống động: tia nắng vàng xiên, bụi vàng li ti, khói hương bay lên từ lư đồng, `halo` & `magic-circle-cast` pixelfx, **cá chép koi nhảy + gợn sóng** trong hồ sen, tương tác kệ sách/bàn đọc mở thẳng **Reading**.
+- **Khu vực 4 – Tuyết Sơn v2 (`game/src/scenes/TuyetSonScene.js`):**
+  - Mở rộng bản đồ lên **`3200 × 2400`** (`100 × 63` tile `32×32` từ `y = 384..2400`, chừa `384px` phía trên cho vòm hang băng & đỉnh núi parallax; `BOUNDS.maxY = 2372`), Camera `startFollow(0.1, 0.1)`, HUD `setScrollFactor(0)`.
+  - Chia 5 phân khu có nhánh rẽ: **Cửa hang băng** (cổng về Tàng Kinh Các) → **Rừng tùng phủ tuyết** (nhánh trên) → **Hồ băng đóng cứng** (nhánh dưới có đảo tuyết giữa hồ) → **Đài nghe Cổ Ngữ (`frost_altar`)** (trung tâm, mở thẳng **Listening**) → **Cổng Ma Vực** (khóa chờ khu vực tiếp theo).
+  - Bộ 8 asset AI 2K hậu kỳ nền trong suốt (`tuyet_son_bg.png` `1280×720`, `tuyet_son_tiles.png` `192×32` lưới `32×32`, `ice_crystal.png` `93×112`, `pine_snow.png` `200×176`, `frost_altar.png` `128×160`, `snow_lantern.png` `71×108`, `frost_rock.png` `92×75`, `frozen_bush.png` `84×60` — `alpha=[0, 255]`, `magenta_px=0`, `trimmed=True`).
+  - Hiệu ứng sống động: **tuyết rơi 2 lớp** tốc độ khác nhau, **sương lạnh** bay là là mặt đất, bóng đổ mềm dưới toàn bộ đạo cụ, `halo` & `magic-circle-cast` tint xanh băng tại `frost_altar` & cổng dịch chuyển, 6 Tinh thể băng thu thập.
+  - Kiểm thử `npm run build` sạch (0 lỗi) & kiểm thử trên trình duyệt (`http://localhost:8000/`): 0 console error, 0 failed request, mở Listening từ `frost_altar`, nút `⛩ Về Sảnh Sơn Môn` và cổng hai chiều **Tàng Kinh Các ↔ Tuyết Sơn** hoạt động mượt.
+- **Khu vực 5 – Ma Vực (`game/src/scenes/MaVucScene.js`):**
+  - Mở rộng chiến trường Ma Vực lên **`3200 × 2400`** (`100 × 63` tile `32×32` từ `y = 384..2400`, `BOUNDS.maxY = 2372`), Camera `startFollow(0.1, 0.1)`, HUD `setScrollFactor(0)`.
+  - Chia 5 phân khu: **Cổng vào Ma Vực** (nối hai chiều **Tuyết Sơn ↔ Ma Vực**) → **Tàn tích thành đỏ sẫm** (nhánh trên) → **Lò lửa & vết nứt dung nham** (nhánh dưới) → **Đài Boss Huyết Ma Hộ Pháp** (trung tâm-đông, tương tác mở thẳng trận đấu `boss_trial` **Huyết Ma Hộ Pháp**) → **Cổng Thiên Giới** (khóa chờ Phần 1.5).
+  - Bộ 9 asset AI 2K hậu kỳ nền trong suốt (`ma_vuc_bg.png` `1280×720`, `ma_vuc_tiles.png` `192×32` lưới `32×32`, `demon_brazier.png` `86×128`, `broken_pillar.png` `112×172`, `demon_barrier.png` `139×144`, `demon_altar.png` `139×168`, `demon_banner.png` `78×148`, `broken_crate.png` `92×82`, `lava_rock.png` `96×92` — `alpha=[0, 255]`, `magenta_px=0`, `trimmed=True`).
+  - Hiệu ứng sống động: tái sử dụng `fire-ring` & `fire-tornado` từ `public/vfx/` cho lò lửa ma & khe dung nham, `halo` & `magic-circle-cast` cho Đài Boss & cổng dịch chuyển, 2 lớp tàn tro/đốm lửa bay lên, sương khói đỏ tím & bóng đổ mềm.
+  - Mở khóa cổng **Ma Vực** ở cuối [TuyetSonScene.js](file:///d:/Downloads/project%20vibe%20code/game%20tu%20tien%20tieng%20anh/game/src/scenes/TuyetSonScene.js) (`Tuyết Sơn ↔ Ma Vực`).
+  - Kiểm thử `npm run build` sạch (0 lỗi) & kiểm thử trên trình duyệt (`http://localhost:8000/`): 0 console error, 0 failed request, đi lại **Tuyết Sơn ↔ Ma Vực** mượt và khiêu chiến **Huyết Ma Hộ Pháp** từ Đài Boss thành công.
+- **Khu vực 6 – Thiên Giới (`game/src/scenes/ThienGioiScene.js`):**
+  - Mở rộng không gian tiên cảnh trên mây lên **`3200 × 2400`** (`100 × 63` tile `32×32` từ `y = 384..2400`, `BOUNDS.maxY = 2372`), Camera `startFollow(0.1, 0.1)`, HUD `setScrollFactor(0)`.
+  - Chia 4 phân khu: **Cổng lên Thiên Giới** (nối hai chiều **Ma Vực ↔ Thiên Giới**) → **Con đường Bạch Ngọc & Vườn Đào Tiên** (nhánh trên) → **Hồ Linh Khí & Đài Sen Vàng** (nhánh dưới, tương tác mở **Thiên Kiếp / Vô Tận**) → **Thiên Đàn Tối Thượng** (trung tâm-đông, tương tác mở **Tổng Ôn Từ Vựng Cổ Ngữ** `showDaily()`).
+  - Bộ 9 asset AI 2K hậu kỳ nền trong suốt (`thien_gioi_bg.png` `1280×720`, `thien_gioi_tiles.png` `192×32` lưới `32×32`, `peach_tree.png` `200×179`, `jade_pillar.png` `60×192`, `celestial_altar.png` `144×176`, `golden_lotus_pedestal.png` `152×149`, `palace_lantern.png` `72×140`, `jade_burner.png` `108×105`, `cloud_cluster.png` `128×78` — `alpha=[0, 255]`, `magenta_px=0`, `trimmed=True`).
+  - Hiệu ứng sống động: `holy-pillar` & `halo` từ `public/vfx/` tại Thiên Đàn, Đài Sen Vàng & cổng dịch chuyển; cánh hoa đào hồng rơi nhẹ + 2 lớp hạt linh khí vàng bay lên; bóng đổ mềm.
+  - Mở khóa cổng **Thiên Giới** ở cuối [MaVucScene.js](file:///d:/Downloads/project%20vibe%20code/game%20tu%20tien%20tieng%20anh/game/src/scenes/MaVucScene.js) (`Ma Vực ↔ Thiên Giới`).
+  - Kiểm thử `npm run build` sạch (0 lỗi) & kiểm thử trên trình duyệt (`http://localhost:8000/`): 0 console error, 0 failed request, đi lại **Ma Vực ↔ Thiên Giới** mượt và mở **Học Viện Cổ Ngữ** từ Thiên Đàn thành công.
+  - ✅ **Đã hoàn thành trọn bộ 6 khu vực bản đồ liên thông hai chiều:** **Sơn Môn ↔ Trúc Lâm ↔ Tàng Kinh Các ↔ Tuyết Sơn ↔ Ma Vực ↔ Thiên Giới**.
+
+---
+
+## 4. Dữ liệu Quy mô lớn, Lối đánh Spirit/Combo & Minimap (Đã hoàn thành)
+- **Dữ liệu 100 Quái vật & 5 Boss (`game/src/data/monsters.js`):**
+  - Chia đều 5 vùng (`truc_lam`, `tang_kinh_cac`, `tuyet_son`, `ma_vuc`, `thien_gioi` — mỗi vùng 19 quái thường + 1 Boss cuối: `Trúc Yêu Vương`, `Tàng Kinh Hộ Pháp`, `Băng Long`, `Ma Long`, `Cổ Ngữ Thần Long`).
+  - Hệ thống khắc hệ (`getElementMultiplier`, `×1.3`): `Hỏa > Băng > Lôi > Độc > Hỏa` (`Kiếm` trung lập).
+- **Dữ liệu 100 Vật phẩm (`game/src/data/items.js`):**
+  - 10 nhóm × 10 món, đủ 4 độ hiếm (`Thường`, `Hiếm`, `Sử thi`, `Huyền thoại`).
+- **Nâng cấp chiến đấu (`game/src/scenes/BattleScene.js`, `game/src/game.js`, `game/src/ui.js`):**
+  - **Nội lực (Spirit `2/6`):** `⚔ Đánh (+1)`, `🔥 C1 (-1)`, `⚡ C2 (-2·10s)`, `💥 C3 (-4·10s)`, `🛡 Thủ (-50% ST)` và dùng thuốc (`heal_pill`).
+  - **Tích hợp tiếng Anh:** Chiêu 2 & Chiêu 3 kèm câu hỏi **10 giây** (đúng → `×1.5` sát thương & nối Combo `pixelfx`; sai/hết giờ → `×1.0` & lưu từ vào danh sách ôn lại).
+  - **Khiên Boss 50% HP:** Boss còn `≤ 50% HP` dựng **Khiên Cổ Ngữ**, yêu cầu trả lời đúng để phá khiên.
+- **Minimap & Bản đồ thế giới (`game/src/scenes/MapNavigation.js`):**
+  - Minimap động góc trên phải hiển thị vị trí người chơi & cổng dịch chuyển trên cả 6 map; nhấn phím **`M`** (hoặc click Minimap) mở **Bản đồ thế giới** dịch chuyển nhanh tới cả 6 khu vực đã mở khóa.
+  - Kiểm thử `npm run build` sạch & test trực tiếp trên trình duyệt (0 console error).
+- **Bộ Asset 2K HD Quái nhỏ, Boss, Vật phẩm & Bản đồ thế giới (`game/scripts/postprocess_pack_2k.py`):**
+  - Sinh 4 bộ ảnh 2K qua Gem Gemini trên nền `#FF00FF` và hậu kỳ sạch nền (`alpha=[0, 255]`, `magenta_px=0`, `trimmed=True`):
+    - **12 sprite Quái nhỏ & 5 Boss** (`game/public/assets/monsters/*.png`: `bamboo_snake`, `carnivorous_plant`, `scroll_spirit`, `frost_wolf`, `ice_golem`, `demon_soldier`, `heaven_guard`, `boss_truc_yeu_vuong`, `boss_tang_kinh_ho_phap`, `boss_bang_long`, `boss_ma_long`, `boss_co_ngu_than_long`), gắn tuần tra trực tiếp trên 5 map khám phá (`spawnPatrolMonsters`) và click khiêu chiến solo.
+    - **10 nhóm icon Vật phẩm 2K** (`game/public/assets/items/*.png`: `kiem`, `binh_khi`, `ao`, `mu`, `giay`, `thuoc`, `bi_kip`, `linh_thao`, `trang_suc`, `khoang_thach`).
+    - **Nền Bản đồ thế giới 2K** (`game/public/assets/ui/world_map_scroll.png` `1040×585`) hiển thị 6 khu vực trên cuộn giấy cổ trang khi nhấn **`M`**.
+  - **Giao diện Solo Dock, Túi đồ 100 vật phẩm & Sổ Quái 100 loài (`game/src/ui.js`):** Thêm thanh `#lobbydock` (`⚔ Chọn Đánh Solo`, `🎒 Túi đồ (100)`, `👹 Sổ Quái (100)`, `⛩ Khám Phá 6 Map`), modal Túi đồ 4 tab lọc với viền 4 độ hiếm và modal Sổ Quái 5 vùng.
+  - Kiểm thử `npm run build` sạch (`0` lỗi) & test trình duyệt (`0` console error, `0` lỗi HTTP).
+- **Nâng cấp Giao diện Đầu 2K (`game/index.html`, `game/src/ui.js`, `game/scripts/postprocess_start_ui_2k.py`):**
+  - **Màn hình chính (`#mainmenu`):** Nền toàn cảnh tiên giới 2K (`main_menu_bg.png` `1280×720`), bảng hiệu rồng vàng cổ trang (`title_plaque.png`) hiển thị logo **"Kiếm Khách Chuyển Sinh – Bí Mật Cổ Ngữ"**, và 4 nút cổ trang (`btn_frame.png`).
+  - **Màn hình chọn nhân vật (`#menu`):** Nền sân võ hiệp hoàng hôn 2K (`char_select_bg.png` `1280×720`), thẻ chọn tướng, cấp độ, chủ đề tương phản cao kèm nút `🏠 Màn Chính` và `⛩ Về Sơn Môn`.
+  - Kiểm thử `npm run build` sạch (`0` lỗi) & test trình duyệt (`0` console error, `47/47` HTTP 200).
+
+---
+
+## 5. Bộ 2 Nhân vật (Đồ họa AI 2K + Hậu kỳ `nb3-pixel-craft`), Bộ 3 Quái tuần tra Solo & Tách Module UI (Đã hoàn thành)
+- **Bộ 2 – Nâng cấp Đồ họa AI 2K cho 4 Tướng mới (`game/src/characters.js`, `game/src/assetsManifest.js`, `game/scripts/postprocess_heroes_2k.py`):**
+  - Sinh ảnh gốc bằng Gemini (`Tạo hình ảnh`) trên nền `#FF00FF` đồng bộ phong cách Pixel Art HD Wuxia Anime với `kiem_khach_sheet.png` và `hero_1.webp`, sau đó hậu kỳ theo chuẩn `nb3-pixel-craft` (`alpha = [0, 255]`, `magenta_px = 0`, `trimmed = True`).
+  - **4 bộ spritesheet `256×128` RGBA (`64×64`/frame: 4 Idle + 4 Walk):** `dao_si_sheet.png` (Đạo Sĩ), `nu_hiep_sheet.png` (Nữ Hiệp), `phap_su_sheet.png` (Pháp Sư Cổ Ngữ), `anh_ve_sheet.png` (Ảnh Vệ).
+  - **4 ảnh chân dung chiến đấu RGBA WebP:** `hero_2.webp` (`230×240`), `hero_3.webp` (`240×222`), `hero_4.webp` (`237×240`), `hero_5.webp` (`214×240`).
+  - Cập nhật `MapNavigation.js` (`preloadHeroSpritesheets`, `resolveHeroAvatar`) và cả **6 bản đồ khám phá** để hiển thị đúng nhân vật người chơi đang chọn khi di chuyển.
+  - Kiểm thử `npm.cmd run build` sạch (`43 modules`, `0` lỗi) & test trình duyệt (`http://localhost:8000/`, `0` console error, `0` failed request).
+- **Bộ 3 – Quái vật tuần tra & Khiêu chiến Solo (`game/src/scenes/MapNavigation.js`, `game/src/game.js`, `game/src/Fighter.js`):**
+  - Nâng cấp `spawnPatrolMonsters` nạp riêng từng sprite quái vật theo vùng và mở thẳng trận đấu **Solo (`solo_monster`)** với đúng tên, hệ nguyên tố, chỉ số HP/ATK và sprite của quái vật đó khi click.
+  - Bổ sung nút **`🗺 Về Bản Đồ`** trên màn hình kết quả sau khi hoàn thành trận solo từ bản đồ khám phá; hỗ trợ click trực tiếp thẻ quái trong **Sổ Quái (100)** để khiêu chiến ngay.
+- **Tách module hóa `game/src/ui.js`:**
+  - Tách phần CSS sang `game/src/ui/styles.js` (mở rộng lưới chọn 5 tướng) và modal Túi đồ 100 / Sổ Quái 100 sang `game/src/ui/bagAndBestiary.js`.
+
+- **Nâng cấp `BattleScene.js` – 5 Sàn đấu Isometric 2.5D, Spirit, Khắc hệ & Câu hỏi 10 giây:**
+  - Sinh 5 nền sàn đấu Isometric 2.5D bằng Gemini (`Tạo hình ảnh`) trên `#FF00FF` và hậu kỳ sạch nền (`alpha = [0, 255]`, `magenta_px = 0`, `trimmed = True`) qua [postprocess_arenas_2k.py](file:///d:/Downloads/project%20vibe%20code/game%20tu%20tien%20tieng%20anh/game/scripts/postprocess_arenas_2k.py): `arena_truc_lam.png`, `arena_tang_kinh_cac.png`, `arena_tuyet_son.png`, `arena_ma_vuc.png`, `arena_thien_gioi.png`.
+  - Bố cục mới `1280×720`: Quái đứng bên trái (`x = 380`), Nhân vật đứng bên phải (`x = 900`), thanh HP gọn dưới chân mỗi đơn vị, biểu tượng **Địch** / **Đội ta** + **Nội lực (Spirit)** ở góc trên, thanh **Thứ tự lượt** ở góc dưới, nút **🤖 Tự động**, **🏃 Bỏ chạy** và cụm 4 nút kỹ năng bo góc viền vàng đồng.
+  - Cơ chế: **Nội lực (`+1` / `-1` / `-2` / `-4` / Phòng thủ `-50%` ST / Dùng thuốc)**, **Khắc hệ (`×1.3`)**, **Câu hỏi tiếng Anh 10s** cho Chiêu 2 & Chiêu 3 (`×1.5` nếu đúng, `×1.0` + lưu từ sai nếu sai/hết giờ), và **Khiên Boss 50% HP**.
+  - Kiểm thử `npm.cmd run build` (`43 modules`, `0` lỗi) & test thực tế 2 vùng **Trúc Lâm** và **Ma Vực** trên trình duyệt (`0` console error, `50/50` request HTTP thành công).
+
+- **Bước 3 – Hoàn thiện 20/20 Quái vật vùng `truc_lam` (`quai_v2/truc_lam/<01..20>/`):**
+  - Sinh ảnh gốc bằng Gemini (`Tạo hình ảnh`) trên nền `#FF00FF` và hậu kỳ sạch nền (`alpha = [0, 255]`, `magenta_px = 0`, `Image.NEAREST`) qua [postprocess_truc_lam_v2.py](file:///d:/Downloads/project%20vibe%20code/game%20tu%20tien%20tieng%20anh/game/scripts/postprocess_truc_lam_v2.py) & [postprocess_truc_lam_rest_v2.py](file:///d:/Downloads/project%20vibe%20code/game%20tu%20tien%20tieng%20anh/game/scripts/postprocess_truc_lam_rest_v2.py), giữ nguyên bản gốc.
+  - Đủ 20 loài (`01` Nhớt Trúc → `19` Rương Cổ Ma cỡ `64×64`/khung, và `20` BOSS Trúc Yêu Vương cỡ `128×128`/khung), mỗi loài đủ 4 dải hoạt ảnh ngang (`di_chuyen`, `danh`, `trung_don`, `chet`).
+  - Cập nhật [hoat_anh.json](file:///d:/Downloads/project%20vibe%20code/game%20tu%20tien%20tieng%20anh/game/public/assets/monsters/quai_v2/hoat_anh.json) và [assetsManifest.js](file:///d:/Downloads/project%20vibe%20code/game%20tu%20tien%20tieng%20anh/game/src/assetsManifest.js) gắn 4 trạng thái hiệu ứng `pixelfx`.
+  - Kiểm thử `npm.cmd run build` (`43 modules`, `0` lỗi) & test trình duyệt (`http://localhost:8000/`, `0` console error, `0` lỗi HTTP).
+
+  - **Kết nối chiến đấu 2 chiều `quai_v2` vào `BattleScene.js`, `Fighter.js` & `game.js`:**
+    - Nạp sẵn toàn bộ 80 spritesheet `quai_v2/truc_lam/<01..20>/` và `hoat_anh.json` trong `BattleScene.js`; dùng `Phaser.GameObjects.Sprite` trong `Fighter.js` để phát đủ 4 animation (`di_chuyen`, `danh`, `trung_don`, `chet`).
+    - **Chiều Quái đánh Người chơi:** Quái chạy `di_chuyen` + `leaf-storm` → `danh` + `magic-circle-cast` / `double-slash` → thu về; người chơi trúng đòn phát `hit-spark` + `shake` + trừ HP, hoặc hiện `🛡️ Đỡ đòn (-50%)` khi đang bật **Phòng thủ**.
+    - **Chiều Người chơi đánh Quái:** Quái phát `trung_don` + `hit-spark` + `shake`; khi HP về `0` phát `chet` + `holy-pillar` + `halo` rồi tan biến.
+    - Kiểm thử thực tế trên trình duyệt (`http://localhost:8000/`): `0` console error, `0` lỗi HTTP (`249/249` OK, gồm `hoat_anh.json` & 80 sheet `qv2_tl_*`), xác nhận cả 2 chiều đánh nhau hoạt động chính xác.
+
+- **Tách riêng Trang Chủ (Menu Chính) & Trang Cài Đặt (`game/src/ui.js`, `game/src/ui/styles.js`, `game/src/ui/settingsAndQuests.js`, `game/src/audio.js`):**
+  - Sinh ảnh nền 2K đêm trăng vách đá bằng Gemini (`Tạo hình ảnh`) lưu tại [main_menu_moon_bg.png](file:///d:/Downloads/project%20vibe%20code/game%20tu%20tien%20tieng%20anh/game/public/assets/ui/main_menu_moon_bg.png) (`1280×720`).
+  - **Trang Chủ (`#mainmenu`):** Logo thư pháp vàng kim **"Kiếm Khách Chuyển Sinh – Bí Mật Cổ Ngữ"** cùng cột nút gỗ trầm viền vàng đồng: `Tiếp Tục`, `Học Viện Cổ Ngữ`, `Túi Đồ`, `Nhiệm Vụ`, `Cài Đặt`, `Thoát Game`.
+  - **Trang Cài Đặt (`#settings`):** Tách riêng màn hình Cài đặt gồm Âm thanh (bật/tắt + thanh kéo BGM/SFX), Hiển thị & Điều khiển (Toàn màn hình, Tốc độ chạy chữ `Chậm/Vừa/Nhanh`, Hướng dẫn phím tắt `WASD, M, E, I`), Dữ liệu (`Lưu tiến trình`, `Đặt lại game` có xác nhận) và nút `Quay lại Trang Chủ`.
+  - Kiểm thử `npm.cmd run build` (`44 modules`, `0` lỗi) & test trình duyệt (`http://localhost:8000/`, `0` console error, `0` lỗi HTTP).
+
+---
+
+## 6. Báo cáo hoàn thiện nâng cấp B0 → B10 (theo `KE_HOACH_NANG_CAP.md`)
+- **Sao lưu an toàn:** Đã sao lưu `game/src` sang `backup_before_b0_b10/src`. Không copy/import `tools/` vào `src/` hay bản build Vite; giữ nguyên toàn bộ key `localStorage` cũ (`kktv_rpg_v1`, `kktv_quests_v1`, `kktv_academy_v1`, `kktv_daily_v1`, `kktv_settings_v1`, `kktv_best_*`), chỉ thêm mới `kktv_skills_v1` và `kktv_equip_v1`.
+- **B0 & B1 (Sửa 5 lỗi gốc, kích thước & đội hình so le):**
+  - Đồng bộ quái giữa Map (pixel `quai_v2/truc_lam/<id>/di_chuyen.png`) và Trận (tranh anime HD `assets/monsters/*.png`, tuyệt đối không lẫn sprite pixel 64×64 vào trận HD). 2 mẫu đủ 2 bản ở Trúc Lâm: **Trúc Diệp Xà (`04` ↔ `bamboo_snake.png`)** và **Hoa Ăn Thịt (`07` ↔ `carnivorous_plant.png`)**, kèm Boss **Trúc Yêu Vương (`20` ↔ `boss_truc_yeu_vuong.png`)**.
+  - Sửa lỗi `boss_trial` đưa object quái phụ thô vào trận; mọi quái đều đi qua `toBattleMonster`.
+  - Kích thước chuẩn: thường `120px`, Boss `172px`; đội hình 4v5 xếp so le rộng thoáng, không đè sprite/thanh máu, có mũi tên mục tiêu `▼` và vòng sáng lượt.
+  - Sửa `BattleScene.js:310` `scrollX` TypeError khi `Bỏ chạy` quay về map (dùng `sleep` + `launch` thay vì `start` làm shutdown `BattleScene`, thêm guard và ẩn sạch HUD trước khi về map).
+  - Sửa dịch chuyển **Bản đồ `M`** (bỏ `Container scrollFactor(0)` gây lệch hit-test trên Phaser 3.55.2; đặt trực tiếp các node/label/closeBtn lên Scene). Sửa lỗi `syncAudioBtns` khi bật/tắt nhạc trong Cài đặt. Sửa nhãn tên tướng thật trên các map.
+  - Nâng cấp Minimap (vẽ địa hình đặc trưng suối/cầu, chấm cổng, chấm đỏ quái tuần tra, nút nhanh `🎒 Túi [I]` & `🌟 Kỹ năng [K]`).
+- **B2 (Giao diện trận đấu):**
+  - Top HUD gọn 1 hàng: `Đội ta (N/4)`, `Địch (M/K)`, `Linh Khí` 9 viên ngọc, `Điểm/Combo`, `⏩ x1/x2`, `🤖 Tự động`, `i Nội tại`, `🏃 Bỏ chạy`; dời `#skillbar` xuống `top: 92px` tránh đè thanh âm thanh; ẩn nút `🔊 Nghe lại (R)` thừa khi đóng câu hỏi.
+  - Góc dưới trái: thanh thứ tự lượt kèm số `TU`. Góc dưới phải: chân dung tròn tướng đang đánh + vòng cung kỹ năng (`Thuốc`, `Thủ`, `Đánh`, `Chiêu 1/2/3`, mờ khi thiếu Linh Khí).
+- **B3 (Luật TU, Linh Khí, câu hỏi, khắc hệ):**
+  - Cập nhật `game/src/balance.js`, tách logic thuần sang `game/src/battleRules.js` và kiểm thử bằng `node --test scripts/test_battle_rules.mjs` (**4/4 PASS**).
+  - Đánh thường hỏi tiếng Anh (`đúng 0.7×` / `sai 0.4×`, `+1` Linh Khí, 3 câu liên tiếp `+2`). Skill 1/2/3 (`1.3× / 2.0× / 3.0×`, `-2 / -3 / -5` Linh Khí, không hỏi). Phòng thủ/Thuốc `60 TU`. Khắc hệ `×1.3` (`Hỏa > Băng > Lôi > Độc > Hỏa`, `Kiếm` trung tính). Bỏ Parry `< 2s`. Giữ Nộ & Tuyệt kỹ, Trúng độc, Bùa Hộ Mệnh. Tự động không tự trả lời câu hỏi. Tốc độ `x2` giữ đồng hồ câu hỏi thực `1×`.
+- **B4 (Map Trúc Lâm & chuyển cảnh 2 chiều):**
+  - Mở rộng `TrucLamScene.js` lên `3840×2160` (>3×3 màn hình), suối uốn lượn + 3 cầu gỗ + cá chép koi nhảy, quái pixel tuần tra (`Trúc Diệp Xà`, `Hoa Ăn Thịt`, Boss `Trúc Yêu Vương`).
+  - Hiệu ứng chuyển cảnh `flash + zoom + fadeOut` từ map pixel sang trận HD. Thắng quay về đúng vị trí `(x, y)` (quái biến mất rồi hồi sinh sau 20s); thua/bỏ chạy về điểm an toàn.
+- **B5 (Map Sơn Môn & công trình các chế độ):**
+  - Bổ sung cây hoa đào (`peach_tree`), dời 2 khóm tre không che biển tên `🔥 Tế Đàn Phục Thù` và `♾ Đài Vô Tận`, thêm điểm `👹 Boss Mẫu / Mini-Game`. Thêm thông báo thân thiện nếu mở Phục Thù khi chưa có từ sai.
+- **B6 (Khiên Boss 50% HP):**
+  - Khi Boss giảm còn `≤ 50% HP` dựng Khiên Cổ Ngữ (giảm 70% sát thương), hiện nút `🛡 Phá Khiên Boss!` mở ngẫu nhiên 1 trong 3 dạng **Nghe / Đọc / Cổ Ngữ** (`ACADEMY_BANK` + `SENTENCES`). Phá đúng thưởng `+2 Linh Khí`, `+25% Nộ` và sát thương phá khiên.
+- **B7 (Cây kỹ năng, Chiến thắng, Thất bại & Lên cấp):**
+  - Tạo `game/src/skillTree.js` (`kktv_skills_v1`) và `game/src/ui/progressionScreens.js`: Cây kỹ năng 6 nút nối dây vàng cho 5 tướng, cộng chỉ số trực tiếp vào trận; Popup Lên cấp tự động khi tăng cấp; Màn Chiến thắng rơi vật phẩm thật vào túi đồ; Màn Thất bại có mini-quiz ôn từ sai để hồi sinh đầy máu.
+- **B8 (4 vùng còn lại):**
+  - Sửa `BattleScene.setArenaZone` hiển thị đúng sàn đấu HD từng vùng (`arena_truc_lam`, `arena_tang_kinh_cac`, `arena_tuyet_son`, `arena_ma_vuc`, `arena_thien_gioi`). Cập nhật `init(data)` / `spawnPos` / `applyHeroVisualEquipment` cho cả `TangKinhCacScene`, `TuyetSonScene`, `MaVucScene`, `ThienGioiScene`.
+- **B9 (Túi đồ & Trang bị 8 ô):**
+  - Tạo `game/src/equipment.js` (`kktv_equip_v1`) và viết lại `renderBagModal` theo bố cục `04_man_hinh/khac/man_tui_do.png`: 5 tướng, 8 ô trang bị, lưới ba lô viền độ hiếm + 4 tab lọc, khung chi tiết so sánh tăng/giảm, nút Mặc/Tháo.
+  - Mẫu thử Kiếm Khách: 2 trang phục (`Thanh Trúc Bào`, `Xích Lân Giáp`) và 2 kiếm (`Thiết Kiếm`, `Hoàng Long Kiếm`) đổi ngoại hình (tint/hào quang) trên cả Túi đồ, Map và Trận.
+- **B10 (Kiểm thử tổng thể, build & ảnh chụp):**
+  - `node --test scripts/test_battle_rules.mjs`: **4/4 PASS**.
+  - Browser QA (`http://localhost:8000/`, `1280×720`): **`0` console error**, **`0` lỗi HTTP (`50/50` OK)**. Đã xác nhận đủ 7 chế độ (**Vượt Ải**, **Phục Thù**, **Vô Tận**, **Solo**, **Boss Mẫu**, **Thủ Thành**, **Ghép Cặp**), Bản đồ `M` click dịch chuyển sang Trúc Lâm/Ma Vực, F5 lưu `localStorage` (`Thanh Trúc Bào`, `Đánh thường 1/3`, `Lực chiến 2.231`), Settings bật/tắt nhạc `syncAudioBtns`.
+  - Đã sửa bổ sung sau đợt kiểm thử B10: bỏ guard `!scene.sys?.isActive()` trong `spawnPatrolMonsters` (để quái luôn hiện lại khi dịch chuyển `M` quay về Trúc Lâm) và cập nhật `exitToLobby` trên `TrucLamScene`/`SonMonPreviewScene` luôn gọi `backToLobby()` tránh màn trống.
+  - Lưu bộ ảnh chụp các màn chính tại `05_xem_truoc/verify_b0_b10/` (`01_main_menu.png` .. `10_ghep_cap.png`).
+
+### Ghi chú Placeholder Ảnh (Theo Quy tắc 4 — giữ sạch chờ đợt sinh ảnh)
+- Các bộ sprite pixel `quai_v2` riêng cho 4 vùng **Tàng Kinh Các, Tuyết Sơn, Ma Vực, Thiên Giới** tạm dùng placeholder sạch từ sprite có sẵn (thu nhỏ tỉ lệ `0.48` trên map, giữ ảnh HD gốc trong trận).
+- Bộ **paper-doll** tách lớp quần áo/tóc/vũ khí riêng cho 5 tướng tạm dùng hiệu ứng màu/hào quang (`armorTint`, `cssFilter`, `swordGlow`) trên sprite sẵn có để đổi ngoại hình khi mặc 2 áo & 2 kiếm.
+- Icon vật phẩm trong Túi đồ 8 ô tạm dùng bộ 10 icon HD sẵn có (`game/public/assets/items/*.png`), không ghi đè ảnh cũ.
+
+### Lưu ý kỹ thuật còn mở (nếu tinh chỉnh thêm)
+- Nút `⛩ Về Sảnh Sơn Môn` trên góc trên phải của 4 map phụ (`TangKinhCac`, `TuyetSon`, `MaVuc`, `ThienGioi`) nên gọi `backToLobby()` giống `TrucLamScene` / `SonMonPreviewScene`.
+- Khi mở `Học Viện Cổ Ngữ` từ `Tàng Kinh Các` rồi quay lại, kiểm tra lại tiêu điểm phím `WASD`.
+
+---
+
+## 7. Nâng cấp 7 mục (1 → 7, tuần tự)
+- **Mục 1 (Lỗi) — Xong:**
+  - Sao lưu `game/src` sang `backup_before_7muc/src`; bỏ nhuộm xanh/đỏ nhân vật ở `equipment.js`, `Fighter.js`, `MapNavigation.js`, `bagAndBestiary.js`.
+  - Tạo bản tileset mới `tang_kinh_cac_tiles_seamless.png` (clone mép `x=1/x=30` vào `x=0/x=31`, không ghi đè file cũ) để xóa sọc đen dọc ở sàn Tàng Kinh Các.
+  - Đồng bộ 1:1 quái Trúc Lâm (nhóm 3–4 con `Trúc Diệp Xà`, `Hoa Ăn Thịt`, `Trúc Yêu Vương`) giữa Map và Trận, cập nhật tiêu đề theo đúng mục tiêu đang chọn; `npm.cmd run build` xanh.
+- **Mục 2 (Giao diện) — Xong:**
+  - Thêm `storyData.js`, `attachZoneHudAndQuestCard` (thẻ nhiệm vụ gọn viền vàng đồng thu gọn được) và `showZoneStoryBanner` (fade-out sau ~2.9s) vào `MapNavigation.js`.
+  - Mở rộng `quests.js` thêm nhiệm vụ chính cho cả 5 vùng khám phá (giữ nguyên save cũ `kktv_quests_v1`) kèm `getZoneActiveQuest(zoneKey)`.
+  - Cân lại bố cục `.equip-modal` và bổ sung 8 biểu tượng SVG mờ rõ nét cho 8 ô trang bị trống trong `bagAndBestiary.js`; `npm.cmd run build` xanh.
+- **Mục 3 (Sảnh Sơn Môn) — Xong:**
+  - Chuyển đủ chức năng (`openShop`, `openLibrary`, `openDefense`, `openPairs` ở `extras.js`/`library.js`/`modes.js`) sang gắn trực tiếp trên `ui.root` và bố trí thành 4 cụm công trình trong `SonMonPreviewScene.js` (kèm menu `Diễn Võ Trường` cho Boss Mẫu / Thủ Thành / Ghép Cặp).
+  - Bỏ sảnh ảnh tĩnh `#lobby` cũ: `backToLobby()` và `ui.showLobby()` chuyển thẳng vào `SonMonPreviewScene` với thanh nút nhanh (`Trang Chủ`, `Sổ Quái`, `Túi [I]`, `Kỹ năng [K]`, `Bản đồ [M]`).
+  - Đã kiểm tra `npm.cmd run build` xanh (`0` lỗi).
+- **Mục 4 (Map 6 vùng & bóng đổ mềm) — Xong:**
+  - Thêm `ensureSoftShadowTexture` + `addContactShadow` (radial gradient mềm) vào `MapNavigation.js` và áp dụng dưới công trình, cây cối, đạo cụ, NPC, người chơi và quái tuần tra trên cả 6 vùng.
+  - Tinh chỉnh `TrucLamScene.js`: collider suối bám theo đúng hàm sóng của tile bờ `5`, căn 3 cầu gỗ khớp khít mép hai bờ; sắp xếp `SonMonPreviewScene.js` thành 4 cụm nối đường lát đá rõ ràng.
+  - Gắn `attachZoneHudAndQuestCard` + `showZoneStoryBanner` cho cả 6 vùng (`Sơn Môn`, `Trúc Lâm`, `Tàng Kinh Các`, `Tuyết Sơn`, `Ma Vực`, `Thiên Giới`); `npm.cmd run build` xanh.
+- **Mục 5 (Sàn đấu 5 layer có chiều sâu) — Xong:**
+  - Tạo `BattleStageLayers.js` tách 5 layer parallax riêng biệt (`trời & mây`, `núi xa`, `rừng/công trình giữa`, `mặt đất`, `tiền cảnh`) cho đủ 6 vùng (`son_mon`, `truc_lam`, `tang_kinh_cac`, `tuyet_son`, `ma_vuc`, `thien_gioi`), bỏ dùng 1 ảnh background dính liền.
+  - Gắn chuyển động riêng từng vùng (mây trôi, tán cây/đèn đung đưa, lá/hoa/tuyết/tro rơi, tia nắng xiên, gợn nước Trúc Lâm, ánh dung nham Ma Vực) + camera thở parallax nhẹ.
+  - Đã kiểm tra `npm.cmd run build` xanh (`0` lỗi).
+- **Mục 6 (Hoạt ảnh JRPG 2D Turn-based) — Xong:**
+  - Nâng cấp `Fighter.js`: Idle nhún thở lệch pha theo `slotIndex`; Attack 4 pha (`Anticipation` lùi nhẹ → `Dash` `Expo.out` kèm dư ảnh → `Strike` pixelfx → `Retreat` `Cubic.inOut` tiếp đất nén nhẹ).
+  - Hit có lực: `hitstop` ~52ms (72ms crit) + chớp trắng 1–2 nhịp + giật lùi `Expo.out` + rung camera nhẹ; Death nghiêng/hạ thấp, mờ dần kèm hạt tan biến và ẩn thanh máu.
+  - Nâng cấp số sát thương trong `vfx.js` bay theo quỹ đạo parabol có gia tốc trọng trường; `npm.cmd run build` xanh.
+- **Mục 7 (Cốt truyện & vật phẩm từng vùng) & `CAN_VE.md` — Xong:**
+  - Hoàn thiện `storyData.js` (mở đầu chuyển sinh, 6 banner vùng, hội thoại gặp & hạ cả 6 Boss), nối `ui.showStoryDialogue` vào `game.js` và tự ghi nhận `boss_<zone>_win` trong `quests.js`.
+  - Bổ sung 11 vật phẩm đặc trưng cho đủ 6 vùng vào `equipment.js` (giữ nguyên toàn bộ đồ cũ) và cập nhật `rollLoot(zone, isBoss)` rơi đúng vật phẩm vùng đó.
+  - Tạo `CAN_VE.md` liệt kê số ảnh từng vùng + chi phí ước tính (tách Đợt 1 Trúc Lâm chốt phong cách trước Đợt 2 cho 5 vùng còn lại).
+
+---
+
+## 8. Góc Làng Trúc (Pilot `nb3-pixel-prop-craft` + `nb3-pixel-character-craft`)
+- **4 Props Top-Down 3/4 (`prop_tool.py grid/sheet/trim` + `check_sprite.py`: `0 FAIL`, `alpha=[0,255]`, `0.0%` viền hồng):**
+  - Sao chép sang `game/public/assets/maps/areas/` (tên mới, không ghi đè ảnh cũ) và đăng ký trong `assetsManifest.js`: `lang_truc_nha_1.png` (`154×124`, 30 màu), `lang_truc_nha_2.png` (`161×135`, 30 màu), `lang_truc_gieng.png` (`72×82`, 28 màu), `lang_truc_sap_cho.png` (`95×83`, 28 màu).
+- **2 NPC `studio_64/topdown4` (`clean_npc_strips.py` + `assemble_sheet.py`):**
+  - Lấy mẫu đúng lưới đo được (`Thôn Trưởng S/E: 256×192`, `Tiểu Thương S: 200×150, E: 256×192`) và chạy bước khử tím viền ngoài (`purple_rim_left = 0`, `alpha = [0, 255]`, `qc.pass = true`, `0` frame cắt/trống).
+  - Hàng `W` tự lật từ `E`; riêng **2 sheet `walk_N` (lưng quay lên)** tạm dùng fallback `S` do đụng giới hạn quota ảnh **HTTP 429** (`reset ~4h48m`). Hai NPC trong Làng Trúc được thiết kế đi tuần **Đông ↔ Tây** và dừng đứng hướng **Nam (`f2` + thở nhẹ)** nên toàn bộ frame hiển thị trong game đều là frame thật sạch đẹp (`S, E, W`).
+  - Sao chép sang `game/public/assets/npc/thon_truong_sheet.png` và `tieu_thuong_sheet.png` (`512×256`, `64×64`/khung).
+- **Tích hợp vào `game/src/scenes/TrucLamScene.js`:**
+  - Thêm sân làng + đường đá nối vào `vertLeft` / `mainLower` tại `c=21..41, r=28..40` (`x=672..1344, y=1232..1648`, chừa rộng tránh quái tuần tra `(1450, 1420)` và suối).
+  - Đặt cả 4 props & 2 NPC ở `.setScale(2)` khớp tỉ lệ `Hero`, bóng đổ mềm tiếp xúc, collider sát chân tường/đế để đi ra sau Y-sorting (`depth = y`), tương tác `[E]`/Click cho Giếng đá, Thôn Trưởng & Tiểu Thương, đánh dấu trên Minimap.
+  - Thư mục trung gian & script hậu kỳ nằm riêng trong `pixel_lang_truc/` (không chạm `tools/`).
+

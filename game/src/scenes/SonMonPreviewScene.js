@@ -1,0 +1,854 @@
+import Phaser from 'phaser'
+import {
+	attachMinimapAndWorldMap,
+	attachZoneHudAndQuestCard,
+	addContactShadow,
+	preloadHeroSpritesheets,
+	resolveHeroAvatar,
+	getActiveHeroId,
+	applyHeroVisualEquipment,
+} from './MapNavigation'
+import { HEROES } from '../characters'
+import { GAME_W, GAME_H } from '../config'
+import { SAMPLE_ASSETS } from '../assetsManifest'
+import { INTRO_REINCARNATION } from '../storyData'
+import quests from '../quests'
+import progress from '../progress'
+import storage from '../storage'
+
+const PLAYER_HALF_W = 18
+const PLAYER_HALF_H = 10
+const WORLD_W = 3840
+const WORLD_H = 2160
+const BOUNDS = { minX: 64, maxX: WORLD_W - 64, minY: 160, maxY: WORLD_H - 48 }
+
+const DIALOGUE_REINCARNATION = INTRO_REINCARNATION
+
+// Giai đoạn 3: Khu vực Sơn Môn với di chuyển, va chạm vật cản, Y-sorting, NPC Sư phụ và lối vào các chế độ
+export default class SonMonPreviewScene extends Phaser.Scene {
+	constructor() {
+		super('SonMonPreviewScene')
+	}
+
+	preload() {
+		this.load.on('loaderror', (file) => console.error(`[SonMon] lỗi tải asset: ${file.url}`))
+		this.load.image('son_mon_bg', SAMPLE_ASSETS.backgrounds.son_mon_bg)
+		const tlTiles = SAMPLE_ASSETS.tilesets.truc_lam_tiles
+		this.load.image(tlTiles.key, tlTiles.path)
+		for (const [key, relPath] of Object.entries(SAMPLE_ASSETS.obstacles)) {
+			this.load.image(key, relPath)
+		}
+		for (const cfg of Object.values(SAMPLE_ASSETS.spritesheets)) {
+			this.load.spritesheet(cfg.key, cfg.path, {
+				frameWidth: cfg.frameWidth,
+				frameHeight: cfg.frameHeight,
+			})
+		}
+		preloadHeroSpritesheets(this)
+		this.load.atlas('vfx_halo', 'vfx/halo.png', 'vfx/halo.json')
+		this.load.atlas('vfx_magic-circle-cast', 'vfx/magic-circle-cast.png', 'vfx/magic-circle-cast.json')
+	}
+
+	init(data) {
+		this.spawnPos = data?.spawn || null
+	}
+
+	create() {
+		const uiEl = document.getElementById('ui')
+		if (uiEl) uiEl.style.display = 'none'
+
+		this.dialogueLines = null
+		this.dialogueIdx = 0
+		this.dialogueOnClose = null
+		this.colliders = []
+		this.interactables = []
+
+		// 1. Nền bản đồ top-down 3x3 màn hình — đường đá nối rõ sân trung tâm ra 4 cụm công trình
+		const cols = 120
+		const rows = 68
+		const mapData = Array.from({ length: rows }, (_, r) =>
+			Array.from({ length: cols }, (_, c) => {
+				// Sân trung tâm (Sư phụ + Đài đá)
+				if (c >= 14 && c <= 26 && r >= 13 && r <= 23) return 2
+				// Trục Bắc–Nam (Cổng Vượt Ải ↔ Sư phụ ↔ Tế Đàn Phục Thù & Đài Vô Tận)
+				if (c >= 19 && c <= 21 && r >= 11 && r <= 30) return 1
+				// Trục Đông–Tây (Học Viện / Lò Rèn / Sổ Từ ↔ Sư phụ ↔ Luyện Công / Diễn Võ / Cổng Trúc Lâm)
+				if (r >= 17 && r <= 19 && c >= 6 && c <= 42) return 1
+				// Nhánh nối xuống cụm Phục Thù & Vô Tận
+				if (r >= 26 && r <= 28 && c >= 14 && c <= 26) return 1
+				// Nhánh nối phía Tây (Sổ Từ + Đài Rèn)
+				if (c >= 9 && c <= 11 && r >= 18 && r <= 27) return 1
+				// Nhánh nối phía Đông (Diễn Võ Trường)
+				if (c >= 31 && c <= 34 && r >= 17 && r <= 23) return 1
+				return (r * 7 + c * 11) % 13 === 0 ? 3 : 0
+			})
+		)
+		const map = this.make.tilemap({ data: mapData, tileWidth: 32, tileHeight: 32 })
+		const tileset = map.addTilesetImage('truc_lam_tiles', 'truc_lam_tiles', 32, 32)
+		map.createLayer(0, tileset, 0, 0).setDepth(0)
+
+		// Cổng Sơn Môn HD + bóng đổ mềm
+		addContactShadow(this, 640, 442, 220, 48, 2)
+		this.add.image(640, 440, 'son_mon_gate').setOrigin(0.5, 1).setScale(1.05).setDepth(440)
+		this.colliders.push({ x: 560, y: 424, hw: 34, hh: 14 }, { x: 720, y: 424, hw: 34, hh: 14 })
+
+		// Cụm khóm trúc bao viền thoáng, không che biển tên công trình
+		const bamboos = [
+			{ key: 'bamboo_dense', x: 185, y: 465, scale: 1.0, flip: false, collide: true },
+			{ key: 'bamboo_dense', x: 1125, y: 465, scale: 1.0, flip: true, collide: true },
+			{ key: 'bamboo_cluster', x: 155, y: 780, scale: 1.08, flip: false, collide: true },
+			{ key: 'bamboo_cluster', x: 1210, y: 790, scale: 1.08, flip: true, collide: true },
+			{ key: 'bamboo_dense', x: 260, y: 990, scale: 0.96, flip: false, collide: true },
+			{ key: 'bamboo_dense', x: 1030, y: 990, scale: 0.96, flip: true, collide: true },
+		]
+		for (const b of bamboos) {
+			addContactShadow(this, b.x, b.y - 2, 118, 28, b.y - 2)
+			this.add.image(b.x, b.y, b.key).setOrigin(0.5, 1).setScale(b.scale).setFlipX(b.flip).setDepth(b.y)
+			if (b.collide) this.colliders.push({ x: b.x, y: b.y - 8, hw: 24, hh: 12 })
+		}
+
+		// 4 cụm công trình đầy đủ chức năng thay sảnh cũ (kèm bóng đổ tiếp xúc mềm)
+		const placements = [
+			{ key: 'stone_pillar', x: 430, y: 458, scale: 1, hw: 24, hh: 12, shW: 62 },
+			{ key: 'stone_pillar', x: 850, y: 458, scale: 1, hw: 24, hh: 12, shW: 62 },
+			{ key: 'stone_lantern', x: 350, y: 488, scale: 1, hw: 20, hh: 10, shW: 48 },
+			{ key: 'stone_lantern', x: 930, y: 488, scale: 1, hw: 20, hh: 10, shW: 48 },
+			{ key: 'peach_tree', x: 225, y: 615, scale: 0.94, hw: 28, hh: 14, shW: 136 },
+			{ key: 'peach_tree', x: 1085, y: 435, scale: 0.9, hw: 28, hh: 14, shW: 128 },
+			// Cụm Tây: Học Viện + Sổ Từ Vựng + Đài Rèn & Cửa Hàng
+			{ key: 'ancient_stele', x: 335, y: 615, scale: 1, hw: 26, hh: 12, shW: 86 },
+			{ key: 'scroll_stand', x: 315, y: 760, scale: 0.92, hw: 26, hh: 12, shW: 78 },
+			{ key: 'incense_burner', x: 365, y: 880, scale: 0.92, hw: 26, hh: 12, shW: 82 },
+			// Cụm Đông: Đình Luyện Công + Diễn Võ Trường (Boss Mẫu / Thủ Thành / Ghép Cặp)
+			{ key: 'bamboo_pavilion', x: 970, y: 590, scale: 0.95, hw: 68, hh: 22, shW: 196 },
+			{ key: 'training_dummy', x: 1095, y: 695, scale: 1, hw: 22, hh: 12, shW: 62 },
+			// Cụm Nam: Tế Đàn Phục Thù & Đài Vô Tận
+			{ key: 'demon_altar', x: 540, y: 890, scale: 0.88, hw: 44, hh: 16, shW: 128 },
+			{ key: 'celestial_altar', x: 770, y: 890, scale: 0.84, hw: 44, hh: 16, shW: 126 },
+		]
+		for (const p of placements) {
+			addContactShadow(this, p.x, p.y - 2, p.shW || 84, 24, p.y - 2)
+			const spr = this.add.image(p.x, p.y, p.key).setOrigin(0.5, 1).setScale(p.scale).setDepth(p.y)
+			this.colliders.push({ x: p.x, y: p.y - 8, hw: p.hw, hh: 12 })
+			if (p.key === 'ancient_stele') this.steleSprite = spr
+			if (p.key === 'scroll_stand') this.librarySprite = spr
+			if (p.key === 'incense_burner') this.shopSprite = spr
+			if (p.key === 'bamboo_pavilion') this.dummySprite = spr
+			if (p.key === 'training_dummy') this.arenaDummySprite = spr
+			if (p.key === 'demon_altar') this.revengeAltarSprite = spr
+			if (p.key === 'celestial_altar') this.endlessAltarSprite = spr
+			if (p.key === 'stone_lantern') {
+				const glow = this.add.circle(p.x, p.y - 54, 34, 0xffd266, 0.24).setDepth(p.y + 1).setBlendMode(Phaser.BlendModes.ADD)
+				this.tweens.add({ targets: glow, alpha: 0.42, scale: 1.15, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
+			}
+		}
+		this.cranes = []
+
+		// Hiệu ứng môi trường nhẹ từ pixelfx (vòng sáng cổng & hào quang Sư phụ)
+		if (!this.anims.exists('sm_halo')) {
+			this.anims.create({
+				key: 'sm_halo',
+				frames: this.anims.generateFrameNames('vfx_halo', { prefix: 'halo ', start: 0, end: 34 }),
+				frameRate: 18,
+				repeat: -1,
+			})
+		}
+		if (!this.anims.exists('sm_gate_circle')) {
+			this.anims.create({
+				key: 'sm_gate_circle',
+				frames: this.anims.generateFrameNames('vfx_magic-circle-cast', { prefix: 'magic-circle-cast ', start: 28, end: 72 }),
+				frameRate: 18,
+				repeat: -1,
+			})
+		}
+		this.add
+			.sprite(640, 426, 'vfx_magic-circle-cast')
+			.setScale(0.95, 0.42)
+			.setAlpha(0.36)
+			.setTint(0xff8c5a)
+			.setBlendMode(Phaser.BlendModes.ADD)
+			.setDepth(12)
+			.play('sm_gate_circle')
+		this.add
+			.sprite(640, 488, 'vfx_halo')
+			.setScale(1.1, 0.5)
+			.setAlpha(0.35)
+			.setTint(0xffd24a)
+			.setBlendMode(Phaser.BlendModes.ADD)
+			.setDepth(12)
+			.play('sm_halo')
+
+		// Tạo animation nếu chưa có
+		const kk = resolveHeroAvatar(this)
+		this.avatarCfg = kk
+		const sp = SAMPLE_ASSETS.spritesheets.su_phu
+		if (!this.anims.exists(sp.anims.idle.key)) {
+			this.anims.create({
+				key: sp.anims.idle.key,
+				frames: this.anims.generateFrameNumbers(sp.key, { start: sp.anims.idle.start, end: sp.anims.idle.end }),
+				frameRate: sp.anims.idle.frameRate,
+				repeat: sp.anims.idle.repeat,
+			})
+		}
+
+		// NPC Sư phụ + Va chạm chân + Biểu tượng nhiệm vụ
+		this.master = this.add.sprite(640, 495, sp.key, 0).setOrigin(0.5, 1).setScale(2).setDepth(495)
+		this.master.play(sp.anims.idle.key)
+		this.master.setInteractive({ useHandCursor: true })
+		this.colliders.push({ x: 640, y: 488, hw: 24, hh: 12 })
+
+		this.add
+			.text(640, 504, 'Sư phụ Sơn Môn', {
+				font: 'bold 15px "Noto Serif", serif',
+				color: '#ffe6a5',
+				backgroundColor: '#101721cc',
+				padding: { x: 8, y: 3 },
+			})
+			.setOrigin(0.5, 0)
+			.setDepth(900)
+
+		this.questIcon = this.add.sprite(640, 365, SAMPLE_ASSETS.spritesheets.quest_icons.key, 0).setScale(1.2).setDepth(900)
+		this.tweens.add({
+			targets: this.questIcon,
+			y: 355,
+			duration: 650,
+			yoyo: true,
+			repeat: -1,
+			ease: 'Sine.inOut',
+		})
+
+		// Các điểm tương tác / lối vào chế độ cũ
+		this.addInteractable({
+			id: 'master',
+			x: 640,
+			y: 495,
+			radius: 120,
+			prompt: '[E] hoặc Click: Nói chuyện với Sư phụ',
+			ringColor: 0xffd24a,
+			sprite: this.master,
+			onTrigger: () => this.openMasterDialogue(),
+		})
+		this.addInteractable({
+			id: 'gate',
+			x: 640,
+			y: 422,
+			radius: 95,
+			label: '⚔ Cổng Vượt Ải',
+			prompt: '[E] hoặc Click: Vào Đấu Trường Vượt Ải',
+			ringColor: 0xff7b54,
+			onTrigger: () => this.exitPreview('menu'),
+		})
+		this.addInteractable({
+			id: 'stele',
+			x: 340,
+			y: 615,
+			radius: 110,
+			label: '🎧 Bia Học Viện Cổ Ngữ',
+			prompt: '[E] hoặc Click: Mở Học Viện Cổ Ngữ',
+			ringColor: 0x64beff,
+			sprite: this.steleSprite,
+			onTrigger: () => this.exitPreview('daily'),
+		})
+		this.addInteractable({
+			id: 'dummy',
+			x: 980,
+			y: 600,
+			radius: 115,
+			label: '📜 Khu Luyện Công',
+			prompt: '[E] hoặc Click: Mở Thẻ Từ Vựng',
+			ringColor: 0x6eee96,
+			sprite: this.dummySprite,
+			onTrigger: () => this.exitPreview('practice'),
+		})
+		this.addInteractable({
+			id: 'library',
+			x: 315,
+			y: 765,
+			radius: 95,
+			label: '📚 Sổ Từ Vựng',
+			prompt: '[E] hoặc Click: Mở Tàng Kinh Các (Tra cứu / Thêm từ)',
+			ringColor: 0xf59e0b,
+			sprite: this.librarySprite,
+			onTrigger: () => this.openDomModal((ui, done) => ui.h.onOpenLibrary ? ui.h.onOpenLibrary(done) : this.scene.get('BattleScene')?.game?.extras?.openLibrary(done)),
+		})
+		this.addInteractable({
+			id: 'shop',
+			x: 365,
+			y: 885,
+			radius: 95,
+			label: '⚒ Đài Rèn & Cửa Hàng',
+			prompt: '[E] hoặc Click: Nâng cấp trang bị & Mua đan dược',
+			ringColor: 0xfde047,
+			sprite: this.shopSprite,
+			onTrigger: () => this.openDomModal((_, done) => this.scene.get('BattleScene')?.game?.extras?.openShop(done)),
+		})
+		this.addInteractable({
+			id: 'revenge',
+			x: 540,
+			y: 895,
+			radius: 110,
+			label: '🔥 Tế Đàn Phục Thù',
+			prompt: '[E] hoặc Click: Vào Đấu Trường Phục Thù',
+			ringColor: 0xff6b6b,
+			sprite: this.revengeAltarSprite,
+			onTrigger: () => {
+				if (!storage.getWrongList().length) {
+					return this.showToastBanner('Chưa có từ nào cần phục thù! Hãy đánh 1 trận hoặc sai 1 từ trước.')
+				}
+				const battle = this.scene.get('BattleScene')
+				if (battle?.game) {
+					this.exitPreview('lobby')
+					battle.game.start('revenge')
+				}
+			},
+		})
+		this.addInteractable({
+			id: 'endless',
+			x: 770,
+			y: 895,
+			radius: 110,
+			label: '♾ Đài Vô Tận',
+			prompt: '[E] hoặc Click: Vào chế độ Vô Tận',
+			ringColor: 0xfde047,
+			sprite: this.endlessAltarSprite,
+			onTrigger: () => {
+				const battle = this.scene.get('BattleScene')
+				if (battle?.game) {
+					this.exitPreview('lobby')
+					battle.game.start('endless')
+				}
+			},
+		})
+		this.addInteractable({
+			id: 'modes_dummy',
+			x: 1095,
+			y: 700,
+			radius: 100,
+			label: '🏯 Diễn Võ Trường',
+			prompt: '[E] hoặc Click: Boss Mẫu / Thủ Thành / Ghép Cặp',
+			ringColor: 0xf97316,
+			sprite: this.arenaDummySprite,
+			onTrigger: () => this.toggleMiniModeMenu(),
+		})
+		this.tangKinhCacGate = this.add.image(1260, 480, 'portal_gate').setOrigin(0.5, 1).setScale(0.9).setDepth(480)
+		this.addInteractable({
+			id: 'tang_kinh_cac',
+			x: 1260,
+			y: 485,
+			radius: 105,
+			label: '📚 Tàng Kinh Các',
+			prompt: '[E] hoặc Click: Vào Tàng Kinh Các',
+			ringColor: 0xf59e0b,
+			sprite: this.tangKinhCacGate,
+			onTrigger: () => {
+				this.switchingMap = true
+				this.scene.start('TangKinhCacScene', { from: 'SonMonPreviewScene' })
+			},
+		})
+
+		// Cổng dịch chuyển sang khu vực Trúc Lâm (bên phải sân)
+		this.trucLamGate = this.add.image(1172, 495, 'portal_gate').setOrigin(0.5, 1).setScale(0.82).setDepth(495)
+		this.colliders.push({ x: 1172, y: 486, hw: 34, hh: 12 })
+		this.addInteractable({
+			id: 'truc_lam',
+			x: 1172,
+			y: 505,
+			radius: 110,
+			label: '🎋 Cổng Trúc Lâm',
+			prompt: '[E] hoặc Click: Dịch chuyển sang Trúc Lâm',
+			ringColor: 0x5ec8ff,
+			sprite: this.trucLamGate,
+			onTrigger: () => this.goToTrucLam(),
+		})
+
+		// Nhân vật đang chọn (Idle / Walk) + Camera bám theo nhân vật trong 3840x2160
+		const activeHero = HEROES.find((h) => h.id === getActiveHeroId(this)) || HEROES[0]
+		const sx = this.spawnPos?.x ?? 540
+		const sy = this.spawnPos?.y ?? 620
+		this.player = this.add.sprite(sx, sy, this.avatarCfg.key, 0).setOrigin(0.5, 1).setScale(2).setDepth(sy)
+		applyHeroVisualEquipment(this, this.player)
+		this.player.play(this.avatarCfg.anims.idle.key)
+		this.cameras.main.setBounds(0, 0, WORLD_W, WORLD_H).startFollow(this.player, true, 0.1, 0.1)
+		this.playerLabel = this.add
+			.text(sx, sy + 8, activeHero.name, {
+				font: 'bold 14px "Noto Serif", serif',
+				color: '#9ee7ff',
+				backgroundColor: '#101721cc',
+				padding: { x: 8, y: 2 },
+			})
+			.setOrigin(0.5, 0)
+			.setDepth(900)
+
+		// Điều khiển WASD / Mũi tên + phím E tương tác
+		this.cursors = this.input.keyboard.createCursorKeys()
+		this.wasd = this.input.keyboard.addKeys('W,A,S,D')
+		this.keyE = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.E)
+		this.keySpace = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE)
+
+		// HUD gọn + Thẻ nhiệm vụ thu gọn + Banner cốt truyện (Mục 2)
+		this.zoneHud = attachZoneHudAndQuestCard(this, {
+			zoneKey: 'son_mon',
+			zoneName: '⛩ Sơn Môn',
+		})
+		this.hudText = null
+		this.masterShadow = addContactShadow(this, 640, 496, 56, 16, 493)
+		this.playerShadow = addContactShadow(this, sx, sy + 2, 48, 15, sy - 1)
+
+		// Thanh thông báo ngắn gọn khi thiếu từ Phục Thù
+		this.noticeToast = this.add
+			.text(GAME_W / 2, 164, '', {
+				font: 'bold 14px "Noto Serif", serif',
+				color: '#fef08a',
+				backgroundColor: '#0f172ae8',
+				padding: { x: 14, y: 7 },
+			})
+			.setOrigin(0.5)
+			.setScrollFactor(0)
+			.setDepth(9350)
+			.setVisible(false)
+
+		// Menu chọn nhanh tại Diễn Võ Trường (Boss Mẫu / Thủ Thành / Ghép Cặp)
+		this.miniMenuObjs = []
+		this.buildMiniModeMenu()
+
+		// Gợi ý tương tác nổi khi lại gần NPC / Cổng / Công trình
+		this.promptText = this.add
+			.text(GAME_W / 2, 686, '', {
+				font: 'bold 15px "Noto Serif", serif',
+				color: '#fff6d6',
+				backgroundColor: '#1a2736ee',
+				padding: { x: 14, y: 7 },
+			})
+			.setOrigin(0.5, 1)
+			.setScrollFactor(0)
+			.setDepth(9205)
+			.setVisible(false)
+			.setInteractive({ useHandCursor: true })
+		this.promptText.on('pointerdown', () => {
+			if (!this.dialogueLines && this.activeInteractable) this.activeInteractable.onTrigger()
+		})
+
+		// Góc trên phải: Trang Chủ + Sổ Quái (nút Túi [I] / Kỹ năng [K] / Bản đồ [M] nằm trong minimap)
+		const homeBtn = this.add
+			.text(GAME_W - 20, 16, '🏠 Trang Chủ', {
+				font: 'bold 14px "Noto Serif", serif',
+				color: '#ffe3a0',
+				backgroundColor: '#1c2836',
+				padding: { x: 12, y: 7 },
+			})
+			.setOrigin(1, 0)
+			.setScrollFactor(0)
+			.setDepth(9200)
+			.setInteractive({ useHandCursor: true })
+		homeBtn.on('pointerdown', () => this.goMainMenu())
+
+		const bestBtn = this.add
+			.text(GAME_W - 144, 16, '👹 Sổ Quái', {
+				font: 'bold 14px "Noto Serif", serif',
+				color: '#fecaca',
+				backgroundColor: '#1e293b',
+				padding: { x: 11, y: 7 },
+			})
+			.setOrigin(1, 0)
+			.setScrollFactor(0)
+			.setDepth(9200)
+			.setInteractive({ useHandCursor: true })
+		bestBtn.on('pointerdown', () => {
+			this.openDomModal((ui) => ui.showBestiary100?.())
+		})
+
+		attachMinimapAndWorldMap(this, {
+			worldW: WORLD_W,
+			worldH: WORLD_H,
+			currentKey: 'SonMonPreviewScene',
+			features: [
+				{ x: 448, y: 416, w: 384, h: 320, color: 0x94a3b8, alpha: 0.45 },
+				{ x: 192, y: 544, w: 1152, h: 96, color: 0x64748b, alpha: 0.55 },
+			],
+			portals: [
+				{ x: 1260, y: 485, color: 0xf59e0b },
+				{ x: 1172, y: 505, color: 0x34d399 },
+			],
+		})
+
+		this.buildDialogueBox()
+		this.refreshQuestHud()
+
+		// Tự động hiện cốt truyện chuyển sinh ở lần đầu vào Sơn Môn
+		if (!quests.isIntroSeen()) {
+			this.openDialogue(DIALOGUE_REINCARNATION, {
+				skippable: true,
+				onClose: () => quests.markIntroSeen(),
+			})
+		}
+
+		this.switchingMap = false
+		this.events.once('shutdown', () => {
+			if (uiEl && !this.switchingMap) uiEl.style.display = ''
+		})
+	}
+
+	addInteractable(cfg) {
+		const ring = this.add.ellipse(cfg.x, cfg.y + 4, 72, 24, cfg.ringColor, 0.24).setDepth(10)
+		ring.setStrokeStyle(2, cfg.ringColor, 0.8)
+		this.tweens.add({
+			targets: ring,
+			scaleX: 1.12,
+			scaleY: 1.12,
+			alpha: 0.45,
+			duration: 950,
+			yoyo: true,
+			repeat: -1,
+			ease: 'Sine.inOut',
+		})
+		if (cfg.label) {
+			const tag = this.add
+				.text(cfg.x, cfg.id === 'gate' ? 154 : cfg.y - 124, cfg.label, {
+					font: 'bold 13px "Noto Serif", serif',
+					color: '#e8f4ff',
+					backgroundColor: '#0e1621cc',
+					padding: { x: 7, y: 3 },
+				})
+				.setOrigin(0.5, 1)
+				.setDepth(900)
+				.setInteractive({ useHandCursor: true })
+			tag.on('pointerdown', () => {
+				if (!this.dialogueLines) cfg.onTrigger()
+			})
+		}
+		if (cfg.sprite) {
+			cfg.sprite.setInteractive({ useHandCursor: true })
+			cfg.sprite.on('pointerdown', () => {
+				if (!this.dialogueLines) cfg.onTrigger()
+			})
+		}
+		this.interactables.push(cfg)
+	}
+
+	buildDialogueBox() {
+		this.dlgGroup = this.add.container(0, 0).setScrollFactor(0).setDepth(1100).setVisible(false)
+		const bg = this.add.rectangle(GAME_W / 2, 608, 920, 148, 0x0e1722, 0.94).setStrokeStyle(2, 0xcfa346)
+		bg.setInteractive({ useHandCursor: true })
+		bg.on('pointerdown', () => this.advanceDialogue())
+		this.dlgSpeaker = this.add.text(204, 548, '', {
+			font: 'bold 18px "Noto Serif", serif',
+			color: '#ffd24a',
+		})
+		this.dlgSkip = this.add
+			.text(1080, 546, 'Bỏ qua ⏭', {
+				font: 'bold 13px "Noto Serif", serif',
+				color: '#ffd7b8',
+				backgroundColor: '#283647',
+				padding: { x: 10, y: 4 },
+			})
+			.setOrigin(1, 0)
+			.setInteractive({ useHandCursor: true })
+		this.dlgSkip.on('pointerdown', () => this.closeDialogue())
+
+		this.dlgBody = this.add.text(204, 578, '', {
+			font: '600 16px "Noto Serif", serif',
+			color: '#f3e6c4',
+			wordWrap: { width: 870 },
+			lineSpacing: 6,
+		})
+		this.dlgHint = this.add
+			.text(1080, 662, 'Nhấn [E] / Click để tiếp tục ▸', {
+				font: 'bold 14px "Noto Serif", serif',
+				color: '#9ee7ff',
+			})
+			.setOrigin(1, 1)
+		this.dlgGroup.add([bg, this.dlgSpeaker, this.dlgSkip, this.dlgBody, this.dlgHint])
+	}
+
+	openDialogue(lines, { skippable = false, onClose = null } = {}) {
+		this.dialogueLines = lines
+		this.dialogueIdx = 0
+		this.dialogueOnClose = onClose
+		this.dlgSkip.setVisible(skippable)
+		this.showDialogueLine()
+	}
+
+	closeDialogue() {
+		if (!this.dialogueLines) return
+		const cb = this.dialogueOnClose
+		this.dialogueLines = null
+		this.dialogueOnClose = null
+		this.dlgGroup.setVisible(false)
+		if (cb) cb()
+		this.refreshQuestHud()
+	}
+
+	openMasterDialogue() {
+		const res = quests.claimReady()
+		if (res.claimed.length) {
+			const names = res.claimed.map((q) => q.title).join(', ')
+			const lines = [
+				{
+					speaker: 'Sư phụ Sơn Môn',
+					text: `Tuyệt lắm! Đệ tử đã hoàn thành: ${names}. Nhận thưởng +${res.totalXp} Kinh nghiệm và +${res.totalCoins} Linh thạch!`,
+				},
+			]
+			if (res.unlocked.length) {
+				const next = res.unlocked[0]
+				quests.acceptAvailable()
+				lines.push({
+					speaker: 'Sư phụ Sơn Môn',
+					text: `Nhiệm vụ mới (${next.type}): “${next.title}” — ${next.desc}`,
+				})
+			}
+			return this.openDialogue(lines)
+		}
+
+		const accepted = quests.acceptAvailable()
+		if (accepted.length) {
+			const listText = accepted.map((q) => `• [${q.type}] ${q.title}: ${q.desc}`).join('\n')
+			return this.openDialogue([
+				{
+					speaker: 'Sư phụ Sơn Môn',
+					text: 'Chào mừng đệ tử! Đây là các nhiệm vụ tu luyện Cổ Ngữ đầu tiên dành cho con:',
+				},
+				{
+					speaker: 'Sư phụ Sơn Môn',
+					text: listText,
+				},
+			])
+		}
+
+		const active = quests.getAll().filter((q) => q.status === 'active')
+		if (active.length) {
+			const listText = active.map((q) => `• [${q.type}] ${q.title}: ${q.desc}`).join('\n')
+			return this.openDialogue([
+				{
+					speaker: 'Sư phụ Sơn Môn',
+					text: `Đệ tử đang thực hiện:\n${listText}`,
+				},
+			])
+		}
+
+		return this.openDialogue([
+			{
+				speaker: 'Sư phụ Sơn Môn',
+				text: 'Con đã hoàn thành toàn bộ thử thách hiện tại tại Sơn Môn! Hãy tiếp tục rèn luyện Cổ Ngữ mỗi ngày để chuẩn bị bước vào Trúc Lâm.',
+			},
+		])
+	}
+
+	showDialogueLine() {
+		const line = this.dialogueLines[this.dialogueIdx]
+		this.dlgSpeaker.setText(line.speaker)
+		this.dlgBody.setText(line.text)
+		const isLast = this.dialogueIdx >= this.dialogueLines.length - 1
+		this.dlgHint.setText(isLast ? '[E] / Click để đóng ✓' : '[E] / Click để tiếp tục ▸')
+		this.dlgGroup.setVisible(true)
+		this.promptText.setVisible(false)
+	}
+
+	advanceDialogue() {
+		if (!this.dialogueLines) return
+		this.dialogueIdx++
+		if (this.dialogueIdx < this.dialogueLines.length) {
+			this.showDialogueLine()
+			return
+		}
+		this.closeDialogue()
+	}
+
+	refreshQuestHud() {
+		const iconState = quests.getNpcIconState()
+		if (this.questIcon) {
+			if (iconState === 'done') {
+				this.questIcon.setVisible(false)
+			} else {
+				this.questIcon.setVisible(true)
+				this.questIcon.setFrame(iconState === 'ready' ? 1 : iconState === 'available' ? 0 : 2)
+			}
+		}
+
+		const list = quests.getAll().filter((q) => q.status !== 'locked' && q.status !== 'claimed')
+		const lines = list.map((q) => {
+			const mark = q.status === 'ready' ? '? [Trả Sư phụ]' : q.status === 'available' ? '! [Nhận]' : '★'
+			return `${mark} [${q.type}] ${q.title}: ${q.desc}`
+		})
+		if (this.zoneHud) this.zoneHud.refresh()
+		else if (this.hudText) {
+			const summary = lines.length ? lines.join('\n') : '✓ Đã hoàn thành toàn bộ nhiệm vụ Sơn Môn!'
+			this.hudText.setText(`Sơn Môn · Cấp ${progress.level()} · 💎 ${progress.coins}\n${summary}`)
+		}
+	}
+
+	showToastBanner(msg) {
+		if (!this.noticeToast) return
+		this.noticeToast.setText(msg).setVisible(true)
+		if (this.toastEvt) this.toastEvt.remove()
+		this.toastEvt = this.time.delayedCall(2600, () => this.noticeToast?.setVisible(false))
+	}
+
+	openDomModal(opener) {
+		const battle = this.scene.get('BattleScene')
+		const ui = battle?.game?.ui
+		const uiEl = document.getElementById('ui')
+		if (!ui || !uiEl) return
+		uiEl.style.display = ''
+		;['mainmenu', 'settings', 'lobby', 'menu', 'practice', 'daily', 'hud', 'quiz', 'result'].forEach((id) => {
+			document.getElementById(id)?.classList.add('hidden')
+		})
+		opener(ui, () => {
+			uiEl.style.display = 'none'
+			this.refreshQuestHud()
+		})
+	}
+
+	buildMiniModeMenu() {
+		const bg = this.add.rectangle(640, 360, 420, 224, 0x0b1220, 0.96).setStrokeStyle(2, 0xe6be5c).setScrollFactor(0).setDepth(9450).setVisible(false)
+		const title = this.add.text(640, 276, '🏯 DIỄN VÕ TRƯỜNG', { fontFamily: '"Noto Serif", Georgia, serif', fontSize: '19px', fontStyle: 'bold', color: '#fde68a' }).setOrigin(0.5).setScrollFactor(0).setDepth(9452).setVisible(false)
+		const mk = (y, label, fn) => {
+			const b = this.add.text(640, y, label, { fontSize: '15px', fontStyle: 'bold', color: '#fff8dc', backgroundColor: '#1e293b', padding: { x: 24, y: 8 } }).setOrigin(0.5).setScrollFactor(0).setDepth(9452).setInteractive({ useHandCursor: true }).setVisible(false)
+			b.on('pointerdown', () => {
+				this.setMiniModeVisible(false)
+				fn()
+			})
+			return b
+		}
+		const b1 = mk(322, '👹 Đấu Boss Mẫu (Khiên 50%)', () => {
+			const battle = this.scene.get('BattleScene')
+			if (battle?.game) {
+				this.exitPreview('lobby')
+				battle.game.start('boss_trial')
+			}
+		})
+		const b2 = mk(368, '🏯 Thủ Thành (Gõ từ)', () => this.openDomModal((_, done) => this.scene.get('BattleScene')?.game?.extras?.openDefense(done)))
+		const b3 = mk(414, '🀄 Ghép Cặp (Lật thẻ)', () => this.openDomModal((_, done) => this.scene.get('BattleScene')?.game?.extras?.openPairs(done)))
+		const close = this.add.text(830, 260, '✕', { fontSize: '16px', fontStyle: 'bold', color: '#fecaca', backgroundColor: '#7f1d1d', padding: { x: 8, y: 3 } }).setOrigin(1, 0).setScrollFactor(0).setDepth(9453).setInteractive({ useHandCursor: true }).setVisible(false)
+		close.on('pointerdown', () => this.setMiniModeVisible(false))
+		this.miniMenuObjs = [bg, title, b1, b2, b3, close]
+		this.miniMenuOpen = false
+	}
+
+	setMiniModeVisible(vis) {
+		this.miniMenuOpen = Boolean(vis)
+		;(this.miniMenuObjs || []).forEach((o) => o && o.active && o.setVisible(this.miniMenuOpen))
+	}
+
+	toggleMiniModeMenu() {
+		this.setMiniModeVisible(!this.miniMenuOpen)
+	}
+
+	goMainMenu() {
+		const uiEl = document.getElementById('ui')
+		if (uiEl) uiEl.style.display = ''
+		const battle = this.scene.get('BattleScene')
+		this.switchingMap = false
+		this.scene.stop('SonMonPreviewScene')
+		this.scene.wake('BattleScene')
+		battle?.game?.ui?.showMainMenu?.()
+	}
+
+	overlapsCollider(x, y) {
+		if (x < BOUNDS.minX || x > BOUNDS.maxX || y < BOUNDS.minY || y > BOUNDS.maxY) return true
+		for (const c of this.colliders) {
+			if (Math.abs(x - c.x) < PLAYER_HALF_W + c.hw && Math.abs(y - c.y) < PLAYER_HALF_H + c.hh) {
+				return true
+			}
+		}
+		return false
+	}
+
+	moveWithCollision(dx, dy) {
+		if (dx !== 0 && !this.overlapsCollider(this.player.x + dx, this.player.y)) {
+			this.player.x += dx
+		}
+		if (dy !== 0 && !this.overlapsCollider(this.player.x, this.player.y + dy)) {
+			this.player.y += dy
+		}
+	}
+
+	goToTrucLam() {
+		this.switchingMap = true
+		this.scene.stop('SonMonPreviewScene')
+		this.scene.start('TrucLamScene')
+	}
+
+	exitPreview(targetScreen = 'lobby') {
+		const uiEl = document.getElementById('ui')
+		if (uiEl) uiEl.style.display = ''
+		const battle = this.scene.get('BattleScene')
+		this.scene.stop('SonMonPreviewScene')
+		this.scene.wake('BattleScene')
+		if (battle && battle.game && battle.game.ui) {
+			if (targetScreen === 'menu') battle.game.ui.showMenu()
+			else if (targetScreen === 'daily') battle.game.ui.showDaily()
+			else if (targetScreen === 'practice') battle.game.ui.showPractice()
+			else if (battle.game.backToLobby) battle.game.backToLobby()
+			else battle.game.ui.showLobby()
+		}
+	}
+
+	update(time, delta) {
+		const dt = delta / 1000
+		if (this.cranes) {
+			for (const c of this.cranes) {
+				c.spr.x += c.vx * dt
+				c.spr.y = c.baseY + Math.sin(time * 0.0018 + c.phase) * 7
+				if (c.vx > 0 && c.spr.x > GAME_W + 60) {
+					c.vx = -Math.abs(c.vx)
+					c.spr.setFlipX(true)
+				} else if (c.vx < 0 && c.spr.x < -60) {
+					c.vx = Math.abs(c.vx)
+					c.spr.setFlipX(false)
+				}
+			}
+		}
+
+		const ePressed = Phaser.Input.Keyboard.JustDown(this.keyE) || Phaser.Input.Keyboard.JustDown(this.keySpace)
+		if (this.dialogueLines) {
+			const idleKey = this.avatarCfg.anims.idle.key
+			if (this.player.anims.currentAnim?.key !== idleKey) this.player.play(idleKey)
+			if (ePressed) this.advanceDialogue()
+			return
+		}
+		let vx = 0
+		let vy = 0
+		if (this.cursors.left.isDown || this.wasd.A.isDown) vx -= 1
+		if (this.cursors.right.isDown || this.wasd.D.isDown) vx += 1
+		if (this.cursors.up.isDown || this.wasd.W.isDown) vy -= 1
+		if (this.cursors.down.isDown || this.wasd.S.isDown) vy += 1
+
+		const moving = vx !== 0 || vy !== 0
+		const animKey = moving
+			? this.avatarCfg.anims.walk.key
+			: this.avatarCfg.anims.idle.key
+
+		if (this.player.anims.currentAnim?.key !== animKey) {
+			this.player.play(animKey)
+		}
+
+		if (moving) {
+			const len = Math.hypot(vx, vy)
+			const speed = 220
+			this.moveWithCollision((vx / len) * speed * dt, (vy / len) * speed * dt)
+			if (vx !== 0) this.player.setFlipX(vx < 0)
+		}
+
+		this.player.setDepth(this.player.y)
+		if (this.playerShadow) this.playerShadow.setPosition(this.player.x, this.player.y + 2).setDepth(this.player.y - 1)
+		this.playerLabel.setPosition(this.player.x, this.player.y + 8)
+
+		// Tìm điểm tương tác gần nhất
+		let nearest = null
+		let bestDist = Infinity
+		for (const item of this.interactables) {
+			const d = Phaser.Math.Distance.Between(this.player.x, this.player.y, item.x, item.y)
+			if (d <= item.radius && d < bestDist) {
+				bestDist = d
+				nearest = item
+			}
+		}
+		this.activeInteractable = nearest
+		if (nearest) {
+			this.promptText.setText(nearest.prompt).setVisible(true)
+			if (ePressed) nearest.onTrigger()
+		} else {
+			this.promptText.setVisible(false)
+		}
+	}
+}

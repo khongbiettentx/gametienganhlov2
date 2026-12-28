@@ -1,0 +1,887 @@
+import Phaser from 'phaser';
+import { SAMPLE_ASSETS } from '../assetsManifest.js';
+import { MONSTERS_BY_ZONE } from '../data/monsters.js';
+import { ZONE_BANNERS } from '../storyData.js';
+import quests from '../quests.js';
+import progress from '../progress.js';
+
+export const HERO_SPRITE_MAP = {
+	hero_1: 'kiem_khach',
+	hero_2: 'dao_si',
+	hero_3: 'nu_hiep',
+	hero_4: 'phap_su',
+	hero_5: 'anh_ve',
+};
+
+// Bộ nạp xếp hàng an toàn tránh đụng độ 2 lần gọi scene.load.start() trong Phaser 3.55.2 (BUG-01)
+export function safeQueueLoad(scene, onDone) {
+	if (!scene?.load || !onDone) return;
+	if (!scene.__queuedLoadCallbacks) scene.__queuedLoadCallbacks = [];
+	scene.__queuedLoadCallbacks.push(onDone);
+	if (scene.__queuedLoadHooked) return;
+	scene.__queuedLoadHooked = true;
+	const flush = () => {
+		scene.__queuedLoadHooked = false;
+		const cbs = scene.__queuedLoadCallbacks || [];
+		scene.__queuedLoadCallbacks = [];
+		for (const fn of cbs) {
+			try { fn(); } catch (err) { console.error('[safeQueueLoad]', err); }
+		}
+	};
+	scene.load.once('complete', flush);
+	if (!scene.load.isLoading()) {
+		scene.load.start();
+	}
+}
+
+export function ensureSprintDustTexture(scene) {
+	if (scene.textures.exists('sprint_dust_puff')) return 'sprint_dust_puff';
+	const c = scene.textures.createCanvas('sprint_dust_puff', 16, 16);
+	const ctx = c.context;
+	const g = ctx.createRadialGradient(8, 8, 1, 8, 8, 7);
+	g.addColorStop(0, 'rgba(235, 224, 196, 0.72)');
+	g.addColorStop(1, 'rgba(235, 224, 196, 0)');
+	ctx.fillStyle = g;
+	ctx.fillRect(0, 0, 16, 16);
+	c.refresh();
+	return 'sprint_dust_puff';
+}
+
+// Gắn chạy nhanh (Shift giữ hoặc nút toggle), Camera Culling (mỗi 120ms) & đồng hồ FPS (F3)
+export function attachMapPerformanceAndSprint(scene, { baseSpeed = 260, sprintMult = 1.75 } = {}) {
+	scene.isSprintingToggle = false;
+	scene.shiftKey = scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SHIFT);
+	scene.f3Key = scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.F3);
+	scene.sprintMult = sprintMult;
+	scene.baseMoveSpeed = baseSpeed;
+	scene.getMoveSpeed = () => {
+		const hold = Boolean(scene.shiftKey?.isDown);
+		return (hold || scene.isSprintingToggle) ? Math.round(baseSpeed * sprintMult) : baseSpeed;
+	};
+	scene.isSprinting = () => Boolean(scene.shiftKey?.isDown || scene.isSprintingToggle);
+
+	// Reset camera sạch mỗi lần vào lại map (BUG-04)
+	scene.isTransitioning = false;
+	scene.inBattle = false;
+	if (scene.cameras?.main) {
+		scene.cameras.main.resetFX?.();
+		scene.cameras.main.setZoom(1);
+	}
+
+	// Nút Chạy [Shift] >= 40x40px góc dưới phải (chuẩn taste-skill)
+	const runBtn = scene.add
+		.text(1260, 692, '🏃 Chạy [Shift]', {
+			fontFamily: '"Noto Serif", Georgia, serif',
+			fontSize: '13px',
+			fontStyle: 'bold',
+			color: '#F6EFD9',
+			backgroundColor: 'rgba(27, 30, 43, 0.90)',
+			padding: { x: 14, y: 11 },
+		})
+		.setOrigin(1, 1)
+		.setScrollFactor(0)
+		.setDepth(9220)
+		.setInteractive({ useHandCursor: true });
+	const syncRunBtn = () => {
+		const active = scene.isSprinting();
+		runBtn.setStyle({
+			color: active ? '#1B1E2B' : '#F6EFD9',
+			backgroundColor: active ? '#C9A24B' : 'rgba(27, 30, 43, 0.90)',
+		});
+		runBtn.setText(active ? '⚡ Đang chạy [Shift]' : '🏃 Chạy [Shift]');
+	};
+	runBtn.on('pointerdown', () => {
+		scene.isSprintingToggle = !scene.isSprintingToggle;
+		syncRunBtn();
+	});
+
+	// FPS HUD ẩn mặc định, bấm F3 để đo từng vùng
+	let fpsVisible = false;
+	const fpsText = scene.add
+		.text(16, 696, 'FPS: --', {
+			fontFamily: '"Segoe UI", sans-serif',
+			fontSize: '13px',
+			fontStyle: 'bold',
+			color: '#F6EFD9',
+			backgroundColor: 'rgba(27, 30, 43, 0.88)',
+			padding: { x: 10, y: 5 },
+		})
+		.setOrigin(0, 1)
+		.setScrollFactor(0)
+		.setDepth(9250)
+		.setVisible(false);
+
+	// Bụi chạy nhẹ (pool giới hạn <= 12 hạt)
+	ensureSprintDustTexture(scene);
+	let dustTimer = 0;
+	const dustPool = [];
+	const spawnDust = (x, y) => {
+		if (dustPool.length > 12) return;
+		const puff = scene.add.image(x, y - 2, 'sprint_dust_puff').setDepth(Math.max(5, y - 4)).setAlpha(0.65).setScale(0.75);
+		dustPool.push(puff);
+		scene.tweens.add({
+			targets: puff,
+			y: y - 10,
+			scale: 1.45,
+			alpha: 0,
+			duration: 320,
+			ease: 'Cubic.out',
+			onComplete: () => {
+				puff.destroy();
+				const idx = dustPool.indexOf(puff);
+				if (idx >= 0) dustPool.splice(idx, 1);
+			},
+		});
+	};
+
+	// Camera Culling tiết kiệm FPS (quét mỗi 120ms, chừa đệm 220px ngoài viewport)
+	let cullAccum = 0;
+	let fpsAccum = 0;
+	let lastSprintState = false;
+	const onPerfUpdate = (_time, delta) => {
+		const dt = Math.min(delta, 100);
+		if (Phaser.Input.Keyboard.JustDown(scene.f3Key)) {
+			fpsVisible = !fpsVisible;
+			fpsText.setVisible(fpsVisible);
+		}
+		if (fpsVisible) {
+			fpsAccum += dt;
+			if (fpsAccum >= 250) {
+				fpsAccum = 0;
+				const fps = Math.round(scene.game?.loop?.actualFps || 0);
+				fpsText.setText(`FPS: ${fps}`).setColor(fps >= 45 ? '#86efac' : '#fca5a5');
+			}
+		}
+		const sprinting = scene.isSprinting();
+		if (sprinting !== lastSprintState) {
+			lastSprintState = sprinting;
+			syncRunBtn();
+		}
+		if (sprinting && scene.player) {
+			dustTimer += dt;
+			if (dustTimer >= 95 && scene.player.anims?.currentAnim?.key?.includes('walk')) {
+				dustTimer = 0;
+				spawnDust(scene.player.x, scene.player.y);
+			}
+		}
+
+		cullAccum += dt;
+		if (cullAccum >= 120 && scene.cameras?.main) {
+			cullAccum = 0;
+			const v = scene.cameras.main.worldView;
+			const pad = 220;
+			const minX = v.x - pad;
+			const maxX = v.x + v.width + pad;
+			const minY = v.y - pad;
+			const maxY = v.y + v.height + pad;
+			const list = scene.cullables || [];
+			for (let i = 0; i < list.length; i++) {
+				const obj = list[i];
+				if (!obj || !obj.active) continue;
+				const inside = obj.x >= minX && obj.x <= maxX && obj.y >= minY && obj.y <= maxY;
+				if (obj.visible !== inside) obj.setVisible(inside);
+			}
+			const patrols = scene.activePatrolEntries || [];
+			for (let i = 0; i < patrols.length; i++) {
+				const e = patrols[i];
+				if (!e || !e.active || !e.spr?.active) continue;
+				const inside = e.spr.x >= minX && e.spr.x <= maxX && e.spr.y >= minY && e.spr.y <= maxY;
+				if (e.spr.visible !== inside) {
+					e.spr.setVisible(inside);
+					e.sh?.setVisible(inside);
+					e.tag?.setVisible(inside);
+				}
+			}
+		}
+	};
+
+	scene.events.on('update', onPerfUpdate);
+	scene.events.once('shutdown', () => {
+		scene.events.off('update', onPerfUpdate);
+		dustPool.forEach((p) => p?.destroy());
+		dustPool.length = 0;
+	});
+	return { runBtn, fpsText };
+}
+
+export function getActiveHeroId(scene) {
+	const battle = scene?.scene?.get('BattleScene');
+	return battle?.game?.ui?.heroId || battle?.game?.heroData?.id || 'hero_1';
+}
+
+export function ensureSoftShadowTexture(scene) {
+	if (scene.textures.exists('soft_contact_shadow')) return 'soft_contact_shadow';
+	const w = 128;
+	const h = 40;
+	const canvas = scene.textures.createCanvas('soft_contact_shadow', w, h);
+	const ctx = canvas.context;
+	const g = ctx.createRadialGradient(w / 2, h / 2, 4, w / 2, h / 2, w / 2);
+	g.addColorStop(0, 'rgba(6, 10, 18, 0.42)');
+	g.addColorStop(0.55, 'rgba(6, 10, 18, 0.20)');
+	g.addColorStop(1, 'rgba(6, 10, 18, 0)');
+	ctx.save();
+	ctx.translate(0, h / 2);
+	ctx.scale(1, h / w);
+	ctx.translate(0, -w / 2);
+	ctx.fillStyle = g;
+	ctx.fillRect(0, 0, w, w);
+	ctx.restore();
+	canvas.refresh();
+	return 'soft_contact_shadow';
+}
+
+export function addContactShadow(scene, x, y, w = 88, h = 24, depth = 1) {
+	ensureSoftShadowTexture(scene);
+	return scene.add
+		.image(x, y, 'soft_contact_shadow')
+		.setDisplaySize(w, h)
+		.setAlpha(0.92)
+		.setDepth(depth);
+}
+
+export function showZoneStoryBanner(scene, zoneKey) {
+	const info = ZONE_BANNERS[zoneKey];
+	if (!info) return;
+	const wrap = scene.add.container(640, 86).setScrollFactor(0).setDepth(9400).setAlpha(0);
+	const bg = scene.add.rectangle(0, 0, 560, 68, 0x0b1220, 0.88).setStrokeStyle(2, 0xe6be5c, 0.96);
+	const t = scene.add
+		.text(0, -12, info.title, {
+			fontFamily: '"Noto Serif", Georgia, serif',
+			fontSize: '20px',
+			fontStyle: 'bold',
+			color: '#fef08a',
+		})
+		.setOrigin(0.5);
+	const sub = scene.add
+		.text(0, 15, info.sub, {
+			fontFamily: '"Segoe UI", sans-serif',
+			fontSize: '12px',
+			color: '#e2e8f0',
+			wordWrap: { width: 520 },
+			align: 'center',
+		})
+		.setOrigin(0.5);
+	wrap.add([bg, t, sub]);
+
+	scene.tweens.add({
+		targets: wrap,
+		alpha: 1,
+		y: 96,
+		duration: 280,
+		ease: 'Cubic.out',
+		onComplete: () => {
+			scene.time.delayedCall(2200, () => {
+				if (!wrap.active) return;
+				scene.tweens.add({
+					targets: wrap,
+					alpha: 0,
+					y: 82,
+					duration: 480,
+					ease: 'Sine.in',
+					onComplete: () => wrap.destroy(),
+				});
+			});
+		},
+	});
+}
+
+export function attachZoneHudAndQuestCard(scene, { zoneKey, zoneName, extraLine = '' }) {
+	const topBar = scene.add
+		.text(16, 14, `${zoneName} · Cấp ${progress.level()} · 💎 ${progress.coins}${extraLine ? ' · ' + extraLine : ''}`, {
+			fontFamily: '"Noto Serif", Georgia, serif',
+			fontSize: '13px',
+			fontStyle: 'bold',
+			color: '#fef3c7',
+			backgroundColor: 'rgba(11, 18, 32, 0.86)',
+			padding: { x: 11, y: 6 },
+		})
+		.setScrollFactor(0)
+		.setDepth(9200);
+
+	// Thẻ nhiệm vụ gọn viền vàng đồng, thu gọn/mở rộng được
+	const cardW = 248;
+	const cardX = 16;
+	const cardY = 50;
+	let collapsed = false;
+
+	const cardBg = scene.add
+		.rectangle(cardX, cardY, cardW, 66, 0x0b1220, 0.86)
+		.setOrigin(0, 0)
+		.setStrokeStyle(1.6, 0xd97706, 0.95)
+		.setScrollFactor(0)
+		.setDepth(9200);
+
+	const qHead = scene.add
+		.text(cardX + 10, cardY + 7, '📜 Nhiệm vụ ▾', {
+			fontSize: '12px',
+			fontStyle: 'bold',
+			color: '#fbbf24',
+		})
+		.setScrollFactor(0)
+		.setDepth(9202)
+		.setInteractive({ useHandCursor: true });
+
+	const qBody = scene.add
+		.text(cardX + 10, cardY + 26, '', {
+			fontSize: '11px',
+			color: '#e2e8f0',
+			wordWrap: { width: cardW - 20 },
+			lineSpacing: 3,
+		})
+		.setScrollFactor(0)
+		.setDepth(9202);
+
+	const refresh = (extra = '') => {
+		topBar.setText(`${zoneName} · Cấp ${progress.level()} · 💎 ${progress.coins}${extra ? ' · ' + extra : ''}`);
+		const q = quests.getZoneActiveQuest?.(zoneKey) || quests.getAll().find((x) => x.status === 'active' || x.status === 'available');
+		if (!q) {
+			qBody.setText('✓ Đã xong nhiệm vụ vùng này.');
+		} else {
+			const mark = q.status === 'ready' ? '? Trả Sư phụ' : q.status === 'available' ? '! Chưa nhận' : '★ Đang làm';
+			qBody.setText(`${mark} · ${q.title}\n${q.desc}`);
+		}
+		const h = collapsed ? 28 : Math.max(66, qBody.height + 34);
+		cardBg.height = h;
+		qBody.setVisible(!collapsed);
+		qHead.setText(collapsed ? '▸ Nhiệm vụ' : '▾ Nhiệm vụ');
+	};
+	qHead.on('pointerdown', () => {
+		collapsed = !collapsed;
+		refresh(extraLine);
+	});
+	refresh(extraLine);
+
+	// Tự hiện banner cốt truyện khi vào vùng (fade-out sau ~2.9s)
+	showZoneStoryBanner(scene, zoneKey);
+
+	return { topBar, refresh };
+}
+
+export function applyHeroVisualEquipment(scene, sprite) {
+	if (!sprite || !sprite.active) return;
+	// Giữ màu gốc sắc nét của nhân vật (không nhuộm xanh/đỏ bằng tint)
+	sprite.clearTint();
+}
+
+export function preloadHeroSpritesheets(scene) {
+	for (const spriteName of Object.values(HERO_SPRITE_MAP)) {
+		const cfg = SAMPLE_ASSETS.spritesheets[spriteName];
+		if (cfg && !scene.textures.exists(cfg.key)) {
+			scene.load.spritesheet(cfg.key, cfg.path, {
+				frameWidth: cfg.frameWidth,
+				frameHeight: cfg.frameHeight,
+			});
+		}
+	}
+}
+
+export function resolveHeroAvatar(scene) {
+	const heroId = getActiveHeroId(scene);
+	const spriteName = HERO_SPRITE_MAP[heroId] || 'kiem_khach';
+	const cfg = SAMPLE_ASSETS.spritesheets[spriteName] || SAMPLE_ASSETS.spritesheets.kiem_khach;
+	if (!scene.anims.exists(cfg.anims.idle.key)) {
+		scene.anims.create({
+			key: cfg.anims.idle.key,
+			frames: scene.anims.generateFrameNumbers(cfg.key, { start: cfg.anims.idle.start, end: cfg.anims.idle.end }),
+			frameRate: cfg.anims.idle.frameRate,
+			repeat: cfg.anims.idle.repeat,
+		});
+	}
+	if (!scene.anims.exists(cfg.anims.walk.key)) {
+		scene.anims.create({
+			key: cfg.anims.walk.key,
+			frames: scene.anims.generateFrameNumbers(cfg.key, { start: cfg.anims.walk.start, end: cfg.anims.walk.end }),
+			frameRate: cfg.anims.walk.frameRate,
+			repeat: cfg.anims.walk.repeat,
+		});
+	}
+	return cfg;
+}
+
+export const WORLD_MAPS = [
+	{ key: 'SonMonPreviewScene', zone: 'son_mon', name: '⛩ Sơn Môn', teaser: 'Điểm khởi hành của mọi kiếm khách.', unlockText: 'Đã mở sẵn', x: 255, y: 270, color: 0xfbbf24 },
+	{ key: 'TrucLamScene', zone: 'truc_lam', name: '🎋 Trúc Lâm', teaser: 'Tre ngả trong sương mờ.', unlockText: 'Hoàn tất mở đầu Sơn Môn', x: 375, y: 445, color: 0x34d399 },
+	{ key: 'TangKinhCacScene', zone: 'tang_kinh_cac', name: '📚 Tàng Kinh Các', teaser: 'Một cửa sổ còn sáng đèn.', unlockText: 'Hạ Boss Trúc Yêu Vương', x: 525, y: 315, color: 0xf59e0b },
+	{ key: 'TuyetSonScene', zone: 'tuyet_son', name: '❄️ Tuyết Sơn', teaser: 'Đỉnh núi trắng sau mây.', unlockText: 'Hạ Boss Tàng Kinh Hộ Pháp', x: 675, y: 235, color: 0x38bdf8 },
+	{ key: 'MaVucScene', zone: 'ma_vuc', name: '🔥 Ma Vực', teaser: 'Ánh lửa đỏ cuối chân trời.', unlockText: 'Hạ Boss Băng Long', x: 825, y: 405, color: 0xef4444 },
+	{ key: 'ThienGioiScene', zone: 'thien_gioi', name: '✨ Thiên Giới', teaser: 'Một bóng rồng giữa mây.', unlockText: 'Hạ Boss Ma Long', x: 995, y: 225, color: 0xfef08a },
+];
+
+export function isZoneUnlocked(zoneKey) {
+	if (zoneKey === 'son_mon' || zoneKey === 'truc_lam') return true;
+	try {
+		if (localStorage.getItem('kktv_unlock_all_dev') === '1') return true;
+		// Giữ mở toàn bộ cho người chơi cũ (đã có tiến độ > cấp 1 hoặc save trước khi có progressive unlock)
+		const meta = JSON.parse(localStorage.getItem('kktv_save_meta_v1') || '{}');
+		if (meta.previousVersion === 1 && !localStorage.getItem('kktv_strict_fog_v1')) return true;
+		const qRaw = localStorage.getItem('kktv_quests_v1') || '';
+		if (zoneKey === 'tang_kinh_cac') return qRaw.includes('boss_truc_lam_win') || progress.level() >= 6;
+		if (zoneKey === 'tuyet_son') return qRaw.includes('boss_tang_kinh_cac_win') || progress.level() >= 11;
+		if (zoneKey === 'ma_vuc') return qRaw.includes('boss_tuyet_son_win') || progress.level() >= 17;
+		if (zoneKey === 'thien_gioi') return qRaw.includes('boss_ma_vuc_win') || progress.level() >= 23;
+	} catch { /* ignore */ }
+	return true;
+}
+
+export const ZONE_SAFE_SPAWN = {
+	SonMonPreviewScene: { x: 540, y: 620 },
+	TrucLamScene: { x: 260, y: 1080 },
+	TangKinhCacScene: { x: 260, y: 1080 },
+	TuyetSonScene: { x: 280, y: 1265 },
+	MaVucScene: { x: 280, y: 1265 },
+	ThienGioiScene: { x: 280, y: 1265 },
+};
+
+const ZONE_MM_TITLE = {
+	SonMonPreviewScene: 'Sơn Môn',
+	TrucLamScene: 'Trúc Lâm',
+	TangKinhCacScene: 'Tàng Kinh Các',
+	TuyetSonScene: 'Tuyết Sơn',
+	MaVucScene: 'Ma Vực',
+	ThienGioiScene: 'Thiên Giới',
+};
+
+export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], currentKey, features = [] }) {
+	const mmW = 166;
+	const mmH = 104;
+	const mmX = 1260 - mmW;
+	const mmY = 54;
+
+	// Load 2K World Map scroll texture lazily without racing spawnPatrolMonsters (BUG-01)
+	if (!scene.textures.exists('ui_world_map_scroll')) {
+		scene.load.image('ui_world_map_scroll', SAMPLE_ASSETS.ui.world_map_scroll);
+		safeQueueLoad(scene, () => {});
+	}
+
+	const bg = scene.add
+		.rectangle(mmX, mmY, mmW, mmH, 0x0f172a, 0.86)
+		.setOrigin(0, 0)
+		.setStrokeStyle(1.8, 0xe6be5c, 0.95)
+		.setScrollFactor(0)
+		.setDepth(9150)
+		.setInteractive({ useHandCursor: true });
+
+	// Vẽ địa hình đặc trưng trên minimap (suối, cầu, đường chính)
+	const mmG = scene.add.graphics().setScrollFactor(0).setDepth(9151);
+	features.forEach((f) => {
+		const fx = mmX + (f.x / worldW) * mmW;
+		const fy = mmY + (f.y / worldH) * mmH;
+		const fw = Math.max(2, (f.w / worldW) * mmW);
+		const fh = Math.max(2, (f.h / worldH) * mmH);
+		mmG.fillStyle(f.color, f.alpha ?? 0.78);
+		mmG.fillRect(fx, fy, fw, fh);
+	});
+	// Lưới nhẹ cho dễ định vị
+	mmG.lineStyle(1, 0x334155, 0.35);
+	mmG.lineBetween(mmX + mmW / 2, mmY, mmX + mmW / 2, mmY + mmH);
+	mmG.lineBetween(mmX, mmY + mmH / 2, mmX + mmW, mmY + mmH / 2);
+
+	// Nhãn tên vùng ngay trên minimap
+	scene.add
+		.text(mmX + 5, mmY + 3, ZONE_MM_TITLE[currentKey] || currentKey, {
+			fontSize: '10px',
+			fontStyle: 'bold',
+			color: '#fef08a',
+			backgroundColor: 'rgba(15, 23, 42, 0.75)',
+			padding: { x: 4, y: 1 },
+		})
+		.setScrollFactor(0)
+		.setDepth(9155);
+
+	portals.forEach((p) => {
+		const px = mmX + Phaser.Math.Clamp(p.x / worldW, 0.04, 0.96) * mmW;
+		const py = mmY + Phaser.Math.Clamp(p.y / worldH, 0.08, 0.92) * mmH;
+		scene.add
+			.circle(px, py, 3.8, p.color || 0xfbbf24, 0.95)
+			.setStrokeStyle(1, 0x0f172a, 1)
+			.setScrollFactor(0)
+			.setDepth(9152);
+	});
+
+	// Chấm đỏ theo dõi quái tuần tra trên minimap
+	const mobDots = [];
+	const playerDot = scene.add
+		.circle(mmX + mmW / 2, mmY + mmH / 2, 4.2, 0x38bdf8, 1)
+		.setStrokeStyle(1.4, 0xffffff, 1)
+		.setScrollFactor(0)
+		.setDepth(9154);
+
+	const mapBtn = scene.add
+		.text(mmX + mmW / 2, mmY + mmH + 12, '🗺 Bản đồ [M]', {
+			fontSize: '11px',
+			fontStyle: 'bold',
+			color: '#fef08a',
+			backgroundColor: 'rgba(15, 23, 42, 0.9)',
+			padding: { x: 9, y: 3 },
+		})
+		.setOrigin(0.5)
+		.setScrollFactor(0)
+		.setDepth(9152)
+		.setInteractive({ useHandCursor: true });
+
+	// Quick buttons cho Túi đồ & Cây kỹ năng ngay trên Map (sử dụng ở B5/B7/B9)
+	const quickBag = scene.add
+		.text(mmX, mmY + mmH + 26, '🎒 Túi [I]', {
+			fontSize: '11px',
+			fontStyle: 'bold',
+			color: '#fde68a',
+			backgroundColor: 'rgba(30, 41, 59, 0.94)',
+			padding: { x: 8, y: 4 },
+		})
+		.setScrollFactor(0)
+		.setDepth(9152)
+		.setInteractive({ useHandCursor: true });
+	const quickSkill = scene.add
+		.text(mmX + mmW, mmY + mmH + 26, '🌟 Kỹ năng [K]', {
+			fontSize: '11px',
+			fontStyle: 'bold',
+			color: '#bae6fd',
+			backgroundColor: 'rgba(30, 41, 59, 0.94)',
+			padding: { x: 8, y: 4 },
+		})
+		.setOrigin(1, 0)
+		.setScrollFactor(0)
+		.setDepth(9152)
+		.setInteractive({ useHandCursor: true });
+
+	const openOverlayModal = (kind) => {
+		const battle = scene.scene.get('BattleScene');
+		const ui = battle?.game?.ui;
+		const uiEl = document.getElementById('ui');
+		if (!ui || !uiEl) return;
+		if (uiEl.style.display === 'none') {
+			uiEl.style.display = '';
+			['mainmenu', 'settings', 'lobby', 'menu', 'practice', 'daily', 'hud', 'quiz', 'result'].forEach((id) => {
+				document.getElementById(id)?.classList.add('hidden');
+			});
+		}
+		if (kind === 'bag') ui.showBag100?.(() => { uiEl.style.display = 'none'; });
+		if (kind === 'skill') ui.showSkillTree?.(() => { uiEl.style.display = 'none'; });
+	};
+	quickBag.on('pointerdown', () => openOverlayModal('bag'));
+	quickSkill.on('pointerdown', () => openOverlayModal('skill'));
+	const onKeyI = () => openOverlayModal('bag');
+	const onKeyK = () => openOverlayModal('skill');
+	scene.input.keyboard.on('keydown-I', onKeyI);
+	scene.input.keyboard.on('keydown-K', onKeyK);
+
+	// World Map Overlay bằng HTML/CSS (tránh triệt để lỗi lệch hit-test của Phaser 3.55.2 Container — BUG-03)
+	// Đồng thời hỗ trợ sương mù khám phá dần (Chương 16 / M5b) & phím Esc
+	let modalOpen = false;
+	const closeDomWorldMap = () => {
+		modalOpen = false;
+		const el = document.getElementById('worldmap-modal');
+		if (el) el.remove();
+	};
+	const openDomWorldMap = () => {
+		closeDomWorldMap();
+		modalOpen = true;
+		const el = document.createElement('div');
+		el.id = 'worldmap-modal';
+		el.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(8,12,22,0.86);display:flex;align-items:center;justify-content:center;font-family:"Noto Serif",Georgia,serif;pointer-events:auto;';
+		const box = document.createElement('div');
+		box.style.cssText = 'position:relative;width:min(1040px,94vw);height:min(590px,86vh);background:linear-gradient(135deg,#1B1E2B 0%,#141824 100%) url("assets/ui/world_map_scroll.png") center/cover no-repeat;border:2px solid #C9A24B;border-radius:14px;box-shadow:0 24px 64px rgba(0,0,0,0.68);overflow:hidden;';
+		const header = document.createElement('div');
+		header.style.cssText = 'position:absolute;top:14px;left:20px;right:20px;display:flex;align-items:center;justify-content:space-between;z-index:3;';
+		header.innerHTML = `<div style="background:rgba(27,30,43,0.92);border:1.5px solid #C9A24B;border-radius:8px;padding:7px 16px;color:#F6EFD9;font-size:17px;font-weight:700;">🗺️ Bản Đồ Thế Giới — 6 Khu Vực</div>`;
+		const closeBtn = document.createElement('button');
+		closeBtn.textContent = '✕ Đóng [Esc / M]';
+		closeBtn.style.cssText = 'min-height:40px;padding:0 16px;background:rgba(127,29,29,0.95);color:#fee2e2;border:1.5px solid #fca5a5;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;';
+		closeBtn.onclick = closeDomWorldMap;
+		header.appendChild(closeBtn);
+		box.appendChild(header);
+
+		// SVG đường nối 6 vùng
+		const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+		svg.setAttribute('viewBox', '0 0 1280 720');
+		svg.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;';
+		for (let i = 0; i < WORLD_MAPS.length - 1; i++) {
+			const ln = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+			ln.setAttribute('x1', String(WORLD_MAPS[i].x));
+			ln.setAttribute('y1', String(WORLD_MAPS[i].y));
+			ln.setAttribute('x2', String(WORLD_MAPS[i + 1].x));
+			ln.setAttribute('y2', String(WORLD_MAPS[i + 1].y));
+			ln.setAttribute('stroke', '#C9A24B');
+			ln.setAttribute('stroke-width', '5');
+			ln.setAttribute('stroke-dasharray', '10 6');
+			ln.setAttribute('opacity', '0.85');
+			svg.appendChild(ln);
+		}
+		box.appendChild(svg);
+
+		// 6 nút vùng (có sương mù khám phá dần nếu khóa)
+		WORLD_MAPS.forEach((m) => {
+			const isCurrent = m.key === currentKey;
+			const unlocked = isZoneUnlocked(m.zone);
+			const btn = document.createElement('button');
+			const pctX = (m.x / 1280) * 100;
+			const pctY = (m.y / 720) * 100;
+			const hex = '#' + m.color.toString(16).padStart(6, '0');
+			btn.style.cssText = `position:absolute;left:${pctX}%;top:${pctY}%;transform:translate(-50%,-50%);min-width:136px;min-height:56px;padding:8px 12px;border-radius:12px;border:2px solid ${isCurrent ? '#ffffff' : unlocked ? hex : '#64748b'};background:${unlocked ? 'rgba(27,30,43,0.94)' : 'rgba(15,23,42,0.90)'};color:${unlocked ? '#F6EFD9' : '#cbd5e1'};cursor:${unlocked ? 'pointer' : 'not-allowed'};z-index:2;box-shadow:0 8px 24px rgba(0,0,0,0.45);text-align:center;font-family:inherit;`;
+			if (!unlocked) {
+				btn.innerHTML = `<div style="font-size:15px;font-weight:700;filter:blur(0.2px);">☁ ???</div><div style="font-size:12px;color:#94a3b8;margin-top:2px;">${m.teaser}</div><div style="font-size:11px;color:#fbbf24;margin-top:2px;">Mở: ${m.unlockText}</div>`;
+			} else {
+				btn.innerHTML = `<div style="font-size:15px;font-weight:700;color:${isCurrent ? '#fef08a' : '#F6EFD9'};">${m.name}</div><div style="font-size:12px;color:${isCurrent ? '#86efac' : '#C9A24B'};margin-top:2px;">${isCurrent ? 'Đang ở đây' : 'Nhấn để dịch chuyển'}</div>`;
+				btn.onclick = () => {
+					closeDomWorldMap();
+					if (isCurrent) return;
+					scene.isTransitioning = true;
+					scene.switchingMap = true;
+					const uiEl = document.getElementById('ui');
+					if (uiEl) uiEl.style.display = 'none';
+					scene.scene.start(m.key, { from: currentKey });
+				};
+			}
+			box.appendChild(btn);
+		});
+
+		const foot = document.createElement('div');
+		foot.style.cssText = 'position:absolute;bottom:12px;left:50%;transform:translateX(-50%);background:rgba(27,30,43,0.88);border:1px solid #C9A24B;border-radius:8px;padding:5px 14px;color:#e2e8f0;font-size:13px;z-index:3;';
+		foot.textContent = 'Vùng đã mở chỉ hiện địa hình và tên — rương và ngách ẩn chờ ngươi tự tìm!';
+		box.appendChild(foot);
+
+		el.appendChild(box);
+		el.addEventListener('click', (ev) => {
+			if (ev.target === el) closeDomWorldMap();
+		});
+		document.body.appendChild(el);
+	};
+
+	const toggleModal = () => {
+		if (modalOpen) closeDomWorldMap();
+		else openDomWorldMap();
+	};
+	bg.on('pointerdown', toggleModal);
+	mapBtn.on('pointerdown', toggleModal);
+	const onKeyM = () => toggleModal();
+	const onKeyEsc = (ev) => {
+		if (ev.key === 'Escape' && modalOpen) closeDomWorldMap();
+	};
+	scene.input.keyboard.on('keydown-M', onKeyM);
+	window.addEventListener('keydown', onKeyEsc);
+
+	const onUpdate = () => {
+		if (!scene.player) return;
+		const px = mmX + Phaser.Math.Clamp(scene.player.x / worldW, 0.03, 0.97) * mmW;
+		const py = mmY + Phaser.Math.Clamp(scene.player.y / worldH, 0.06, 0.94) * mmH;
+		playerDot.setPosition(px, py);
+
+		const patrols = scene.activePatrolEntries || [];
+		while (mobDots.length < patrols.length) {
+			mobDots.push(scene.add.circle(mmX, mmY, 2.8, 0xef4444, 0.95).setScrollFactor(0).setDepth(9153));
+		}
+		patrols.forEach((e, i) => {
+			const d = mobDots[i];
+			if (!d) return;
+			const alive = Boolean(e.active && e.spr?.active);
+			d.setVisible(alive);
+			if (alive) {
+				d.setPosition(
+					mmX + Phaser.Math.Clamp(e.spr.x / worldW, 0.04, 0.96) * mmW,
+					mmY + Phaser.Math.Clamp(e.spr.y / worldH, 0.08, 0.92) * mmH
+				);
+			}
+		});
+	};
+	scene.events.on('update', onUpdate);
+	scene.events.once('shutdown', () => {
+		closeDomWorldMap();
+		scene.events.off('update', onUpdate);
+		scene.input.keyboard.off('keydown-M', onKeyM);
+		scene.input.keyboard.off('keydown-I', onKeyI);
+		scene.input.keyboard.off('keydown-K', onKeyK);
+		window.removeEventListener('keydown', onKeyEsc);
+	});
+
+	return { minimapBg: bg, playerDot, toggleModal };
+}
+
+export function spawnPatrolMonsters(scene, zone, spots = []) {
+	const list = (MONSTERS_BY_ZONE[zone] || []).filter((m) => !m.isBoss);
+	const boss = (MONSTERS_BY_ZONE[zone] || []).find((m) => m.isBoss);
+	if (!list.length || !spots.length) return [];
+
+	const battle = scene.scene.get('BattleScene');
+	const defeatedMap = battle?.game?.defeatedPatrols || {};
+	const spawned = [];
+	const keysToLoad = new Set();
+
+	spots.forEach((sp, i) => {
+		let m = list[(i * 3) % list.length];
+		let group = [];
+		if (sp.bossOnly && boss) {
+			m = boss;
+			const snake = list.find((x) => x.id === 'truc_lam_m4') || list[0];
+			const plant = list.find((x) => x.id === 'truc_lam_m7') || list[1];
+			group = zone === 'truc_lam' ? [boss, snake, plant] : [boss, list[0], list[1] || list[0]];
+		} else if (Array.isArray(sp.monsterIds) && sp.monsterIds.length) {
+			group = sp.monsterIds.map((id) => list.find((x) => x.id === id) || list[0]);
+			m = group[0];
+		} else if (zone === 'truc_lam') {
+			const snake = list.find((x) => x.id === 'truc_lam_m4') || list[0];
+			const plant = list.find((x) => x.id === 'truc_lam_m7') || list[1];
+			if (i % 2 === 0) {
+				m = snake;
+				group = [snake, plant, snake];
+			} else {
+				m = plant;
+				group = [plant, snake, plant];
+			}
+		} else {
+			const m2 = list[(i * 3 + 1) % list.length];
+			const m3 = list[(i * 3 + 2) % list.length];
+			group = i % 2 === 0 ? [m, m2, m] : [m, m2, m3];
+		}
+
+		const patrolId = `${zone}_patrol_${i}`;
+		const usePixelSheet = Boolean(m.pixelPath && m.pixelSize);
+		const texKey = usePixelSheet
+			? `pmob_${zone}_${m.pixelId}`
+			: `mob_${(m.sprite || '').replace(/[^a-z0-9]/gi, '_')}`;
+
+		if (!scene.textures.exists(texKey) && !keysToLoad.has(texKey)) {
+			if (usePixelSheet) {
+				scene.load.spritesheet(texKey, m.pixelPath, {
+					frameWidth: m.pixelSize,
+					frameHeight: m.pixelSize,
+				});
+			} else {
+				scene.load.image(texKey, m.sprite);
+			}
+			keysToLoad.add(texKey);
+		}
+		spawned.push({ spot: sp, monster: m, group, patrolId, texKey, usePixelSheet });
+	});
+
+	const activeEntries = [];
+	scene.activePatrolEntries = activeEntries;
+	let triggering = false;
+
+	const placeAll = () => {
+		spawned.forEach(({ spot, monster, group, patrolId, texKey, usePixelSheet }) => {
+			if (!scene.sys || !scene.textures.exists(texKey)) return;
+			const isBoss = Boolean(monster.isBoss);
+			const sh = addContactShadow(scene, spot.x, spot.y + 4, isBoss ? 98 : 62, isBoss ? 26 : 18, spot.y - 2);
+			let spr;
+			if (usePixelSheet) {
+				spr = scene.add
+					.sprite(spot.x, spot.y, texKey, 0)
+					.setOrigin(0.5, 0.92)
+					.setScale(isBoss ? 1.15 : 1.35)
+					.setDepth(spot.y)
+					.setInteractive({ useHandCursor: true });
+				const animKey = `${texKey}_walk`;
+				if (!scene.anims.exists(animKey)) {
+					scene.anims.create({
+						key: animKey,
+						frames: scene.anims.generateFrameNumbers(texKey, { start: 0, end: 3 }),
+						frameRate: isBoss ? 6 : 8,
+						repeat: -1,
+					});
+				}
+				spr.play(animKey);
+			} else {
+				// Placeholder sạch cho vùng chưa có pixel sheet riêng (giữ tỉ lệ nhỏ gọn hợp map)
+				spr = scene.add
+					.image(spot.x, spot.y, texKey)
+					.setOrigin(0.5, 0.92)
+					.setScale(isBoss ? 0.68 : 0.48)
+					.setDepth(spot.y)
+					.setInteractive({ useHandCursor: true });
+			}
+			const labelText = group.length > 1 ? `⚔ ${monster.name} (×${group.length})` : `⚔ ${monster.name}`;
+			const tag = scene.add
+				.text(spot.x, spot.y - (isBoss ? 128 : 90), labelText, {
+					fontSize: '11px',
+					fontStyle: 'bold',
+					color: isBoss ? '#fef08a' : '#fecaca',
+					backgroundColor: 'rgba(15, 23, 42, 0.86)',
+					padding: { x: 6, y: 2 },
+				})
+				.setOrigin(0.5)
+				.setDepth(spot.y + 5)
+				.setInteractive({ useHandCursor: true });
+
+			const entry = { spr, sh, tag, monster, group, patrolId, active: true };
+			activeEntries.push(entry);
+
+			const respawnAt = defeatedMap[patrolId] || 0;
+			if (respawnAt > Date.now()) {
+				entry.active = false;
+				spr.setVisible(false);
+				sh.setVisible(false);
+				tag.setVisible(false);
+				scene.time.delayedCall(respawnAt - Date.now(), () => {
+					if (!scene.sys?.isActive()) return;
+					entry.active = true;
+					spr.setVisible(true);
+					sh.setVisible(true);
+					tag.setVisible(true);
+				});
+			}
+
+			scene.tweens.add({
+				targets: [spr, sh, tag],
+				x: `+=${spot.patrolDx || 60}`,
+				duration: 2400 + (spot.x % 500),
+				yoyo: true,
+				repeat: -1,
+				ease: 'Sine.easeInOut',
+			});
+
+			const startSoloBattle = () => {
+				if (triggering || !entry.active || scene.isTransitioning || scene.inBattle) return;
+				triggering = true;
+				scene.isTransitioning = true;
+				scene.inBattle = true;
+				const returnPos = scene.player ? { x: scene.player.x, y: scene.player.y } : null;
+				const safePos = ZONE_SAFE_SPAWN[scene.scene.key] || { x: 260, y: 1080 };
+				// Hiệu ứng chuyển cảnh rõ giữa map pixel và trận HD
+				scene.cameras.main.flash(180, 255, 244, 214);
+				scene.cameras.main.zoomTo(1.18, 280);
+				scene.cameras.main.fadeOut(280, 0, 0, 0);
+				scene.cameras.main.once('camerafadeoutcomplete', () => {
+					const uiEl = document.getElementById('ui');
+					if (uiEl) uiEl.style.display = '';
+					scene.switchingMap = true;
+					scene.scene.stop(scene.scene.key);
+					scene.scene.wake('BattleScene');
+					if (battle?.game?.startSoloMonster) {
+						battle.game.startSoloMonster(monster, scene.scene.key, {
+							group,
+							patrolId,
+							returnPos,
+							safePos,
+						});
+					} else if (battle?.game?.backToLobby) {
+						battle.game.backToLobby();
+					}
+				});
+			};
+			entry.trigger = startSoloBattle;
+			spr.on('pointerdown', startSoloBattle);
+			tag.on('pointerdown', startSoloBattle);
+		});
+	};
+
+	const onTouchUpdate = () => {
+		if (triggering || !scene.player) return;
+		for (const e of activeEntries) {
+			if (!e.active || !e.spr?.active) continue;
+			const d = Phaser.Math.Distance.Between(scene.player.x, scene.player.y, e.spr.x, e.spr.y);
+			if (d < 52) {
+				e.trigger();
+				break;
+			}
+		}
+	};
+	scene.events.on('update', onTouchUpdate);
+	scene.events.once('shutdown', () => scene.events.off('update', onTouchUpdate));
+
+	if (keysToLoad.size > 0) {
+		safeQueueLoad(scene, placeAll);
+	} else {
+		placeAll();
+	}
+	return spawned;
+}

@@ -1,0 +1,28 @@
+import fs from 'fs'
+import path from 'path'
+import { defineConfig } from 'vite'
+
+function listPublicFiles(subDir, ext) {
+	const dir = path.resolve(__dirname, 'public', subDir)
+	if (!fs.existsSync(dir)) return []
+	return fs
+		.readdirSync(dir)
+		.filter((f) => f.toLowerCase().endsWith(ext))
+		.map((f) => f.slice(0, -ext.length))
+}
+
+export default defineConfig({
+	base: './',
+	plugins: [],
+	define: {
+		__PUBLIC_IMAGES__: JSON.stringify(listPublicFiles('images', '.webp')),
+		__PUBLIC_POSES__: JSON.stringify(listPublicFiles('images/poses', '.webp')),
+		__PUBLIC_SFX__: JSON.stringify(listPublicFiles('sfx', '.mp3')),
+	},
+	server: {
+		host: '0.0.0.0',
+		port: 8000,
+		watch: { ignored: ['**/dist/**', '**/*.zip', '**/public/sfx/**'] },
+	},
+	clearScreen: false,
+})

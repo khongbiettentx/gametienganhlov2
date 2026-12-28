@@ -1,0 +1,431 @@
+// Hệ thống Trang bị 8 ô & Ba lô cá nhân (lưu kktv_equip_v1 — không ghi đè kktv_rpg_v1 cũ)
+import { ITEMS } from './data/items.js'
+
+const KEY = 'kktv_equip_v1'
+
+export const EQUIP_SLOTS = [
+	{ id: 'mu', label: 'Mũ', side: 'left' },
+	{ id: 'ao', label: 'Áo', side: 'left' },
+	{ id: 'quan', label: 'Quần', side: 'left' },
+	{ id: 'giay', label: 'Giày', side: 'left' },
+	{ id: 'vu_khi', label: 'Vũ khí', side: 'right' },
+	{ id: 'nhan', label: 'Nhẫn', side: 'right' },
+	{ id: 'ngoc_boi', label: 'Ngọc bội', side: 'right' },
+	{ id: 'canh', label: 'Cánh', side: 'right' },
+]
+
+// Mẫu thử theo KE_HOACH_NANG_CAP.md: Kiếm Khách, 2 trang phục, 2 kiếm + vài món mẫu cho đủ 8 ô
+export const EQUIP_ITEM_DEFS = {
+	ao_thanh_truc: {
+		id: 'ao_thanh_truc',
+		name: 'Thanh Trúc Bào',
+		slot: 'ao',
+		group: 'trang_bi',
+		rarity: 'Hiếm',
+		icon: 'assets/items/ao.png',
+		stats: { hp: 45, def: 6, spd: 4 },
+		visual: {},
+		desc: 'Áo đạo bào xanh ngọc thanh thoát, tăng sinh lực và phòng thủ.',
+	},
+	ao_xich_lan: {
+		id: 'ao_xich_lan',
+		name: 'Xích Lân Giáp',
+		slot: 'ao',
+		group: 'trang_bi',
+		rarity: 'Sử thi',
+		icon: 'assets/items/ao.png',
+		stats: { hp: 85, def: 12, atk: 5 },
+		visual: {},
+		desc: 'Chiến giáp vảy xích kim rực rỡ, tăng mạnh phòng thủ và máu.',
+	},
+	kiem_thiet: {
+		id: 'kiem_thiet',
+		name: 'Thiết Kiếm',
+		slot: 'vu_khi',
+		group: 'trang_bi',
+		rarity: 'Thường',
+		icon: 'assets/items/kiem.png',
+		stats: { atk: 10, crit: 3 },
+		visual: { auraColor: 0x7dd3fc, swordGlow: '0 0 12px rgba(125,211,252,0.85)' },
+		desc: 'Kiếm thép sắc bén ánh lam nhạt, đổi ánh kiếm trên map & trận.',
+	},
+	kiem_hoang_long: {
+		id: 'kiem_hoang_long',
+		name: 'Hoàng Long Kiếm',
+		slot: 'vu_khi',
+		group: 'trang_bi',
+		rarity: 'Huyền thoại',
+		icon: 'assets/items/kiem.png',
+		stats: { atk: 24, crit: 10, spd: 5 },
+		visual: { auraColor: 0xfde047, swordGlow: '0 0 16px rgba(253,224,71,0.95)' },
+		desc: 'Thần kiếm kim long rực sáng vàng kim, đổi ánh kiếm trên map & trận.',
+	},
+	mu_kim_quan: {
+		id: 'mu_kim_quan',
+		name: 'Kim Quan',
+		slot: 'mu',
+		group: 'trang_bi',
+		rarity: 'Hiếm',
+		icon: 'assets/items/mu.png',
+		stats: { hp: 30, def: 5 },
+		desc: 'Mão kim sắc tăng phòng thủ & sinh lực (không đổi ngoại hình).',
+	},
+	quan_thanh_phong: {
+		id: 'quan_thanh_phong',
+		name: 'Thanh Phong Khố',
+		slot: 'quan',
+		group: 'trang_bi',
+		rarity: 'Thường',
+		icon: 'assets/items/ao.png',
+		stats: { hp: 25, def: 4, spd: 3 },
+		desc: 'Quần vải lụa nhẹ tăng thân pháp.',
+	},
+	giay_dap_van: {
+		id: 'giay_dap_van',
+		name: 'Đạp Vân Ngoa',
+		slot: 'giay',
+		group: 'trang_bi',
+		rarity: 'Sử thi',
+		icon: 'assets/items/giay.png',
+		stats: { spd: 12, crit: 4 },
+		desc: 'Hài tiên đạp mây tăng mạnh tốc độ lượt (TU).',
+	},
+	nhan_han_ngoc: {
+		id: 'nhan_han_ngoc',
+		name: 'Hàn Ngọc Giới',
+		slot: 'nhan',
+		group: 'trang_bi',
+		rarity: 'Hiếm',
+		icon: 'assets/items/trang_suc.png',
+		stats: { atk: 8, crit: 5 },
+		desc: 'Nhẫn ngọc hàn băng gia tăng công và bạo kích.',
+	},
+	ngoc_boi_bich: {
+		id: 'ngoc_boi_bich',
+		name: 'Bích Ngọc Bội',
+		slot: 'ngoc_boi',
+		group: 'trang_bi',
+		rarity: 'Sử thi',
+		icon: 'assets/items/trang_suc.png',
+		stats: { hp: 40, def: 4, crit: 4 },
+		desc: 'Ngọc bội hộ tâm gia tăng máu và chống chịu.',
+	},
+	canh_kim_vu: {
+		id: 'canh_kim_vu',
+		name: 'Kim Vũ Dực',
+		slot: 'canh',
+		group: 'trang_bi',
+		rarity: 'Huyền thoại',
+		icon: 'assets/items/linh_thao.png',
+		stats: { atk: 14, hp: 50, spd: 10 },
+		desc: 'Cánh lông vàng linh khí nâng toàn diện chỉ số.',
+	},
+	dan_hoi_xuan: {
+		id: 'dan_hoi_xuan',
+		name: 'Hồi Xuân Đan',
+		slot: null,
+		group: 'thuoc',
+		rarity: 'Thường',
+		icon: 'assets/items/thuoc.png',
+		stats: {},
+		desc: 'Đan dược hồi sinh lực trong trận.',
+	},
+	nl_truc_linh: {
+		id: 'nl_truc_linh',
+		name: 'Trúc Linh',
+		slot: null,
+		group: 'nguyen_lieu',
+		rarity: 'Hiếm',
+		icon: 'assets/items/linh_thao.png',
+		stats: {},
+		desc: 'Nguyên liệu quý rớt từ quái Trúc Lâm.',
+	},
+	nl_huyen_thiet: {
+		id: 'nl_huyen_thiet',
+		name: 'Huyền Thiết',
+		slot: null,
+		group: 'nguyen_lieu',
+		rarity: 'Sử thi',
+		icon: 'assets/items/khoang_thach.png',
+		stats: {},
+		desc: 'Khoáng thạch hiếm dùng rèn trang bị.',
+	},
+	// Vật phẩm đặc trưng cho đủ 6 vùng (giữ nguyên toàn bộ đồ cũ)
+	ngoc_son_mon: {
+		id: 'ngoc_son_mon',
+		name: 'Sơn Môn Ngọc Bội',
+		slot: 'ngoc_boi',
+		group: 'trang_bi',
+		rarity: 'Hiếm',
+		icon: 'assets/items/trang_suc.png',
+		stats: { hp: 35, def: 4, crit: 3 },
+		desc: 'Ngọc bội nhập môn do Sư phụ Sơn Môn ban tặng.',
+	},
+	dao_hoa_lo: {
+		id: 'dao_hoa_lo',
+		name: 'Đào Hoa Lộ',
+		slot: null,
+		group: 'thuoc',
+		rarity: 'Hiếm',
+		icon: 'assets/items/thuoc.png',
+		stats: {},
+		desc: 'Linh dịch hoa đào Sơn Môn giúp phục hồi tinh thần.',
+	},
+	kiem_truc_diep: {
+		id: 'kiem_truc_diep',
+		name: 'Trúc Diệp Kiếm',
+		slot: 'vu_khi',
+		group: 'trang_bi',
+		rarity: 'Hiếm',
+		icon: 'assets/items/kiem.png',
+		stats: { atk: 16, spd: 6 },
+		desc: 'Thanh kiếm rèn từ trúc ngàn năm tại Trúc Lâm.',
+	},
+	mu_co_ngu: {
+		id: 'mu_co_ngu',
+		name: 'Cổ Ngữ Quan',
+		slot: 'mu',
+		group: 'trang_bi',
+		rarity: 'Sử thi',
+		icon: 'assets/items/mu.png',
+		stats: { hp: 55, def: 8, crit: 5 },
+		desc: 'Đạo quan khắc mật tự Tàng Kinh Các.',
+	},
+	nl_muc_co: {
+		id: 'nl_muc_co',
+		name: 'Cổ Mặc Tinh',
+		slot: null,
+		group: 'nguyen_lieu',
+		rarity: 'Hiếm',
+		icon: 'assets/items/bi_kip.png',
+		stats: {},
+		desc: 'Tinh mực ngàn năm rớt tại Tàng Kinh Các.',
+	},
+	giay_bang_phach: {
+		id: 'giay_bang_phach',
+		name: 'Băng Phách Ngoa',
+		slot: 'giay',
+		group: 'trang_bi',
+		rarity: 'Sử thi',
+		icon: 'assets/items/giay.png',
+		stats: { spd: 14, def: 6 },
+		desc: 'Hài băng Tuyết Sơn giúp hành động nhanh vượt trội.',
+	},
+	nl_bang_tinh: {
+		id: 'nl_bang_tinh',
+		name: 'Hàn Băng Tinh',
+		slot: null,
+		group: 'nguyen_lieu',
+		rarity: 'Sử thi',
+		icon: 'assets/items/khoang_thach.png',
+		stats: {},
+		desc: 'Tinh thể băng thuần khiết tại Tuyết Sơn.',
+	},
+	kiem_huyet_ma: {
+		id: 'kiem_huyet_ma',
+		name: 'Huyết Ma Đao',
+		slot: 'vu_khi',
+		group: 'trang_bi',
+		rarity: 'Huyền thoại',
+		icon: 'assets/items/binh_khi.png',
+		stats: { atk: 30, crit: 12 },
+		desc: 'Ma binh rực lửa dung nham rớt từ Ma Long tại Ma Vực.',
+	},
+	nl_ma_hach: {
+		id: 'nl_ma_hach',
+		name: 'Huyết Ma Hạch',
+		slot: null,
+		group: 'nguyen_lieu',
+		rarity: 'Sử thi',
+		icon: 'assets/items/khoang_thach.png',
+		stats: {},
+		desc: 'Lõi ma khí rớt tại Ma Vực.',
+	},
+	canh_thien_quang: {
+		id: 'canh_thien_quang',
+		name: 'Thiên Quang Dực',
+		slot: 'canh',
+		group: 'trang_bi',
+		rarity: 'Huyền thoại',
+		icon: 'assets/items/linh_thao.png',
+		stats: { atk: 20, hp: 90, spd: 15, crit: 8 },
+		desc: 'Đôi cánh ánh sáng tối thượng của Thiên Giới.',
+	},
+	nl_tien_lo: {
+		id: 'nl_tien_lo',
+		name: 'Cửu Thiên Tiên Lộ',
+		slot: null,
+		group: 'thuoc',
+		rarity: 'Huyền thoại',
+		icon: 'assets/items/thuoc.png',
+		stats: {},
+		desc: 'Tiên dược quý hiếm của Thiên Giới.',
+	},
+}
+
+const DEFAULT_BAG = {
+	ao_thanh_truc: 1,
+	ao_xich_lan: 1,
+	kiem_thiet: 1,
+	kiem_hoang_long: 1,
+	mu_kim_quan: 1,
+	quan_thanh_phong: 1,
+	giay_dap_van: 1,
+	nhan_han_ngoc: 1,
+	ngoc_boi_bich: 1,
+	canh_kim_vu: 1,
+	dan_hoi_xuan: 4,
+	nl_truc_linh: 3,
+	nl_huyen_thiet: 2,
+}
+
+let state = {
+	bag: { ...DEFAULT_BAG },
+	equipped: {
+		hero_1: { ao: 'ao_thanh_truc', vu_khi: 'kiem_thiet' },
+	},
+}
+
+try {
+	const raw = JSON.parse(localStorage.getItem(KEY) || '{}')
+	if (raw && typeof raw === 'object') {
+		state = {
+			bag: { ...DEFAULT_BAG, ...(raw.bag || {}) },
+			equipped: raw.equipped && typeof raw.equipped === 'object' ? raw.equipped : state.equipped,
+		}
+	}
+} catch {}
+
+const save = () => {
+	try {
+		localStorage.setItem(KEY, JSON.stringify(state))
+	} catch {}
+}
+
+export function resolveItemDef(itemId) {
+	if (EQUIP_ITEM_DEFS[itemId]) return EQUIP_ITEM_DEFS[itemId]
+	const cat = ITEMS.find((it) => it.id === itemId)
+	if (!cat) return null
+	const slotMap = {
+		kiem_phap: 'vu_khi',
+		giap_tru: 'ao',
+		phap_bao: 'ngoc_boi',
+		thu_hon: 'nhan',
+		thien_tai: 'mu',
+	}
+	const val = Math.max(2, Math.round((cat.value || 10) / 8))
+	return {
+		id: cat.id,
+		name: cat.name,
+		slot: cat.group === 'trang_bi' ? (slotMap[cat.category] || 'ngoc_boi') : null,
+		group: cat.group,
+		rarity: cat.rarity,
+		icon: cat.icon,
+		stats: cat.group === 'trang_bi' ? { atk: Math.round(val * 0.6), hp: val * 2, def: Math.round(val * 0.3) } : {},
+		desc: cat.desc,
+	}
+}
+
+export default {
+	getBagEntries() {
+		return Object.entries(state.bag)
+			.filter(([, qty]) => qty > 0)
+			.map(([id, qty]) => {
+				const def = resolveItemDef(id)
+				return def ? { ...def, qty } : null
+			})
+			.filter(Boolean)
+	},
+	addItem(itemId, qty = 1) {
+		if (!itemId || qty <= 0) return
+		state.bag[itemId] = (state.bag[itemId] || 0) + qty
+		save()
+	},
+	getEquipped(heroId) {
+		return state.equipped[heroId] || {}
+	},
+	getEquippedItemDef(heroId, slotId) {
+		const id = this.getEquipped(heroId)[slotId]
+		return id ? resolveItemDef(id) : null
+	},
+	equip(heroId, itemId) {
+		const def = resolveItemDef(itemId)
+		if (!def || !def.slot) return false
+		if ((state.bag[itemId] || 0) <= 0) return false
+		state.equipped[heroId] = state.equipped[heroId] || {}
+		const prevId = state.equipped[heroId][def.slot]
+		if (prevId === itemId) return false
+		if (prevId) state.bag[prevId] = (state.bag[prevId] || 0) + 1
+		state.bag[itemId] = Math.max(0, (state.bag[itemId] || 1) - 1)
+		state.equipped[heroId][def.slot] = itemId
+		save()
+		return true
+	},
+	unequip(heroId, slotId) {
+		const eq = state.equipped[heroId]
+		if (!eq || !eq[slotId]) return false
+		const prevId = eq[slotId]
+		delete eq[slotId]
+		state.bag[prevId] = (state.bag[prevId] || 0) + 1
+		save()
+		return true
+	},
+	getHeroEquipBonus(heroId) {
+		const tot = { hp: 0, atk: 0, def: 0, crit: 0, spd: 0 }
+		const eq = this.getEquipped(heroId)
+		for (const slotId of Object.keys(eq)) {
+			const def = resolveItemDef(eq[slotId])
+			if (!def?.stats) continue
+			tot.hp += def.stats.hp || 0
+			tot.atk += def.stats.atk || 0
+			tot.def += def.stats.def || 0
+			tot.crit += def.stats.crit || 0
+			tot.spd += def.stats.spd || 0
+		}
+		tot.power = Math.round(tot.hp * 2.5 + tot.atk * 18 + tot.def * 15 + tot.crit * 25 + tot.spd * 12)
+		return tot
+	},
+	getHeroVisual(heroId) {
+		const ao = this.getEquippedItemDef(heroId, 'ao')
+		const vk = this.getEquippedItemDef(heroId, 'vu_khi')
+		return {
+			armorName: ao?.name || null,
+			weaponName: vk?.name || null,
+			armorTint: ao?.visual?.armorTint || null,
+			cssFilter: ao?.visual?.cssFilter || '',
+			auraColor: vk?.visual?.auraColor || null,
+			swordGlow: vk?.visual?.swordGlow || '',
+		}
+	},
+	compareItem(heroId, itemDef) {
+		if (!itemDef?.slot) return {}
+		const cur = this.getEquippedItemDef(heroId, itemDef.slot)
+		const keys = ['hp', 'atk', 'def', 'crit', 'spd']
+		const diff = {}
+		for (const k of keys) {
+			diff[k] = (itemDef.stats?.[k] || 0) - (cur?.stats?.[k] || 0)
+		}
+		return diff
+	},
+	rollLoot(zone = 'truc_lam', isBoss = false) {
+		const ZONE_LOOT = {
+			son_mon: { mat: ['dao_hoa_lo', 'Đào Hoa Lộ'], bossItem: ['ngoc_son_mon', 'Sơn Môn Ngọc Bội'] },
+			truc_lam: { mat: ['nl_truc_linh', 'Trúc Linh'], bossItem: ['kiem_truc_diep', 'Trúc Diệp Kiếm'] },
+			tang_kinh_cac: { mat: ['nl_muc_co', 'Cổ Mặc Tinh'], bossItem: ['mu_co_ngu', 'Cổ Ngữ Quan'] },
+			tuyet_son: { mat: ['nl_bang_tinh', 'Hàn Băng Tinh'], bossItem: ['giay_bang_phach', 'Băng Phách Ngoa'] },
+			ma_vuc: { mat: ['nl_ma_hach', 'Huyết Ma Hạch'], bossItem: ['kiem_huyet_ma', 'Huyết Ma Đao'] },
+			thien_gioi: { mat: ['nl_tien_lo', 'Cửu Thiên Tiên Lộ'], bossItem: ['canh_thien_quang', 'Thiên Quang Dực'] },
+		}
+		const tbl = ZONE_LOOT[zone] || ZONE_LOOT.truc_lam
+		const drops = [{ id: tbl.mat[0], name: tbl.mat[1], qty: isBoss ? 2 : 1 }]
+		if (isBoss) {
+			drops.push({ id: tbl.bossItem[0], name: tbl.bossItem[1], qty: 1 })
+		} else if (Math.random() < 0.45) {
+			drops.push({ id: 'dan_hoi_xuan', name: 'Hồi Xuân Đan', qty: 1 })
+		} else if (Math.random() < 0.35) {
+			drops.push({ id: 'nl_huyen_thiet', name: 'Huyền Thiết', qty: 1 })
+		}
+		drops.forEach((d) => this.addItem(d.id, d.qty))
+		return drops
+	},
+}

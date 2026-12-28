@@ -1,0 +1,7 @@
+LỐI ĐÁNH THEO LƯỢT (đề xuất, số liệu cần chơi thử để chỉnh)
+1. Đội 4 người (chọn từ 5 nhân vật) đấu 1-5 quái. Tốc độ cao đi trước.
+2. Mỗi lượt chọn: Đánh thường (+1 nội lực) / Chiêu 1 (tốn 1) / Chiêu 2 (tốn 2) / Chiêu 3 (tốn 4) / Phòng thủ (nhận nửa sát thương) / Dùng thuốc.
+3. Khắc hệ (x1,3): Hỏa > Băng > Lôi > Độc > Hỏa. Kiếm không khắc, không bị khắc.
+4. Câu hỏi: chiêu 2 và 3 kèm một câu từ vựng 10 giây. Đúng x1,5; sai hoặc hết giờ x1,0.
+5. Boss: còn 50% máu thì dựng khiên, trả lời đúng câu Nghe/Đọc/Cổ Ngữ để phá.
+6. Thắng: nhận kinh nghiệm, xu, vật phẩm. Thua: ôn câu sai rồi đánh lại.

@@ -1,0 +1,161 @@
+========================================================================
+TÓM TẮT DỰ ÁN: KIẾM KHÁCH TỪ VỰNG (PHASER 3 + VITE)
+========================================================================
+
+1. THÔNG TIN CHUNG & CÁCH CHẠY
+------------------------------------------------------------------------
+- Thư mục dự án: D:\Downloads\project vibe code\game
+- Công nghệ: Phaser 3.55.2 + Vite 3.1.8 + Howler (WebGL/Canvas AUTO, Scale FIT 1280x720)
+- Lệnh chạy local server:
+  + Trên PowerShell: npm.cmd run dev   (hoặc npm.cmd start)
+  + Trên Command Prompt (cmd): npm run dev
+  + Mở trình duyệt tại: http://localhost:8000/
+- Build bản production: npm.cmd run build
+
+
+2. CẤU TRÚC THƯ MỤC & FILE CHÍNH
+------------------------------------------------------------------------
+public/
+  images/           : 6 ảnh nhân vật PNG nền trong suốt (hero_1..3, enemy_1..3),
+                      36 ảnh tư thế động trong images/poses/ (6 tư thế/nhân vật),
+                      3 nền ải trong images/bg/ (stage_0..2.jpg), ảnh bản đồ sảnh chờ
+                      lobby_map.png (2688x1512, 16:9), nền Thủ Thành bg_defense.png,
+                      nền Luyện Công bg_training.png và 3 sprite sheet bước đi 4 frame
+                      enemy_1_walk.png, enemy_2_walk.png, enemy_3_walk.png.
+  vfx/              : 20 bộ sprite-sheet PNG + JSON atlas xuất từ patch-gg/pixelfx
+                      (--sheet --no-actor):
+                      sword-slash, double-slash, dash-strike, energy-disc,
+                      hit-spark, crit-hit, heal, heal-aoe, halo, holy-pillar,
+                      divine-shield, lightning-strike, magic-circle-cast,
+                      leaf-storm, dagger-flurry, heavy-cleave, poison-cloud,
+                      dark-explosion, fire-ring, fire-tornado.
+  sfx/              : Nhạc nền theo màn (bgm_hub.mp3, bgm_battle.mp3, bgm_boss.mp3).
+
+src/
+  main.js           : Khởi tạo Phaser Game (1280x720, Phaser.AUTO, Scale.FIT).
+  config.js         : Thông số màn hình, mặt đất, hệ số cuộn các lớp Parallax & sương.
+  characters.js     : Dữ liệu 3 Tướng (mỗi tướng 3 chiêu Combo 1->2->3) và 3 Boss
+                      vượt ải (mỗi Boss 2–3 chiêu pixelfx xoay vòng).
+  pixelfxTiming.js  : Dữ liệu timing & anchor (windupMs, hitMs, hitstopMs, shake,
+                      origin) trích từ patch-gg/pixelfx cho cả 20 atlas VFX.
+  vocab.js          : Kho từ vựng chia 3 cấp độ + bộ đọc/lưu từ tự nhập.
+  storage.js        : Lưu tiến độ học vào localStorage (từ sai, từ đã thuộc,
+                      số lần đúng/sai mỗi từ, chuỗi đúng liên tiếp).
+  progress.js       : Hệ thống Cấp độ, Kinh nghiệm (KN), Linh thạch & nâng cấp
+                      Trang bị (Kiếm, Giáp, Ngọc bội).
+  speech.js         : Đọc phát âm tiếng Anh tự động bằng Web Speech API.
+  audio.js          : Tổng hợp SFX (chém, va chạm, crit, parry, knockdown, hồi máu,
+                      độc, vật phẩm, đúng/sai) bằng Web Audio API + nhạc nền Howler.
+  vfx.js            : Hệ thống VFX Võ hiệp Thủy mặc + phát 20 atlas pixelfx,
+                      hitstop đồng bộ, khiên Parry (divine-shield), chữ chiêu thức
+                      thư pháp/manga, lá trúc rơi & sương mù động (Object Pooling).
+  Fighter.js        : State Machine chiến đấu nhịp độ cao (Idle, Attack, Crit,
+                      Parry, Hurt, Knockdown, Walk, Enter, Victory, Defeat).
+  game.js           : Điều khiển luồng Combat liên tục (Vượt Ải, Phục Thù, Vô Tận),
+                      Combo 1->2->3, Đỡ đòn <2s, Ngã/Bật dậy, câu nghe hiểu.
+  ui.js             : Giao diện cổ trang DOM khớp canvas (Bản đồ Sơn Môn 1280x720,
+                      Luyện Công lật thẻ 3D, Menu chọn tướng, HUD thanh máu tàn vàng,
+                      banner cặp đấu, đèn báo Combo/Parry, bảng câu hỏi cố định).
+  library.js        : Tàng Kinh Các (tra cứu, lọc cấp độ/từ hay sai, nghe, thêm/sửa/xoá).
+  modes.js          : Chế độ phụ Thủ Thành (gõ từ), Ghép Cặp (60s) và Vô Tận.
+  extras.js         : Nút Trang bị ở sảnh, câu nghe ví dụ & nút Nghe lại (R).
+  sakura.js         : Hiệu ứng cánh hoa anh đào rơi ở sảnh và màn chơi.
+  scenery.js        : Không khí riêng cho 3 ải (Ải 1 anh đào, Ải 2 khí độc, Ải 3 mưa sét).
+  scenes/
+    BattleScene.js  : Dựng nền Parallax 8 lớp, nạp ảnh & 20 atlas VFX, nối Fighter/Game/UI.
+  utils/
+    FallbackTextures.js : Tự vẽ nền thủy mặc & nhân vật khi thiếu/lỗi ảnh.
+
+
+3. CÁC TÍNH NĂNG ĐÃ HOÀN THÀNH
+------------------------------------------------------------------------
+[A] Cảnh nền Parallax Thủy mặc, Không khí 3 Ải & Môi trường động
+- 8 lớp Parallax lặp liền mạch (tilePositionX = cameraX * scroll), 3 dải sương mù,
+  sương mù động trôi lờ lững, 24 lá trúc rơi và hiệu ứng hoa anh đào.
+- Không khí riêng từng ải (src/scenery.js): Ải 1 tông anh đào rơi, Ải 2 bong bóng
+  & sương khí độc, Ải 3 mưa, tàn lửa và sấm chớp.
+- Fallback tự động cho ảnh nền và nhân vật khi tải ảnh lỗi.
+
+[B] Sảnh Chờ "Sơn Môn" (Bản Đồ Tương Tác), Luyện Công, Tàng Kinh Các & Mini-modes
+- Sảnh chờ "Sơn Môn" phủ kín 1280x720 dùng public/images/lobby_map.png:
+  + 4 công trình tương tác đúng vị trí: Đấu trường (Vượt Ải), Đình trúc (Luyện Công),
+    Tế đàn lửa (Phục Thù), Tháp cổ (Tàng Kinh Các).
+  + Bảng tên cổ trang nhấp nhô, rê chuột/chạm phóng nhẹ, phát sáng & hiện mô tả;
+    mây trôi, lá rơi & hoa anh đào; góc trên trái ảnh tướng, góc trên phải số từ
+    đã thuộc / cần phục thù; ẩn nhân vật chiến đấu khi ở sảnh; tối ưu điện thoại ngang.
+- Luyện Công: thẻ từ lật 3D không tính giờ trên nền đình trúc bg_training.png, nghe phát âm, đánh dấu Đã thuộc / Chưa thuộc, lọc theo cấp độ & chủ đề.
+- Tàng Kinh Các: tìm kiếm, lọc theo cấp độ / từ của bạn / hay sai, nghe phát âm,
+  thêm/sửa/xoá từ tùy chỉnh.
+- Trang bị & Tiến trình RPG: tích lũy KN, Linh thạch để nâng cấp Kiếm, Giáp, Ngọc bội.
+- Chế độ bổ sung: Phục Thù (ôn từ sai, đúng 3 lần liên tiếp gỡ khỏi danh sách),
+  Vô Tận (tăng tốc độ đồng hồ), Thủ Thành (gõ từ trên nền bg_defense.png với
+  5 làn đường rõ nét, sprite sheet bước đi 4 frame tách nền xanh cho 3 loại quái,
+  bóng đổ chân và hiệu ứng nổ khi tiêu diệt) và Ghép Cặp (60 giây).
+- Nút "⛩ Về Sơn Môn" trên mọi màn hình.
+
+[E] Âm Thanh & Nhạc Nền (Howler + Web Audio API)
+- Tích hợp thư viện howler quản lý nhạc nền lặp theo từng màn:
+  + Sảnh Sơn Môn / Menu / Luyện Công: public/sfx/bgm_hub.mp3
+  + Trận đấu thường (Ải 1–2): public/sfx/bgm_battle.mp3
+  + Boss Ải 3 (Giáo Chủ Ma Giáo): public/sfx/bgm_boss.mp3
+- Cơ chế Fallback an toàn qua __PUBLIC_SFX__: không gọi request nếu thiếu file .mp3,
+  tránh lỗi 404/treo game.
+- Nút Bật/Tắt Nhạc nền (🎵 Nhạc) và SFX (🔊 SFX) ở góc trên phải, lưu vào localStorage.
+
+[F] Chiều Sâu Học Từ Vựng (Chủ Đề, Câu Ngữ Cảnh & SRS)
+- Phân loại topic cho toàn bộ từ vựng trong src/vocab.js (Gia đình, Công việc,
+  Du lịch, Ẩm thực, Giao tiếp) + thanh chọn chủ đề ở cả Vượt Ải và Luyện Công.
+- Mở rộng SENTENCES trong src/extras.js phủ toàn bộ 80 từ mẫu trong src/vocab.js
+  cho chế độ Nghe (fallback đọc từ đơn nếu thiếu câu).
+- SRS nhẹ trong src/storage.js: ưu tiên bốc lại các từ đánh dấu "Chưa thuộc",
+  từ trong danh sách sai hoặc có tỉ lệ sai cao.
+
+[G] Chiều Sâu Chiến Đấu & Cửa Hàng Vật Phẩm
+- Trưởng Lão Độc Cốc (Ải 2): đánh trúng gây Trúng độc (mất 4-5 HP mỗi câu cho tới
+  khi trả lời đúng để Giải độc).
+- Giáo Chủ Ma Giáo (Ải 3): pha Tụ ma khí đếm ngược 4s — trả lời đúng trước khi hết giờ
+  để Phá chiêu (x1.35 sát thương phản công), sai/hết giờ chịu đòn nặng x1.8 + ngã.
+- Thanh Nộ (Rage 0-100%) dưới thanh HP người chơi: tích từ chuỗi Combo đúng; đầy 100%
+  sáng nút "⚡ Tuyệt kỹ (Space)" để tung đại chiêu gây sát thương lớn + xóa độc.
+- Cửa hàng Linh thạch (trong ⚒ Trang bị & Cửa hàng ở Sơn Môn) & thanh vật phẩm trong trận:
+  + [1] 💊 Đan Hồi Máu (💎25): hồi 40% HP trong trận.
+  + [2] 🧿 Bùa Miễn Ngã (💎35): tự động đỡ 1 lần chọn sai hoặc pha Tụ ma khí.
+  (Phím trả lời câu hỏi dùng A/B/C/D; phím 1, 2 dùng vật phẩm; Space tung Tuyệt kỹ.)
+
+[C] Tích Hợp Thư Viện patch-gg/pixelfx (20 Atlas VFX + Timing Hitstop)
+- Đã xuất đủ 20 bộ PNG + JSON atlas không có bóng nhân vật mẫu (--sheet --no-actor)
+  vào public/vfx/ và trích xuất timing (windup, hitstop, camera shake, origin) vào
+  src/pixelfxTiming.js để khựng màn hình có lực khi đòn trúng đích.
+- Bộ chiêu thức đa dạng xoay vòng theo chuỗi Combo cho từng nhân vật:
+  + Kiếm Khách (xanh/vàng): Song Kiếm Hợp Bích (melee/double-slash),
+    Vạn Kiếm Quy Tông (projectiles/energy-disc), Nhất Kiếm Đoạt Hồn (moves/dash-strike).
+  + Đạo Sĩ (vàng/trắng): Thái Cực Hộ Thể (holy/heal-aoe + holy/halo),
+    Bát Quái Tru Tà Trận (arcane/magic-circle-cast), Cửu Tiêu Thần Lôi (lightning/lightning-strike).
+  + Nữ Hiệp (hồng/tím): Lăng Ba Vi Bộ (nature/leaf-storm),
+    Liên Hoàn Đoản Kiếm (melee/dagger-flurry), Hoa Vũ Tuyệt Sát (impacts/crit-hit).
+  + Boss Ải 1 (Lâu La): Huyết Đao Trảm (melee/heavy-cleave), Liệt Hỏa Hoàn (fire/fire-ring).
+  + Boss Ải 2 (Trưởng Lão): Độc Long Chưởng (nature/poison-cloud), U Minh Độc Bộc (shadow/dark-explosion).
+  + Boss Ải 3 (Giáo Chủ): Ma Đao Phá Thiên (melee/heavy-cleave), Nghiệp Hỏa Cuồng Phong
+    (fire/fire-tornado), Thiên Ma Giải Thể (shadow/dark-explosion).
+
+[D] Cơ Chế Combat Liên Tục Nhịp Độ Cao
+- Không khóa lâu giữa các câu: vừa trả lời đúng là lập tức tung đòn và hiện câu tiếp theo
+  (~0.27s) để nối liền chuỗi Combo 1 -> Combo 2 -> Combo 3 (Tuyệt kỹ), nhân vật giữ nhịp
+  áp sát nối đòn liên hoàn trên tuyến đầu (chỉ lùi về nếu dừng nhịp).
+- Đỡ Đòn Phản Công (Parry): sau khi địch vừa ra đòn, câu tiếp theo hiện đèn báo vàng
+  "🛡 PHẢN ĐÒN (<2s)!"; trả lời đúng dưới 2 giây sẽ dựng khiên chắn holy/divine-shield,
+  phát tiếng keng phản đòn, thu hồi phần sát thương vừa mất và tung Crit phản công ngược lại.
+- Chọn Sai Là Ngã (Knockdown): trả lời sai hoặc hết giờ khiến nhân vật bị hất văng ngã
+  nằm xuống đất rồi tự động chống tay bật dậy về tư thế thủ (hoặc bật dậy ngay lập tức
+  khi trả lời đúng câu tiếp theo để phản công).
+- Chữ chiêu thức kiểu thư pháp/manga hiện nhanh cạnh nhân vật mỗi khi tung chiêu
+  (kèm nhãn LIÊN KÍCH / TUYỆT KỸ / PARRY!), cùng banner cặp đấu ở góc trên trái
+  (ví dụ: "⚔ Kiếm Khách đấu Giáo Chủ Ma Giáo") và nhãn chế độ chuẩn cho Vượt Ải / Phục Thù / Vô Tận.
+
+
+4. TRẠNG THÁI KIỂM THỬ
+------------------------------------------------------------------------
+- Đã kiểm tra build production (npm.cmd run build): thành công (26 module), không lỗi.
+- Đã kiểm thử trực tiếp trên trình duyệt: nạp đủ 20/20 atlas pixelfx (HTTP 200),
+  chạy trơn tru Combo 1->2->3 liên hoàn cho cả 3 Tướng, Knockdown khi chọn sai,
+  Parry <2s với divine-shield, banner cặp đấu và chuyển ải — 0 lỗi JS console, 0 lỗi 404.
