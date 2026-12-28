@@ -319,7 +319,7 @@ export default class ThienGioiScene extends Phaser.Scene {
 
 		// 3) Hồ Linh Khí & Đài Sen Vàng (Lower branch: x 680..1860, y 1520..2260)
 		this.add
-			.text(1290, 1520, '🪷 Hồ Linh Khí & Đài Sen Vàng', {
+			.text(1290, 1520, '🌸 Hồ Linh Khí & Thác Ngân Hà', {
 				fontSize: '15px',
 				fontStyle: 'bold',
 				color: '#fef08a',

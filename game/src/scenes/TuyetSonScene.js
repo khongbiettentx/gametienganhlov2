@@ -18,13 +18,14 @@ const BOUNDS = {
 	maxY: WORLD_H - 28,
 };
 
-// Tile indices in tuyet_son_tiles.png (192x32 -> 6 tiles of 32x32)
+// Tile indices in ts_tileset_v2.png (256x32 -> 8 tiles of 32x32):
+// 0=smooth snow, 1=sparkling frost, 2=vertical path, 3=cracked stone, 4=frozen ice, 5=ice bank, 6=cliff, 7=tundra
 const T_SNOW = 0;
-const T_PATH = 1;
-const T_ICE = 2;
-const T_EDGE_PATH = 3;
-const T_ICE_BANK = 4;
-const T_TOP_TUFT = 5;
+const T_PATH = 3;
+const T_ICE = 4;
+const T_EDGE_PATH = 1;
+const T_ICE_BANK = 5;
+const T_TOP_TUFT = 6;
 
 export default class TuyetSonScene extends Phaser.Scene {
 	constructor() {

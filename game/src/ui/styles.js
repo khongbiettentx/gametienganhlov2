@@ -123,7 +123,7 @@ export const UI_CSS = `
 /* Túi đồ & Đội hình 3 cột chuẩn RPG (Mực #1B1E2B + Vàng đồng #C9A24B) */
 @keyframes heroBreath { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-4px) scale(1.015); } }
 .equip-modal{inset:20px 36px!important;background:rgba(27,30,43,0.97)!important;border:2px solid #C9A24B!important;color:#F6EFD9!important}
-.eq-layout{flex:1;min-height:0;display:grid;grid-template-columns:236px 1.04fr 1.12fr;gap:14px}
+.eq-layout{flex:1;min-height:0;display:grid;grid-template-columns:278px 1.02fr 1.12fr;gap:14px}
 .eq-navcol{display:flex;flex-direction:column;gap:8px;min-height:0;padding:8px;border-radius:12px;background:rgba(15,19,30,0.72);border:1.5px solid rgba(201,162,75,0.45)}
 .eq-col-title{font-family:'Noto Serif',Georgia,serif;font-size:13px;font-weight:800;color:#C9A24B;text-transform:uppercase;letter-spacing:.5px;padding:2px 4px;border-bottom:1px solid rgba(201,162,75,0.3)}
 .eq-party-list{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:7px}

@@ -811,7 +811,7 @@ export function spawnPatrolMonsters(scene, zone, spots = []) {
 	let triggering = false;
 
 	const placeAll = () => {
-		spawned.forEach(({ spot, monster, group, patrolId, texKey, usePixelSheet }) => {
+		spawned.forEach(({ spot, monster, group, patrolId, texKey, usePixelSheet }, i) => {
 			if (!scene.sys || !scene.textures.exists(texKey)) return;
 			const isBoss = Boolean(monster.isBoss);
 			const sh = addContactShadow(scene, spot.x, spot.y + 4, isBoss ? 98 : 62, isBoss ? 26 : 18, spot.y - 2);

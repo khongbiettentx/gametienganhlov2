@@ -99,14 +99,14 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 				// 4) Võ Đường Luyện Công (Đông-Bắc: c=52..69, r=13..25)
 				if (c >= 52 && c <= 69 && r >= 13 && r <= 25) return 2
 				// 5) Tháp Thử Thách & Vọng Lâu (Đông: c=86..106, r=22..40)
-				if (c >= 86 && c <= 106 && r >= 22 && r <= 40) return 2
-				// Đường đá rộng nối thông cả 5 phân khu
-				if (c >= 18 && c <= 21 && r >= 11 && r <= 44) return 1 // Chính Điện ↔ Học Viện
-				if (r >= 41 && r <= 44 && c >= 18 && c <= 64) return 1 // Học Viện ↔ Rèn Phường
-				if (r >= 17 && r <= 20 && c >= 18 && c <= 62) return 1 // Chính Điện ↔ Võ Đường
-				if (c >= 58 && c <= 61 && r >= 17 && r <= 44) return 1 // Võ Đường ↔ Rèn Phường
-				if (r >= 29 && r <= 32 && c >= 58 && c <= 98) return 1 // Đường sang Tháp Thử Thách
-				return (r * 7 + c * 11) % 13 === 0 ? 3 : 0
+				if (c >= 86 && c <= 106 && r >= 22 && r <= 40) return 3
+				// Đường đá/cát rộng nối thông cả 5 phân khu (tile 4 = sandy path)
+				if (c >= 18 && c <= 21 && r >= 11 && r <= 44) return 4 // Chính Điện ↔ Học Viện
+				if (r >= 41 && r <= 44 && c >= 18 && c <= 64) return 4 // Học Viện ↔ Rèn Phường
+				if (r >= 17 && r <= 20 && c >= 18 && c <= 62) return 4 // Chính Điện ↔ Võ Đường
+				if (c >= 58 && c <= 61 && r >= 17 && r <= 44) return 4 // Võ Đường ↔ Rèn Phường
+				if (r >= 29 && r <= 32 && c >= 58 && c <= 98) return 4 // Đường sang Tháp Thử Thách
+				return (r * 7 + c * 11) % 9 === 0 ? 1 : (r * 13 + c * 5) % 7 === 0 ? 7 : 0
 			})
 		)
 		const map = this.make.tilemap({ data: mapData, tileWidth: 32, tileHeight: 32 })
