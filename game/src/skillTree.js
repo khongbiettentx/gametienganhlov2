@@ -1,74 +1,50 @@
-// Cây kỹ năng theo từng nhân vật (lưu kktv_skills_v1 — không đụng dữ liệu localStorage cũ)
+// Cây kỹ năng riêng 100% cho từng nhân vật (giữ nguyên node ID & khóa kktv_skills_v1 cũ)
 const KEY = 'kktv_skills_v1'
 
-export const SKILL_NODE_DEFS = [
-	{
-		id: 'root',
-		name: 'Đánh thường',
-		row: 0,
-		col: 1,
-		maxLv: 3,
-		require: [],
-		icon: 'assets/items/kiem.png',
-		desc: '+4% Công mỗi cấp',
-		bonus: (lv) => ({ atkPct: lv * 0.04 }),
-	},
-	{
-		id: 'left_mid',
-		name: 'Kiếm Khí',
-		row: 1,
-		col: 0,
-		maxLv: 3,
-		require: ['root'],
-		icon: 'assets/items/kiem.png',
-		desc: '+6 Công & +2% Bạo kích/cấp',
-		bonus: (lv) => ({ atk: lv * 6, crit: lv * 2 }),
-	},
-	{
-		id: 'right_mid',
-		name: 'Hộ Thể',
-		row: 1,
-		col: 2,
-		maxLv: 3,
-		require: ['root'],
-		icon: 'assets/items/ao.png',
-		desc: '+22 HP & +3 Thủ/cấp',
-		bonus: (lv) => ({ hp: lv * 22, def: lv * 3 }),
-	},
-	{
-		id: 'left_low',
-		name: 'Liên Hoàn Kiếm',
-		row: 2,
-		col: 0,
-		maxLv: 3,
-		require: ['left_mid'],
-		icon: 'assets/items/binh_khi.png',
-		desc: '+6 Tốc độ & +4% Công/cấp',
-		bonus: (lv) => ({ spd: lv * 6, atkPct: lv * 0.04 }),
-	},
-	{
-		id: 'mid_low',
-		name: 'Tụ Linh Trận',
-		row: 2,
-		col: 1,
-		maxLv: 2,
-		require: ['left_mid', 'right_mid'],
-		icon: 'assets/items/bi_kip.png',
-		desc: '+1 Linh Khí khởi đầu trận/cấp',
-		bonus: (lv) => ({ startSpirit: lv }),
-	},
-	{
-		id: 'right_low',
-		name: 'Thiết Bích',
-		row: 2,
-		col: 2,
-		maxLv: 3,
-		require: ['right_mid'],
-		icon: 'assets/items/mu.png',
-		desc: '+30 HP & +5 Thủ/cấp',
-		bonus: (lv) => ({ hp: lv * 30, def: lv * 5 }),
-	},
-]
+export const HERO_SKILL_TREES = {
+	hero_1: [
+		{ id: 'root', name: 'Đánh thường', row: 0, col: 1, maxLv: 3, require: [], icon: 'assets/items/flow_icon_sword_steel.png', desc: '+4% Công mỗi cấp', bonus: (lv) => ({ atkPct: lv * 0.04 }) },
+		{ id: 'left_mid', name: 'Kiếm Khí', row: 1, col: 0, maxLv: 3, require: ['root'], icon: 'assets/items/flow_icon_sword_bamboo.png', desc: '+6 Công & +2% Chí mạng/cấp', bonus: (lv) => ({ atk: lv * 6, crit: lv * 2 }) },
+		{ id: 'right_mid', name: 'Linh Giáp Hộ Thể', row: 1, col: 2, maxLv: 3, require: ['root'], icon: 'assets/items/flow_icon_armor_bamboo.png', desc: '+22 HP & +3 Thủ/cấp', bonus: (lv) => ({ hp: lv * 22, def: lv * 3 }) },
+		{ id: 'left_low', name: 'Song Kiếm Hợp Bích', row: 2, col: 0, maxLv: 3, require: ['left_mid'], icon: 'assets/items/flow_icon_sword_frost.png', desc: '+6 Tốc độ & +4% Công/cấp', bonus: (lv) => ({ spd: lv * 6, atkPct: lv * 0.04 }) },
+		{ id: 'mid_low', name: 'Vạn Kiếm Quy Tông', row: 2, col: 1, maxLv: 2, require: ['left_mid', 'right_mid'], icon: 'assets/items/flow_icon_scroll_bamboo.png', desc: '+1 Linh Khí khởi đầu/cấp', bonus: (lv) => ({ startSpirit: lv }) },
+		{ id: 'right_low', name: 'Thiên Ngoại Phi Tiên', row: 2, col: 2, maxLv: 3, require: ['right_mid'], icon: 'assets/items/flow_icon_armor_celestial.png', desc: '+30 HP & +5 Thủ/cấp', lore: 'Tuyệt kiếm vô ảnh chẻ đôi biển mây.', bonus: (lv) => ({ hp: lv * 30, def: lv * 5 }) },
+	],
+	hero_2: [
+		{ id: 'root', name: 'Đánh thường', row: 0, col: 1, maxLv: 3, require: [], icon: 'assets/items/flow_icon_talisman_yellow.png', desc: '+4% Công mỗi cấp', bonus: (lv) => ({ atkPct: lv * 0.04 }) },
+		{ id: 'left_mid', name: 'Bùa Lôi', row: 1, col: 0, maxLv: 3, require: ['root'], icon: 'assets/items/flow_icon_talisman_crimson.png', desc: '+6 Công & +2% Chí mạng/cấp', bonus: (lv) => ({ atk: lv * 6, crit: lv * 2 }) },
+		{ id: 'right_mid', name: 'Hộ Thể', row: 1, col: 2, maxLv: 3, require: ['root'], icon: 'assets/items/flow_icon_robe_linen.png', desc: '+26 HP & +4 Thủ/cấp', bonus: (lv) => ({ hp: lv * 26, def: lv * 4 }) },
+		{ id: 'left_low', name: 'Bát Quái Tru Tà', row: 2, col: 0, maxLv: 3, require: ['left_mid'], icon: 'assets/items/flow_icon_book_rune.png', desc: '+5 Tốc độ & +5% Công/cấp', bonus: (lv) => ({ spd: lv * 5, atkPct: lv * 0.05 }) },
+		{ id: 'mid_low', name: 'Thái Cực Hộ Tâm', row: 2, col: 1, maxLv: 2, require: ['left_mid', 'right_mid'], icon: 'assets/items/flow_icon_jade_pendant.png', desc: '+1 Linh Khí khởi đầu/cấp', bonus: (lv) => ({ startSpirit: lv }) },
+		{ id: 'right_low', name: 'Cửu Tiêu Thần Lôi', row: 2, col: 2, maxLv: 3, require: ['right_mid'], icon: 'assets/items/flow_icon_orb_dragon.png', desc: '+32 HP & +5 Thủ/cấp', lore: 'Triệu hồi chín tầng thiên lôi tru tà.', bonus: (lv) => ({ hp: lv * 32, def: lv * 5 }) },
+	],
+	hero_3: [
+		{ id: 'root', name: 'Đánh thường', row: 0, col: 1, maxLv: 3, require: [], icon: 'assets/items/flow_icon_sword_bamboo.png', desc: '+4% Công mỗi cấp', bonus: (lv) => ({ atkPct: lv * 0.04 }) },
+		{ id: 'left_mid', name: 'Ảnh Bộ', row: 1, col: 0, maxLv: 3, require: ['root'], icon: 'assets/items/flow_icon_herb_bamboo.png', desc: '+5 Công & +3% Chí mạng/cấp', bonus: (lv) => ({ atk: lv * 5, crit: lv * 3 }) },
+		{ id: 'right_mid', name: 'Khinh Công', row: 1, col: 2, maxLv: 3, require: ['root'], icon: 'assets/items/flow_icon_lotus_snow.png', desc: '+18 HP & +5 Tốc độ/cấp', bonus: (lv) => ({ hp: lv * 18, spd: lv * 5 }) },
+		{ id: 'left_low', name: 'Liên Hoàn Đoản Kiếm', row: 2, col: 0, maxLv: 3, require: ['left_mid'], icon: 'assets/items/flow_icon_sword_frost.png', desc: '+4% Chí mạng & +4% Công/cấp', bonus: (lv) => ({ crit: lv * 4, atkPct: lv * 0.04 }) },
+		{ id: 'mid_low', name: 'Lăng Ba Vi Bộ', row: 2, col: 1, maxLv: 2, require: ['left_mid', 'right_mid'], icon: 'assets/items/flow_icon_pill_jade.png', desc: '+1 Linh Khí khởi đầu/cấp', bonus: (lv) => ({ startSpirit: lv }) },
+		{ id: 'right_low', name: 'Vạn Hoa Tuyệt Sát', row: 2, col: 2, maxLv: 3, require: ['right_mid'], icon: 'assets/items/flow_icon_pill_gold.png', desc: '+24 HP & +7 Công/cấp', lore: 'Trăm cánh hoa bay cuốn sạch ma chướng.', bonus: (lv) => ({ hp: lv * 24, atk: lv * 7 }) },
+	],
+	hero_4: [
+		{ id: 'root', name: 'Đánh thường', row: 0, col: 1, maxLv: 3, require: [], icon: 'assets/items/flow_icon_gem_spirit.png', desc: '+4% Công mỗi cấp', bonus: (lv) => ({ atkPct: lv * 0.04 }) },
+		{ id: 'left_mid', name: 'Cổ Ngữ Tinh Cầu', row: 1, col: 0, maxLv: 3, require: ['root'], icon: 'assets/items/flow_icon_potion_blue.png', desc: '+7 Công & +2% Chí mạng/cấp', bonus: (lv) => ({ atk: lv * 7, crit: lv * 2 }) },
+		{ id: 'right_mid', name: 'Pháp Thuẫn', row: 1, col: 2, maxLv: 3, require: ['root'], icon: 'assets/items/flow_icon_cloak_frost.png', desc: '+24 HP & +4 Thủ/cấp', bonus: (lv) => ({ hp: lv * 24, def: lv * 4 }) },
+		{ id: 'left_low', name: 'Hàn Băng Cổ Trận', row: 2, col: 0, maxLv: 3, require: ['left_mid'], icon: 'assets/items/flow_icon_lotus_snow.png', desc: '+5 Tốc độ & +5% Công/cấp', bonus: (lv) => ({ spd: lv * 5, atkPct: lv * 0.05 }) },
+		{ id: 'mid_low', name: 'Tụ Linh Trận', row: 2, col: 1, maxLv: 2, require: ['left_mid', 'right_mid'], icon: 'assets/items/flow_icon_inkstone.png', desc: '+1 Linh Khí khởi đầu/cấp', bonus: (lv) => ({ startSpirit: lv }) },
+		{ id: 'right_low', name: 'Cửu Thiên Huyền Trận', row: 2, col: 2, maxLv: 3, require: ['right_mid'], icon: 'assets/items/flow_icon_book_rune.png', desc: '+28 HP & +5 Thủ/cấp', lore: 'Trận đồ Cổ Ngữ khóa chặt càn khôn.', bonus: (lv) => ({ hp: lv * 28, def: lv * 5 }) },
+	],
+	hero_5: [
+		{ id: 'root', name: 'Đánh thường', row: 0, col: 1, maxLv: 3, require: [], icon: 'assets/items/flow_icon_glaive_flame.png', desc: '+4% Công mỗi cấp', bonus: (lv) => ({ atkPct: lv * 0.04 }) },
+		{ id: 'left_mid', name: 'Ám Ảnh Kích', row: 1, col: 0, maxLv: 3, require: ['root'], icon: 'assets/items/flow_icon_ore_lava.png', desc: '+7 Công & +3% Chí mạng/cấp', bonus: (lv) => ({ atk: lv * 7, crit: lv * 3 }) },
+		{ id: 'right_mid', name: 'Ẩn Thân Bộ', row: 1, col: 2, maxLv: 3, require: ['root'], icon: 'assets/items/flow_icon_ingot_star.png', desc: '+18 HP & +6 Tốc độ/cấp', bonus: (lv) => ({ hp: lv * 18, spd: lv * 6 }) },
+		{ id: 'left_low', name: 'Phi Đao Đoạt Hồn', row: 2, col: 0, maxLv: 3, require: ['left_mid'], icon: 'assets/items/flow_icon_talisman_crimson.png', desc: '+4% Chí mạng & +5% Công/cấp', bonus: (lv) => ({ crit: lv * 4, atkPct: lv * 0.05 }) },
+		{ id: 'mid_low', name: 'Huyết Nguyệt Trảm', row: 2, col: 1, maxLv: 2, require: ['left_mid', 'right_mid'], icon: 'assets/items/flow_icon_elixir_red.png', desc: '+1 Linh Khí khởi đầu/cấp', bonus: (lv) => ({ startSpirit: lv }) },
+		{ id: 'right_low', name: 'Vô Ảnh Tuyệt Mệnh', row: 2, col: 2, maxLv: 3, require: ['right_mid'], icon: 'assets/items/flow_icon_orb_dragon.png', desc: '+26 HP & +8 Công/cấp', lore: 'Một đao bóng tối định đoạt sinh tử.', bonus: (lv) => ({ hp: lv * 26, atk: lv * 8 }) },
+	],
+}
+
+export const SKILL_NODE_DEFS = HERO_SKILL_TREES.hero_1
 
 let state = { points: 2, nodes: {} }
 try {
@@ -92,11 +68,12 @@ export default {
 		save()
 		return state.points
 	},
+	getDefs: (heroId = 'hero_1') => HERO_SKILL_TREES[heroId] || HERO_SKILL_TREES.hero_1,
 	getNodeLevel(heroId, nodeId) {
 		return state.nodes?.[heroId]?.[nodeId] || 0
 	},
 	canUpgrade(heroId, nodeId) {
-		const def = SKILL_NODE_DEFS.find((d) => d.id === nodeId)
+		const def = this.getDefs(heroId).find((d) => d.id === nodeId)
 		if (!def || state.points <= 0) return false
 		const cur = this.getNodeLevel(heroId, nodeId)
 		if (cur >= def.maxLv) return false
@@ -113,7 +90,7 @@ export default {
 	},
 	getHeroBonus(heroId) {
 		const tot = { hp: 0, atk: 0, atkPct: 0, def: 0, crit: 0, spd: 0, startSpirit: 0 }
-		for (const def of SKILL_NODE_DEFS) {
+		for (const def of this.getDefs(heroId)) {
 			const lv = this.getNodeLevel(heroId, def.id)
 			if (lv <= 0) continue
 			const b = def.bonus(lv)
@@ -127,5 +104,4 @@ export default {
 		}
 		return tot
 	},
-	getDefs: () => SKILL_NODE_DEFS,
 }

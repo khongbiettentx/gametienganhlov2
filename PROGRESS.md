@@ -1,9 +1,9 @@
 # Tiến độ Phát triển Game: Kiếm Khách Chuyển Sinh – Bí Mật Cổ Ngữ
 
-- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`feat(world-overhaul)`)
+- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K Chunk Streaming (`feat(open-world)`)
 - `DANG_LAM_DO:` Kiểm định hình ảnh thực tế trên trình duyệt (`http://localhost:8000/`)
-- `BUOC_TIEP_THEO:` Kiểm tra 4 ảnh xác nhận (Túi đồ & Đội hình, Bản đồ M 5 phân khu, Thiên Giới, Tuyết Sơn)
-- `ASSET_MOI:` World Overhaul: 20 danh lam (`lm_*`: 4 thác nước, hồ cá, non bộ, 2 cầu, 4 cây biến thể, giàn hoa, tượng đá, vọng lâu, bia cổ, đèn treo, lửa trại, đá pha lê, vườn hoa) + 8 dải quái pixel 4 khung (`tang_kinh_cac`/`tuyet_son`/`ma_vuc`/`thien_gioi` `01` & `20`) — `28/28` đạt `alpha=[0,255]`, `magenta_px=0`
+- `BUOC_TIEP_THEO:` Kiểm tra trực tiếp FPS/Chunk (`F3`) + Ngự Kiếm (`F`) ở Tuyết Sơn & Thiên Giới, Cây kỹ năng Đạo Sĩ, đổi ngoại hình thật khi mặc/tháo trang bị và Bản đồ `M`
+- `ASSET_MOI:` Open World 16K: 8 sprite `ow_*.png` (`ow_cliff_rock`, `ow_cliff_ice`, `ow_cliff_lava`, `ow_cliff_jade`, `ow_wall_ruin`, `ow_waypoint_pad`, `ow_signpost`, `ow_bridge_grand`) — `8/8` đạt `alpha=[0,255]`, `mag=0`, `half=0`
 - `TON_DONG:` Xem `CAN_VE.md` (`walk_N` của `thon_truong`/`tieu_thuong`, video Flow `24 tín dụng/clip`) và `BUGS.md` (6/6 đã sửa)
 
 > File ghi chú tiến độ chính thức của dự án (`Phaser 3 + Vite + Howler`). Mỗi khi hoàn thành tính năng hoặc giai đoạn mới, cập nhật thêm vào đây.

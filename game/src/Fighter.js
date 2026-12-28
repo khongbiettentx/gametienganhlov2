@@ -114,10 +114,46 @@ export default class Fighter {
 		if (this.shieldGlow) this.shieldGlow.setVisible(Boolean(on && this.sprite.visible))
 	}
 
-	setEquipVisual({ auraColor = null } = {}) {
+	setEquipVisual({ auraColor = null, layers = null } = {}) {
 		this.equipTint = null
 		this.sprite.clearTint()
 		if (this.turnRing && auraColor) this.turnRing.setStrokeStyle(2.8, auraColor, 0.98)
+		this._clearEquipSprites()
+		if (!layers || this.dir >= 0) return
+		const defs = [
+			{ slot: 'canh', dx: 18, dy: -82, scale: 0.9, depthOff: -1 },
+			{ slot: 'mu', dx: 0, dy: -124, scale: 0.56, depthOff: 1 },
+			{ slot: 'vu_khi', dx: -38, dy: -56, scale: 0.72, depthOff: 1, angle: -24 },
+			{ slot: 'ao', dx: 28, dy: -46, scale: 0.56, depthOff: 1 },
+		]
+		this._eqLayers = []
+		for (const d of defs) {
+			const it = layers[d.slot]
+			if (!it?.icon) continue
+			const key = `eq_ico_${it.id}`
+			const addSpr = () => {
+				if (!this.scene?.sys || !this.scene.textures.exists(key)) return
+				const sp = this.scene.add.image(this.sprite.x + d.dx, this.sprite.y + d.dy, key)
+					.setScale(d.scale)
+					.setAngle(d.angle || 0)
+					.setDepth(this.sprite.depth + d.depthOff)
+					.setVisible(this.sprite.visible)
+				this._eqLayers.push({ sp, ...d })
+			}
+			if (this.scene.textures.exists(key)) {
+				addSpr()
+			} else if (this.scene.load) {
+				this.scene.load.image(key, it.icon)
+				this.scene.load.once('complete', addSpr)
+				if (!this.scene.load.isLoading()) this.scene.load.start()
+			}
+		}
+	}
+
+	_clearEquipSprites() {
+		if (!this._eqLayers) return
+		for (const l of this._eqLayers) l.sp?.destroy?.()
+		this._eqLayers = []
 	}
 
 	setHomeX(x) {
@@ -683,6 +719,7 @@ export default class Fighter {
 		if (this.hpFill) this.hpFill.setVisible(visible)
 		if (this.hpLabel) this.hpLabel.setVisible(visible)
 		if (this.nameTag) this.nameTag.setVisible(visible)
+		if (this._eqLayers) this._eqLayers.forEach((l) => l.sp?.setVisible(visible))
 		if (!visible) {
 			if (this.targetArrow) this.targetArrow.setVisible(false)
 			if (this.turnRing) this.turnRing.setVisible(false)
@@ -695,5 +732,11 @@ export default class Fighter {
 		this.shadow.x = this.sprite.x + Math.sin(r) * this.charHeight * 0.5
 		const lift = Math.max(0, this.feetY - this.sprite.y)
 		this.shadow.setScale(Math.max(0.7, 1.65 - lift * 0.006)).setAlpha(Math.max(0.3, 1 - lift / 160))
+		if (this._eqLayers?.length) {
+			for (const l of this._eqLayers) {
+				if (!l.sp?.active) continue
+				l.sp.setPosition(this.sprite.x + l.dx, this.sprite.y + l.dy)
+			}
+		}
 	}
 }

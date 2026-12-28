@@ -5,6 +5,7 @@ import { ZONE_BANNERS } from '../storyData.js';
 import { ZONE_SUBZONES, findSubzoneAt } from '../data/subzones.js';
 import quests from '../quests.js';
 import progress from '../progress.js';
+import equipment from '../equipment.js';
 import { storyProgress } from '../ui/cutscenes.js';
 
 export const HERO_SPRITE_MAP = {
@@ -49,18 +50,22 @@ export function ensureSprintDustTexture(scene) {
 	return 'sprint_dust_puff';
 }
 
-// Gắn chạy nhanh (Shift giữ hoặc nút toggle), Camera Culling (mỗi 120ms) & đồng hồ FPS (F3)
-export function attachMapPerformanceAndSprint(scene, { baseSpeed = 260, sprintMult = 1.75 } = {}) {
+// Gắn chạy nhanh (Shift 1.75x), Ngự Kiếm Phi Hành (F 3.5x), Camera Culling (mỗi 120ms) & FPS/Chunk HUD (F3)
+export function attachMapPerformanceAndSprint(scene, { baseSpeed = 260, sprintMult = 1.75, swordMult = 3.5 } = {}) {
 	scene.isSprintingToggle = false;
+	scene.isFlyingSword = false;
 	scene.shiftKey = scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SHIFT);
+	scene.fKey = scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.F);
 	scene.f3Key = scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.F3);
 	scene.sprintMult = sprintMult;
+	scene.swordMult = swordMult;
 	scene.baseMoveSpeed = baseSpeed;
 	scene.getMoveSpeed = () => {
+		if (scene.isFlyingSword) return Math.round(baseSpeed * swordMult);
 		const hold = Boolean(scene.shiftKey?.isDown);
 		return (hold || scene.isSprintingToggle) ? Math.round(baseSpeed * sprintMult) : baseSpeed;
 	};
-	scene.isSprinting = () => Boolean(scene.shiftKey?.isDown || scene.isSprintingToggle);
+	scene.isSprinting = () => Boolean(scene.shiftKey?.isDown || scene.isSprintingToggle || scene.isFlyingSword);
 
 	// Reset camera sạch mỗi lần vào lại map (BUG-04)
 	scene.isTransitioning = false;
@@ -70,42 +75,77 @@ export function attachMapPerformanceAndSprint(scene, { baseSpeed = 260, sprintMu
 		scene.cameras.main.setZoom(1);
 	}
 
-	// Nút Chạy [Shift] >= 40x40px góc dưới phải (chuẩn taste-skill)
+	// Kiếm quang + mây dưới chân khi Ngự Kiếm Phi Hành
+	const swordBlade = scene.add.rectangle(0, 0, 56, 7, 0x7dd3fc, 0.92).setStrokeStyle(1.5, 0xfef08a, 1).setDepth(5).setVisible(false);
+	const swordCloud = scene.add.ellipse(0, 0, 68, 22, 0xe0f2fe, 0.55).setDepth(4).setVisible(false);
+	scene.__disableFlyingSword = () => {
+		scene.isFlyingSword = false;
+		swordBlade.setVisible(false);
+		swordCloud.setVisible(false);
+		syncButtons();
+	};
+
+	// Nút Ngự Kiếm [F] + Chạy [Shift] gọn cạnh nhau góc dưới phải
 	const runBtn = scene.add
 		.text(1260, 692, '🏃 Chạy [Shift]', {
 			fontFamily: '"Noto Serif", Georgia, serif',
-			fontSize: '13px',
+			fontSize: '12.5px',
 			fontStyle: 'bold',
 			color: '#F6EFD9',
-			backgroundColor: 'rgba(27, 30, 43, 0.90)',
-			padding: { x: 14, y: 11 },
+			backgroundColor: 'rgba(27, 30, 43, 0.92)',
+			padding: { x: 12, y: 9 },
 		})
 		.setOrigin(1, 1)
 		.setScrollFactor(0)
 		.setDepth(9220)
 		.setInteractive({ useHandCursor: true });
-	const syncRunBtn = () => {
-		const active = scene.isSprinting();
+	const swordBtn = scene.add
+		.text(1118, 692, '⚔ Ngự Kiếm [F]', {
+			fontFamily: '"Noto Serif", Georgia, serif',
+			fontSize: '12.5px',
+			fontStyle: 'bold',
+			color: '#bae6fd',
+			backgroundColor: 'rgba(27, 30, 43, 0.92)',
+			padding: { x: 12, y: 9 },
+		})
+		.setOrigin(1, 1)
+		.setScrollFactor(0)
+		.setDepth(9220)
+		.setInteractive({ useHandCursor: true });
+
+	const syncButtons = () => {
+		const spActive = Boolean(scene.shiftKey?.isDown || scene.isSprintingToggle);
 		runBtn.setStyle({
-			color: active ? '#1B1E2B' : '#F6EFD9',
-			backgroundColor: active ? '#C9A24B' : 'rgba(27, 30, 43, 0.90)',
+			color: spActive && !scene.isFlyingSword ? '#1B1E2B' : '#F6EFD9',
+			backgroundColor: spActive && !scene.isFlyingSword ? '#C9A24B' : 'rgba(27, 30, 43, 0.92)',
 		});
-		runBtn.setText(active ? '⚡ Đang chạy [Shift]' : '🏃 Chạy [Shift]');
+		runBtn.setText(spActive && !scene.isFlyingSword ? '⚡ Đang chạy' : '🏃 Chạy [Shift]');
+
+		const fw = Boolean(scene.isFlyingSword);
+		swordBtn.setStyle({
+			color: fw ? '#1B1E2B' : '#bae6fd',
+			backgroundColor: fw ? '#7dd3fc' : 'rgba(27, 30, 43, 0.92)',
+		});
+		swordBtn.setText(fw ? '✨ Đang Ngự Kiếm [F]' : '⚔ Ngự Kiếm [F]');
 	};
 	runBtn.on('pointerdown', () => {
 		scene.isSprintingToggle = !scene.isSprintingToggle;
-		syncRunBtn();
+		syncButtons();
+	});
+	swordBtn.on('pointerdown', () => {
+		scene.isFlyingSword = !scene.isFlyingSword;
+		syncButtons();
 	});
 
-	// FPS HUD ẩn mặc định, bấm F3 để đo từng vùng
+	// FPS + Chunk Streaming HUD (F3 để bật/tắt)
 	let fpsVisible = false;
 	const fpsText = scene.add
 		.text(16, 696, 'FPS: --', {
 			fontFamily: '"Segoe UI", sans-serif',
-			fontSize: '13px',
+			fontSize: '12.5px',
 			fontStyle: 'bold',
 			color: '#F6EFD9',
-			backgroundColor: 'rgba(27, 30, 43, 0.88)',
+			backgroundColor: 'rgba(27, 30, 43, 0.90)',
 			padding: { x: 10, y: 5 },
 		})
 		.setOrigin(0, 1)
@@ -113,20 +153,25 @@ export function attachMapPerformanceAndSprint(scene, { baseSpeed = 260, sprintMu
 		.setDepth(9250)
 		.setVisible(false);
 
-	// Bụi chạy nhẹ (pool giới hạn <= 12 hạt)
+	// Bụi chạy / vệt kiếm quang nhẹ (pool giới hạn <= 14 hạt)
 	ensureSprintDustTexture(scene);
 	let dustTimer = 0;
 	const dustPool = [];
-	const spawnDust = (x, y) => {
-		if (dustPool.length > 12) return;
-		const puff = scene.add.image(x, y - 2, 'sprint_dust_puff').setDepth(Math.max(5, y - 4)).setAlpha(0.65).setScale(0.75);
+	const spawnDust = (x, y, flying = false) => {
+		if (dustPool.length > 14) return;
+		const puff = scene.add
+			.image(x, y - (flying ? 4 : 2), 'sprint_dust_puff')
+			.setDepth(Math.max(5, y - 4))
+			.setTint(flying ? 0x7dd3fc : 0xffffff)
+			.setAlpha(flying ? 0.85 : 0.65)
+			.setScale(flying ? 1.15 : 0.75);
 		dustPool.push(puff);
 		scene.tweens.add({
 			targets: puff,
-			y: y - 10,
-			scale: 1.45,
+			y: y - (flying ? 12 : 10),
+			scale: flying ? 1.85 : 1.45,
 			alpha: 0,
-			duration: 320,
+			duration: flying ? 360 : 320,
 			ease: 'Cubic.out',
 			onComplete: () => {
 				puff.destroy();
@@ -140,30 +185,51 @@ export function attachMapPerformanceAndSprint(scene, { baseSpeed = 260, sprintMu
 	let cullAccum = 0;
 	let fpsAccum = 0;
 	let lastSprintState = false;
-	const onPerfUpdate = (_time, delta) => {
+	const onPerfUpdate = (time, delta) => {
 		const dt = Math.min(delta, 100);
 		if (Phaser.Input.Keyboard.JustDown(scene.f3Key)) {
 			fpsVisible = !fpsVisible;
 			fpsText.setVisible(fpsVisible);
 		}
+		if (Phaser.Input.Keyboard.JustDown(scene.fKey)) {
+			scene.isFlyingSword = !scene.isFlyingSword;
+			syncButtons();
+		}
 		if (fpsVisible) {
 			fpsAccum += dt;
-			if (fpsAccum >= 250) {
+			if (fpsAccum >= 220) {
 				fpsAccum = 0;
 				const fps = Math.round(scene.game?.loop?.actualFps || 0);
-				fpsText.setText(`FPS: ${fps}`).setColor(fps >= 45 ? '#86efac' : '#fca5a5');
+				const cs = scene.chunkManager?.getStats?.();
+				const posTxt = scene.player ? `Pos (${Math.round(scene.player.x)}, ${Math.round(scene.player.y)})` : '';
+				const chTxt = cs ? ` | Chunk (${cs.cx},${cs.cy}) · ${cs.activeCount}/${cs.totalChunks}` : '';
+				fpsText.setText(`FPS: ${fps}${chTxt} | ${posTxt}`).setColor(fps >= 45 ? '#86efac' : '#fca5a5');
 			}
 		}
 		const sprinting = scene.isSprinting();
 		if (sprinting !== lastSprintState) {
 			lastSprintState = sprinting;
-			syncRunBtn();
+			syncButtons();
 		}
-		if (sprinting && scene.player) {
-			dustTimer += dt;
-			if (dustTimer >= 95 && scene.player.anims?.currentAnim?.key?.includes('walk')) {
-				dustTimer = 0;
-				spawnDust(scene.player.x, scene.player.y);
+		if (scene.player) {
+			const fw = Boolean(scene.isFlyingSword);
+			swordBlade.setVisible(fw);
+			swordCloud.setVisible(fw);
+			if (fw) {
+				const hover = Math.sin((time || 0) * 0.008) * 3;
+				swordBlade.setPosition(scene.player.x, scene.player.y + 2 + hover).setDepth(Math.max(4, scene.player.y - 1));
+				swordCloud.setPosition(scene.player.x, scene.player.y + 6 + hover).setDepth(Math.max(3, scene.player.y - 2));
+				dustTimer += dt;
+				if (dustTimer >= 60) {
+					dustTimer = 0;
+					spawnDust(scene.player.x, scene.player.y + 4, true);
+				}
+			} else if (sprinting) {
+				dustTimer += dt;
+				if (dustTimer >= 95 && scene.player.anims?.currentAnim?.key?.includes('walk')) {
+					dustTimer = 0;
+					spawnDust(scene.player.x, scene.player.y, false);
+				}
 			}
 		}
 
@@ -171,7 +237,7 @@ export function attachMapPerformanceAndSprint(scene, { baseSpeed = 260, sprintMu
 		if (cullAccum >= 120 && scene.cameras?.main) {
 			cullAccum = 0;
 			const v = scene.cameras.main.worldView;
-			const pad = 220;
+			const pad = 260;
 			const minX = v.x - pad;
 			const maxX = v.x + v.width + pad;
 			const minY = v.y - pad;
@@ -200,10 +266,12 @@ export function attachMapPerformanceAndSprint(scene, { baseSpeed = 260, sprintMu
 	scene.events.on('update', onPerfUpdate);
 	scene.events.once('shutdown', () => {
 		scene.events.off('update', onPerfUpdate);
+		swordBlade.destroy();
+		swordCloud.destroy();
 		dustPool.forEach((p) => p?.destroy());
 		dustPool.length = 0;
 	});
-	return { runBtn, fpsText };
+	return { runBtn, swordBtn, fpsText };
 }
 
 export function getActiveHeroId(scene) {
@@ -361,8 +429,76 @@ export function attachZoneHudAndQuestCard(scene, { zoneKey, zoneName, extraLine 
 
 export function applyHeroVisualEquipment(scene, sprite) {
 	if (!sprite || !sprite.active) return;
-	// Giữ màu gốc sắc nét của nhân vật (không nhuộm xanh/đỏ bằng tint)
+	// Giữ màu gốc sắc nét của nhân vật (KHÔNG nhuộm xanh/đỏ đè mặt tóc!)
 	sprite.clearTint();
+	if (scene.__heroEqLayers) {
+		for (const l of scene.__heroEqLayers) l.sp?.destroy?.();
+	}
+	scene.__heroEqLayers = [];
+	const heroId = getActiveHeroId(scene);
+	const layers = equipment.getHeroEquipVisualLayers(heroId);
+	const defs = [
+		{ slot: 'canh', dx: 0, dy: -66, scale: 0.92, depthOff: -0.5 },
+		{ slot: 'mu', dx: 0, dy: -116, scale: 0.44, depthOff: 0.4 },
+		{ slot: 'vu_khi', dx: 26, dy: -46, scale: 0.56, depthOff: 0.5, angle: 24 },
+		{ slot: 'ao', dx: -22, dy: -42, scale: 0.36, depthOff: 0.35 },
+	];
+	let needLoad = false;
+	for (const d of defs) {
+		const it = layers[d.slot];
+		if (!it?.icon) continue;
+		const key = `map_eq_${it.id}`;
+		if (!scene.textures.exists(key)) {
+			scene.load.image(key, it.icon);
+			needLoad = true;
+		}
+	}
+	const build = () => {
+		if (!scene.sys || !sprite.active) return;
+		for (const l of scene.__heroEqLayers) l.sp?.destroy?.();
+		scene.__heroEqLayers = [];
+		for (const d of defs) {
+			const it = layers[d.slot];
+			if (!it?.icon) continue;
+			const key = `map_eq_${it.id}`;
+			if (!scene.textures.exists(key)) continue;
+			const sp = scene.add.image(sprite.x + d.dx, sprite.y + d.dy, key)
+				.setScale(d.scale)
+				.setAngle(d.angle || 0)
+				.setDepth(sprite.depth + d.depthOff);
+			scene.__heroEqLayers.push({ sp, ...d });
+		}
+	};
+	if (needLoad) safeQueueLoad(scene, build);
+	else build();
+
+	if (!scene.__heroEqHooked) {
+		scene.__heroEqHooked = true;
+		const sync = () => {
+			if (!sprite.active || !scene.__heroEqLayers) return;
+			const fl = sprite.flipX ? -1 : 1;
+			for (const l of scene.__heroEqLayers) {
+				if (!l.sp?.active) continue;
+				l.sp.setPosition(sprite.x + l.dx * fl, sprite.y + l.dy)
+					.setFlipX(Boolean(sprite.flipX))
+					.setAngle((l.angle || 0) * fl)
+					.setDepth(sprite.depth + l.depthOff);
+			}
+		};
+		scene.events.on('update', sync);
+		scene.events.once('shutdown', () => {
+			scene.events.off('update', sync);
+			scene.__heroEqHooked = false;
+			if (scene.__heroEqLayers) {
+				for (const l of scene.__heroEqLayers) l.sp?.destroy?.();
+				scene.__heroEqLayers = [];
+			}
+		});
+	}
+}
+
+export function refreshHeroVisualEquipment(scene) {
+	if (scene?.player) applyHeroVisualEquipment(scene, scene.player);
 }
 
 export function preloadHeroSpritesheets(scene) {
@@ -426,13 +562,24 @@ export function isZoneUnlocked(zoneKey) {
 }
 
 export const ZONE_SAFE_SPAWN = {
-	SonMonPreviewScene: { x: 540, y: 620 },
-	TrucLamScene: { x: 260, y: 1080 },
-	TangKinhCacScene: { x: 260, y: 1080 },
-	TuyetSonScene: { x: 280, y: 1265 },
-	MaVucScene: { x: 280, y: 1265 },
-	ThienGioiScene: { x: 280, y: 1265 },
+	SonMonPreviewScene: { x: 2200, y: 6320 },
+	TrucLamScene: { x: 2400, y: 6320 },
+	TangKinhCacScene: { x: 2400, y: 6320 },
+	TuyetSonScene: { x: 2400, y: 6320 },
+	MaVucScene: { x: 2400, y: 6320 },
+	ThienGioiScene: { x: 2400, y: 6320 },
 };
+
+export function preloadOpenWorldAssets(scene) {
+	for (const k of [
+		'ow_cliff_rock', 'ow_cliff_ice', 'ow_cliff_lava', 'ow_cliff_jade',
+		'ow_wall_ruin', 'ow_waypoint_pad', 'ow_signpost', 'ow_bridge_grand',
+	]) {
+		if (SAMPLE_ASSETS.obstacles?.[k] && !scene.textures.exists(k)) {
+			scene.load.image(k, SAMPLE_ASSETS.obstacles[k]);
+		}
+	}
+}
 
 const ZONE_MM_TITLE = {
 	SonMonPreviewScene: 'Sơn Môn',
@@ -574,7 +721,12 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 				document.getElementById(id)?.classList.add('hidden');
 			});
 		}
-		if (kind === 'bag' || kind === 'party') ui.showBag100?.(() => { uiEl.style.display = 'none'; });
+		if (kind === 'bag' || kind === 'party') {
+			ui.showBag100?.(() => {
+				uiEl.style.display = 'none';
+				refreshHeroVisualEquipment(scene);
+			}, () => refreshHeroVisualEquipment(scene));
+		}
 		if (kind === 'skill') ui.showSkillTree?.(() => { uiEl.style.display = 'none'; });
 	};
 	quickBag.on('pointerdown', () => openOverlayModal('bag'));
@@ -888,6 +1040,7 @@ export function spawnPatrolMonsters(scene, zone, spots = []) {
 				triggering = true;
 				scene.isTransitioning = true;
 				scene.inBattle = true;
+				scene.__disableFlyingSword?.();
 				const returnPos = scene.player ? { x: scene.player.x, y: scene.player.y } : null;
 				const safePos = ZONE_SAFE_SPAWN[scene.scene.key] || { x: 260, y: 1080 };
 				// Hiệu ứng chuyển cảnh rõ giữa map pixel và trận HD
@@ -1195,11 +1348,17 @@ export function attachSubzoneSystem(scene, zoneKey) {
 		else if (scene.showToastBanner) scene.showToastBanner(msg);
 	};
 
-	// Đặt bia thông tin / điểm mốc tương tác cho từng phân khu
+	// Đặt bia thông tin & Bệ Truyền Tống (ow_waypoint_pad) cho từng phân khu
 	const placeSteles = () => {
 		if (!scene.sys) return;
 		const useSteleImg = scene.textures.exists('lm_stele_lore');
+		const useWpImg = scene.textures.exists('ow_waypoint_pad');
 		for (const sz of list) {
+			if (sz.teleport && useWpImg) {
+				const pad = scene.add.image(sz.teleport.x, sz.teleport.y, 'ow_waypoint_pad')
+					.setOrigin(0.5, 0.5).setScale(0.95).setDepth(10);
+				if (scene.cullables) scene.cullables.push(pad);
+			}
 			if (!sz.stele) continue;
 			const { x, y, title: stTitle, lines } = sz.stele;
 			const sh = addContactShadow(scene, x, y - 2, 54, 15, y - 3);
@@ -1224,13 +1383,17 @@ export function attachSubzoneSystem(scene, zoneKey) {
 			}
 		}
 	};
-	if (scene.textures.exists('lm_stele_lore')) placeSteles();
-	else if (SAMPLE_ASSETS.obstacles.lm_stele_lore) {
+	const loadExtra = [];
+	if (!scene.textures.exists('lm_stele_lore') && SAMPLE_ASSETS.obstacles.lm_stele_lore) {
 		scene.load.image('lm_stele_lore', SAMPLE_ASSETS.obstacles.lm_stele_lore);
-		safeQueueLoad(scene, placeSteles);
-	} else {
-		placeSteles();
+		loadExtra.push('lm_stele_lore');
 	}
+	if (!scene.textures.exists('ow_waypoint_pad') && SAMPLE_ASSETS.obstacles.ow_waypoint_pad) {
+		scene.load.image('ow_waypoint_pad', SAMPLE_ASSETS.obstacles.ow_waypoint_pad);
+		loadExtra.push('ow_waypoint_pad');
+	}
+	if (loadExtra.length) safeQueueLoad(scene, placeSteles);
+	else placeSteles();
 
 	const checkSubzone = (force = false) => {
 		if (!scene.player) return;
@@ -1238,8 +1401,12 @@ export function attachSubzoneSystem(scene, zoneKey) {
 		if (!cur) return;
 		if (force || cur.id !== lastId) {
 			lastId = cur.id;
+			const firstVisit = !storyProgress.isSubzoneVisited(cur.id);
 			storyProgress.markSubzoneVisited(cur.id);
 			showSubBanner(cur);
+			if (firstVisit && cur.teleport) {
+				scene.cameras?.main?.flash?.(120, 125, 211, 252);
+			}
 		}
 	};
 	scene.__forceSubzoneCheck = () => checkSubzone(true);

@@ -51,7 +51,7 @@ export function renderSkillTreeModal(root, initialHeroId = 'hero_1', onClose = n
 		const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
 		svg.setAttribute('viewBox', '0 0 900 390')
 		svg.classList.add('sk-lines')
-		const defs = skillTree.getDefs()
+		const defs = skillTree.getDefs(activeHeroId)
 		const posOf = (def) => ({
 			x: def.col === 0 ? 190 : def.col === 1 ? 450 : 710,
 			y: def.row === 0 ? 64 : def.row === 1 ? 190 : 322,
@@ -84,22 +84,20 @@ export function renderSkillTreeModal(root, initialHeroId = 'hero_1', onClose = n
 			const img = document.createElement('img')
 			img.src = def.icon
 			img.alt = def.name
-			const isMysteryUlt = def.row === 2 && lv === 0
-			const shownDesc = isMysteryUlt
-				? 'Truyền thuyết: “Khi Cổ Ngữ viên mãn, một thức này đủ chẻ đôi mây trời.”'
-				: def.desc
+			const isUlt = def.id === 'right_low' && lv === 0
+			const shownDesc = def.lore && isUlt ? `${def.desc} · “${def.lore}”` : def.desc
 			node.append(
 				img,
-				h('div', 'sk-node-name', isMysteryUlt ? '✦ Tuyệt học ẩn' : def.name),
+				h('div', 'sk-node-name', `${isUlt ? '★ ' : ''}${def.name}`),
 				h('div', 'sk-node-lv', `Cấp ${lv}/${def.maxLv}`)
 			)
 			node.title = shownDesc
 			node.addEventListener('click', () => {
 				if (skillTree.upgrade(activeHeroId, def.id)) {
-					infoBar.textContent = `✅ Đã nâng ${def.name} lên cấp ${skillTree.getNodeLevel(activeHeroId, def.id)} (${def.desc})`
+					infoBar.textContent = `✅ Đã nâng ${def.name} (${hero.name}) lên cấp ${skillTree.getNodeLevel(activeHeroId, def.id)} — ${def.desc}`
 					draw()
 				} else {
-					infoBar.textContent = `ℹ ${isMysteryUlt ? 'Truyền thuyết' : def.name}: ${shownDesc}`
+					infoBar.textContent = `ℹ ${def.name}: ${shownDesc}`
 				}
 			})
 			board.append(node)

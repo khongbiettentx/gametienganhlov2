@@ -432,6 +432,25 @@ export default {
 		tot.power = Math.round(tot.hp * 2.5 + tot.atk * 18 + tot.def * 15 + tot.crit * 25 + tot.spd * 12)
 		return tot
 	},
+	getHeroEquipVisualLayers(heroId) {
+		const pick = (slotId) => {
+			const def = this.getEquippedItemDef(heroId, slotId)
+			if (!def) return null
+			return {
+				id: def.id,
+				name: def.name,
+				icon: def.icon,
+				rarity: def.rarity,
+				auraColor: def.visual?.auraColor || null,
+			}
+		}
+		return {
+			vu_khi: pick('vu_khi'),
+			ao: pick('ao'),
+			mu: pick('mu'),
+			canh: pick('canh'),
+		}
+	},
 	getHeroVisual(heroId) {
 		const ao = this.getEquippedItemDef(heroId, 'ao')
 		const vk = this.getEquippedItemDef(heroId, 'vu_khi')

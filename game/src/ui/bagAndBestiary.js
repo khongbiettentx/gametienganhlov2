@@ -142,34 +142,52 @@ export function renderBagModal(root, onClose = null, onEquipChanged = null) {
 
 		const preview = h('div', 'eq-preview')
 		preview.style.position = 'relative'
+		const layers = equipment.getHeroEquipVisualLayers(activeHeroId)
 		const pImg = document.createElement('img')
 		pImg.src = hero.image
 		pImg.alt = hero.name
-		pImg.style.filter = 'none' // Không nhuộm màu nhân vật!
-		// M13: Lớp phủ biểu tượng Vũ khí & Áo thật tách rời (không nhuộm mặt/tóc)
-		const eqWeapon = equipment.getEquippedItemDef(activeHeroId, 'vu_khi')
-		const eqArmor = equipment.getEquippedItemDef(activeHeroId, 'ao')
-		const gearLayer = h('div', 'eq-gear-overlay')
-		gearLayer.style.cssText = 'position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:6px;pointer-events:none;'
-		if (eqWeapon) {
-			const wi = document.createElement('img')
-			wi.src = eqWeapon.icon
-			wi.title = eqWeapon.name
-			wi.style.cssText = 'width:34px;height:34px;border-radius:8px;border:1.5px solid #C9A24B;background:rgba(27,30,43,0.92);padding:2px;'
-			gearLayer.append(wi)
+		pImg.style.cssText = 'filter:none;position:relative;z-index:2;' // KHÔNG nhuộm màu đè mặt/tóc!
+
+		// 4 lớp ngoại hình thật tách rời phản hồi tức thì khi Mặc/Tháo (Cánh, Mũ, Vũ khí, Áo)
+		const eqStageImgs = []
+		if (layers.canh) {
+			const wing = document.createElement('img')
+			wing.src = layers.canh.icon
+			wing.alt = layers.canh.name
+			wing.title = `Cánh: ${layers.canh.name}`
+			wing.className = 'eq-layer-wing'
+			eqStageImgs.push(wing)
 		}
-		if (eqArmor) {
-			const ai = document.createElement('img')
-			ai.src = eqArmor.icon
-			ai.title = eqArmor.name
-			ai.style.cssText = 'width:34px;height:34px;border-radius:8px;border:1.5px solid #7dd3fc;background:rgba(27,30,43,0.92);padding:2px;'
-			gearLayer.append(ai)
+		if (layers.mu) {
+			const hat = document.createElement('img')
+			hat.src = layers.mu.icon
+			hat.alt = layers.mu.name
+			hat.title = `Mũ: ${layers.mu.name}`
+			hat.className = 'eq-layer-hat'
+			eqStageImgs.push(hat)
 		}
+		if (layers.vu_khi) {
+			const weap = document.createElement('img')
+			weap.src = layers.vu_khi.icon
+			weap.alt = layers.vu_khi.name
+			weap.title = `Vũ khí: ${layers.vu_khi.name}`
+			weap.className = 'eq-layer-weapon'
+			eqStageImgs.push(weap)
+		}
+		if (layers.ao) {
+			const arm = document.createElement('img')
+			arm.src = layers.ao.icon
+			arm.alt = layers.ao.name
+			arm.title = `Áo: ${layers.ao.name}`
+			arm.className = 'eq-layer-armor'
+			eqStageImgs.push(arm)
+		}
+		const portraitWrap = h('div', 'eq-portrait-wrap')
+		portraitWrap.append(...eqStageImgs, pImg)
 		preview.append(
 			h('div', 'eq-preview-hero', `${hero.name} · Cấp ${progress.level()}`),
 			h('div', 'eq-preview-sub', hero.desc || ''),
-			pImg,
-			gearLayer,
+			portraitWrap,
 			h('div', 'eq-prev-note', `${vis.armorName || 'Thường phục'} · ${vis.weaponName || 'Chưa cầm vũ khí'}`)
 		)
 		equipStage.replaceChildren(leftCol, preview, rightCol)

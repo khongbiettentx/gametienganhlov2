@@ -280,6 +280,15 @@ export const SAMPLE_ASSETS = {
 		lm_bonfire: 'assets/maps/areas/lm_bonfire.png',
 		lm_crystal_boulder: 'assets/maps/areas/lm_crystal_boulder.png',
 		lm_flower_garden: 'assets/maps/areas/lm_flower_garden.png',
+		// Open World 16K — vách núi, bệ truyền tống, biển chỉ đường, cầu lớn
+		ow_cliff_rock: 'assets/maps/areas/ow_cliff_rock.png',
+		ow_cliff_ice: 'assets/maps/areas/ow_cliff_ice.png',
+		ow_cliff_lava: 'assets/maps/areas/ow_cliff_lava.png',
+		ow_waypoint_pad: 'assets/maps/areas/ow_waypoint_pad.png',
+		ow_signpost: 'assets/maps/areas/ow_signpost.png',
+		ow_bridge_grand: 'assets/maps/areas/ow_bridge_grand.png',
+		ow_cliff_jade: 'assets/maps/areas/ow_cliff_jade.png',
+		ow_wall_ruin: 'assets/maps/areas/ow_wall_ruin.png',
 	},
 	npcStand: {
 		// Đợt 1 — Sơn Môn & Trúc Lâm (hướng S, 64×64 neo foot_y=60)

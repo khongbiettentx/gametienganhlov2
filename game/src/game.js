@@ -265,7 +265,7 @@ export default class Game {
 			}
 			if (f) {
 				f.setCharacter(hData)
-				f.setEquipVisual?.(eqVis)
+				f.setEquipVisual?.({ ...eqVis, layers: equipment.getHeroEquipVisualLayers(hData.id) })
 				f.setUnitHp?.(u.hp, u.maxHp)
 				f.setVisible(true)
 			}

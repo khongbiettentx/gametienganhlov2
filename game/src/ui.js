@@ -785,8 +785,8 @@ export default class UI {
 		this.root.append(l)
 	}
 
-	showBag100(onClose = null) {
-		renderBagModal(this.root, onClose)
+	showBag100(onClose = null, onEquipChanged = null) {
+		renderBagModal(this.root, onClose, onEquipChanged)
 	}
 
 	showStoryDialogue(lines = [], onDone = null) {
