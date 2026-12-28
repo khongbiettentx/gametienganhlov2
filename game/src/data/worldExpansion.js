@@ -192,4 +192,58 @@ export const WORLD_EXPANSION = {
 			{ x: 12920, y: 3940, patrolDx: 75, bossOnly: true },
 		],
 	},
+	tuyet_son: {
+		buildings: [
+			// Trại Chân Núi (3)
+			{ id: 'ts_cmd_tent', existing: true, key: 'ts_str_tent', x: 2250, y: 6120, label: 'Lều Chỉ Huy Trại Tuyết', smoke: { ox: 0, oy: -95, color: 0xe2e8f0 }, lantern: { ox: -68, oy: -12, key: 'snow_lantern' } },
+			{ id: 'ts_med_tent', existing: true, key: 'ts_str_tent', x: 2610, y: 6105, label: 'Lều Y Tế Tuyết Sơn', lantern: { ox: 64, oy: -12, key: 'snow_lantern' } },
+			{ id: 'ts_supply_tent', key: 'ts_str_tent', x: 2400, y: 6620, scale: 1.06, hw: 88, hh: 36, shW: 196, label: 'Kho Củi & Lều Hậu Cần', dialog: 'Dự trữ củi khô, áo lông yak và trà nóng chống hàn khí trên Đỉnh Long Tuyết.', smoke: { ox: 20, oy: -92, color: 0xe2e8f0 } },
+			// Sườn Thông Tuyết (2)
+			{ id: 'ts_slope_gate', existing: true, key: 'ts_str_gate_monster', x: 4580, y: 2890, label: 'Cổng Vào Sườn Tuyết' },
+			{ id: 'ts_pine_watch', key: 'lm_gazebo', x: 5040, y: 2740, scale: 1.12, hw: 62, hh: 28, shW: 162, label: 'Chòi Canh Rừng Thông', dialog: 'Từ đây quan sát được cả đàn Hàn Băng Bạch Lang di chuyển dọc sườn tuyết.' },
+			// Hang Băng Pha Lê (2)
+			{ id: 'ts_ice_shrine', key: 'lm_gazebo', x: 7980, y: 9520, scale: 1.12, hw: 62, hh: 28, shW: 162, label: 'Đền Pha Lê Hang Băng', dialog: 'Tiếng gió vọng qua tinh thể băng nghe giống hệt âm thanh của bài Listening cổ!' },
+			{ id: 'ts_yak_shed', key: 'ts_str_tent', x: 8840, y: 9540, scale: 1.08, hw: 92, hh: 38, shW: 200, label: 'Chuồng Trú Bão Đàn Yak', dialog: 'Cô bé chăn yak đưa đàn yak vào trú tại đây mỗi khi bão tuyết kéo về.' },
+			// Cầu Treo Vực Sâu (2)
+			{ id: 'ts_frost_altar', existing: true, key: 'frost_altar', x: 7600, y: 6120, label: 'Đài Nghe Cổ Ngữ', lantern: { ox: -72, oy: -12, key: 'snow_lantern' } },
+			{ id: 'ts_bridge_post', key: 'ts_str_tent', x: 8080, y: 6180, scale: 1.04, hw: 86, hh: 36, shW: 192, label: 'Trạm Gác Đầu Cầu Treo', dialog: 'Vượt cầu đá phía Đông là tiến vào lãnh địa của Băng Long!', smoke: { ox: 0, oy: -90, color: 0xe0f2fe } },
+			// Đỉnh Long Tuyết (2)
+			{ id: 'ts_boss_gate', existing: true, key: 'ts_str_gate_boss', x: 12560, y: 3830, label: 'Cổng Long Tuyết' },
+			{ id: 'ts_dragon_hall', key: 'lm_gazebo', x: 13000, y: 3720, scale: 1.14, hw: 64, hh: 28, shW: 166, label: 'Điện Cổ Long Tuyết', dialog: 'Băng Long mang hệ Băng — chiêu hệ Hỏa khắc chế mạnh (+30% sát thương)!' },
+		],
+		addedNpcs: [
+			// Trại Chân Núi (3)
+			{ id: 'ts_add_01', name: 'Người dẫn đường leo núi', imgKey: 'ts_npc_doitruong_s', x: 2400, y: 6750, action: 'spar', patrol: [{ x: 2240, y: 6750 }, { x: 2560, y: 6750 }], dialog: 'Hãy bật Ngự Kiếm [F] nếu muốn lướt nhanh qua cơn bão tuyết!' },
+			{ id: 'ts_add_02', name: 'Thương nhân áo lông', imgKey: 'mv_npc_laibuon_s', x: 2250, y: 6260, action: 'idle', dialog: 'Bán thảo dược giữ ấm và bùa hộ mệnh chống đóng băng!' },
+			{ id: 'ts_add_03', name: 'Chiến sĩ giữ lửa', imgKey: 'ts_npc_tieuphu_s', x: 2610, y: 6240, action: 'forge_hammer', dialog: 'Ngọn lửa giữa trại không bao giờ được tắt!' },
+			// Sườn Thông (2)
+			{ id: 'ts_add_04', name: 'Trinh sát tuyết Bắc', imgKey: 'ts_npc_thosan_s', x: 5040, y: 2870, action: 'spar', patrol: [{ x: 4920, y: 2880 }, { x: 5200, y: 2880 }], dialog: 'Phía Đông Bắc sườn thông có rương cổ giấu sau những khối đá tuyết!' },
+			{ id: 'ts_add_05', name: 'Đệ tử tầm băng', imgKey: 'tl_npc_lukhach_s', x: 4580, y: 3010, action: 'idle', dialog: 'Hàn Băng Bạch Lang di chuyển rất nhanh — chuẩn bị chiêu Hỏa nhé!' },
+			// Hang Băng (2)
+			{ id: 'ts_add_06', name: 'Mục đồng Yak', imgKey: 'ts_npc_cobeyak_s', x: 8840, y: 9660, action: 'idle', patrol: [{ x: 8700, y: 9660 }, { x: 8960, y: 9660 }], dialog: 'Đàn yak luôn biết trước khi nào thác băng đổi dòng.' },
+			{ id: 'ts_add_07', name: 'Học giả băng học', imgKey: 'tk_npc_hocgia_s', x: 7980, y: 9650, action: 'sit_read', dialog: 'Mỗi viên Tinh Thể Băng ở đây cộng hưởng âm tần của Cổ Ngữ Listening!' },
+			// Cầu Treo (2)
+			{ id: 'ts_add_08', name: 'Đệ tử luyện nghe', imgKey: 'sm_disc_meditate1', x: 7420, y: 6260, action: 'meditate', dialog: 'Lắng nghe từng âm tiết rõ ràng là chìa khóa phá giáp băng của Băng Long.' },
+			{ id: 'ts_add_09', name: 'Chiến sĩ canh cầu', imgKey: 'tl_npc_linhgac_s', x: 8080, y: 6300, action: 'spar', dialog: 'Qua cầu treo phía Đông là hành lang dẫn thẳng lên Đỉnh Long Tuyết!' },
+			// Tuần tra dọc đường nối giữa 5 phân khu (3)
+			{ id: 'ts_add_10', name: 'Trinh sát (Trại ↔ Sườn Thông)', imgKey: 'ts_npc_thosan_s', x: 3560, y: 4520, action: 'spar', patrol: [{ x: 2800, y: 5500 }, { x: 3560, y: 4520 }, { x: 4320, y: 3250 }], speed: 72, pauseSec: 1.5, dialog: 'Giữa Trại và Sườn Thông có nhiều Tinh Thể tuyết sáng lấp lánh!' },
+			{ id: 'ts_add_11', name: 'Phu vận củi (Trại ↔ Cầu Treo)', imgKey: 'ts_npc_tieuphu_s', x: 5200, y: 6200, action: 'idle', patrol: [{ x: 3400, y: 6200 }, { x: 5200, y: 6200 }, { x: 6600, y: 6200 }], speed: 66, pauseSec: 1.6, dialog: 'Ta đang kéo xe củi tiếp tế sang Trạm Gác Đầu Cầu Treo.' },
+			{ id: 'ts_add_12', name: 'Tiên khách (Cầu Treo ↔ Đỉnh Long)', imgKey: 'tg_npc_van_s', x: 10800, y: 5100, action: 'idle', patrol: [{ x: 10120, y: 5185 }, { x: 11200, y: 4720 }, { x: 12120, y: 4120 }], speed: 74, pauseSec: 1.4, dialog: 'Cẩn thận khi vượt sang bờ Đông — Băng Long đang gầm vang trên đỉnh!' },
+		],
+		corridorHerbs: [
+			{ id: 'ts_ch_1', x: 3460, y: 4860, label: 'Tuyết Liên Thảo' },
+			{ id: 'ts_ch_2', x: 5120, y: 5860, label: 'Hàn Sương Diệp' },
+			{ id: 'ts_ch_3', x: 6220, y: 4460, label: 'Băng Tâm Chi' },
+			{ id: 'ts_ch_4', x: 8140, y: 8260, label: 'Ngọc Tuyết Thảo' },
+			{ id: 'ts_ch_5', x: 10960, y: 5520, label: 'Long Tu Thảo' },
+			{ id: 'ts_ch_6', x: 11720, y: 4580, label: 'Tinh Thể Thảo' },
+		],
+		patrolSpots: [
+			{ x: 4920, y: 2880, patrolDx: 90 },
+			{ x: 5220, y: 3920, patrolDx: 80 },
+			{ x: 8310, y: 9590, patrolDx: -85 },
+			{ x: 10940, y: 5820, patrolDx: 80 },
+			{ x: 12860, y: 3920, patrolDx: 80, bossOnly: true },
+		],
+	},
 }

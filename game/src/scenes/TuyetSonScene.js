@@ -5,8 +5,12 @@ import {
 	attachMapPerformanceAndSprint,
 	attachSubzoneSystem,
 	addLivingWaterfall,
+	addGrandPortal,
 	addWarmGlow,
+	createAnimatedProp,
+	registerWindFlora,
 	populateZoneNpcsAndSecrets,
+	spawnZoneBuildingsAndExpansion,
 	addContactShadow,
 	spawnPatrolMonsters,
 	preloadHeroSpritesheets,
@@ -16,6 +20,7 @@ import {
 } from './MapNavigation.js';
 import ChunkManager, { OW_WORLD_W, OW_WORLD_H } from './ChunkManager.js';
 import { ZONE_SUBZONES, getZoneRoads } from '../data/subzones.js';
+import { WORLD_EXPANSION } from '../data/worldExpansion.js';
 import { playZoneIntroCutscene } from '../ui/cutscenes.js';
 import { isAnyDomModalOpen, wasModalClosedRecently } from '../ui/modalManager.js';
 import audio from '../audio.js';
@@ -48,6 +53,7 @@ export default class TuyetSonScene extends Phaser.Scene {
 			'ts_flora_shrub', 'ts_flora_berry', 'ts_flora_snow_lg', 'ts_flora_snow_md', 'ts_flora_snow_sm',
 			'ts_flora_rock_lg', 'ts_flora_rock_md', 'ts_flora_rock_sm', 'ts_flora_crystals', 'ts_flora_torch',
 			'lm_wf_ice', 'lm_tree_wind_spruce', 'lm_bonfire', 'lm_crystal_boulder', 'lm_bridge_stone', 'lm_stele_lore', 'lm_gazebo',
+			'spirit_herb',
 		]) {
 			if (SAMPLE_ASSETS.obstacles[k]) this.load.image(k, SAMPLE_ASSETS.obstacles[k]);
 		}
@@ -142,8 +148,10 @@ export default class TuyetSonScene extends Phaser.Scene {
 	addProp(x, y, key, scale = 1, cw = 0, ch = 0, shRx = 42) {
 		if (!this.textures.exists(key)) return null;
 		const sh = addContactShadow(this, x, y, shRx * 2.2, Math.max(12, Math.round(shRx * 0.6)), Math.max(4, y - 4));
-		const spr = this.add.image(x, y, key).setOrigin(0.5, 0.9).setScale(scale).setDepth(y);
-		this.cullables.push(sh, spr);
+		const spr = createAnimatedProp(this, x, y, key, { originX: 0.5, originY: 0.9, scale, depth: y });
+		this.cullables.push(sh);
+		if (spr && /pine|spruce|shrub/i.test(key)) registerWindFlora(this, spr, { amp: 0.03 });
+		if (spr && key === 'snow_lantern') registerWindFlora(this, spr, { mode: 'lantern', amp: 0.038 });
 		if (cw > 0 && ch > 0) this.colliders.push({ x: x - cw / 2, y: y - ch, w: cw, h: ch });
 		return spr;
 	}
@@ -154,14 +162,11 @@ export default class TuyetSonScene extends Phaser.Scene {
 	}
 
 	createAreasAndProps(h0, h1, h2, h3, h4) {
-		// h0: Trại Chân Núi + cổng về Tàng Kinh Các
+		// h0: Trại Chân Núi + cổng lớn 4 khung về Tàng Kinh Các
 		const backPos = { x: h0.x - 310, y: h0.y + 40 };
-		this.addPortalVfx(backPos.x, backPos.y, 0x38bdf8, 0.95);
-		const backPortal = this.addProp(backPos.x, backPos.y, 'portal_gate', 0.92, 74, 34, 48);
-		this.add.text(backPos.x, backPos.y - 125, '📚 Về Tàng Kinh Các', { fontSize: '14px', fontStyle: 'bold', color: '#e0f2fe', backgroundColor: 'rgba(15,23,42,0.8)', padding: { x: 8, y: 4 } }).setOrigin(0.5).setDepth(backPos.y + 20);
-		if (backPortal) this.registerInteractable(backPortal, backPos.x, backPos.y, 115, '[E] Về Tàng Kinh Các', () => this.goToTangKinhCac());
+		addGrandPortal(this, { x: backPos.x, y: backPos.y, texKey: 'portal_grand_jade', tint: 0x38bdf8, scale: 0.94, label: '📚 Về Tàng Kinh Các', prompt: '[E] Về Tàng Kinh Các', onTrigger: () => this.goToTangKinhCac() });
 		this.addProp(h0.x - 150, h0.y - 80, 'ts_str_tent', 1.15, 108, 42, 62);
-		this.addProp(h0.x + 150, h0.y - 95, 'ts_str_tent', 1.0, 86, 36, 52);
+		this.addProp(h0.x + 210, h0.y - 95, 'ts_str_tent', 1.0, 86, 36, 52);
 		this.addProp(h0.x, h0.y - 20, 'lm_bonfire', 1.05, 48, 22, 34);
 		this.addProp(h0.x - 190, h0.y + 80, 'ts_prop_cui_kho', 1.0, 52, 24, 34);
 		this.addProp(h0.x + 210, h0.y + 60, 'snow_lantern', 0.95, 36, 20, 26);
@@ -196,13 +201,7 @@ export default class TuyetSonScene extends Phaser.Scene {
 		this.addProp(h4.x - 160, h4.y - 120, 'lm_tree_wind_spruce', 1.18, 36, 18, 52);
 		this.addProp(h4.x + 170, h4.y - 130, 'lm_crystal_boulder', 1.22, 56, 26, 48);
 		const mvPos = { x: h4.x + 340, y: h4.y + 40 };
-		this.addPortalVfx(mvPos.x, mvPos.y, 0xef4444, 0.95);
-		const maVucPortal = this.addProp(mvPos.x, mvPos.y, 'portal_gate', 0.95, 74, 34, 48);
-		if (maVucPortal) {
-			maVucPortal.setTint(0xf87171);
-			this.registerInteractable(maVucPortal, mvPos.x, mvPos.y, 115, '[E] Tiến vào Ma Vực', () => this.goToMaVuc());
-		}
-		this.add.text(mvPos.x, mvPos.y - 125, '🔥 Cổng Ma Vực', { fontSize: '14px', fontStyle: 'bold', color: '#fecaca', backgroundColor: 'rgba(15,23,42,0.8)', padding: { x: 8, y: 4 } }).setOrigin(0.5).setDepth(mvPos.y + 20);
+		addGrandPortal(this, { x: mvPos.x, y: mvPos.y, texKey: 'portal_grand_gold', tint: 0xef4444, scale: 0.94, label: '🔥 Cổng Ma Vực', prompt: '[E] Tiến vào Ma Vực', onTrigger: () => this.goToMaVuc() });
 
 		// 6 Tinh Thể Băng trải khắp các khu
 		const crystalSpots = [
@@ -286,12 +285,10 @@ export default class TuyetSonScene extends Phaser.Scene {
 			],
 		});
 
-		spawnPatrolMonsters(this, 'tuyet_son', [
-			{ x: h1.x + 80, y: h1.y + 80, patrolDx: 90 },
-			{ x: h2.x - 90, y: h2.y + 90, patrolDx: -85 },
-			{ x: h4.x - 120, y: h4.y + 110, patrolDx: 80 },
-			{ x: h4.x + 60, y: h4.y + 120, patrolDx: 80, bossOnly: true },
-		]);
+		// Mở rộng Tuyết Sơn: 11 công trình (>=300px), 12 NPC mới & Linh Thảo đường nối
+		spawnZoneBuildingsAndExpansion(this, 'tuyet_son', { colliderMode: 'topleft' });
+
+		spawnPatrolMonsters(this, 'tuyet_son', WORLD_EXPANSION.tuyet_son.patrolSpots);
 		populateZoneNpcsAndSecrets(this, {
 			zoneKey: 'tuyet_son',
 			npcs: [

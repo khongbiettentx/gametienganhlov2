@@ -1,8 +1,8 @@
 # Tiến độ Phát triển Game: Kiếm Khách Chuyển Sinh – Bí Mật Cổ Ngữ
 
-- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K (`a6ff1e4`, `d45b801`), Polish World (`aa7eeb1`), UI Overhaul 5 màn hình (`ff3b515`), Cleanup (`963ca1d`), Nâng cấp Thế Giới Mở — **3/6 Sơn Môn (`aaa27b8`), Trúc Lâm (`6ab6708`), Tàng Kinh Các**
-- `DANG_LAM_DO:` Đang nâng cấp lần lượt 6 vùng (**Sơn Môn ✓ → Trúc Lâm ✓ → Tàng Kinh Các ✓** → Tuyết Sơn → Ma Vực → Thiên Giới)
-- `BUOC_TIEP_THEO:` Hoàn tất Tuyết Sơn (11 công trình, +12 NPC) rồi tiếp tục Ma Vực, Thiên Giới
+- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K (`a6ff1e4`, `d45b801`), Polish World (`aa7eeb1`), UI Overhaul 5 màn hình (`ff3b515`), Cleanup (`963ca1d`), Nâng cấp Thế Giới Mở — **4/6 Sơn Môn (`aaa27b8`), Trúc Lâm (`6ab6708`), Tàng Kinh Các (`25dbbbe`), Tuyết Sơn**
+- `DANG_LAM_DO:` Đang nâng cấp lần lượt 6 vùng (**Sơn Môn ✓ → Trúc Lâm ✓ → Tàng Kinh Các ✓ → Tuyết Sơn ✓** → Ma Vực → Thiên Giới)
+- `BUOC_TIEP_THEO:` Hoàn tất Ma Vực (15 công trình, +13 NPC, sửa lệch phân khu) rồi tiếp tục Thiên Giới
 - `ASSET_MOI:` Flow `Nano Banana 2.1` (`0 tín dụng`): `ow_waypoint_pad_anim.png` (4 khung xoay Bát Quái ngọc, `alpha=[0,255]`, `mag=0`, `half=0`) + 94 sheet 4 khung sạch (`build_animated_assets.py`)
 - `TON_DONG:` Xem `CAN_VE.md` (`walk_N` của `thon_truong`/`tieu_thuong`, video Flow `24 tín dụng/clip`) và `BUGS.md` (6/6 đã sửa)
 
