@@ -4,6 +4,9 @@ import {
 	attachZoneHudAndQuestCard,
 	attachMapPerformanceAndSprint,
 	attachSubzoneSystem,
+	attachGroundQuestTrail,
+	getBuildingDef,
+	ZONE_FRAMING_KIT,
 	addLivingWaterfall,
 	addGrandPortal,
 	addWarmGlow,
@@ -21,7 +24,7 @@ import {
 	applyHeroVisualEquipment,
 } from './MapNavigation.js';
 import ChunkManager, { OW_WORLD_W, OW_WORLD_H } from './ChunkManager.js';
-import { ZONE_SUBZONES, getZoneRoads } from '../data/subzones.js';
+import { ZONE_SUBZONES, getZoneRoads, getZoneCourtyards, getZoneRivers } from '../data/subzones.js';
 import { WORLD_EXPANSION } from '../data/worldExpansion.js';
 import { playZoneIntroCutscene } from '../ui/cutscenes.js';
 import { isAnyDomModalOpen, wasModalClosedRecently } from '../ui/modalManager.js';
@@ -74,14 +77,15 @@ export default class ThienGioiScene extends Phaser.Scene {
 		this.isTransitioning = false;
 
 		const sz = ZONE_SUBZONES.thien_gioi;
-		const h0 = sz[0].teleport; // Bậc Mây Đăng Tiên
-		const h1 = sz[1].teleport; // Vườn Đào Tiên
-		const h2 = sz[2].teleport; // Hồ Linh Khí & Thác Ngân Hà
-		const h3 = sz[3].teleport; // Thư Đài Sổ Trời
-		const h4 = sz[4].teleport; // Đỉnh Trang Cuối (Boss)
+		const h0 = sz[0].teleport; // (4704, 5824) Bậc Mây Đăng Tiên
+		const h1 = sz[1].teleport; // (6400, 4544) Vườn Đào Tiên
+		const h2 = sz[2].teleport; // (6464, 7200) Hồ Linh Khí & Thác Ngân Hà
+		const h3 = sz[3].teleport; // (6496, 5824) Thư Đài Sổ Trời
+		const h4 = sz[4].teleport; // (8384, 5792) Đỉnh Trang Cuối (Boss)
+		const kit = ZONE_FRAMING_KIT.thien_gioi;
 
 		const sx = this.spawnPos?.x ?? h0.x;
-		const sy = this.spawnPos?.y ?? (h0.y + 120);
+		const sy = this.spawnPos?.y ?? (h0.y + 112);
 
 		this.cameras.main.setBounds(0, 0, WORLD_W, WORLD_H);
 		this.cameras.main.fadeIn(280, 255, 248, 220);
@@ -91,7 +95,9 @@ export default class ThienGioiScene extends Phaser.Scene {
 			seed: 606,
 			initialPos: { x: sx, y: sy },
 			tilesetKey: 'thien_gioi_tiles',
-			tiles: { base: 1, alt: 0, road: 2, plaza: 5, water: 3, bank: 4 },
+			tiles: kit.tiles,
+			curbColor: kit.curbColor,
+			curbOuterColor: kit.curbOuterColor,
 			floraKeys: [
 				'tg_flora_peach_1', 'tg_flora_peach_2', 'tg_flora_peach_sm',
 				'tg_flora_flowers_1', 'tg_flora_flowers_2', 'tg_flora_flowers_3',
@@ -100,17 +106,11 @@ export default class ThienGioiScene extends Phaser.Scene {
 			],
 			cliffKeys: ['ow_cliff_jade', 'var_cliff_flower_rock', 'var_cliff_moss_a'],
 			subzones: sz,
+			courtyards: getZoneCourtyards('thien_gioi'),
 			roads: getZoneRoads('thien_gioi'),
-			riverX: 9800,
-			bridgeYs: [3425, 5185, 7686],
-			bridgeKey: 'grand_tg_cloud_bridge',
-			bridgeScale: 1.45,
-			bridgeLanternKey: 'palace_lantern',
+			rivers: getZoneRivers('thien_gioi'),
 			exclusions: buildZoneExclusions('thien_gioi'),
-			ridgeLines: [
-				[3400, 4500, 5900, 4500],
-				[10000, 2400, 10200, 8000],
-			],
+			ridgeLines: [],
 			density: 11,
 		});
 
@@ -166,39 +166,44 @@ export default class ThienGioiScene extends Phaser.Scene {
 	}
 
 	createAreasAndProps(h0, h1, h2, h3, h4) {
-		// h0: Bậc Mây Đăng Tiên — sân rộng sạch sẽ quanh Bệ Truyền Tống (KHÔNG đặt hàng rào/tượng chắn!)
-		const backPos = { x: h0.x - 420, y: h0.y - 220 };
-		addGrandPortal(this, { x: backPos.x, y: backPos.y, texKey: 'portal_grand_gold', tint: 0xfbbf24, scale: 0.94, label: '🔥 Về Ma Vực', prompt: '[E] Quay lại Ma Vực', colliderMode: 'topleft', onTrigger: () => this.goToMaVuc() });
-		this.addProp(h0.x - 320, h0.y + 80, 'jade_pillar', 0.95, 42, 24, 32);
-		this.addProp(h0.x + 320, h0.y + 80, 'jade_pillar', 0.95, 42, 24, 32);
-		this.addProp(h0.x - 240, h0.y - 140, 'tg_flora_crane_statue', 1.0, 22, 14, 24);
-		this.addProp(h0.x + 240, h0.y - 140, 'tg_flora_crane_statue', 1.0, 22, 14, 24);
+		const sz = ZONE_SUBZONES.thien_gioi;
+		const bPeach = getBuildingDef('thien_gioi', 'tg_peach_pav');
+		const bSkyLib = getBuildingDef('thien_gioi', 'tg_sky_lib');
+		const bSeal = getBuildingDef('thien_gioi', 'tg_seal_room');
+		const bPal = getBuildingDef('thien_gioi', 'tg_boss_palace');
+		const bGate = getBuildingDef('thien_gioi', 'tg_boss_gate');
 
-		// h1: Vườn Đào Tiên (2 công trình: Nhà vườn & Đình hái đào, tách xa >= 600px!)
-		this.addProp(5120, 2740, 'lm_pergola_flower', 1.08, 48, 22, 48);
-		this.addProp(h1.x - 520, h1.y - 220, 'tg_flora_peach_1', 1.1, 42, 20, 52);
-		this.addProp(h1.x + 520, h1.y - 220, 'tg_flora_peach_2', 1.08, 34, 18, 46);
+		// h0: Bậc Mây Đăng Tiên — sân bạch ngọc viền vàng đối xứng
+		const backPos = { x: sz[0].courtyard.x0 + 160, y: h0.y - 220 };
+		addGrandPortal(this, { x: backPos.x, y: backPos.y, texKey: 'portal_grand_gold', tint: 0xfbbf24, scale: 0.9, label: '🔥 Về Ma Vực', prompt: '[E] Quay lại Ma Vực', colliderMode: 'topleft', onTrigger: () => this.goToMaVuc() });
+		this.addProp(h0.x - 196, h0.y - 120, 'jade_pillar', 0.92, 38, 22, 28);
+		this.addProp(h0.x + 196, h0.y - 120, 'jade_pillar', 0.92, 38, 22, 28);
+		this.addProp(h0.x - 196, h0.y + 112, 'tg_flora_crane_statue', 0.95, 22, 14, 24);
+		this.addProp(h0.x + 196, h0.y + 112, 'tg_flora_crane_statue', 0.95, 22, 14, 24);
 
-		// h2: Hồ Linh Khí & Thác Ngân Hà dài rộng (tách thoáng bên cạnh Thuỷ Tạ Ngân Hà!)
-		addLivingWaterfall(this, { x: h2.x - 420, y: h2.y - 180, texKey: this.textures.exists('wf_grand_celestial') ? 'wf_grand_celestial' : 'lm_wf_celestial', scale: this.textures.exists('wf_grand_celestial') ? 1.02 : 1.55, foamColor: 0xbae6fd, mistColor: 0xffffff, wide: true });
-		addWarmGlow(this, h3.x, h3.y - 520, 130, 0xfef08a, 0.25);
-		if (this.textures.exists('lm_pond_koi')) createAnimatedProp(this, h2.x - 420, h2.y - 60, 'lm_pond_koi', { originX: 0.5, originY: 0.5, scale: 1.25, depth: 12 });
-		this.addCelestialVfx(h2.x + 380, h2.y + 80, 0xfde047, 0.95);
-		const lotusShrine = this.addProp(h2.x + 380, h2.y + 80, 'golden_lotus_pedestal', 1.0, 84, 38, 54);
-		if (lotusShrine) this.registerInteractable(lotusShrine, h2.x + 380, h2.y + 80, 120, '[E] Khiêu Chiến Thiên Kiếp (Boss)', () => this.openBossChallenge());
+		// h1: Vườn Đào Tiên (2 công trình đối xứng)
+		this.addProp(bPeach.x, bPeach.y, 'lm_pergola_flower', 1.06, 48, 22, 48);
 
-		// h3: Thư Đài Sổ Trời 2 tầng lơ lửng trên mây vàng + Phòng Ấn Thiên Đàn (Safe zone!)
+		// h2: Hồ Linh Khí & Thác Ngân Hà đóng khung mép Tây sân South
+		addLivingWaterfall(this, { x: h2.x - 560, y: h2.y - 110, texKey: this.textures.exists('wf_grand_celestial') ? 'wf_grand_celestial' : 'lm_wf_celestial', scale: this.textures.exists('wf_grand_celestial') ? 0.88 : 1.32, foamColor: 0xbae6fd, mistColor: 0xffffff, wide: true });
+		addWarmGlow(this, bSkyLib.x, bSkyLib.y + 12, 118, 0xfef08a, 0.25);
+		if (this.textures.exists('lm_pond_koi')) createAnimatedProp(this, h2.x - 548, h2.y + 16, 'lm_pond_koi', { originX: 0.5, originY: 0.5, scale: 1.12, depth: 12 });
+		this.addCelestialVfx(h2.x + 420, h2.y + 80, 0xfde047, 0.95);
+		const lotusShrine = this.addProp(h2.x + 420, h2.y + 80, 'golden_lotus_pedestal', 1.0, 84, 38, 54);
+		if (lotusShrine) this.registerInteractable(lotusShrine, h2.x + 420, h2.y + 80, 120, '[E] Khiêu Chiến Thiên Kiếp (Boss)', () => this.openBossChallenge());
+
+		// h3: Thư Đài Sổ Trời & Phòng Ấn Thiên Đàn (Safe zone!)
 		const skyLibKey = this.textures.exists('grand_tg_sky_library') ? 'grand_tg_sky_library' : 'tg_str_pavilion';
-		this.addProp(7600, 5620, skyLibKey, 1.12, 122, 46, 86);
-		this.addCelestialVfx(7600, 6680, 0xfde047, 1.25);
-		const celestialAltar = this.addProp(7600, 6680, 'celestial_altar', 1.08, 96, 44, 62);
-		this.add.text(7600, 6520, '👑 Thiên Đàn Tối Thượng (Tổng Ôn Cổ Ngữ)', { fontSize: '15px', fontStyle: 'bold', color: '#fef08a', backgroundColor: 'rgba(30,41,59,0.88)', padding: { x: 10, y: 5 } }).setOrigin(0.5).setDepth(6720);
-		if (celestialAltar) this.registerInteractable(celestialAltar, 7600, 6680, 135, '[E] Tổng Ôn Từ Vựng Cổ Ngữ', () => this.openAcademyReview());
+		this.addProp(bSkyLib.x, bSkyLib.y, skyLibKey, 1.1, 122, 46, 86);
+		this.addCelestialVfx(bSeal.x, bSeal.y, 0xfde047, 1.2);
+		const celestialAltar = this.addProp(bSeal.x, bSeal.y, 'celestial_altar', 1.06, 96, 44, 62);
+		this.add.text(bSeal.x, bSeal.y - 160, '👑 Thiên Đàn Tối Thượng (Tổng Ôn Cổ Ngữ)', { fontSize: '15px', fontStyle: 'bold', color: '#fef08a', backgroundColor: 'rgba(30,41,59,0.88)', padding: { x: 10, y: 5 } }).setOrigin(0.5).setDepth(bSeal.y + 30);
+		if (celestialAltar) this.registerInteractable(celestialAltar, bSeal.x, bSeal.y, 135, '[E] Tổng Ôn Từ Vựng Cổ Ngữ', () => this.openAcademyReview());
 
-		// h4: Đại Điện Đỉnh Trang Cuối bạch ngọc mái ngọc bích viền vàng kim cực nguy nga!
+		// h4: Đại Điện Đỉnh Trang Cuối bạch ngọc mái ngọc bích viền vàng kim!
 		const palKey = this.textures.exists('grand_tg_celestial_palace') ? 'grand_tg_celestial_palace' : 'lm_gazebo';
-		this.addProp(12800, 3620, palKey, 1.18, 146, 52, 98);
-		this.addProp(12800, 4260, 'tg_str_gate_boss', 1.14, 0, 0, 64);
+		this.addProp(bPal.x, bPal.y, palKey, 1.16, 146, 52, 98);
+		this.addProp(bGate.x, bGate.y, 'tg_str_gate_boss', 1.1, 0, 0, 62);
 		this.backPos = backPos;
 	}
 
@@ -253,8 +258,9 @@ export default class ThienGioiScene extends Phaser.Scene {
 			],
 		});
 
-		// Mở rộng Thiên Giới: 12 công trình (>=300px), 13 NPC mới & Linh Thảo lối mây
+		// Mở rộng Thiên Giới: 12 công trình, 13 NPC bám công trình, sân bạch ngọc chữ nhật & vệt sáng vàng
 		spawnZoneBuildingsAndExpansion(this, 'thien_gioi', { colliderMode: 'topleft' });
+		attachGroundQuestTrail(this, 'thien_gioi', () => ({ x: h3.x, y: h3.y, label: 'Thư Đài Sổ Trời' }));
 
 		spawnPatrolMonsters(this, 'thien_gioi', WORLD_EXPANSION.thien_gioi.patrolSpots);
 		populateZoneNpcsAndSecrets(this, {

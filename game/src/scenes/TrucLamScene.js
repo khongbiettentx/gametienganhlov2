@@ -4,6 +4,9 @@ import {
 	attachZoneHudAndQuestCard,
 	attachMapPerformanceAndSprint,
 	attachSubzoneSystem,
+	attachGroundQuestTrail,
+	getBuildingDef,
+	ZONE_FRAMING_KIT,
 	addLivingWaterfall,
 	addGrandPortal,
 	addWarmGlow,
@@ -23,7 +26,7 @@ import {
 	applyHeroVisualEquipment,
 } from './MapNavigation'
 import ChunkManager, { OW_WORLD_W, OW_WORLD_H } from './ChunkManager'
-import { ZONE_SUBZONES, getZoneRoads } from '../data/subzones'
+import { ZONE_SUBZONES, getZoneRoads, getZoneCourtyards, getZoneRivers } from '../data/subzones'
 import { WORLD_EXPANSION } from '../data/worldExpansion'
 import { HEROES } from '../characters'
 import { GAME_W } from '../config'
@@ -101,23 +104,26 @@ export default class TrucLamScene extends Phaser.Scene {
 		this.totalHerbs = 9
 
 		const sz = ZONE_SUBZONES.truc_lam
-		const h0 = sz[0].teleport // (2400, 6200) Làng Trúc
-		const h1 = sz[1].teleport // (4800, 2800) Rừng Trúc Sâu
-		const h2 = sz[2].teleport // (7600, 6200) Suối Ngọc & Thác Đổ
-		const h3 = sz[3].teleport // (8600, 9500) Đầm Sương Độc
-		const h4 = sz[4].teleport // (12800, 3800) Miếu Cổ Trúc Yêu Vương
+		const h0 = sz[0].teleport // (4512, 5792) Làng Trúc
+		const h1 = sz[1].teleport // (6400, 4544) Rừng Trúc Sâu
+		const h2 = sz[2].teleport // (6496, 5824) Suối Ngọc & Thác Đổ
+		const h3 = sz[3].teleport // (6464, 7200) Đầm Sương Độc
+		const h4 = sz[4].teleport // (8384, 5792) Miếu Cổ Trúc Yêu Vương
+		const kit = ZONE_FRAMING_KIT.truc_lam
 		this.hubs = { h0, h1, h2, h3, h4 }
 
 		const sx = this.spawnPos?.x ?? h0.x
-		const sy = this.spawnPos?.y ?? (h0.y + 120)
+		const sy = this.spawnPos?.y ?? (h0.y + 128)
 
-		// 1. ChunkManager 16K × 12K + sông lớn (x=9800) chia đôi Đông-Tây qua 3 cầu lớn đúng giao lộ đường
+		// 1. ChunkManager 16K × 12K — sân gạch chữ nhật sạch, đường trục liên thông, 2 sông ngọc + cầu tre
 		this.chunkManager = new ChunkManager(this, {
 			zoneKey: 'truc_lam',
 			seed: 202,
 			initialPos: { x: sx, y: sy },
 			tilesetKey: 'truc_lam_tiles',
-			tiles: { base: 0, alt: 1, road: 3, plaza: 2, water: 4, bank: 5 },
+			tiles: kit.tiles,
+			curbColor: kit.curbColor,
+			curbOuterColor: kit.curbOuterColor,
 			floraKeys: [
 				'tl_flora_bamboo_tall', 'tl_flora_bamboo_med', 'tl_flora_banyan', 'tl_flora_fern',
 				'tl_flora_shrub', 'tl_flora_flowers', 'tl_flora_mushrooms', 'tl_flora_grass',
@@ -126,17 +132,11 @@ export default class TrucLamScene extends Phaser.Scene {
 			],
 			cliffKeys: ['ow_cliff_rock', 'var_cliff_moss_a', 'var_cliff_moss_b', 'var_cliff_bamboo_rock', 'var_cliff_flower_rock'],
 			subzones: sz,
+			courtyards: getZoneCourtyards('truc_lam'),
 			roads: getZoneRoads('truc_lam'),
-			riverX: 9800,
-			bridgeYs: [3425, 5185, 7871],
-			bridgeKey: 'grand_tl_bridge',
-			bridgeScale: 1.38,
-			bridgeLanternKey: 'lantern_wood',
+			rivers: getZoneRivers('truc_lam'),
 			exclusions: buildZoneExclusions('truc_lam'),
-			ridgeLines: [
-				[3600, 4400, 5800, 4400],
-				[6400, 7600, 9200, 7600],
-			],
+			ridgeLines: [],
 			density: 11,
 		})
 
@@ -162,17 +162,18 @@ export default class TrucLamScene extends Phaser.Scene {
 		this.buildLangTrucCorner(h0, h2)
 		this.buildChestsAndSecrets(h1, h2, h3, h4)
 
-		// Miếu Cổ Trúc Yêu Vương nguy nga phủ rêu ở h4 (12800, 3560)
+		// Miếu Cổ Trúc Yêu Vương nguy nga phủ rêu ở h4 (đọc tọa độ từ WORLD_EXPANSION!)
+		const bShrine = getBuildingDef('truc_lam', 'tl_boss_shrine')
 		const shrineKey = this.textures.exists('grand_tl_shrine') ? 'grand_tl_shrine' : 'bamboo_pavilion'
-		addContactShadow(this, h4.x, h4.y - 240, 290, 54, h4.y - 242)
-		const pav = this.add.image(h4.x, h4.y - 240, shrineKey).setOrigin(0.5, 1).setScale(1.12).setDepth(h4.y - 240)
+		addContactShadow(this, bShrine.x, bShrine.y - 2, 290, 54, bShrine.y - 4)
+		const pav = this.add.image(bShrine.x, bShrine.y, shrineKey).setOrigin(0.5, 1).setScale(1.12).setDepth(bShrine.y)
 		this.cullables.push(pav)
-		this.colliders.push({ x: h4.x, y: h4.y - 265, hw: 118, hh: 46 })
+		this.colliders.push({ x: bShrine.x, y: bShrine.y - 24, hw: 118, hh: 46 })
 		this.addInteractable({
 			id: 'rest_pavilion',
-			x: h4.x,
-			y: h4.y - 210,
-			radius: 145,
+			x: bShrine.x,
+			y: bShrine.y + 88,
+			radius: 140,
 			label: '🏯 Miếu Cổ Trúc Yêu Vương',
 			prompt: '[E] hoặc Click: Tĩnh tọa hồi phục tinh thần',
 			ringColor: 0x9ee7ff,
@@ -180,19 +181,17 @@ export default class TrucLamScene extends Phaser.Scene {
 			onTrigger: () => this.showNotice('🌿 Gió trúc thổi mát rượi — tinh thần trở nên minh mẫn!'),
 		})
 
-		// Thác nước dài rộng Suối Ngọc (tách rộng không chạm nhà/cây!)
-		addLivingWaterfall(this, { x: h2.x - 420, y: h2.y - 220, texKey: this.textures.exists('wf_grand_jade') ? 'wf_grand_jade' : 'lm_wf_mossy', scale: this.textures.exists('wf_grand_jade') ? 1.0 : 1.45, foamColor: 0xe0f2fe, wide: true })
-		this.spawnJumpingKoi(h2.x - 420, h2.y - 95, 500)
-		if (this.textures.exists('lm_pond_koi')) createAnimatedProp(this, h2.x - 420, h2.y - 75, 'lm_pond_koi', { originX: 0.5, originY: 0.5, scale: 1.2, depth: 12 })
-		if (this.textures.exists('lm_tree_willow')) registerWindFlora(this, this.add.image(h2.x + 560, h2.y - 260, 'lm_tree_willow').setOrigin(0.5, 1).setScale(1.08).setDepth(h2.y - 260), { amp: 0.032 })
-		if (this.textures.exists('var_tree_maple_gold')) registerWindFlora(this, this.add.image(h1.x - 520, h1.y - 220, 'var_tree_maple_gold').setOrigin(0.5, 1).setScale(1.05).setDepth(h1.y - 220), { amp: 0.032 })
+		// Thác nước Suối Ngọc đóng khung phía Bắc sân Center (sát bờ sông Đông)
+		addLivingWaterfall(this, { x: h2.x + 690, y: h2.y - 340, texKey: this.textures.exists('wf_grand_jade') ? 'wf_grand_jade' : 'lm_wf_mossy', scale: this.textures.exists('wf_grand_jade') ? 0.88 : 1.32, foamColor: 0xe0f2fe, wide: true })
+		this.spawnJumpingKoi(h2.x + 685, h2.y - 220, 500)
+		if (this.textures.exists('lm_pond_koi')) createAnimatedProp(this, h2.x + 685, h2.y - 205, 'lm_pond_koi', { originX: 0.5, originY: 0.5, scale: 1.08, depth: 12 })
 
-		// 4. Cổng dịch chuyển lớn 2 chiều (về Sơn Môn tại h0, sang Tàng Kinh Các tại h4)
-		const gateSM = { x: h0.x - 490, y: h0.y + 60 }
-		addGrandPortal(this, { x: gateSM.x, y: gateSM.y, texKey: 'portal_grand_jade', tint: 0x5ec8ff, scale: 0.96, label: '⛩ Cổng về Sơn Môn', prompt: '[E] hoặc Click: Dịch chuyển về Sơn Môn', onTrigger: () => this.goToSonMon() })
+		// 4. Cổng dịch chuyển lớn 2 chiều đặt gọn trong sân Làng Trúc (tách xa 8 mái nhà!) & Miếu Cổ
+		const gateSM = { x: h0.x + 220, y: h0.y - 256 }
+		addGrandPortal(this, { x: gateSM.x, y: gateSM.y, texKey: 'portal_grand_jade', tint: 0x5ec8ff, scale: 0.92, label: '⛩ Cổng về Sơn Môn', prompt: '[E] hoặc Click: Dịch chuyển về Sơn Môn', onTrigger: () => this.goToSonMon() })
 
-		const gateTK = { x: h4.x + 360, y: h4.y + 40 }
-		addGrandPortal(this, { x: gateTK.x, y: gateTK.y, texKey: 'portal_grand_gold', tint: 0xffd24a, scale: 0.96, label: '📚 Cổng Tàng Kinh Các', prompt: '[E] hoặc Click: Tiến vào Tàng Kinh Các', onTrigger: () => this.goToTangKinhCac() })
+		const gateTK = { x: sz[4].courtyard.x1 - 180, y: h4.y }
+		addGrandPortal(this, { x: gateTK.x, y: gateTK.y, texKey: 'portal_grand_gold', tint: 0xffd24a, scale: 0.92, label: '📚 Cổng Tàng Kinh Các', prompt: '[E] hoặc Click: Tiến vào Tàng Kinh Các', onTrigger: () => this.goToTangKinhCac() })
 
 		// 5. 9 bụi Linh Thảo trải khắp Rừng Trúc Sâu, Suối Ngọc & Đầm Sương
 		const herbSpots = [
@@ -305,8 +304,19 @@ export default class TrucLamScene extends Phaser.Scene {
 			],
 		})
 
-		// 9. Mở rộng Trúc Lâm: 15 công trình (>=300px), 12 NPC mới (4 hướng + sinh hoạt) & Linh Thảo dọc đường nối
+		// 9. Mở rộng Trúc Lâm: 15 công trình, 12 NPC bám công trình, sân gạch chữ nhật & hàng cây đóng khung
 		spawnZoneBuildingsAndExpansion(this, 'truc_lam', { colliderMode: 'center' })
+
+		// Chỉ dẫn đường đi kiểu vệt sáng vàng mờ trên mặt đất (tự qua cầu khi khác bờ sông!)
+		attachGroundQuestTrail(this, 'truc_lam', () => {
+			const q = quests.getZoneActiveQuest?.('truc_lam')
+			if (q?.id === 'tl_main_well') return { x: this.wellPos.x, y: this.wellPos.y, label: 'Giếng cổ Làng Trúc' }
+			if (q?.id === 'tl_main_paper') return { x: this.paperPos.x, y: this.paperPos.y, label: 'Thợ giấy Mộc' }
+			if (q?.id === 'tl_side_kite') return { x: this.kitePos.x, y: this.kitePos.y, label: 'Con diều Bé Na' }
+			if (q?.id === 'tl_side_angler') return { x: this.anglerPos.x, y: this.anglerPos.y, label: 'Ông câu cá' }
+			if (q?.id === 'zone_truc_lam') return { x: this.hubs.h4.x, y: this.hubs.h4.y, label: 'Miếu Cổ Trúc Yêu Vương' }
+			return { x: this.wellPos.x, y: this.wellPos.y, label: 'Giếng cổ Làng Trúc' }
+		})
 
 		// 10. Quái tuần tra pixel walk ngoài khu an toàn (rải cả khoảng giữa các phân khu & Miếu Boss)
 		spawnPatrolMonsters(this, 'truc_lam', WORLD_EXPANSION.truc_lam.patrolSpots)
@@ -319,17 +329,23 @@ export default class TrucLamScene extends Phaser.Scene {
 	}
 
 	buildLangTrucCorner(h0, h2) {
-		// 8 ngôi nhà Làng Trúc xếp vòng tròn rộng thoáng (bán kính 590px, 0 chạm nhau!) quanh giếng & Bệ Truyền Tống
+		// 8 ngôi nhà Làng Trúc xếp vòng bát giác đối xứng trên sân gạch West (đọc từ WORLD_EXPANSION!)
+		const b1 = getBuildingDef('truc_lam', 'tl_house_1')
+		const b2 = getBuildingDef('truc_lam', 'tl_house_2')
+		const bPaper = getBuildingDef('truc_lam', 'tl_paper_shop')
+		const b3 = getBuildingDef('truc_lam', 'tl_house_3')
+		const b4 = getBuildingDef('truc_lam', 'tl_house_4')
+		const bFish = getBuildingDef('truc_lam', 'tl_fishing_hut')
 		const props = [
-			{ key: 'lang_truc_nha_1', x: 2990, y: 6200, sw: 296, sh: 44, col: { x: 2990, y: 6164, hw: 136, hh: 36 } },
-			{ key: 'lang_truc_nha_2', x: 2817, y: 5783, sw: 308, sh: 46, col: { x: 2817, y: 5745, hw: 142, hh: 38 } },
-			{ key: 'tl_prop_xuong_giay', x: 2400, y: 5610, scale: 1.05, sw: 246, sh: 40, col: { x: 2400, y: 5576, hw: 112, hh: 30 } },
-			{ key: 'lang_truc_nha_1', x: 1983, y: 5783, flip: true, sw: 296, sh: 44, col: { x: 1983, y: 5747, hw: 136, hh: 36 } },
-			{ key: 'lang_truc_nha_2', x: 1810, y: 6200, flip: true, sw: 308, sh: 46, col: { x: 1810, y: 6162, hw: 142, hh: 38 } },
-			{ key: 'lang_truc_gieng', x: h0.x - 165, y: h0.y - 35, sw: 132, sh: 32, col: { x: h0.x - 165, y: h0.y - 56, hw: 56, hh: 22 } },
-			{ key: 'lantern_wood', x: h0.x - 295, y: h0.y - 160, scale: 0.9, sw: 48, sh: 16, col: { x: h0.x - 295, y: h0.y - 168, hw: 18, hh: 10 }, glow: true },
-			{ key: 'lantern_wood', x: h0.x + 295, y: h0.y - 160, scale: 0.9, sw: 48, sh: 16, col: { x: h0.x + 295, y: h0.y - 168, hw: 18, hh: 10 }, glow: true },
-			{ key: 'tl_prop_choi_cau', x: h2.x, y: h2.y - 380, scale: 1.15, sw: 172, sh: 34, col: { x: h2.x, y: h2.y - 400, hw: 62, hh: 22 } },
+			{ key: 'lang_truc_nha_1', x: b1.x, y: b1.y, sw: 288, sh: 42, col: { x: b1.x, y: b1.y - 32, hw: 132, hh: 34 } },
+			{ key: 'lang_truc_nha_2', x: b2.x, y: b2.y, sw: 296, sh: 44, col: { x: b2.x, y: b2.y - 34, hw: 136, hh: 36 } },
+			{ key: 'tl_prop_xuong_giay', x: bPaper.x, y: bPaper.y, scale: 1.04, sw: 242, sh: 38, col: { x: bPaper.x, y: bPaper.y - 30, hw: 110, hh: 28 } },
+			{ key: 'lang_truc_nha_1', x: b3.x, y: b3.y, flip: true, sw: 288, sh: 42, col: { x: b3.x, y: b3.y - 32, hw: 132, hh: 34 } },
+			{ key: 'lang_truc_nha_2', x: b4.x, y: b4.y, flip: true, sw: 296, sh: 44, col: { x: b4.x, y: b4.y - 34, hw: 136, hh: 36 } },
+			{ key: 'lang_truc_gieng', x: h0.x - 192, y: h0.y + 44, sw: 132, sh: 32, col: { x: h0.x - 192, y: h0.y + 24, hw: 54, hh: 22 } },
+			{ key: 'lantern_wood', x: h0.x - 168, y: h0.y - 160, scale: 0.9, sw: 48, sh: 16, col: { x: h0.x - 168, y: h0.y - 168, hw: 18, hh: 10 }, glow: true },
+			{ key: 'lantern_wood', x: h0.x + 168, y: h0.y - 160, scale: 0.9, sw: 48, sh: 16, col: { x: h0.x + 168, y: h0.y - 168, hw: 18, hh: 10 }, glow: true },
+			{ key: 'tl_prop_choi_cau', x: bFish.x, y: bFish.y, scale: 1.15, sw: 172, sh: 34, col: { x: bFish.x, y: bFish.y - 18, hw: 62, hh: 22 } },
 		]
 		for (const p of props) {
 			if (!this.textures.exists(p.key)) continue
@@ -359,7 +375,7 @@ export default class TrucLamScene extends Phaser.Scene {
 			this.butterflies.push({ spr: bf, bx, by, ph: i * 1.15 })
 		}
 
-		this.wellPos = { x: h0.x - 75, y: h0.y + 35 }
+		this.wellPos = { x: h0.x - 108, y: h0.y + 44 }
 		this.addInteractable({
 			id: 'lang_truc_well',
 			x: this.wellPos.x,
@@ -430,16 +446,16 @@ export default class TrucLamScene extends Phaser.Scene {
 			this.villageNpcs.push({ ...spec, cfg, sprite, shadow, nameTag, interactable, wpIdx: 1, waitTimer: 1.1, facing: 'S', breathT: spec.phase })
 		}
 
-		this.anglerPos = { x: h2.x + 120, y: h2.y - 50 }
-		this.paperPos = { x: h0.x - 520, y: h0.y - 120 }
+		this.anglerPos = { x: bFish.x, y: bFish.y + 88 }
+		this.paperPos = { x: bPaper.x, y: bPaper.y + 88 }
 		populateZoneNpcsAndSecrets(this, {
 			zoneKey: 'truc_lam',
 			npcs: [
 				{ id: 'npc_tho_giay', name: 'Thợ giấy Mộc', imgKey: 'tl_npc_thogiay_s', x: this.paperPos.x, y: this.paperPos.y, action: 'sit_read', dialog: '📜 Thợ giấy Mộc: "Giấy của ta trắng đến đáng sợ. Đám Sơn Tặc trên Đường rừng còn giữ mực cổ!"', event: 'tl_paper_done' },
-				{ id: 'npc_be_na', name: 'Bé Na', imgKey: 'tl_npc_bena_s', x: h0.x + 25, y: h0.y + 150, action: 'idle', dialog: '🪁 Bé Na: "Anh tìm giúp em con diều rơi bên bờ Suối Ngọc nhé!"' },
-				{ id: 'npc_be_ti', name: 'Bé Tí', imgKey: 'tl_npc_beti_s', x: h0.x - 155, y: h0.y + 185, action: 'idle', dialog: '🤫 Bé Tí: "Suỵt! Sau bụi tre rậm ở Rừng Trúc Sâu (Tây Bắc) có một ngách hang giấu rương báu đấy!"' },
-				{ id: 'npc_linh_gac', name: 'Lính gác', imgKey: 'tl_npc_linhgac_s', x: h0.x + 420, y: h0.y - 30, action: 'spar', dialog: '🛡 Lính gác: "Nhấn [F] bật Ngự Kiếm để bay nhanh sang Suối Ngọc hoặc Miếu Cổ nhé!"' },
-				{ id: 'npc_lu_khach', name: 'Lữ khách', imgKey: 'tl_npc_lukhach_s', x: h0.x + 185, y: h0.y + 215, action: 'idle', dialog: '🧳 Lữ khách: "Phía bắc Trúc Lâm là Tàng Kinh Các… nghe nói sách ở đó cũng đang trắng dần."' },
+				{ id: 'npc_be_na', name: 'Bé Na', imgKey: 'tl_npc_bena_s', x: h0.x + 64, y: h0.y + 112, action: 'idle', dialog: '🪁 Bé Na: "Anh tìm giúp em con diều rơi bên bờ Suối Ngọc nhé!"' },
+				{ id: 'npc_be_ti', name: 'Bé Tí', imgKey: 'tl_npc_beti_s', x: h0.x - 108, y: h0.y + 112, action: 'idle', dialog: '🤫 Bé Tí: "Suỵt! Sau bụi tre rậm ở Rừng Trúc Sâu (Bắc) có một ngách hang giấu rương báu đấy!"' },
+				{ id: 'npc_linh_gac', name: 'Lính gác', imgKey: 'tl_npc_linhgac_s', x: h0.x + 360, y: h0.y, action: 'spar', dialog: '🛡 Lính gác: "Nhấn [F] bật Ngự Kiếm để bay nhanh sang Suối Ngọc hoặc Miếu Cổ nhé!"' },
+				{ id: 'npc_lu_khach', name: 'Lữ khách', imgKey: 'tl_npc_lukhach_s', x: h0.x + 192, y: h0.y + 148, action: 'idle', dialog: '🧳 Lữ khách: "Phía bắc Trúc Lâm là Tàng Kinh Các… nghe nói sách ở đó cũng đang trắng dần."' },
 				{ id: 'npc_ong_cau_ca', name: 'Ông câu cá', imgKey: 'tl_npc_ongcauca_s', x: this.anglerPos.x, y: this.anglerPos.y, action: 'fish', dialog: '🎣 Ông câu cá: "Cá thì nhớ, chữ FISH thì quên… Đúng rồi! Nhớ thêm từ thiên nhiên nhé!"', event: 'tl_angler_done' },
 			],
 		})
@@ -663,22 +679,7 @@ export default class TrucLamScene extends Phaser.Scene {
 		this.playerLabel.setPosition(this.player.x, this.player.y + 8).setDepth(this.player.y + 10)
 		this.updateVillageNpcs(dt)
 
-		if (this.questArrow) {
-			const q = quests.getZoneActiveQuest?.('truc_lam')
-			let target = null
-			if (q?.id === 'tl_main_well') target = this.wellPos
-			else if (q?.id === 'tl_main_paper') target = this.paperPos
-			else if (q?.id === 'tl_side_kite') target = this.kitePos
-			else if (q?.id === 'tl_side_angler') target = this.anglerPos
-			else if (q?.id === 'zone_truc_lam') target = this.hubs?.h4
-			if (target) {
-				const dist = Phaser.Math.Distance.Between(this.player.x, this.player.y, target.x, target.y)
-				if (dist > 140) {
-					const ang = Math.atan2(target.y - this.player.y, target.x - this.player.x)
-					this.questArrow.setVisible(true).setPosition(this.player.x + Math.cos(ang) * 58, this.player.y - 54 + Math.sin(ang) * 32).setRotation(ang)
-				} else this.questArrow.setVisible(false)
-			} else this.questArrow.setVisible(false)
-		}
+		if (this.questArrow) this.questArrow.setVisible(false)
 
 		let nearest = null
 		let bestDist = Infinity

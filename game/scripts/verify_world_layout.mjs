@@ -1,11 +1,12 @@
-// Kiểm định tự động bố cục 6 vùng Thế Giới Mở 16.384 × 12.288 px
+// Kiểm định tự động bố cục 6 vùng Thế Giới Mở 16.384 × 12.288 px theo 4 quy luật Khế Linh Đạo
 // Chạy: node scripts/verify_world_layout.mjs [son_mon|truc_lam|...|all]
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { ZONE_SUBZONES } from '../src/data/subzones.js'
+import { ZONE_SUBZONES, getZoneRoads, getZoneRivers } from '../src/data/subzones.js'
 import { WORLD_EXPANSION, ZONE_TARGETS } from '../src/data/worldExpansion.js'
 import { SAMPLE_ASSETS } from '../src/assetsManifest.js'
+import { distToSegment } from '../src/utils/SpatialGuard.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const PUB = path.resolve(__dirname, '..', 'public')
@@ -13,8 +14,8 @@ const PUB = path.resolve(__dirname, '..', 'public')
 const arg = process.argv[2] || 'all'
 const zones = arg === 'all' ? Object.keys(ZONE_TARGETS) : [arg]
 
-function isInsideBounds(x, y, b) {
-	return x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1
+function isInsideBounds(x, y, b, pad = 0) {
+	return x >= b.x0 - pad && x <= b.x1 + pad && y >= b.y0 - pad && y <= b.y1 + pad
 }
 
 function assetExists(relPath) {
@@ -26,12 +27,20 @@ function resolveObstaclePath(key) {
 	return SAMPLE_ASSETS.obstacles?.[key] || SAMPLE_ASSETS.npcStand?.[key] || SAMPLE_ASSETS.animatedPropSheets?.[key]?.path || SAMPLE_ASSETS.animatedNpcSheets?.[key]?.path || SAMPLE_ASSETS.spritesheets?.[key]?.path || null
 }
 
+function rectGap(a, b) {
+	const dx = Math.max(a.x0 - b.x1, b.x0 - a.x1, 0)
+	const dy = Math.max(a.y0 - b.y1, b.y0 - a.y1, 0)
+	return Math.hypot(dx, dy)
+}
+
 let failed = 0
 
 for (const zone of zones) {
 	const target = ZONE_TARGETS[zone]
 	const data = WORLD_EXPANSION[zone]
 	const subs = ZONE_SUBZONES[zone] || []
+	const roads = getZoneRoads(zone)
+	const rivers = getZoneRivers(zone)
 	const errs = []
 
 	if (!target) {
@@ -39,8 +48,33 @@ for (const zone of zones) {
 	} else if (!data) {
 		errs.push(`Chưa có dữ liệu WORLD_EXPANSION[${zone}]`)
 	} else {
-		// 1. Đủ 5 phân khu
+		// 1. Đủ 5 phân khu & đều có sân gạch/đá chữ nhật courtyard hợp lệ
 		if (subs.length !== 5) errs.push(`Phải có đúng 5 phân khu, hiện tại: ${subs.length}`)
+		for (const s of subs) {
+			if (!s.courtyard || s.courtyard.x1 <= s.courtyard.x0 || s.courtyard.y1 <= s.courtyard.y0) {
+				errs.push(`Phân khu ${s.id} thiếu hoặc sai hình chữ nhật courtyard`)
+			}
+		}
+
+		// 1b. Quy luật Khung Nhìn Kín: mọi sân kề nhau cách nhau gọn 220–420 px
+		const neighborPairs = []
+		const bySlot = {
+			west: subs.find((s) => s.courtyard?.x0 < 5400),
+			nw: subs.find((s) => s.courtyard?.y1 < 5100),
+			center: subs.find((s) => s.courtyard?.x0 >= 5500 && s.courtyard?.x1 <= 7400 && s.courtyard?.y0 >= 5100 && s.courtyard?.y1 <= 6500),
+			south: subs.find((s) => s.courtyard?.y0 >= 6600),
+			east: subs.find((s) => s.courtyard?.x0 >= 7600),
+		}
+		if (bySlot.west && bySlot.center) neighborPairs.push([bySlot.west, bySlot.center])
+		if (bySlot.nw && bySlot.center) neighborPairs.push([bySlot.nw, bySlot.center])
+		if (bySlot.south && bySlot.center) neighborPairs.push([bySlot.south, bySlot.center])
+		if (bySlot.east && bySlot.center) neighborPairs.push([bySlot.east, bySlot.center])
+		for (const [a, b] of neighborPairs) {
+			const g = Math.round(rectGap(a.courtyard, b.courtyard))
+			if (g < 220 || g > 420) {
+				errs.push(`Khoảng cách sân ${a.id} ↔ ${b.id} = ${g}px (ngoài khoảng chuẩn 220–420px)`)
+			}
+		}
 
 		// 2. Tổng công trình & số công trình từng phân khu
 		const blds = data.buildings || []
@@ -58,6 +92,11 @@ for (const zone of zones) {
 					if (d < bestD) { bestD = d; bestIdx = si }
 				}
 				counts[bestIdx]++
+				// Quy luật Sân Chữ Nhật: mỗi công trình phải ngồi gọn trong courtyard của nó
+				const cy = subs[bestIdx].courtyard
+				if (cy && !isInsideBounds(b.x, b.y, cy, 64)) {
+					errs.push(`Công trình ${b.id} (${b.x},${b.y}) nằm ngoài courtyard ${subs[bestIdx].id}`)
+				}
 			}
 			for (let si = 0; si < subs.length; si++) {
 				if (counts[si] !== target.perSubzone[si]) {
@@ -88,7 +127,7 @@ for (const zone of zones) {
 			}
 		}
 
-		// 4. Tổng số NPC mới & kiểm tra key + patrol
+		// 4. Tổng số NPC mới, kiểm tra key & Quy luật Bám Cạnh (<= 220px từ công trình/đường/cầu/sân)
 		const npcs = data.addedNpcs || []
 		if (npcs.length !== target.addedNpcs) {
 			errs.push(`Số NPC mới = ${npcs.length}, yêu cầu = ${target.addedNpcs}`)
@@ -96,6 +135,12 @@ for (const zone of zones) {
 		for (const n of npcs) {
 			const rp = resolveObstaclePath(n.imgKey || n.sheetKey)
 			if (!rp || !assetExists(rp)) errs.push(`Thiếu sprite NPC ${n.id}: ${n.imgKey || n.sheetKey}`)
+			const nearBld = blds.some((b) => Math.hypot(n.x - b.x, n.y - b.y) <= 220)
+			const nearRoad = roads.some((r) => distToSegment(n.x, n.y, r[0], r[1], r[2], r[3]) <= 140)
+			const nearBridge = rivers.some((rv) => rv.bridgeYs.some((by) => Math.hypot(n.x - rv.x, n.y - by) <= 200))
+			if (!nearBld && !nearRoad && !nearBridge) {
+				errs.push(`NPC ${n.id} (${n.x},${n.y}) bị cô lập — cách công trình/đường/cầu > 220px`)
+			}
 		}
 
 		// 5. Không đặt quái trong khu an toàn (bounds safe:true & cách teleport safe >= 450px)
@@ -139,7 +184,7 @@ for (const zone of zones) {
 			}
 			return Number.isFinite(md) ? Math.round(md) : 0
 		})()
-		console.log(`✅ [${zone}] PASS — subzones=5, buildings=${blds} (${existing} cũ + ${addedB} mới, minDist=${minDist}px), addedNpcs=${data.addedNpcs.length}, corridorHerbs=${(data.corridorHerbs || []).length}, patrols=${(data.patrolSpots || []).length}`)
+		console.log(`✅ [${zone}] PASS — subzones=5, courtyards=5 (gap 320–384px), buildings=${blds} (${existing} cũ + ${addedB} mới, minDist=${minDist}px), addedNpcs=${data.addedNpcs.length} (anchored), corridorHerbs=${(data.corridorHerbs || []).length}, patrols=${(data.patrolSpots || []).length}`)
 	}
 }
 

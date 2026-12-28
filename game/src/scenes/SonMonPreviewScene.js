@@ -4,6 +4,9 @@ import {
 	attachZoneHudAndQuestCard,
 	attachMapPerformanceAndSprint,
 	attachSubzoneSystem,
+	attachGroundQuestTrail,
+	getBuildingDef,
+	ZONE_FRAMING_KIT,
 	addLivingWaterfall,
 	addThreeTierWaterfall,
 	addGrandPortal,
@@ -22,7 +25,7 @@ import {
 	applyHeroVisualEquipment,
 } from './MapNavigation'
 import ChunkManager, { OW_WORLD_W, OW_WORLD_H } from './ChunkManager'
-import { ZONE_SUBZONES, getZoneRoads } from '../data/subzones'
+import { ZONE_SUBZONES, getZoneRoads, getZoneCourtyards, getZonePortalPlazas, getZoneRivers } from '../data/subzones'
 import { HEROES } from '../characters'
 import { GAME_W } from '../config'
 import { SAMPLE_ASSETS } from '../assetsManifest'
@@ -111,22 +114,25 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 		this.cullables = []
 
 		const sz = ZONE_SUBZONES.son_mon
-		const h0 = sz[0].teleport // (2200, 6200) Quảng Trường Chính Điện
-		const h1 = sz[1].teleport // (4800, 2800) Học Viện Cổ Ngữ
-		const h2 = sz[2].teleport // (7600, 6200) Rèn Phường & Chợ Sơn Môn
-		const h3 = sz[3].teleport // (8400, 9400) Võ Đường Luyện Công
-		const h4 = sz[4].teleport // (12800, 4200) Tháp Thử Thách & Vọng Lâu
+		const h0 = sz[0].teleport // (4704, 5824) Quảng Trường Chính Điện
+		const h1 = sz[1].teleport // (6400, 4544) Học Viện Cổ Ngữ
+		const h2 = sz[2].teleport // (6496, 5824) Rèn Phường & Chợ Sơn Môn
+		const h3 = sz[3].teleport // (6464, 7200) Võ Đường Luyện Công
+		const h4 = sz[4].teleport // (8384, 5792) Tháp Thử Thách & Vọng Lâu
+		const kit = ZONE_FRAMING_KIT.son_mon
 
 		const sx = this.spawnPos?.x ?? h0.x
-		const sy = this.spawnPos?.y ?? (h0.y + 120)
+		const sy = this.spawnPos?.y ?? (h0.y + 112)
 
-		// 1. ChunkManager 16K × 12K (chỉ render 3×3 chunks quanh người chơi)
+		// 1. ChunkManager 16K × 12K — sân gạch chữ nhật, đường trục liên thông, 2 sông xanh + cầu đá vòm
 		this.chunkManager = new ChunkManager(this, {
 			zoneKey: 'son_mon',
 			seed: 101,
 			initialPos: { x: sx, y: sy },
 			tilesetKey: 'son_mon_tiles',
-			tiles: { base: 0, alt: 7, alt2: 1, road: 4, plaza: 2, water: 3, bank: 5 },
+			tiles: kit.tiles,
+			curbColor: kit.curbColor,
+			curbOuterColor: kit.curbOuterColor,
 			floraKeys: [
 				'sm_flora_pine', 'sm_flora_peach', 'sm_flora_bamboo_tall', 'sm_flora_bamboo_low',
 				'sm_flora_bush', 'sm_flora_flower_bush', 'sm_flora_grass',
@@ -136,35 +142,36 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 			],
 			cliffKeys: ['ow_cliff_rock', 'var_cliff_moss_a', 'var_cliff_moss_b', 'var_cliff_bamboo_rock', 'var_cliff_flower_rock'],
 			subzones: sz,
+			courtyards: getZoneCourtyards('son_mon'),
+			portalPlazas: getZonePortalPlazas('son_mon'),
 			roads: getZoneRoads('son_mon'),
+			rivers: getZoneRivers('son_mon'),
 			exclusions: buildZoneExclusions('son_mon'),
-			ridgeLines: [
-				[3500, 4400, 5600, 4400],
-				[9900, 2600, 10200, 8200],
-			],
+			ridgeLines: [],
 			density: 11,
 		})
 
-		// 2. Phân khu 1 (h0): Cổng Sơn Môn HD + Lư hương + Đèn đá
-		addContactShadow(this, h0.x, h0.y - 120, 220, 48, h0.y - 122)
-		const gate = this.add.image(h0.x, h0.y - 120, 'son_mon_gate').setOrigin(0.5, 1).setScale(1.05).setDepth(h0.y - 120)
+		// 2. Phân khu 1 (h0): Cổng Sơn Môn HD ở lối vào phía Nam sân chữ nhật
+		const gateY = sz[0].courtyard.y1 - 12
+		addContactShadow(this, h0.x, gateY, 220, 44, gateY - 2)
+		const gate = this.add.image(h0.x, gateY, 'son_mon_gate').setOrigin(0.5, 1).setScale(1.02).setDepth(gateY)
 		this.cullables.push(gate)
-		this.colliders.push({ x: h0.x - 80, y: h0.y - 136, hw: 34, hh: 14 }, { x: h0.x + 80, y: h0.y - 136, hw: 34, hh: 14 })
+		this.colliders.push({ x: h0.x - 86, y: gateY - 14, hw: 30, hh: 14 }, { x: h0.x + 86, y: gateY - 14, hw: 30, hh: 14 })
 
-		// 3. 4 Công trình trụ cột + đạo cụ nhấn không chồng nhau (phần còn lại do worldExpansion đặt đủ 18 công trình!)
+		// 3. 4 Công trình trụ cột (đọc tọa độ nguồn duy nhất từ WORLD_EXPANSION!)
+		const bAcad = getBuildingDef('son_mon', 'sm_academy_hall')
+		const bForge = getBuildingDef('son_mon', 'sm_forge_hall')
+		const bDojo = getBuildingDef('son_mon', 'sm_dojo_hall')
+		const bTower = getBuildingDef('son_mon', 'sm_trial_hall')
 		const placements = [
-			// Phân khu 2: Học Viện Cổ Ngữ (h1)
-			{ key: 'sm_bld_hoc_vien', x: h1.x, y: h1.y - 110, scale: 1.08, hw: 122, hh: 44, shW: 296 },
-			// Phân khu 3: Rèn Phường & Chợ Sơn Môn (h2)
-			{ key: 'sm_bld_ren_phuong', x: h2.x, y: h2.y - 440, scale: 1.08, hw: 120, hh: 42, shW: 288 },
-			// Phân khu 4: Võ Đường Luyện Công (h3)
-			{ key: 'sm_bld_vo_duong', x: h3.x, y: h3.y - 320, scale: 1.08, hw: 132, hh: 46, shW: 310 },
-			// Phân khu 5: Tháp Thử Thách 5 Tầng nguy nga (h4)
-			{ key: this.textures.exists('grand_sm_pagoda') ? 'grand_sm_pagoda' : 'sm_bld_dien_thu_thach', x: h4.x, y: h4.y - 240, scale: 1.15, hw: 86, hh: 42, shW: 240 },
-			// Lư hương & đèn đá tách xa cổng và Bệ Truyền Tống (h0)
-			{ key: 'sm_prop_lu_huong', x: h0.x, y: h0.y - 135, scale: 1.0, hw: 22, hh: 10, shW: 68 },
-			{ key: 'sm_flora_lantern', x: h0.x - 245, y: h0.y - 105, scale: 0.95, hw: 18, hh: 10, shW: 44 },
-			{ key: 'sm_flora_lantern', x: h0.x + 245, y: h0.y - 105, scale: 0.95, hw: 18, hh: 10, shW: 44 },
+			{ key: 'sm_bld_hoc_vien', x: bAcad.x, y: bAcad.y, scale: 1.06, hw: 120, hh: 42, shW: 292 },
+			{ key: 'sm_bld_ren_phuong', x: bForge.x, y: bForge.y, scale: 1.06, hw: 118, hh: 42, shW: 284 },
+			{ key: 'sm_bld_vo_duong', x: bDojo.x, y: bDojo.y, scale: 1.06, hw: 130, hh: 46, shW: 306 },
+			{ key: this.textures.exists('grand_sm_pagoda') ? 'grand_sm_pagoda' : 'sm_bld_dien_thu_thach', x: bTower.x, y: bTower.y, scale: 1.12, hw: 86, hh: 42, shW: 240 },
+			// Lư hương đồng & cặp đèn đá đối xứng hai bên trục thềm Chính Điện
+			{ key: 'sm_prop_lu_huong', x: h0.x, y: 5690, scale: 0.96, hw: 20, hh: 10, shW: 62 },
+			{ key: 'sm_flora_lantern', x: h0.x - 196, y: 5710, scale: 0.92, hw: 16, hh: 10, shW: 40 },
+			{ key: 'sm_flora_lantern', x: h0.x + 196, y: 5710, scale: 0.92, hw: 16, hh: 10, shW: 40 },
 		]
 		for (const p of placements) {
 			if (!this.textures.exists(p.key)) continue
@@ -178,9 +185,10 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 			if (p.key === 'sm_bld_vo_duong') this.dummySprite = spr
 			if (p.key === 'grand_sm_pagoda' || p.key === 'sm_bld_dien_thu_thach') this.revengeAltarSprite = spr
 		}
-		// Lò rèn 4 khung cạnh Rèn Phường (không chạm tường nhà!)
-		const forgeFire = createAnimatedProp(this, h2.x + 190, h2.y - 430, 'sm_prop_lo_ren', { scale: 1.05, depth: h2.y - 430 })
-		if (forgeFire) this.colliders.push({ x: h2.x + 190, y: h2.y - 440, hw: 28, hh: 14 })
+		// Lò rèn 4 khung cạnh hiên phải Rèn Phường (không chạm tường nhà!)
+		const forgeFirePos = { x: bForge.x + 168, y: bForge.y + 8 }
+		const forgeFire = createAnimatedProp(this, forgeFirePos.x, forgeFirePos.y, 'sm_prop_lo_ren', { scale: 1.0, depth: forgeFirePos.y })
+		if (forgeFire) this.colliders.push({ x: forgeFirePos.x, y: forgeFirePos.y - 10, hw: 26, hh: 12 })
 		this.librarySprite = this.steleSprite
 		this.arenaDummySprite = this.dummySprite
 		this.endlessAltarSprite = this.revengeAltarSprite
@@ -203,23 +211,23 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 			})
 		}
 		this.add
-			.sprite(h0.x, h0.y - 134, 'vfx_magic-circle-cast')
+			.sprite(h0.x, 5580, 'vfx_magic-circle-cast')
 			.setScale(0.95, 0.42)
-			.setAlpha(0.36)
+			.setAlpha(0.32)
 			.setTint(0xff8c5a)
 			.setBlendMode(Phaser.BlendModes.ADD)
 			.setDepth(12)
 			.play('sm_gate_circle')
 		this.add
-			.sprite(h0.x, h0.y - 72, 'vfx_halo')
-			.setScale(1.1, 0.5)
-			.setAlpha(0.35)
+			.sprite(h0.x, 5608, 'vfx_halo')
+			.setScale(1.05, 0.48)
+			.setAlpha(0.32)
 			.setTint(0xffd24a)
 			.setBlendMode(Phaser.BlendModes.ADD)
 			.setDepth(12)
 			.play('sm_halo')
 
-		// 5. NPC Huyền Chân (h0) & Thợ rèn (h2)
+		// 5. NPC Huyền Chân (trước bậc thềm Chính Điện) & Thợ rèn (trước cửa Rèn Phường)
 		const kk = resolveHeroAvatar(this)
 		this.avatarCfg = kk
 		const sp = SAMPLE_ASSETS.spritesheets.su_phu
@@ -232,7 +240,7 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 			})
 		}
 
-		this.masterPos = { x: h0.x, y: h0.y - 68 }
+		this.masterPos = { x: h0.x, y: 5608 }
 		this.master = this.add.sprite(this.masterPos.x, this.masterPos.y, sp.key, 0).setOrigin(0.5, 1).setScale(2).setDepth(this.masterPos.y)
 		this.master.play(sp.anims.idle.key)
 		this.master.setInteractive({ useHandCursor: true })
@@ -253,7 +261,7 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 			if (this.player && Phaser.Math.Distance.Between(this.player.x, this.player.y, this.masterPos.x, this.masterPos.y) > 140) this.masterLabel.setVisible(false)
 		})
 
-		this.forgePos = { x: h2.x, y: h2.y - 45 }
+		this.forgePos = { x: bForge.x, y: bForge.y + 88 }
 		const thorenAnim = SAMPLE_ASSETS.animatedNpcSheets?.sm_npc_thoren_s
 		let forgeNpc
 		if (thorenAnim && this.textures.exists(thorenAnim.key)) {
@@ -320,7 +328,7 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 		this.addInteractable({
 			id: 'gate',
 			x: h0.x,
-			y: h0.y - 130,
+			y: gateY,
 			radius: 95,
 			label: '⚔ Cổng Vượt Ải',
 			prompt: '[E] hoặc Click: Vào Đấu Trường Vượt Ải',
@@ -329,9 +337,9 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 		})
 		this.addInteractable({
 			id: 'stele',
-			x: h1.x,
-			y: h1.y - 45,
-			radius: 125,
+			x: bAcad.x,
+			y: bAcad.y + 88,
+			radius: 120,
 			label: '🎧 Học Viện Cổ Ngữ',
 			prompt: '[E] hoặc Click: Mở Học Viện Cổ Ngữ',
 			ringColor: 0x64beff,
@@ -340,9 +348,9 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 		})
 		this.addInteractable({
 			id: 'library',
-			x: h1.x + 150,
-			y: h1.y - 15,
-			radius: 105,
+			x: bAcad.x + 150,
+			y: bAcad.y + 88,
+			radius: 100,
 			label: '📚 Sổ Từ Vựng',
 			prompt: '[E] hoặc Click: Mở Sổ Từ Vựng',
 			ringColor: 0xf59e0b,
@@ -350,9 +358,9 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 		})
 		this.addInteractable({
 			id: 'shop',
-			x: h2.x - 140,
-			y: h2.y - 25,
-			radius: 105,
+			x: bForge.x - 140,
+			y: bForge.y + 88,
+			radius: 100,
 			label: '⚒ Rèn Phường & Cửa Hàng',
 			prompt: '[E] hoặc Click: Nâng cấp trang bị & Mua đan dược',
 			ringColor: 0xfde047,
@@ -361,9 +369,9 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 		})
 		this.addInteractable({
 			id: 'dummy',
-			x: h3.x,
-			y: h3.y - 40,
-			radius: 125,
+			x: bDojo.x,
+			y: bDojo.y + 92,
+			radius: 120,
 			label: '📜 Võ Đường Luyện Công',
 			prompt: '[E] hoặc Click: Mở Thẻ Từ Vựng',
 			ringColor: 0x6eee96,
@@ -372,9 +380,9 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 		})
 		this.addInteractable({
 			id: 'modes_dummy',
-			x: h3.x + 160,
-			y: h3.y - 10,
-			radius: 110,
+			x: bDojo.x + 160,
+			y: bDojo.y + 92,
+			radius: 105,
 			label: '🏯 Diễn Võ Trường',
 			prompt: '[E] hoặc Click: Boss Mẫu / Thủ Thành / Ghép Cặp',
 			ringColor: 0xf97316,
@@ -383,9 +391,9 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 		})
 		this.addInteractable({
 			id: 'revenge',
-			x: h4.x - 85,
-			y: h4.y - 45,
-			radius: 115,
+			x: bTower.x - 95,
+			y: bTower.y + 88,
+			radius: 110,
 			label: '🔥 Tế Đàn Phục Thù',
 			prompt: '[E] hoặc Click: Vào Đấu Trường Phục Thù',
 			ringColor: 0xff6b6b,
@@ -403,9 +411,9 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 		})
 		this.addInteractable({
 			id: 'endless',
-			x: h4.x + 85,
-			y: h4.y - 45,
-			radius: 115,
+			x: bTower.x + 95,
+			y: bTower.y + 88,
+			radius: 110,
 			label: '♾ Đài Vô Tận',
 			prompt: '[E] hoặc Click: Vào chế độ Vô Tận',
 			ringColor: 0xfde047,
@@ -419,9 +427,9 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 			},
 		})
 
-		// Cổng dịch chuyển lớn tách xa nhau (>600px) & không chạm công trình mới
-		const tlGatePos = { x: h0.x + 560, y: h0.y + 380 }
-		const tkGatePos = { x: h0.x + 560, y: h0.y - 380 }
+		// Cổng dịch chuyển lớn nằm gọn trên 2 ô sân phụ nối trực tiếp trục đường!
+		const tlGatePos = { x: 4704, y: 6880 }
+		const tkGatePos = { x: 4352, y: 4544 }
 		this.trucLamGate = addGrandPortal(this, {
 			x: tlGatePos.x, y: tlGatePos.y,
 			texKey: 'portal_grand_jade', tint: 0x34d399, scale: 0.96,
@@ -440,18 +448,18 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 			},
 		})
 
-		// 6b. 8 Sư huynh đệ / Đệ tử nội môn Sơn Môn (hành động thật: đấu kiếm, thiền, quét sân, đọc sách, rèn!)
+		// 6b. 8 Sư huynh đệ / Đệ tử nội môn Sơn Môn (bám chặt bậc thềm Chính Điện, Học Viện, Rèn Phường, Võ Đường!)
 		populateZoneNpcsAndSecrets(this, {
 			zoneKey: 'son_mon',
 			npcs: [
-				{ id: 'sm_d_med1', name: 'Đệ tử Minh Tâm', imgKey: 'sm_disc_meditate1', x: h0.x - 165, y: h0.y + 45, action: 'meditate', dialog: '🧘 Minh Tâm: "Tâm tĩnh như nước giếng cổ, mỗi từ Cổ Ngữ tự khắc sâu vào trí nhớ."' },
-				{ id: 'sm_d_med2', name: 'Đệ tử Thanh Liên', imgKey: 'sm_disc_meditate2', x: h0.x + 175, y: h0.y + 52, action: 'meditate', dialog: '🧘 Thanh Liên: "Hít thở đều — linh khí quanh Chính Điện đang tụ lại rất mạnh!"' },
-				{ id: 'sm_d_sweep', name: 'Sư huynh Tịnh Trần', imgKey: 'sm_disc_sweep', x: h0.x - 245, y: h0.y + 150, action: 'sweep', dialog: '🧹 Tịnh Trần: "Quét sạch lá tùng mỗi sáng, lòng nhẹ tựa mây bay! Đệ nhớ giữ sân sạch nhé."' },
-				{ id: 'sm_d_read', name: 'Sư tỷ Nhã Khanh', imgKey: 'sm_disc_read', x: h1.x - 140, y: h1.y + 40, action: 'sit_read', dialog: '📜 Nhã Khanh: "Ta đang chép lại bảng từ vựng mới của Trúc Lâm. Đọc kỹ ví dụ là nhớ lâu nhất!"' },
-				{ id: 'sm_d_forge1', name: 'Đệ tử Thiết Hầu', imgKey: 'sm_disc_forge1', x: h2.x - 105, y: h2.y + 38, action: 'forge_hammer', dialog: '⚒ Thiết Hầu: "Thanh kiếm này vừa rèn xong! Đem đi thử lửa với đám quái Trúc Lâm đi!"' },
-				{ id: 'sm_d_forge2', name: 'Đệ tử Lục Phong', imgKey: 'sm_disc_forge2', x: h2.x + 125, y: h2.y + 32, flip: true, action: 'idle', dialog: '🤝 Lục Phong: "Mặc thêm đồ ở Túi đồ [I] nhớ chọn cả Linh Thú (Pet) đi cùng nhé!"' },
-				{ id: 'sm_d_sw1', name: 'Sư huynh Kiếm Nam', imgKey: 'sm_disc_sword1', x: h3.x - 78, y: h3.y + 52, action: 'spar', dialog: '⚔ Kiếm Nam: "Xuất chiêu gọn, giữ nhịp chắc! Đúng 3 câu liên tiếp được thưởng +1 Linh Khí!"' },
-				{ id: 'sm_d_sw2', name: 'Sư tỷ Băng Nhi', imgKey: 'sm_disc_sword2', x: h3.x + 62, y: h3.y + 52, flip: true, action: 'spar', dialog: '🥋 Băng Nhi: "Thế thủ vững mới phản kích chuẩn! Tới Võ Đường luyện thêm cùng bọn ta nào!"' },
+				{ id: 'sm_d_med1', name: 'Đệ tử Minh Tâm', imgKey: 'sm_disc_meditate1', x: h0.x - 160, y: 5624, action: 'meditate', dialog: '🧘 Minh Tâm: "Tâm tĩnh như nước giếng cổ, mỗi từ Cổ Ngữ tự khắc sâu vào trí nhớ."' },
+				{ id: 'sm_d_med2', name: 'Đệ tử Thanh Liên', imgKey: 'sm_disc_meditate2', x: h0.x + 160, y: 5624, action: 'meditate', dialog: '🧘 Thanh Liên: "Hít thở đều — linh khí quanh Chính Điện đang tụ lại rất mạnh!"' },
+				{ id: 'sm_d_sweep', name: 'Sư huynh Tịnh Trần', imgKey: 'sm_disc_sweep', x: h0.x - 216, y: 5952, action: 'sweep', dialog: '🧹 Tịnh Trần: "Quét sạch lá tùng mỗi sáng, lòng nhẹ tựa mây bay! Đệ nhớ giữ sân sạch nhé."' },
+				{ id: 'sm_d_read', name: 'Sư tỷ Nhã Khanh', imgKey: 'sm_disc_read', x: bAcad.x - 110, y: bAcad.y + 88, action: 'sit_read', dialog: '📜 Nhã Khanh: "Ta đang chép lại bảng từ vựng mới của Trúc Lâm. Đọc kỹ ví dụ là nhớ lâu nhất!"' },
+				{ id: 'sm_d_forge1', name: 'Đệ tử Thiết Hầu', imgKey: 'sm_disc_forge1', x: bForge.x - 96, y: bForge.y + 88, action: 'forge_hammer', dialog: '⚒ Thiết Hầu: "Thanh kiếm này vừa rèn xong! Đem đi thử lửa với đám quái Trúc Lâm đi!"' },
+				{ id: 'sm_d_forge2', name: 'Đệ tử Lục Phong', imgKey: 'sm_disc_forge2', x: bForge.x + 108, y: bForge.y + 88, flip: true, action: 'idle', dialog: '🤝 Lục Phong: "Mặc thêm đồ ở Túi đồ [I] nhớ chọn cả Linh Thú (Pet) đi cùng nhé!"' },
+				{ id: 'sm_d_sw1', name: 'Sư huynh Kiếm Nam', imgKey: 'sm_disc_sword1', x: bDojo.x - 84, y: bDojo.y + 112, action: 'spar', dialog: '⚔ Kiếm Nam: "Xuất chiêu gọn, giữ nhịp chắc! Đúng 3 câu liên tiếp được thưởng +1 Linh Khí!"' },
+				{ id: 'sm_d_sw2', name: 'Sư tỷ Băng Nhi', imgKey: 'sm_disc_sword2', x: bDojo.x + 84, y: bDojo.y + 112, flip: true, action: 'spar', dialog: '🥋 Băng Nhi: "Thế thủ vững mới phản kích chuẩn! Tới Võ Đường luyện thêm cùng bọn ta nào!"' },
 			],
 		})
 
@@ -472,29 +480,23 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 			.setDepth(sy + 10)
 		this.cameras.main.setBounds(0, 0, WORLD_W, WORLD_H).startFollow(this.player, true, 0.1, 0.1)
 
-		// 8. Thác 3 tầng hùng vĩ & tiểu cảnh cách xa công trình (>= 320px, không chạm nhau!)
-		addThreeTierWaterfall(this, { x: h4.x + 520, y: h4.y - 20, texKey: this.textures.exists('wf_grand_jade') ? 'wf_grand_jade' : 'lm_wf_mossy', scale: this.textures.exists('wf_grand_jade') ? 0.96 : 1.4 })
-		if (this.textures.exists('lm_pond_koi')) createAnimatedProp(this, h4.x + 505, h4.y + 85, 'lm_pond_koi', { originX: 0.5, originY: 0.5, scale: 1.32, depth: 12 })
-		addWarmGlow(this, h0.x - 245, h0.y - 140, 72, 0xffc86b, 0.24)
-		addWarmGlow(this, h0.x + 245, h0.y - 140, 72, 0xffc86b, 0.24)
-		addWarmGlow(this, h2.x + 190, h2.y - 450, 96, 0xff7a33, 0.28)
-		const scenicSpreads = [
-			['var_tree_ancient_pine', h0.x - 560, h0.y - 380, 1.08], ['var_tree_maple_gold', h0.x + 560, h0.y - 380, 1.04],
-			['var_stone_bench', h0.x - 320, h0.y + 20, 0.96], ['var_flower_bed', h0.x + 320, h0.y + 20, 0.98],
-			['lm_tree_willow', h1.x + 520, h1.y - 320, 1.05], ['var_tree_ancient_pine', h1.x - 520, h1.y - 320, 1.08],
-			['lm_statue_lion', h2.x - 240, h2.y - 400, 0.96], ['lm_statue_lion', h2.x + 240, h2.y - 400, 0.96],
-			['var_tree_ancient_pine', h3.x - 540, h3.y - 300, 1.1], ['var_tree_maple_gold', h3.x + 540, h3.y - 300, 1.05],
-			['lm_tree_willow', h4.x + 680, h4.y + 180, 1.08], ['lm_rockery', h4.x - 420, h4.y + 140, 1.05],
-		]
-		for (const [k, x, y, sc] of scenicSpreads) {
-			if (!this.textures.exists(k)) continue
-			const sh = addContactShadow(this, x, y - 2, 110 * sc, 24 * sc, y - 3)
-			const spr = this.add.image(x, y, k).setOrigin(0.5, 1).setScale(sc).setDepth(y)
-			this.cullables.push(sh, spr)
-			if (/tree|flower|willow|pine|maple|bamboo|bush/i.test(k)) registerWindFlora(this, spr, { amp: 0.032 })
-		}
-		// Mở rộng Sơn Môn: 18 công trình (3+4+6+3+2, >=420px), 21 NPC mới & Linh Thảo dọc đường nối
+		// 8. Thác 3 tầng hùng vĩ & hồ koi đóng khung mép Đông của Tháp Thử Thách (không vướng sân!)
+		addThreeTierWaterfall(this, { x: h4.x + 430, y: h4.y - 60, texKey: this.textures.exists('wf_grand_jade') ? 'wf_grand_jade' : 'lm_wf_mossy', scale: this.textures.exists('wf_grand_jade') ? 0.92 : 1.35 })
+		if (this.textures.exists('lm_pond_koi')) createAnimatedProp(this, h4.x + 425, h4.y + 32, 'lm_pond_koi', { originX: 0.5, originY: 0.5, scale: 1.24, depth: 12 })
+		addWarmGlow(this, h0.x - 196, 5675, 64, 0xffc86b, 0.24)
+		addWarmGlow(this, h0.x + 196, 5675, 64, 0xffc86b, 0.24)
+		addWarmGlow(this, forgeFirePos.x, forgeFirePos.y - 24, 86, 0xff7a33, 0.28)
+		// Mở rộng Sơn Môn: 18 công trình (3+4+6+3+2), 21 NPC bám công trình, sân gạch chữ nhật & hàng cây đóng khung
 		spawnZoneBuildingsAndExpansion(this, 'son_mon', { colliderMode: 'center' })
+
+		// Chỉ dẫn đường đi kiểu vệt sáng vàng mờ trên mặt đất (tự qua cầu khi khác bờ sông, tắt khi <= 120px)
+		attachGroundQuestTrail(this, 'son_mon', () => {
+			const q = quests.getZoneActiveQuest?.('son_mon')
+			if (q?.status === 'ready') return { x: this.masterPos.x, y: this.masterPos.y, label: 'Sư phụ Huyền Chân' }
+			if (q?.id === 'main_1') return { x: bAcad.x, y: bAcad.y + 88, label: 'Học Viện Cổ Ngữ' }
+			if (q?.id === 'main_2' || q?.id === 'side_1') return { x: bDojo.x, y: bDojo.y + 92, label: 'Võ Đường Luyện Công' }
+			return { x: tlGatePos.x, y: tlGatePos.y, label: 'Cổng Trúc Lâm' }
+		})
 
 		// 9. Điều khiển + HUD + Minimap + Chạy nhanh / Ngự Kiếm [F]
 		this.cursors = this.input.keyboard.createCursorKeys()

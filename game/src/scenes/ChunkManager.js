@@ -1,5 +1,10 @@
 // Hệ thống Chunk Streaming cho Thế Giới Mở 16.384 × 12.288 px (16 × 12 = 192 chunks, mỗi chunk 1024×1024 px = 32×32 tiles)
-// Chỉ khởi tạo & hiển thị 3×3 chunks quanh camera người chơi; tự hủy chunk xa để giữ FPS >= 45–60 và RAM thấp.
+// Tái cấu trúc theo 4 quy luật bố cục Khế Linh Đạo:
+//   - Nền cỏ/đất/tuyết đồng nhất SẠCH SẼ (XÓA bỏ hoàn toàn nhiễu loang lổ vá vụn).
+//   - Sân gạch/đá hình chữ nhật bo viền sắc nét (courtyards + portalPlazas) chừa lối mở tại giao điểm đường trục.
+//   - Đường trục vuông góc liên thông rộng 144px (roads).
+//   - Sông dọc trong xanh thẳng gọn (±10px gợn bờ) + cầu đá đối xứng bắc qua.
+//   - Hàng cây/tre/đá đóng khung dày vừa phải quanh mép ngoài các sân (framing rim), không va chạm & không che lối đi.
 import { addContactShadow } from './MapNavigation.js'
 
 export const OW_WORLD_W = 16384
@@ -37,21 +42,6 @@ function distToSegment(px, py, x1, y1, x2, y2) {
 	return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy))
 }
 
-function valueNoise2D(x, y, seed) {
-	const ix = Math.floor(x)
-	const iy = Math.floor(y)
-	const fx = x - ix
-	const fy = y - iy
-	const u = fx * fx * (3 - 2 * fx)
-	const v = fy * fy * (3 - 2 * fy)
-	const n = (gx, gy) => (hashSeed(seed, gx, gy) % 1000) / 1000
-	const a = n(ix, iy)
-	const b = n(ix + 1, iy)
-	const c = n(ix, iy + 1)
-	const d = n(ix + 1, iy + 1)
-	return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v
-}
-
 export default class ChunkManager {
 	constructor(scene, cfg) {
 		this.scene = scene
@@ -64,36 +54,95 @@ export default class ChunkManager {
 		this.cliffKeys = rawCliffs.filter((k) => scene.textures.exists(k))
 		this.cliffKey = this.cliffKeys[0] || null
 		this.subzones = cfg.subzones || []
+		this.courtyards = (cfg.courtyards && cfg.courtyards.length)
+			? cfg.courtyards
+			: this.subzones.filter((s) => s.courtyard).map((s, idx) => ({
+				id: s.id,
+				...s.courtyard,
+				medallion: idx === 0 && s.teleport ? { x: s.teleport.x, y: s.teleport.y } : null,
+			}))
+		this.portalPlazas = cfg.portalPlazas || []
+		this.allPlazas = [...this.courtyards, ...this.portalPlazas]
 		this.roads = cfg.roads || [] // [[x1, y1, x2, y2], ...]
-		this.riverX = cfg.riverX ?? null // Optional wide vertical river dividing West/East
-		this.riverHalfW = cfg.riverHalfW ?? 140
-		this.bridgeYs = cfg.bridgeYs || []
-		this.bridgeKey = (cfg.bridgeKey && scene.textures.exists(cfg.bridgeKey)) ? cfg.bridgeKey : 'ow_bridge_grand'
-		this.bridgeScale = cfg.bridgeScale ?? (this.bridgeKey.startsWith('grand_') ? 1.48 : 2.1)
-		this.bridgeLanternKey = (cfg.bridgeLanternKey && scene.textures.exists(cfg.bridgeLanternKey)) ? cfg.bridgeLanternKey : null
+		this.roadHalfW = cfg.roadHalfW ?? 72 // 144px wide avenue
+		this.estateBounds = cfg.estateBounds || { x0: 3456, y0: 3648, x1: 9344, y1: 8000 }
+		this.curbColor = cfg.curbColor ?? 0x8a795d
+		this.curbOuterColor = cfg.curbOuterColor ?? 0x4b5c34
+
+		// Support multi-river array (backward compatible with legacy single riverX)
+		if (Array.isArray(cfg.rivers) && cfg.rivers.length) {
+			this.rivers = cfg.rivers.map((r) => ({
+				x: r.x,
+				halfW: r.halfW ?? 88,
+				bridgeYs: r.bridgeYs || [],
+				bridgeKey: (r.bridgeKey && scene.textures.exists(r.bridgeKey)) ? r.bridgeKey : 'ow_bridge_grand',
+				bridgeScale: r.bridgeScale ?? 1.08,
+				bridgeLanternKey: (r.bridgeLanternKey && scene.textures.exists(r.bridgeLanternKey)) ? r.bridgeLanternKey : null,
+				waterStyle: r.waterStyle || 'tile',
+			}))
+		} else if (cfg.riverX != null) {
+			this.rivers = [{
+				x: cfg.riverX,
+				halfW: cfg.riverHalfW ?? 110,
+				bridgeYs: cfg.bridgeYs || [],
+				bridgeKey: (cfg.bridgeKey && scene.textures.exists(cfg.bridgeKey)) ? cfg.bridgeKey : 'ow_bridge_grand',
+				bridgeScale: cfg.bridgeScale ?? 1.35,
+				bridgeLanternKey: (cfg.bridgeLanternKey && scene.textures.exists(cfg.bridgeLanternKey)) ? cfg.bridgeLanternKey : null,
+				waterStyle: cfg.waterStyle || 'tile',
+			}]
+		} else {
+			this.rivers = []
+		}
+
 		this.exclusions = Array.isArray(cfg.exclusions) ? cfg.exclusions : []
-		this.ridgeLines = cfg.ridgeLines || [] // [[x1, y1, x2, y2], ...] mountain cliff walls
-		this.density = cfg.density ?? 12 // objects per chunk
+		this.ridgeLines = cfg.ridgeLines || []
+		this.density = cfg.density ?? 12
 		this.activeChunks = new Map()
 		this.lastCx = -999
 		this.lastCy = -999
 		this.activeCount = 0
 
-		// Ensure tileset texture loaded
 		this.onUpdate = () => this.updateForTarget(scene.player || scene.cameras.main.midPoint)
 		scene.events.on('update', this.onUpdate)
 		scene.events.once('shutdown', () => this.destroy())
-		this.updateForTarget(cfg.initialPos || scene.player || { x: 2400, y: 6200 }, true)
+		this.updateForTarget(cfg.initialPos || scene.player || { x: 4704, y: 5824 }, true)
 	}
 
-	isOnRoad(wx, wy, pad = 115) {
-		for (const r of this.roads) {
-			if (distToSegment(wx, wy, r[0], r[1], r[2], r[3]) <= pad) return true
+	riverCenterX(river, wy) {
+		return river.x + Math.sin(wy * 0.0022) * 10
+	}
+
+	isOnRoad(wx, wy, pad = null) {
+		const p = pad ?? this.roadHalfW
+		for (let i = 0; i < this.roads.length; i++) {
+			const r = this.roads[i]
+			if (distToSegment(wx, wy, r[0], r[1], r[2], r[3]) <= p) return true
 		}
 		return false
 	}
 
+	isInCourtyard(wx, wy, pad = 0) {
+		for (let i = 0; i < this.allPlazas.length; i++) {
+			const c = this.allPlazas[i]
+			if (wx >= c.x0 - pad && wx <= c.x1 + pad && wy >= c.y0 - pad && wy <= c.y1 + pad) return true
+		}
+		return false
+	}
+
+	distToNearestCourtyardEdge(wx, wy) {
+		let best = Infinity
+		for (let i = 0; i < this.allPlazas.length; i++) {
+			const c = this.allPlazas[i]
+			const dx = Math.max(c.x0 - wx, 0, wx - c.x1)
+			const dy = Math.max(c.y0 - wy, 0, wy - c.y1)
+			const d = Math.hypot(dx, dy)
+			if (d < best) best = d
+		}
+		return best
+	}
+
 	isInPlaza(wx, wy, pad = 420) {
+		if (this.allPlazas.length) return this.isInCourtyard(wx, wy, Math.min(pad, 64))
 		for (const sz of this.subzones) {
 			const tx = sz.teleport?.x
 			const ty = sz.teleport?.y
@@ -103,35 +152,39 @@ export default class ChunkManager {
 	}
 
 	isOnBridge(wx, wy) {
-		if (this.riverX == null) return false
-		const sway = Math.sin(wy * 0.0012) * 180
-		if (Math.abs(wx - (this.riverX + sway)) > this.riverHalfW + 100) return false
-		return this.bridgeYs.some((by) => Math.abs(wy - by) <= 170)
-	}
-
-	isInRiver(wx, wy) {
-		if (this.riverX == null) return false
-		const sway = Math.sin(wy * 0.0012) * 180
-		const rx = this.riverX + sway
-		if (Math.abs(wx - rx) <= this.riverHalfW) {
-			return !this.bridgeYs.some((by) => Math.abs(wy - by) <= 170)
+		for (const river of this.rivers) {
+			const rx = this.riverCenterX(river, wy)
+			if (Math.abs(wx - rx) <= river.halfW + 84 && river.bridgeYs.some((by) => Math.abs(wy - by) <= 108)) {
+				return true
+			}
 		}
 		return false
 	}
 
-	isNearBridge(wx, wy, pad = 280) {
-		if (this.riverX == null) return false
-		for (const by of this.bridgeYs) {
-			const rx = this.riverX + Math.sin(by * 0.0012) * 180
-			if (Math.abs(wx - rx) <= this.riverHalfW + pad && Math.abs(wy - by) <= 220) return true
+	isInRiver(wx, wy, extra = 0) {
+		for (const river of this.rivers) {
+			const rx = this.riverCenterX(river, wy)
+			if (Math.abs(wx - rx) <= river.halfW + extra) {
+				if (!river.bridgeYs.some((by) => Math.abs(wy - by) <= 108)) return true
+			}
 		}
 		return false
 	}
 
-	isExcluded(wx, wy, extra = 135) {
+	isNearBridge(wx, wy, pad = 160) {
+		for (const river of this.rivers) {
+			for (const by of river.bridgeYs) {
+				const rx = this.riverCenterX(river, by)
+				if (Math.abs(wx - rx) <= river.halfW + pad && Math.abs(wy - by) <= 176) return true
+			}
+		}
+		return false
+	}
+
+	isExcluded(wx, wy, extra = 64) {
 		for (let i = 0; i < this.exclusions.length; i++) {
 			const ex = this.exclusions[i]
-			const r = (ex.r || 120) + extra
+			const r = (ex.r || 90) + extra
 			const dx = wx - ex.x
 			const dy = wy - ex.y
 			if (dx * dx + dy * dy < r * r) return true
@@ -139,8 +192,8 @@ export default class ChunkManager {
 		return false
 	}
 
-	isOnRidge(wx, wy, pad = 95) {
-		if (this.isOnRoad(wx, wy, 230) || this.isInPlaza(wx, wy, 640) || this.isNearBridge(wx, wy, 320) || this.isExcluded(wx, wy, 175)) return false
+	isOnRidge(wx, wy, pad = 80) {
+		if (this.isOnRoad(wx, wy, 130) || this.isInCourtyard(wx, wy, 90) || this.isNearBridge(wx, wy, 180) || this.isExcluded(wx, wy, 90)) return false
 		for (const rg of this.ridgeLines) {
 			if (distToSegment(wx, wy, rg[0], rg[1], rg[2], rg[3]) <= pad) return true
 		}
@@ -148,43 +201,162 @@ export default class ChunkManager {
 	}
 
 	getTileIdAt(wx, wy) {
-		// 1. Subzone plaza (organic rounded radius + soft feathering)
-		for (const sz of this.subzones) {
-			const tx = sz.teleport?.x
-			const ty = sz.teleport?.y
-			if (tx != null) {
-				const d = Math.hypot(wx - tx, wy - ty)
-				const edgeNoise = (valueNoise2D(wx * 0.0085, wy * 0.0085, this.seed + 7) - 0.5) * 110
-				if (d < 345 + edgeNoise) {
-					const innerNoise = valueNoise2D(wx * 0.022, wy * 0.022, this.seed + 19)
-					if (innerNoise > 0.78 && this.tiles.alt != null) return this.tiles.alt
-					return this.tiles.plaza
+		// 1. Sông dọc thẳng gọn có bờ (ngắt sạch tại vị trí cầu)
+		for (const river of this.rivers) {
+			const rx = this.riverCenterX(river, wy)
+			const distR = Math.abs(wx - rx)
+			const onBridgeSpan = river.bridgeYs.some((by) => Math.abs(wy - by) <= 96)
+			if (!onBridgeSpan) {
+				if (distR <= river.halfW) return this.tiles.water
+				if (distR <= river.halfW + 32) return this.tiles.bank
+			}
+		}
+
+		// 2. Sân gạch/đá hình chữ nhật bo viền sắc nét (chừa ô trống tại giao điểm đường trục)
+		for (let i = 0; i < this.allPlazas.length; i++) {
+			const c = this.allPlazas[i]
+			if (wx >= c.x0 && wx <= c.x1 && wy >= c.y0 && wy <= c.y1) {
+				if (c.medallion && this.tiles.plazaCenter != null) {
+					if (Math.abs(wx - c.medallion.x) <= 48 && Math.abs(wy - c.medallion.y) <= 48) {
+						return this.tiles.plazaCenter
+					}
+				}
+				const onRim = (wx - c.x0 < 32 || c.x1 - wx < 32 || wy - c.y0 < 32 || c.y1 - wy < 32)
+				if (onRim && this.tiles.plazaBorder != null && !this.isOnRoad(wx, wy, this.roadHalfW - 4)) {
+					return this.tiles.plazaBorder
+				}
+				return this.tiles.plaza
+			}
+		}
+
+		// 3. Đường trục vuông góc liền mạch (rộng 144px, không đứt đoạn, không nhiễu lỗ)
+		if (this.isOnRoad(wx, wy, this.roadHalfW)) {
+			return this.tiles.road
+		}
+
+		// 4. Nền cỏ / đất / tuyết đồng nhất SẠCH SẼ (không vá vụn)
+		return this.tiles.base
+	}
+
+	drawChunkOverlays(originX, originY) {
+		const g = this.scene.add.graphics().setDepth(3)
+		const cx0 = originX
+		const cy0 = originY
+		const cx1 = originX + CHUNK_SIZE
+		const cy1 = originY + CHUNK_SIZE
+
+		// A. Viền bo gọn cho từng sân gạch/đá chữ nhật (bỏ qua đoạn đường trục chạy qua)
+		for (let i = 0; i < this.allPlazas.length; i++) {
+			const c = this.allPlazas[i]
+			if (c.x1 < cx0 - 8 || c.x0 > cx1 + 8 || c.y1 < cy0 - 8 || c.y0 > cy1 + 8) continue
+
+			// Vẽ từng đoạn 32px để chừa sạch lối vào đường trục
+			const step = 32
+			// Viền Bắc & Nam
+			for (const [edgeY, outDir] of [[c.y0, -1], [c.y1, 1]]) {
+				if (edgeY < cy0 - 10 || edgeY > cy1 + 10) continue
+				const sx = Math.max(c.x0, cx0)
+				const ex = Math.min(c.x1, cx1)
+				for (let x = sx; x < ex; x += step) {
+					const mx = x + step * 0.5
+					if (this.isOnRoad(mx, edgeY + outDir * 16, this.roadHalfW - 2)) continue
+					g.fillStyle(this.curbOuterColor, 0.72)
+					g.fillRect(x, edgeY + (outDir > 0 ? 0 : -4), Math.min(step, ex - x), 4)
+					g.fillStyle(this.curbColor, 0.88)
+					g.fillRect(x, edgeY + (outDir > 0 ? -4 : 0), Math.min(step, ex - x), 4)
+				}
+			}
+			// Viền Tây & Đông
+			for (const [edgeX, outDir] of [[c.x0, -1], [c.x1, 1]]) {
+				if (edgeX < cx0 - 10 || edgeX > cx1 + 10) continue
+				const sy = Math.max(c.y0, cy0)
+				const ey = Math.min(c.y1, cy1)
+				for (let y = sy; y < ey; y += step) {
+					const my = y + step * 0.5
+					if (this.isOnRoad(edgeX + outDir * 16, my, this.roadHalfW - 2)) continue
+					g.fillStyle(this.curbOuterColor, 0.72)
+					g.fillRect(edgeX + (outDir > 0 ? 0 : -4), y, 4, Math.min(step, ey - y))
+					g.fillStyle(this.curbColor, 0.88)
+					g.fillRect(edgeX + (outDir > 0 ? -4 : 0), y, 4, Math.min(step, ey - y))
 				}
 			}
 		}
-		// 2. River with smooth curved bank
-		if (this.riverX != null) {
-			const sway = Math.sin(wy * 0.0012) * 180
-			const distR = Math.abs(wx - (this.riverX + sway))
-			if (!this.bridgeYs.some((by) => Math.abs(wy - by) <= 170)) {
-				if (distR <= this.riverHalfW) return this.tiles.water
-				if (distR <= this.riverHalfW + 56) return this.tiles.bank
+
+		// B. Viền mép đường trục nhẹ nhàng cho nổi khối rõ trên nền cỏ
+		g.lineStyle(2, this.curbOuterColor, 0.35)
+		for (let i = 0; i < this.roads.length; i++) {
+			const [x1, y1, x2, y2] = this.roads[i]
+			const isHoriz = Math.abs(y2 - y1) < 2
+			const isVert = Math.abs(x2 - x1) < 2
+			if (isHoriz) {
+				const rx0 = Math.max(Math.min(x1, x2), cx0)
+				const rx1 = Math.min(Math.max(x1, x2), cx1)
+				if (rx1 <= rx0 || y1 + this.roadHalfW < cy0 || y1 - this.roadHalfW > cy1) continue
+				for (let x = rx0; x < rx1; x += 32) {
+					const mx = x + 16
+					if (this.isInCourtyard(mx, y1 - this.roadHalfW - 6, 0)) continue
+					g.lineBetween(x, y1 - this.roadHalfW, Math.min(rx1, x + 32), y1 - this.roadHalfW)
+				}
+				for (let x = rx0; x < rx1; x += 32) {
+					const mx = x + 16
+					if (this.isInCourtyard(mx, y1 + this.roadHalfW + 6, 0)) continue
+					g.lineBetween(x, y1 + this.roadHalfW, Math.min(rx1, x + 32), y1 + this.roadHalfW)
+				}
+			} else if (isVert) {
+				const ry0 = Math.max(Math.min(y1, y2), cy0)
+				const ry1 = Math.min(Math.max(y1, y2), cy1)
+				if (ry1 <= ry0 || x1 + this.roadHalfW < cx0 || x1 - this.roadHalfW > cx1) continue
+				for (let y = ry0; y < ry1; y += 32) {
+					const my = y + 16
+					if (this.isInCourtyard(x1 - this.roadHalfW - 6, my, 0)) continue
+					g.lineBetween(x1 - this.roadHalfW, y, x1 - this.roadHalfW, Math.min(ry1, y + 32))
+				}
+				for (let y = ry0; y < ry1; y += 32) {
+					const my = y + 16
+					if (this.isInCourtyard(x1 + this.roadHalfW + 6, my, 0)) continue
+					g.lineBetween(x1 + this.roadHalfW, y, x1 + this.roadHalfW, Math.min(ry1, y + 32))
+				}
 			}
 		}
-		// 3. Paved roads/trails with subtle worn edges
-		if (this.isOnRoad(wx, wy, 96)) {
-			const rn = valueNoise2D(wx * 0.018, wy * 0.018, this.seed + 31)
-			if (rn > 0.8 && this.tiles.alt2 != null) return this.tiles.alt2
-			return this.tiles.road
+
+		// C. Sông nước xanh pixel-art (giống ảnh mẫu Khế Linh Đạo) cho Sơn Môn (tileset không có tile nước xanh)
+		for (const river of this.rivers) {
+			if (river.waterStyle !== 'blue_river') continue
+			if (river.x + river.halfW + 48 < cx0 || river.x - river.halfW - 48 > cx1) continue
+			for (let wy = cy0; wy < cy1; wy += 16) {
+				const rx = this.riverCenterX(river, wy)
+				const hw = river.halfW
+				// Bờ đá kè xanh xám hai bên
+				g.fillStyle(0x4b5563, 0.92)
+				g.fillRect(rx - hw - 18, wy, 18, 16)
+				g.fillRect(rx + hw, wy, 18, 16)
+				g.fillStyle(0x78716c, 0.85)
+				g.fillRect(rx - hw - 12, wy + 2, 10, 12)
+				g.fillRect(rx + hw + 2, wy + 2, 10, 12)
+				// Mép bọt nước trắng sát bờ
+				g.fillStyle(0xbae6fd, 0.65)
+				g.fillRect(rx - hw, wy, 6, 16)
+				g.fillRect(rx + hw - 6, wy, 6, 16)
+				// Thân nước xanh lam sâu
+				g.fillStyle(0x2e86c1, 0.98)
+				g.fillRect(rx - hw + 6, wy, hw * 2 - 12, 16)
+				// Dải sóng sáng ngang (tạo cảm giác nước chảy pixel)
+				const band = (Math.floor(wy / 16) + Math.floor(rx / 32)) % 4
+				if (band === 0) {
+					g.fillStyle(0x5dade2, 0.85)
+					g.fillRect(rx - hw + 18, wy + 4, hw * 0.8, 5)
+				} else if (band === 2) {
+					g.fillStyle(0x5dade2, 0.78)
+					g.fillRect(rx + 6, wy + 6, hw * 0.68, 4)
+				}
+				if (band === 1 && (wy % 64 === 16)) {
+					g.fillStyle(0xdbf0ff, 0.7)
+					g.fillRect(rx - hw * 0.35, wy + 8, 22, 3)
+				}
+			}
 		}
-		// 4. Multi-octave organic biome noise (breaks tile grid repetition!)
-		const n1 = valueNoise2D(wx * 0.0042, wy * 0.0042, this.seed)
-		const n2 = valueNoise2D(wx * 0.015, wy * 0.015, this.seed + 97)
-		const n = n1 * 0.68 + n2 * 0.32
-		if (n > 0.62) return this.tiles.alt
-		if (this.tiles.alt3 != null && n < 0.22) return this.tiles.alt3
-		if (this.tiles.alt2 != null && n < 0.36) return this.tiles.alt2
-		return this.tiles.base
+
+		return g
 	}
 
 	loadChunk(cx, cy) {
@@ -207,8 +379,8 @@ export default class ChunkManager {
 				baseRot: spr.rotation || 0,
 				baseSx: spr.scaleX || 1,
 				baseSy: spr.scaleY || 1,
-				amp: 0.025 + ((Math.abs(Math.round(wx + wy)) % 5) * 0.006),
-				freq: 1.35 + ((Math.abs(Math.round(wx * 3)) % 6) * 0.17),
+				amp: 0.022 + ((Math.abs(Math.round(wx + wy)) % 5) * 0.005),
+				freq: 1.35 + ((Math.abs(Math.round(wx * 3)) % 6) * 0.16),
 				phase: wx * 0.013 + wy * 0.007,
 				mode: 'sway',
 			}
@@ -216,7 +388,7 @@ export default class ChunkManager {
 			this.scene.windFlora.push(item)
 		}
 
-		// 1. Tilemap layer 32x32
+		// 1. Tilemap layer 32×32
 		const grid = Array.from({ length: CHUNK_TILES }, (_, r) =>
 			Array.from({ length: CHUNK_TILES }, (_, c) => this.getTileIdAt(originX + c * TILE_SIZE + 16, originY + r * TILE_SIZE + 16))
 		)
@@ -225,7 +397,23 @@ export default class ChunkManager {
 		const layer = map.createLayer(0, ts, originX, originY).setDepth(2)
 		objects.push(layer)
 
-		// 2. Organic mountain cliff ridges separating subzones (strict spacing — NO overlapping cliffs/flora!)
+		// 1b. Graphics overlays (viền sân gạch chữ nhật + mép đường + nước sông xanh pixel)
+		const ov = this.drawChunkOverlays(originX, originY)
+		objects.push(ov)
+
+		// 2. River collision segments (leaving bridges cleanly open!)
+		for (const river of this.rivers) {
+			for (let ry = originY + 32; ry < originY + CHUNK_SIZE; ry += 64) {
+				const rx = this.riverCenterX(river, ry)
+				if (rx >= originX - river.halfW && rx <= originX + CHUNK_SIZE + river.halfW) {
+					if (!river.bridgeYs.some((by) => Math.abs(ry - by) <= 104)) {
+						colliders.push({ x: rx, y: ry, hw: river.halfW - 6, hh: 32 })
+					}
+				}
+			}
+		}
+
+		// 3. Framing cliffs & outer border (keep away from courtyards, roads, and rivers)
 		const placed = []
 		const canPlaceLocal = (wx, wy, r) => {
 			for (let i = 0; i < placed.length; i++) {
@@ -238,85 +426,65 @@ export default class ChunkManager {
 			return true
 		}
 		const rng = mulberry32(hashSeed(this.seed, cx, cy))
+		const eb = this.estateBounds
 		if (this.cliffKeys.length) {
 			for (let gy = 0; gy < 4; gy++) {
 				for (let gx = 0; gx < 4; gx++) {
-					const wx = originX + gx * 256 + 128 + (rng() - 0.5) * 60
-					const wy = originY + gy * 256 + 128 + (rng() - 0.5) * 56
-					if (wx < originX + 100 || wx > originX + CHUNK_SIZE - 100 || wy < originY + 115 || wy > originY + CHUNK_SIZE - 95) continue
-					if (!this.isOnRidge(wx, wy, 95)) continue
-					if (this.isInRiver(wx, wy) || !canPlaceLocal(wx, wy, 108)) continue
+					const wx = originX + gx * 256 + 128 + (rng() - 0.5) * 44
+					const wy = originY + gy * 256 + 128 + (rng() - 0.5) * 40
+					if (wx < originX + 84 || wx > originX + CHUNK_SIZE - 84 || wy < originY + 100 || wy > originY + CHUNK_SIZE - 84) continue
+					const onOuterEstateRim = (wx < eb.x0 + 180 || wx > eb.x1 - 180 || wy < eb.y0 + 180 || wy > eb.y1 - 180)
+					if (!onOuterEstateRim && !this.isOnRidge(wx, wy, 90)) continue
+					if (this.isInCourtyard(wx, wy, 120) || this.isOnRoad(wx, wy, 145) || this.isInRiver(wx, wy, 72) || this.isNearBridge(wx, wy, 180) || this.isExcluded(wx, wy, 80)) continue
+					if (!canPlaceLocal(wx, wy, 108)) continue
 					const ck = this.cliffKeys[Math.floor(rng() * this.cliffKeys.length)]
-					const sc = 0.88 + rng() * 0.28
-					const sh = addContactShadow(this.scene, wx, wy - 4, 168 * sc, 34 * sc, wy - 6)
+					const sc = 0.88 + rng() * 0.22
+					const sh = addContactShadow(this.scene, wx, wy - 4, 152 * sc, 30 * sc, wy - 6)
 					const sp = this.scene.add.image(wx, wy, ck).setOrigin(0.5, 1).setScale(sc).setFlipX(rng() > 0.5).setDepth(wy)
 					objects.push(sh, sp)
-					colliders.push({ x: wx, y: wy - 26, hw: 68 * sc, hh: 34 * sc })
-					placed.push({ x: wx, y: wy, r: 112 * sc })
+					colliders.push({ x: wx, y: wy - 24, hw: 62 * sc, hh: 30 * sc })
+					placed.push({ x: wx, y: wy, r: 108 * sc })
 				}
 			}
 		}
 
-		// 3. Varied border cliffs around 16K x 12K perimeter (spaced cleanly >= 220px)
-		if (this.cliffKeys.length && (cx === 0 || cx === CHUNKS_X - 1 || cy === 0 || cy === CHUNKS_Y - 1)) {
-			for (let k = 0; k < 4; k++) {
-				const bx = (cx === 0 ? originX + 110 : cx === CHUNKS_X - 1 ? originX + CHUNK_SIZE - 110 : originX + k * 256 + 128)
-				const by = (cy === 0 ? originY + 140 : cy === CHUNKS_Y - 1 ? originY + CHUNK_SIZE - 95 : originY + k * 256 + 128)
-				if (!canPlaceLocal(bx, by, 105) || this.isExcluded(bx, by, 160)) continue
-				const ck = this.cliffKeys[Math.floor(rng() * this.cliffKeys.length)]
-				const sp = this.scene.add.image(bx, by, ck).setOrigin(0.5, 1).setScale(1.12 + rng() * 0.22).setFlipX(rng() > 0.5).setDepth(by)
-				objects.push(sp)
-				placed.push({ x: bx, y: by, r: 110 })
-			}
-		}
-
-		// 4. River collision segments (leaving bridges open!)
-		if (this.riverX != null) {
-			for (let ry = originY + 48; ry < originY + CHUNK_SIZE; ry += 96) {
-				const sway = Math.sin(ry * 0.0012) * 180
-				const rx = this.riverX + sway
-				if (rx >= originX - this.riverHalfW && rx <= originX + CHUNK_SIZE + this.riverHalfW) {
-					if (!this.bridgeYs.some((by) => Math.abs(ry - by) <= 170)) {
-						colliders.push({ x: rx, y: ry, hw: this.riverHalfW - 14, hh: 48 })
-					}
-				}
-			}
-		}
-
-		// 5. Spacious non-overlapping biome flora (EVERY tree/bush/rock >= 200px apart, >= 100px from chunk borders!)
+		// 4. Tight framing flora hugging the outer rim of courtyards & roads (zero bald grass!)
 		if (this.floraKeys.length) {
-			const attempts = Math.max(14, Math.round(this.density * 1.4))
-			const target = Math.max(5, Math.min(10, Math.round(this.density * 0.65)))
+			const attempts = Math.max(24, Math.round(this.density * 2.6))
+			const target = Math.max(10, Math.min(18, Math.round(this.density * 1.35)))
 			let count = 0
 			for (let a = 0; a < attempts && count < target; a++) {
-				const wx = originX + 108 + rng() * (CHUNK_SIZE - 216)
-				const wy = originY + 128 + rng() * (CHUNK_SIZE - 224)
-				if (this.isOnRoad(wx, wy, 195) || this.isInPlaza(wx, wy, 680) || this.isInRiver(wx, wy) || this.isNearBridge(wx, wy, 290) || this.isOnRidge(wx, wy, 145) || this.isExcluded(wx, wy, 140)) continue
-				if (!canPlaceLocal(wx, wy, 102)) continue
+				const wx = originX + 80 + rng() * (CHUNK_SIZE - 160)
+				const wy = originY + 100 + rng() * (CHUNK_SIZE - 180)
+				if (this.isInCourtyard(wx, wy, 48) || this.isOnRoad(wx, wy, this.roadHalfW + 32) || this.isInRiver(wx, wy, 44) || this.isNearBridge(wx, wy, 130) || this.isExcluded(wx, wy, 48)) continue
+				const nearCourtyard = this.distToNearestCourtyardEdge(wx, wy) <= 380
+				if (!nearCourtyard && rng() > 0.55) continue
+				if (!canPlaceLocal(wx, wy, 76)) continue
 				const key = this.floraKeys[Math.floor(rng() * this.floraKeys.length)]
-				const sc = 0.86 + rng() * 0.24
+				const sc = 0.84 + rng() * 0.24
 				const isSolid = /tree|pine|bamboo_tall|banyan|rock_lg|boulder|pillar|crystals|maple/.test(key)
-				const sh = addContactShadow(this.scene, wx, wy - 2, 74 * sc, 18 * sc, wy - 3)
+				const sh = addContactShadow(this.scene, wx, wy - 2, 66 * sc, 16 * sc, wy - 3)
 				const sp = this.scene.add.image(wx, wy, key).setOrigin(0.5, 1).setScale(sc).setFlipX(rng() > 0.5).setDepth(wy)
 				objects.push(sh, sp)
 				if (windRe.test(key)) trackWind(sp, wx, wy)
-				if (isSolid) colliders.push({ x: wx, y: wy - 12, hw: 24 * sc, hh: 12 })
-				placed.push({ x: wx, y: wy, r: 102 })
+				if (isSolid) colliders.push({ x: wx, y: wy - 12, hw: 20 * sc, hh: 10 })
+				placed.push({ x: wx, y: wy, r: 78 })
 				count++
 			}
 		}
 
-		// 6. Grand regional bridge placed cleanly at exact river crossings inside chunk
-		if (this.riverX != null && this.scene.textures.exists(this.bridgeKey)) {
-			for (const by of this.bridgeYs) {
-				const rx = this.riverX + Math.sin(by * 0.0012) * 180
-				if (rx >= originX - 80 && rx <= originX + CHUNK_SIZE + 80 && by >= originY - 80 && by <= originY + CHUNK_SIZE + 80) {
-					const br = this.scene.add.image(rx, by, this.bridgeKey).setOrigin(0.5, 0.5).setScale(this.bridgeScale).setDepth(8)
+		// 5. Bridges spanning every river crossing inside this chunk (symmetrical corner lanterns!)
+		for (const river of this.rivers) {
+			if (!this.scene.textures.exists(river.bridgeKey)) continue
+			for (const by of river.bridgeYs) {
+				const rx = this.riverCenterX(river, by)
+				if (rx >= originX - 96 && rx <= originX + CHUNK_SIZE + 96 && by >= originY - 96 && by <= originY + CHUNK_SIZE + 96) {
+					const br = this.scene.add.image(rx, by, river.bridgeKey).setOrigin(0.5, 0.5).setScale(river.bridgeScale).setDepth(8)
 					objects.push(br)
-					if (this.bridgeLanternKey) {
-						for (const lx of [rx - 220, rx + 220]) {
-							for (const ly of [by - 120, by + 120]) {
-								const ln = this.scene.add.image(lx, ly, this.bridgeLanternKey).setOrigin(0.5, 1).setScale(0.88).setDepth(ly)
+					if (river.bridgeLanternKey) {
+						for (const lx of [rx - river.halfW - 44, rx + river.halfW + 44]) {
+							for (const ly of [by - 78, by + 78]) {
+								const ln = this.scene.add.image(lx, ly, river.bridgeLanternKey).setOrigin(0.5, 1).setScale(0.82).setDepth(ly)
 								objects.push(ln)
 							}
 						}
@@ -325,15 +493,14 @@ export default class ChunkManager {
 			}
 		}
 
-		// 7. Road signposts near intersections/mid-roads
-		if (this.scene.textures.exists('ow_signpost') && rng() > 0.55) {
-			for (const r of this.roads) {
-				const mx = (r[0] + r[2]) * 0.5
-				const my = (r[1] + r[3]) * 0.5
-				if (mx >= originX + 80 && mx <= originX + CHUNK_SIZE - 80 && my >= originY + 80 && my <= originY + CHUNK_SIZE - 80) {
-					const sp = this.scene.add.image(mx + 125, my - 40, 'ow_signpost').setOrigin(0.5, 1).setScale(0.95).setDepth(my - 40)
+		// 6. Crisp road signpost near the West-Center bridge entrance (only once inside estate)
+		if (this.scene.textures.exists('ow_signpost')) {
+			const spx = 5340
+			const spy = 5712
+			if (spx >= originX && spx < originX + CHUNK_SIZE && spy >= originY && spy < originY + CHUNK_SIZE) {
+				if (!this.isExcluded(spx, spy, 28)) {
+					const sp = this.scene.add.image(spx, spy, 'ow_signpost').setOrigin(0.5, 1).setScale(0.92).setDepth(spy)
 					objects.push(sp)
-					break
 				}
 			}
 		}

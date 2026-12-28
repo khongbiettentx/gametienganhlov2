@@ -1,9 +1,9 @@
 # Tiến độ Phát triển Game: Kiếm Khách Chuyển Sinh – Bí Mật Cổ Ngữ
 
-- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K (`a6ff1e4`, `d45b801`), Polish World (`aa7eeb1`), UI Overhaul 5 màn hình (`ff3b515`), Cleanup (`963ca1d`), Nâng cấp 6/6 vùng (`aaa27b8`..`2625696`), **Grand Architecture & Zero-Overlap Layout (24 công trình/cầu đồ sộ Flow NB 2.1, `SpatialGuard`, khớp 7 ảnh mẫu)**
+- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K (`a6ff1e4`, `d45b801`), Polish World (`aa7eeb1`), UI Overhaul 5 màn hình (`ff3b515`), Cleanup (`963ca1d`), Nâng cấp 6/6 vùng (`aaa27b8`..`2625696`), Grand Architecture (`06665e3`), **Tái cấu trúc 4 Quy luật Bố cục Khế Linh Đạo + Vệt dẫn đường vàng (6/6 vùng, 2 sông + cầu, sân chữ nhật đối xứng, NPC bám cạnh, dọn mảnh thừa 7 `grand_*.png`, fix click-through DOM modal)**
 - `DANG_LAM_DO:` Không
-- `BUOC_TIEP_THEO:` Chơi thử & duyệt danh sách Veo 3 (nếu muốn sinh video cutscene) trong `CAN_VE.md`
-- `ASSET_MOI:` Google Flow `Nano Banana 2.1` (`0 tín dụng`, 1.050 tín dụng giữ nguyên): **24 công trình & cầu đồ sộ nguy nga** (`game/public/assets/maps/grand/grand_*.png`, `24/24 alpha=[0,255]`, `mag=0`, `half=0`) + 8 sheet anim 4 khung trước đó
+- `BUOC_TIEP_THEO:` Chơi thử & đánh giá thực tế 6 vùng thế giới mở mới
+- `ASSET_MOI:` Giữ nguyên toàn bộ asset hiện có (không sinh sprite mới); đã dọn sạch mảnh vỡ thừa trên 7 file `game/public/assets/maps/grand/grand_*.png` (`grand_sm_bridge.png`, `grand_sm_bell.png`, `grand_tg_sky_library.png`, `grand_mv_ruin_arch.png`, `grand_tg_cloud_bridge.png`, `grand_tg_water_pavilion.png`, `grand_ts_guard_post.png`)
 - `TON_DONG:` Xem `CAN_VE.md` (`walk_N` của `thon_truong`/`tieu_thuong`, video Flow `24 tín dụng/clip`) và `BUGS.md` (6/6 đã sửa)
 
 > File ghi chú tiến độ chính thức của dự án (`Phaser 3 + Vite + Howler`). Mỗi khi hoàn thành tính năng hoặc giai đoạn mới, cập nhật thêm vào đây.

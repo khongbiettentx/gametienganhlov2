@@ -2,9 +2,12 @@ import Phaser from 'phaser';
 import { SAMPLE_ASSETS } from '../assetsManifest.js';
 import { MONSTERS_BY_ZONE } from '../data/monsters.js';
 import { ZONE_BANNERS } from '../storyData.js';
-import { ZONE_SUBZONES, findSubzoneAt } from '../data/subzones.js';
+import { ZONE_SUBZONES, findSubzoneAt, ESTATE_MINIMAP_BOUNDS, getZoneRoads, getZoneRivers } from '../data/subzones.js';
 import { WORLD_EXPANSION } from '../data/worldExpansion.js';
+import { decorateCourtyardFramework, attachGroundQuestTrail, getBuildingDef, ZONE_FRAMING_KIT } from './CourtyardLayout.js';
 import SpatialGuard from '../utils/SpatialGuard.js';
+
+export { decorateCourtyardFramework, attachGroundQuestTrail, getBuildingDef, ZONE_FRAMING_KIT };
 import quests from '../quests.js';
 import progress from '../progress.js';
 import equipment from '../equipment.js';
@@ -14,6 +17,7 @@ import { openNpcDialogue } from '../ui/npcDialogue.js';
 import {
 	registerPhaserGame,
 	isAnyDomModalOpen,
+	wasModalClosedRecently,
 	restoreGameFocus,
 	pushModal,
 	popModal,
@@ -791,12 +795,12 @@ export function isZoneUnlocked(zoneKey) {
 }
 
 export const ZONE_SAFE_SPAWN = {
-	SonMonPreviewScene: { x: 2200, y: 6320 },
-	TrucLamScene: { x: 2400, y: 6320 },
-	TangKinhCacScene: { x: 2400, y: 6320 },
-	TuyetSonScene: { x: 2400, y: 6320 },
-	MaVucScene: { x: 2400, y: 6320 },
-	ThienGioiScene: { x: 2400, y: 6320 },
+	SonMonPreviewScene: { x: 4704, y: 5936 },
+	TrucLamScene: { x: 4512, y: 5920 },
+	TangKinhCacScene: { x: 4704, y: 5936 },
+	TuyetSonScene: { x: 4704, y: 5936 },
+	MaVucScene: { x: 4704, y: 5936 },
+	ThienGioiScene: { x: 4704, y: 5936 },
 };
 
 export function preloadOpenWorldAssets(scene) {
@@ -842,16 +846,16 @@ export function buildZoneExclusions(zoneKey, extra = []) {
 	const out = [...extra];
 	const subs = ZONE_SUBZONES[zoneKey] || [];
 	for (const s of subs) {
-		if (s.teleport) out.push({ x: s.teleport.x, y: s.teleport.y, r: 420 });
-		if (s.stele) out.push({ x: s.stele.x, y: s.stele.y, r: 160 });
+		if (s.teleport) out.push({ x: s.teleport.x, y: s.teleport.y, r: 150 });
+		if (s.stele) out.push({ x: s.stele.x, y: s.stele.y, r: 72 });
 	}
 	const data = WORLD_EXPANSION[zoneKey];
 	if (data) {
 		for (const b of data.buildings || []) {
-			out.push({ x: b.x, y: b.y, r: Math.max(220, (b.hw || 110) * 1.9) });
+			out.push({ x: b.x, y: b.y, r: Math.max(120, (b.hw || 96) * 1.25) });
 		}
 		for (const br of data.bridges || []) {
-			out.push({ x: br.x, y: br.y, r: br.r || 240 });
+			out.push({ x: br.x, y: br.y, r: br.r || 190 });
 		}
 	}
 	return out;
@@ -982,11 +986,25 @@ const ZONE_MM_TITLE = {
 	ThienGioiScene: 'Thiên Giới',
 };
 
-export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], currentKey, features = [] }) {
+export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], currentKey, features = [], viewBounds = ESTATE_MINIMAP_BOUNDS }) {
 	const mmW = 178;
 	const mmH = 104;
 	const mmX = 1260 - mmW;
 	const mmY = 58;
+	const vb = viewBounds || { x0: 0, y0: 0, x1: worldW, y1: worldH };
+	const vbW = Math.max(1, vb.x1 - vb.x0);
+	const vbH = Math.max(1, vb.y1 - vb.y0);
+	const toMmX = (wx) => mmX + Phaser.Math.Clamp((wx - vb.x0) / vbW, 0.02, 0.98) * mmW;
+	const toMmY = (wy) => mmY + Phaser.Math.Clamp((wy - vb.y0) / vbH, 0.04, 0.96) * mmH;
+	const mmZoneMap = {
+		SonMonPreviewScene: 'son_mon',
+		TrucLamScene: 'truc_lam',
+		TangKinhCacScene: 'tang_kinh_cac',
+		TuyetSonScene: 'tuyet_son',
+		MaVucScene: 'ma_vuc',
+		ThienGioiScene: 'thien_gioi',
+	};
+	const zKey = mmZoneMap[currentKey];
 
 	// Load 2K World Map scroll texture lazily without racing spawnPatrolMonsters (BUG-01)
 	if (!scene.textures.exists('ui_world_map_scroll')) {
@@ -995,27 +1013,48 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 	}
 
 	const bg = scene.add
-		.rectangle(mmX, mmY, mmW, mmH, 0x0f172a, 0.86)
+		.rectangle(mmX, mmY, mmW, mmH, 0x0f172a, 0.88)
 		.setOrigin(0, 0)
 		.setStrokeStyle(1.8, 0xe6be5c, 0.95)
 		.setScrollFactor(0)
 		.setDepth(9150)
 		.setInteractive({ useHandCursor: true });
 
-	// Vẽ địa hình đặc trưng trên minimap (suối, cầu, đường chính)
+	// Vẽ địa hình đặc trưng trên minimap (sông, đường trục, 5 sân chữ nhật)
 	const mmG = scene.add.graphics().setScrollFactor(0).setDepth(9151);
-	features.forEach((f) => {
-		const fx = mmX + (f.x / worldW) * mmW;
-		const fy = mmY + (f.y / worldH) * mmH;
-		const fw = Math.max(2, (f.w / worldW) * mmW);
-		const fh = Math.max(2, (f.h / worldH) * mmH);
-		mmG.fillStyle(f.color, f.alpha ?? 0.78);
-		mmG.fillRect(fx, fy, fw, fh);
-	});
-	// Lưới nhẹ cho dễ định vị
-	mmG.lineStyle(1, 0x334155, 0.35);
-	mmG.lineBetween(mmX + mmW / 2, mmY, mmX + mmW / 2, mmY + mmH);
-	mmG.lineBetween(mmX, mmY + mmH / 2, mmX + mmW, mmY + mmH / 2);
+	if (zKey) {
+		for (const rv of getZoneRivers(zKey)) {
+			const rx0 = toMmX(rv.x - rv.halfW);
+			const rx1 = toMmX(rv.x + rv.halfW);
+			mmG.fillStyle(zKey === 'ma_vuc' ? 0xea580c : 0x2e86c1, 0.78);
+			mmG.fillRect(rx0, mmY + 1, Math.max(2, rx1 - rx0), mmH - 2);
+		}
+		mmG.lineStyle(2, 0xd4c39a, 0.85);
+		for (const rd of getZoneRoads(zKey)) {
+			mmG.lineBetween(toMmX(rd[0]), toMmY(rd[1]), toMmX(rd[2]), toMmY(rd[3]));
+		}
+		for (const s of ZONE_SUBZONES[zKey] || []) {
+			if (!s.courtyard) continue;
+			const c = s.courtyard;
+			const x0 = toMmX(c.x0);
+			const y0 = toMmY(c.y0);
+			const w = Math.max(4, toMmX(c.x1) - x0);
+			const h = Math.max(4, toMmY(c.y1) - y0);
+			mmG.fillStyle(s.safe ? 0xd9c394 : 0xa16207, 0.82);
+			mmG.fillRect(x0, y0, w, h);
+			mmG.lineStyle(1, s.safe ? 0x4ade80 : 0xf87171, 0.75);
+			mmG.strokeRect(x0, y0, w, h);
+		}
+	} else {
+		features.forEach((f) => {
+			const fx = toMmX(f.x);
+			const fy = toMmY(f.y);
+			const fw = Math.max(2, (f.w / vbW) * mmW);
+			const fh = Math.max(2, (f.h / vbH) * mmH);
+			mmG.fillStyle(f.color, f.alpha ?? 0.78);
+			mmG.fillRect(fx, fy, fw, fh);
+		});
+	}
 
 	// Nhãn tên vùng ngay trên minimap
 	scene.add
@@ -1023,15 +1062,15 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 			fontSize: '10px',
 			fontStyle: 'bold',
 			color: '#fef08a',
-			backgroundColor: 'rgba(15, 23, 42, 0.75)',
+			backgroundColor: 'rgba(15, 23, 42, 0.78)',
 			padding: { x: 4, y: 1 },
 		})
 		.setScrollFactor(0)
 		.setDepth(9155);
 
 	portals.forEach((p) => {
-		const px = mmX + Phaser.Math.Clamp(p.x / worldW, 0.04, 0.96) * mmW;
-		const py = mmY + Phaser.Math.Clamp(p.y / worldH, 0.08, 0.92) * mmH;
+		const px = toMmX(p.x);
+		const py = toMmY(p.y);
 		scene.add
 			.circle(px, py, 3.8, p.color || 0xfbbf24, 0.95)
 			.setStrokeStyle(1, 0x0f172a, 1)
@@ -1335,8 +1374,8 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 
 	const onUpdate = () => {
 		if (!scene.player) return;
-		const px = mmX + Phaser.Math.Clamp(scene.player.x / worldW, 0.03, 0.97) * mmW;
-		const py = mmY + Phaser.Math.Clamp(scene.player.y / worldH, 0.06, 0.94) * mmH;
+		const px = toMmX(scene.player.x);
+		const py = toMmY(scene.player.y);
 		playerDot.setPosition(px, py);
 
 		const patrols = scene.activePatrolEntries || [];
@@ -1349,10 +1388,7 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 			const alive = Boolean(e.active && e.spr?.active);
 			d.setVisible(alive);
 			if (alive) {
-				d.setPosition(
-					mmX + Phaser.Math.Clamp(e.spr.x / worldW, 0.04, 0.96) * mmW,
-					mmY + Phaser.Math.Clamp(e.spr.y / worldH, 0.08, 0.92) * mmH
-				);
+				d.setPosition(toMmX(e.spr.x), toMmY(e.spr.y));
 			}
 		});
 	};
@@ -1727,7 +1763,7 @@ export function populateZoneNpcsAndSecrets(scene, { zoneKey, npcs = [], chests =
 				if (scene.player && Phaser.Math.Distance.Between(scene.player.x, scene.player.y, spr.x, spr.y) > 150) tag.setVisible(false);
 			});
 			const trigger = () => {
-				if (isAnyDomModalOpen()) return;
+				if (isAnyDomModalOpen() || wasModalClosedRecently()) return;
 				if (n.event) {
 					quests.recordEvent(n.event);
 					scene.zoneHud?.refresh?.();
@@ -1799,7 +1835,7 @@ export function populateZoneNpcsAndSecrets(scene, { zoneKey, npcs = [], chests =
 			if (!animChest) registerWindFlora(scene, spr, { mode: 'bob', baseY: c.y - 10, amp: 5, freq: 2.2 });
 			let opened = false;
 			const open = () => {
-				if (opened) return;
+				if (opened || isAnyDomModalOpen() || wasModalClosedRecently()) return;
 				opened = true;
 				storyProgress.markChestOpened(c.id);
 				if (useChestImg && c.openKey && scene.textures.exists(c.openKey)) {
@@ -2297,6 +2333,7 @@ export function spawnZoneBuildingsAndExpansion(scene, zoneKey, { colliderMode = 
 		attachBuildingLivingDetails(scene, b);
 		if (spr && (b.dialog || b.label)) {
 			const trigger = () => {
+				if (isAnyDomModalOpen() || wasModalClosedRecently()) return;
 				if (b.dialog) openNpcDialogue({ lines: [{ speaker: b.label || b.id, text: b.dialog }] });
 				else notify(`🏯 ${b.label}`);
 			};
@@ -2329,7 +2366,7 @@ export function spawnZoneBuildingsAndExpansion(scene, zoneKey, { colliderMode = 
 		registerWindFlora(scene, spr, { mode: 'bob', baseY: hb.y, amp: 4, freq: 2.0 });
 		let collected = false;
 		const pick = () => {
-			if (collected) return;
+			if (collected || isAnyDomModalOpen() || wasModalClosedRecently()) return;
 			collected = true;
 			spr.destroy();
 			progress.reward(hb.xp || 10, hb.coins || 10);
@@ -2355,8 +2392,11 @@ export function spawnZoneBuildingsAndExpansion(scene, zoneKey, { colliderMode = 
 		}
 	}
 
-	// Toàn bộ NPC mới (có cả tuần tra 4 hướng dọc đường nối lẫn sinh hoạt theo phân khu)
+	// Toàn bộ NPC mới (bám cửa nhà, mép chợ, cầu & trục đường chính)
 	if (data.addedNpcs?.length) {
 		populateZoneNpcsAndSecrets(scene, { zoneKey, npcs: data.addedNpcs });
 	}
+
+	// Áp dụng quy luật trang trí sân chữ nhật đối xứng, hàng rào mép sân & cây đóng khung
+	decorateCourtyardFramework(scene, zoneKey);
 }
