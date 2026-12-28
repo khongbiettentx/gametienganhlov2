@@ -5,6 +5,7 @@ import {
 	attachMapPerformanceAndSprint,
 	attachSubzoneSystem,
 	addLivingWaterfall,
+	addWarmGlow,
 	populateZoneNpcsAndSecrets,
 	addContactShadow,
 	spawnPatrolMonsters,
@@ -90,7 +91,7 @@ export default class TuyetSonScene extends Phaser.Scene {
 				'ts_flora_shrub', 'ts_flora_berry', 'ts_flora_snow_lg', 'ts_flora_snow_md',
 				'ts_flora_rock_lg', 'ts_flora_rock_md', 'ts_flora_crystals', 'lm_tree_wind_spruce',
 			],
-			cliffKey: 'ow_cliff_ice',
+			cliffKeys: ['ow_cliff_ice', 'var_cliff_moss_a', 'var_cliff_flower_rock'],
 			subzones: sz,
 			roads: getZoneRoads('tuyet_son'),
 			riverX: 9800,
@@ -167,8 +168,9 @@ export default class TuyetSonScene extends Phaser.Scene {
 		this.addProp(h1.x + 210, h1.y - 90, 'pine_snow', 1.08, 52, 24, 52);
 		this.addProp(h1.x + 160, h1.y + 110, 'ts_flora_crystals', 1.08, 36, 18, 36);
 
-		// h2: Hang Băng Pha Lê & Thác Băng
-		addLivingWaterfall(this, { x: h2.x, y: h2.y - 135, texKey: 'lm_wf_ice', scale: 1.55, foamColor: 0xbae6fd, mistColor: 0xf0f9ff });
+		// h2: Hang Băng Pha Lê & Thác Băng dài rộng
+		addLivingWaterfall(this, { x: h2.x, y: h2.y - 125, texKey: 'lm_wf_ice', scale: 1.65, foamColor: 0xbae6fd, mistColor: 0xf0f9ff, wide: true });
+		addWarmGlow(this, h0.x, h0.y - 45, 92, 0xff8c3a, 0.28);
 		this.addProp(h2.x - 200, h2.y - 30, 'lm_crystal_boulder', 1.15, 56, 26, 48);
 		this.addProp(h2.x + 200, h2.y - 20, 'lm_crystal_boulder', 1.12, 56, 26, 48);
 		this.addProp(h2.x - 140, h2.y + 120, 'ts_prop_yak', 1.05, 56, 24, 38);
@@ -289,11 +291,11 @@ export default class TuyetSonScene extends Phaser.Scene {
 		populateZoneNpcsAndSecrets(this, {
 			zoneKey: 'tuyet_son',
 			npcs: [
-				{ id: 'ts_son', name: 'Đội trưởng Sơn', imgKey: 'ts_npc_doitruong_s', x: h0.x - 80, y: h0.y - 10, dialog: '🛡 Đội trưởng Sơn: "Nhấn [F] Ngự Kiếm bay thẳng qua Sườn Thông Tuyết để gặp Thợ săn!"', event: 'ts_fire_done' },
-				{ id: 'ts_tuyet', name: 'Y sĩ Tuyết', imgKey: 'ts_npc_ysi_s', x: h0.x + 110, y: h0.y + 10, dialog: '🍵 Y sĩ Tuyết: "Uống chén trà nóng đi — nhớ mang giáp chống Băng khi gặp Băng Long!"' },
-				{ id: 'ts_hunter', name: 'Thợ săn câm', imgKey: 'ts_npc_thosan_s', x: h1.x - 120, y: h1.y + 10, dialog: '🤫 Thợ săn câm: "(chỉ tay về Hang băng phía Nam — lắng nghe tiếng vang dưới lớp tinh thể!)"', event: 'ts_listen_done' },
-				{ id: 'ts_wood', name: 'Tiều phu', imgKey: 'ts_npc_tieuphu_s', x: h0.x + 190, y: h0.y + 95, flip: true, dialog: '🪵 Tiều phu: "Lạnh thì chữ cũng đóng cứng. Ta để sẵn bó củi cạnh cầu treo!"' },
-				{ id: 'ts_yak', name: 'Cô bé chăn yak', imgKey: 'ts_npc_cobeyak_s', x: h2.x - 60, y: h2.y + 70, dialog: '❄ Cô bé chăn yak: "Con nghe tiếng hát dưới thác băng… đàn yak cứ đứng nhìn hoài."', event: 'ts_yak_done' },
+				{ id: 'ts_son', name: 'Đội trưởng Sơn', imgKey: 'ts_npc_doitruong_s', x: h0.x - 80, y: h0.y - 10, action: 'spar', dialog: '🛡 Đội trưởng Sơn: "Nhấn [F] Ngự Kiếm bay thẳng qua Sườn Thông Tuyết để gặp Thợ săn!"', event: 'ts_fire_done' },
+				{ id: 'ts_tuyet', name: 'Y sĩ Tuyết', imgKey: 'ts_npc_ysi_s', x: h0.x + 110, y: h0.y + 10, action: 'idle', dialog: '🍵 Y sĩ Tuyết: "Uống chén trà nóng đi — nhớ mang giáp chống Băng khi gặp Băng Long!"' },
+				{ id: 'ts_hunter', name: 'Thợ săn câm', imgKey: 'ts_npc_thosan_s', x: h1.x - 120, y: h1.y + 10, action: 'spar', dialog: '🤫 Thợ săn câm: "(chỉ tay về Hang băng phía Nam — lắng nghe tiếng vang dưới lớp tinh thể!)"', event: 'ts_listen_done' },
+				{ id: 'ts_wood', name: 'Tiều phu', imgKey: 'ts_npc_tieuphu_s', x: h0.x + 190, y: h0.y + 95, flip: true, action: 'forge_hammer', dialog: '🪵 Tiều phu: "Lạnh thì chữ cũng đóng cứng. Ta để sẵn bó củi cạnh cầu treo!"' },
+				{ id: 'ts_yak', name: 'Cô bé chăn yak', imgKey: 'ts_npc_cobeyak_s', x: h2.x - 60, y: h2.y + 70, action: 'idle', dialog: '❄ Cô bé chăn yak: "Con nghe tiếng hát dưới thác băng… đàn yak cứ đứng nhìn hoài."', event: 'ts_yak_done' },
 			],
 			chests: [
 				{ id: 'ts_chest_1', x: h1.x + 180, y: h1.y + 30, imgKey: 'ts_prop_ruong_bang', label: 'Rương Sườn tuyết', coins: 115, xp: 65 },

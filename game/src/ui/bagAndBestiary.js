@@ -3,6 +3,7 @@ import { HEROES } from '../characters'
 import equipment, { EQUIP_SLOTS } from '../equipment'
 import skillTree from '../skillTree'
 import progress from '../progress'
+import pets from '../pets'
 import { renderSkillTreeModal } from './progressionScreens'
 import { storyProgress } from './cutscenes'
 
@@ -54,11 +55,12 @@ export function renderBagModal(root, onClose = null, onEquipChanged = null) {
 	})
 	navCol.append(navTitle, partyList, navSkill)
 
-	// Cột giữa: sân khấu nhân vật lớn + 8 ô trang bị + chỉ số & lực chiến
+	// Cột giữa: sân khấu nhân vật lớn + 8 ô trang bị + chỉ số & lực chiến + Linh Thú (Pet)
 	const charCol = h('div', 'eq-charcol')
 	const equipStage = h('div', 'eq-stage')
 	const statsBox = h('div', 'eq-statsbox')
-	charCol.append(equipStage, statsBox)
+	const petBox = h('div', 'eq-petbox')
+	charCol.append(equipStage, statsBox, petBox)
 
 	// Cột phải: Ba lô + 5 tab lọc + lưới + khung chi tiết so sánh
 	const bagCol = h('div', 'eq-bagcol')
@@ -203,6 +205,28 @@ export function renderBagModal(root, onClose = null, onEquipChanged = null) {
 			h('div', 'eq-power', `⚔ Lực chiến ${power.toLocaleString('vi-VN')}`),
 			h('div', 'eq-statline', `HP ${totalHp} · Công ${totalAtk} · Thủ ${totalDef} · Tốc ${totalSpd} · Chí mạng ${totalCrit}%`)
 		)
+
+		// Linh Thú Đồng Hành (Pet) — lưu kktv_pet_v1, gọi/cất trực tiếp
+		const activePetId = pets.getActivePetId()
+		const petHead = h('div', 'eq-pethead', '🐾 Linh Thú Đồng Hành')
+		const petGrid = h('div', 'eq-petgrid')
+		pets.getAllPets().forEach((pt) => {
+			const isOn = activePetId === pt.id
+			const card = h('button', `eq-petcard ${isOn ? 'active' : ''}`)
+			card.title = `${pt.title}: ${pt.bonusText}`
+			const icon = h('div', 'eq-peticon')
+			icon.style.backgroundImage = `url("${pt.path}")`
+			card.append(icon, h('div', 'eq-petname', pt.name), h('div', 'eq-petstate', isOn ? 'Đang theo' : 'Gọi ra'))
+			card.addEventListener('click', () => {
+				pets.setActivePet(isOn ? null : pt.id)
+				onEquipChanged?.()
+				renderAll()
+			})
+			petGrid.append(card)
+		})
+		const curPetDef = pets.getActivePetDef()
+		const petHint = h('div', 'eq-pethint', curPetDef ? `${curPetDef.name}: ${curPetDef.bonusText}` : 'Đang cất linh thú — bấm để gọi ra đồng hành.')
+		petBox.replaceChildren(petHead, petGrid, petHint)
 
 		// 5 Tabs lọc ba lô (Tất cả, Trang bị, Thuốc, Nguyên liệu, Nhiệm vụ)
 		const filterDefs = [

@@ -5,6 +5,7 @@ import {
 	attachMapPerformanceAndSprint,
 	attachSubzoneSystem,
 	addLivingWaterfall,
+	addWarmGlow,
 	populateZoneNpcsAndSecrets,
 	addContactShadow,
 	spawnPatrolMonsters,
@@ -85,8 +86,9 @@ export default class ThienGioiScene extends Phaser.Scene {
 				'tg_flora_peach_1', 'tg_flora_peach_2', 'tg_flora_peach_sm',
 				'tg_flora_flowers_1', 'tg_flora_flowers_2', 'tg_flora_flowers_3',
 				'tg_flora_cloud_lg', 'tg_flora_cloud_sm', 'lm_tree_golden', 'lm_flower_garden',
+				'var_tree_maple_gold', 'var_bush_blossom',
 			],
-			cliffKey: 'ow_cliff_jade',
+			cliffKeys: ['ow_cliff_jade', 'var_cliff_flower_rock', 'var_cliff_moss_a'],
 			subzones: sz,
 			roads: getZoneRoads('thien_gioi'),
 			ridgeLines: [
@@ -164,8 +166,9 @@ export default class ThienGioiScene extends Phaser.Scene {
 		this.addProp(h1.x, h1.y + 120, 'lm_flower_garden', 1.15, 0, 0, 48);
 		this.addProp(h1.x + 90, h1.y - 130, 'lm_pergola_flower', 1.05, 48, 22, 48);
 
-		// h2: Hồ Linh Khí & Thác Ngân Hà (South)
-		addLivingWaterfall(this, { x: h2.x, y: h2.y - 135, texKey: 'lm_wf_celestial', scale: 1.6, foamColor: 0xbae6fd, mistColor: 0xffffff });
+		// h2: Hồ Linh Khí & Thác Ngân Hà dài rộng (South)
+		addLivingWaterfall(this, { x: h2.x, y: h2.y - 120, texKey: this.textures.exists('wf_grand_celestial') ? 'wf_grand_celestial' : 'lm_wf_celestial', scale: this.textures.exists('wf_grand_celestial') ? 1.08 : 1.6, foamColor: 0xbae6fd, mistColor: 0xffffff, wide: true });
+		addWarmGlow(this, h3.x, h3.y - 105, 118, 0xfef08a, 0.25);
 		if (this.textures.exists('lm_pond_koi')) this.add.image(h2.x, h2.y + 20, 'lm_pond_koi').setOrigin(0.5, 0.5).setScale(1.25).setDepth(12);
 		this.addProp(h2.x, h2.y + 150, 'lm_bridge_jade', 1.2, 0, 0, 48);
 		this.addCelestialVfx(h2.x, h2.y + 20, 0xfde047, 0.95);
@@ -252,18 +255,18 @@ export default class ThienGioiScene extends Phaser.Scene {
 		populateZoneNpcsAndSecrets(this, {
 			zoneKey: 'thien_gioi',
 			npcs: [
-				{ id: 'tg_van', name: 'Tiên lại Vân', imgKey: 'tg_npc_van_s', x: h0.x + 110, y: h0.y - 10, dialog: '☁ Tiên lại Vân: "Sổ Trời chỉ còn đúng một trang… Vượt 3 ấn Nghe–Đọc–Cổ Ngữ nhé!"', event: 'tg_seals_done' },
+				{ id: 'tg_van', name: 'Tiên lại Vân', imgKey: 'tg_npc_van_s', x: h0.x + 110, y: h0.y - 10, action: 'sit_read', dialog: '☁ Tiên lại Vân: "Sổ Trời chỉ còn đúng một trang… Vượt 3 ấn Nghe–Đọc–Cổ Ngữ nhé!"', event: 'tg_seals_done' },
 				{
-					id: 'tg_hac', name: 'Hạc đồng (Dịch chuyển)', imgKey: 'tg_npc_hacdong_s', x: h0.x + 210, y: h0.y - 40,
+					id: 'tg_hac', name: 'Hạc đồng (Dịch chuyển)', imgKey: 'tg_npc_hacdong_s', x: h0.x + 210, y: h0.y - 40, action: 'idle',
 					onInteract: (notify) => { if (this.player) this.player.setPosition(h4.x, h4.y + 120); notify('🕊 Hạc đồng đưa ngươi thẳng lên Đỉnh Trang Cuối!'); },
 				},
-				{ id: 'tg_vuon', name: 'Người giữ vườn', imgKey: 'tg_npc_giuvuon_s', x: h1.x - 60, y: h1.y + 20, flip: true, dialog: '🌸 Người giữ vườn: "Hoa tiên nở khi nghe đúng tên. Đây là chúc phúc hồi lực!"', event: 'tg_garden_done' },
+				{ id: 'tg_vuon', name: 'Người giữ vườn', imgKey: 'tg_npc_giuvuon_s', x: h1.x - 60, y: h1.y + 20, flip: true, action: 'sweep', dialog: '🌸 Người giữ vườn: "Hoa tiên nở khi nghe đúng tên. Đây là chúc phúc hồi lực!"', event: 'tg_garden_done' },
 				{
-					id: 'tg_su_quan', name: 'Sử quan', imgKey: 'tg_npc_suquan_s', x: h3.x + 120, y: h3.y + 10,
+					id: 'tg_su_quan', name: 'Sử quan', imgKey: 'tg_npc_suquan_s', x: h3.x + 120, y: h3.y + 10, action: 'sit_read',
 					onInteract: (notify) => { const s = storage.getSummary(); notify(`📜 Sử quan: Ngươi đã đúng ${s.totalRight} câu, thuộc ${s.masteredCount} từ. Cố lên!`); },
 					event: 'tg_book_done',
 				},
-				{ id: 'tg_huyen_chan', name: 'Huyền Chân', sheetKey: 'su_phu_sheet', x: h3.x - 100, y: h3.y + 20, dialog: '🙏 Huyền Chân: "Ta đã sai khi muốn xóa lời đau lòng… Nay mọi hy vọng trao lại cho ngươi!"', event: 'tg_bond_done' },
+				{ id: 'tg_huyen_chan', name: 'Huyền Chân', sheetKey: 'su_phu_sheet', x: h3.x - 100, y: h3.y + 20, action: 'meditate', dialog: '🙏 Huyền Chân: "Ta đã sai khi muốn xóa lời đau lòng… Nay mọi hy vọng trao lại cho ngươi!"', event: 'tg_bond_done' },
 			],
 			chests: [
 				{ id: 'tg_chest_1', x: h1.x + 180, y: h1.y + 40, imgKey: 'tg_prop_ruong_tien', label: 'Rương Vườn tiên', coins: 220, xp: 120 },

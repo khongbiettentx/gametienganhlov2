@@ -1,9 +1,9 @@
 # Tiến độ Phát triển Game: Kiếm Khách Chuyển Sinh – Bí Mật Cổ Ngữ
 
-- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K Chunk Streaming (`a6ff1e4`, `d45b801`)
-- `DANG_LAM_DO:` Không
-- `BUOC_TIEP_THEO:` Sẵn sàng chơi thử trên `http://localhost:8000/` hoặc tiếp tục bổ sung `walk_N`/video trong `CAN_VE.md`
-- `ASSET_MOI:` Open World 16K: 8 sprite `ow_*.png` (`ow_cliff_rock`, `ow_cliff_ice`, `ow_cliff_lava`, `ow_cliff_jade`, `ow_wall_ruin`, `ow_waypoint_pad`, `ow_signpost`, `ow_bridge_grand`) — `8/8` đạt `alpha=[0,255]`, `mag=0`, `half=0`
+- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K (`a6ff1e4`, `d45b801`), Polish World (`feat(polish-world)`)
+- `DANG_LAM_DO:` Chụp xác nhận 4 ảnh thực tế trên `http://localhost:8000/`
+- `BUOC_TIEP_THEO:` Kiểm tra 4 ảnh thật (Bản đồ `M` minh họa, Sơn Môn sư huynh đệ & Pet & 2 cổng tách xa, Thác nước dài rộng, Trúc Lâm đã giãn nhà & hết vách đá lặp)
+- `ASSET_MOI:` Polish World: 6 sheet Google Flow (`0 tín dụng`, `Nano Banana 2.1`) → 28 asset (`wf_grand_jade/celestial 520px`, `portal_grand_jade/gold`, 8 `sm_disc_*`, 12 `var_*`, 4 dải `pet_*_walk` 4 khung) — `28/28` đạt `alpha=[0,255]`, `mag=0`, `half=0`
 - `TON_DONG:` Xem `CAN_VE.md` (`walk_N` của `thon_truong`/`tieu_thuong`, video Flow `24 tín dụng/clip`) và `BUGS.md` (6/6 đã sửa)
 
 > File ghi chú tiến độ chính thức của dự án (`Phaser 3 + Vite + Howler`). Mỗi khi hoàn thành tính năng hoặc giai đoạn mới, cập nhật thêm vào đây.

@@ -5,6 +5,8 @@ import {
 	attachMapPerformanceAndSprint,
 	attachSubzoneSystem,
 	addLivingWaterfall,
+	addGrandPortal,
+	addWarmGlow,
 	populateZoneNpcsAndSecrets,
 	addContactShadow,
 	spawnPatrolMonsters,
@@ -89,9 +91,9 @@ export default class TangKinhCacScene extends Phaser.Scene {
 			floraKeys: [
 				'tk_dec_bonsai_pine', 'tk_dec_bonsai_plum', 'tk_dec_bamboo_pot',
 				'tk_dec_courtyard_bamboo', 'tk_dec_lantern_tall', 'tk_dec_book_pile',
-				'tk_str_shelf_tall', 'tk_str_shelf_arch', 'lm_tree_willow',
+				'tk_str_shelf_tall', 'tk_str_shelf_arch', 'lm_tree_willow', 'var_tree_maple_gold', 'var_bush_blossom',
 			],
-			cliffKey: 'ow_wall_ruin',
+			cliffKeys: ['ow_wall_ruin', 'var_cliff_moss_a', 'var_cliff_moss_b', 'var_cliff_bamboo_rock'],
 			subzones: sz,
 			roads: getZoneRoads('tang_kinh_cac'),
 			ridgeLines: [
@@ -157,8 +159,10 @@ export default class TangKinhCacScene extends Phaser.Scene {
 			this.addInteractable({ id: `desk_${dk.x}`, x: dk.x, y: dk.y, radius: 115, label: '📜 Bàn Đọc Cổ Ngữ', prompt: '[E] hoặc Click: Luyện Đọc Cổ Ngữ (Reading)', ringColor: 0xffd24a, sprite: spr, onTrigger: () => this.openReading() })
 		}
 
-		// 6. Sân Trong Hồ Sen & Thác Non Bộ (h3)
-		addLivingWaterfall(this, { x: h3.x, y: h3.y - 125, texKey: 'lm_wf_mossy', scale: 1.35, foamColor: 0xe0f2fe })
+		// 6. Sân Trong Hồ Sen & Thác Non Bộ dài rộng (h3)
+		addLivingWaterfall(this, { x: h3.x, y: h3.y - 115, texKey: this.textures.exists('wf_grand_jade') ? 'wf_grand_jade' : 'lm_wf_mossy', scale: this.textures.exists('wf_grand_jade') ? 1.02 : 1.35, foamColor: 0xe0f2fe, wide: true })
+		addWarmGlow(this, h0.x + 180, h0.y + 42, 68, 0xffc86b, 0.25)
+		addWarmGlow(this, h2.x, h2.y + 100, 72, 0xffc86b, 0.24)
 		if (this.textures.exists('lm_pond_koi')) this.add.image(h3.x, h3.y + 20, 'lm_pond_koi').setOrigin(0.5, 0.5).setScale(1.3).setDepth(12)
 		this.spawnJumpingKoi(h3.x - 40, h3.y + 20, 400)
 		this.spawnJumpingKoi(h3.x + 50, h3.y + 30, 1500)
@@ -245,11 +249,11 @@ export default class TangKinhCacScene extends Phaser.Scene {
 		populateZoneNpcsAndSecrets(this, {
 			zoneKey: 'tang_kinh_cac',
 			npcs: [
-				{ id: 'tk_an', name: 'Thủ thư An', imgKey: 'tk_npc_thuthu_s', x: h0.x + 90, y: h0.y - 35, dialog: '📚 Thủ thư An: "Mỗi đêm mất thêm một kệ chữ. Giúp ta sắp lại sách quá hạn nhé!"', event: 'tk_overdue_done' },
-				{ id: 'tk_tieu_dong', name: 'Tiểu đồng', imgKey: 'tk_npc_tieudong_s', x: h1.x - 120, y: h1.y + 20, dialog: '🕯 Tiểu đồng: "Suỵt! Đừng đánh thức những cuộn kinh cổ đang ngủ trên Tầng Mật."' },
-				{ id: 'tk_lao_chep', name: 'Lão chép kinh', imgKey: 'tk_npc_laochep_s', x: h2.x + 160, y: h2.y + 20, dialog: '🖋 Lão chép kinh: "Mang nghiên mực quý từ Gian Tây cho ta, ta đổi đồ tốt cho!"', event: 'tk_ink_done' },
-				{ id: 'tk_vu', name: 'Học giả Vũ', imgKey: 'tk_npc_hocgia_s', x: h2.x - 120, y: h2.y + 90, dialog: '📖 Học giả Vũ: "Đọc chậm thôi — nghĩa thực sự nằm trong 2 dòng câu hỏi!"', event: 'tk_read_done' },
-				{ id: 'tk_ba_quet', name: 'Bà quét sân', imgKey: 'tk_npc_baquet_s', x: h1.x + 60, y: h1.y - 50, flip: true, dialog: '🧹 Bà quét sân: "Bí mật à? Kệ thứ ba ở Gian Đông biết xoay đấy… thử tìm xem!"' },
+				{ id: 'tk_an', name: 'Thủ thư An', imgKey: 'tk_npc_thuthu_s', x: h0.x + 90, y: h0.y - 35, action: 'sit_read', dialog: '📚 Thủ thư An: "Mỗi đêm mất thêm một kệ chữ. Giúp ta sắp lại sách quá hạn nhé!"', event: 'tk_overdue_done' },
+				{ id: 'tk_tieu_dong', name: 'Tiểu đồng', imgKey: 'tk_npc_tieudong_s', x: h1.x - 120, y: h1.y + 20, action: 'idle', dialog: '🕯 Tiểu đồng: "Suỵt! Đừng đánh thức những cuộn kinh cổ đang ngủ trên Tầng Mật."' },
+				{ id: 'tk_lao_chep', name: 'Lão chép kinh', imgKey: 'tk_npc_laochep_s', x: h2.x + 160, y: h2.y + 20, action: 'sit_read', dialog: '🖋 Lão chép kinh: "Mang nghiên mực quý từ Gian Tây cho ta, ta đổi đồ tốt cho!"', event: 'tk_ink_done' },
+				{ id: 'tk_vu', name: 'Học giả Vũ', imgKey: 'tk_npc_hocgia_s', x: h2.x - 120, y: h2.y + 90, action: 'sit_read', dialog: '📖 Học giả Vũ: "Đọc chậm thôi — nghĩa thực sự nằm trong 2 dòng câu hỏi!"', event: 'tk_read_done' },
+				{ id: 'tk_ba_quet', name: 'Bà quét sân', imgKey: 'tk_npc_baquet_s', x: h1.x + 60, y: h1.y - 50, flip: true, action: 'sweep', dialog: '🧹 Bà quét sân: "Bí mật à? Kệ thứ ba ở Gian Đông biết xoay đấy… thử tìm xem!"' },
 			],
 			chests: [
 				{ id: 'tk_chest_1', x: h1.x - 240, y: h1.y - 40, imgKey: 'tk_prop_ruong_vang', label: 'Rương Gian Đông', coins: 90, xp: 55, event: 'tk_pages_done', msg: '📦 Tìm thấy 8 Trang rơi & 90 💎!' },
@@ -287,8 +291,13 @@ export default class TangKinhCacScene extends Phaser.Scene {
 		const ring = this.add.ellipse(cfg.x, cfg.y + 2, 72, 22, cfg.ringColor, 0.2).setDepth(10)
 		ring.setStrokeStyle(2, cfg.ringColor, 0.8)
 		if (cfg.label) {
-			const tag = this.add.text(cfg.x, cfg.y - (cfg.id.startsWith('desk_') ? 112 : 172), cfg.label, { font: 'bold 13px "Noto Serif", serif', color: '#fff2d6', backgroundColor: '#180e08cc', padding: { x: 7, y: 3 } }).setOrigin(0.5, 1).setDepth(cfg.y + 30).setInteractive({ useHandCursor: true })
+			const tag = this.add.text(cfg.x, cfg.y - (cfg.id.startsWith('desk_') ? 112 : 172), cfg.label, { font: 'bold 13px "Noto Serif", serif', color: '#fff2d6', backgroundColor: '#180e08cc', padding: { x: 7, y: 3 } }).setOrigin(0.5, 1).setDepth(cfg.y + 30).setVisible(false).setInteractive({ useHandCursor: true })
 			tag.on('pointerdown', () => cfg.onTrigger())
+			cfg.labelObj = tag
+			if (cfg.sprite) {
+				cfg.sprite.on('pointerover', () => tag.setVisible(true))
+				cfg.sprite.on('pointerout', () => { if (this.player && Phaser.Math.Distance.Between(this.player.x, this.player.y, cfg.x, cfg.y) > 165) tag.setVisible(false) })
+			}
 		}
 		if (cfg.sprite) {
 			cfg.sprite.setInteractive({ useHandCursor: true })
@@ -375,6 +384,7 @@ export default class TangKinhCacScene extends Phaser.Scene {
 		let bestDist = Infinity
 		for (const item of this.interactables) {
 			const d = Phaser.Math.Distance.Between(this.player.x, this.player.y, item.x, item.y)
+			if (item.labelObj) item.labelObj.setVisible(d <= 165)
 			if (d <= item.radius && d < bestDist) { bestDist = d; nearest = item }
 		}
 		this.activeInteractable = nearest

@@ -164,9 +164,20 @@ export const UI_CSS = `
 .eq-layer-weapon{position:absolute;right:6px;top:64px;width:54px;height:54px;transform:rotate(-24deg);object-fit:contain;filter:drop-shadow(0 0 10px rgba(125,211,252,0.85));z-index:3;pointer-events:none;animation:heroBreath 3.2s ease-in-out infinite}
 .eq-layer-armor{position:absolute;left:4px;bottom:18px;width:46px;height:46px;object-fit:contain;filter:drop-shadow(0 0 8px rgba(201,162,75,0.8));z-index:3;pointer-events:none;background:rgba(15,19,30,0.82);border-radius:9px;border:1.5px solid #C9A24B;padding:3px}
 .eq-prev-note{font-size:11.5px;color:#fef3c7;text-align:center;padding:3px 10px;background:rgba(15,19,30,0.72);border-radius:8px;border:1px solid rgba(201,162,75,0.35)}
-.eq-statsbox{padding:10px 14px;border-radius:10px;border:1.5px solid #C9A24B;background:rgba(15,19,30,.92);font-size:13px;font-weight:700;text-align:center}
-.eq-power{font-size:17px;color:#fde047;margin-bottom:3px;font-family:'Noto Serif',Georgia,serif}
+.eq-statsbox{padding:8px 12px;border-radius:10px;border:1.5px solid #C9A24B;background:rgba(15,19,30,.92);font-size:12.5px;font-weight:700;text-align:center}
+.eq-power{font-size:16px;color:#fde047;margin-bottom:2px;font-family:'Noto Serif',Georgia,serif}
 .eq-statline{color:#F6EFD9}
+.eq-petbox{display:flex;flex-direction:column;gap:5px;padding:7px 10px;border-radius:10px;border:1.5px solid rgba(201,162,75,0.65);background:rgba(15,19,30,.88)}
+.eq-pethead{font-size:12px;font-weight:800;color:#fde68a;font-family:'Noto Serif',Georgia,serif}
+.eq-petgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.eq-petcard{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 3px;border-radius:8px;border:1.5px solid #475569;background:#1B1E2B;color:#e2e8f0;cursor:pointer;font-family:inherit}
+.eq-petcard:hover{border-color:#C9A24B}
+.eq-petcard.active{border-color:#fde047;background:rgba(120,53,15,0.45);box-shadow:0 0 10px rgba(253,224,71,0.3)}
+.eq-peticon{width:38px;height:38px;background-size:152px 38px;background-position:left center;background-repeat:no-repeat;image-rendering:pixelated}
+.eq-petname{font-size:10.5px;font-weight:700;color:#F6EFD9;white-space:nowrap}
+.eq-petstate{font-size:9.5px;color:#86efac;font-weight:700}
+.eq-petcard:not(.active) .eq-petstate{color:#94a3b8}
+.eq-pethint{font-size:10.5px;color:#cbd5e1;text-align:center}
 .eq-bagcol{display:flex;flex-direction:column;gap:8px;min-height:0;padding:8px;border-radius:12px;background:rgba(15,19,30,0.58);border:1.5px solid rgba(201,162,75,0.4)}
 .eq-grid{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(6,1fr);gap:7px;align-content:start}
 .eq-item{position:relative;aspect-ratio:1/1;border-radius:8px;border:2px solid #64748b;background:#1B1E2B;display:flex;align-items:center;justify-content:center;padding:4px;cursor:pointer}

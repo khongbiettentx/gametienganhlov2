@@ -5,6 +5,9 @@ import {
 	attachMapPerformanceAndSprint,
 	attachSubzoneSystem,
 	addLivingWaterfall,
+	addGrandPortal,
+	addWarmGlow,
+	populateZoneNpcsAndSecrets,
 	addContactShadow,
 	preloadHeroSpritesheets,
 	preloadOpenWorldAssets,
@@ -62,6 +65,12 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 		if (SAMPLE_ASSETS.npcStand?.sm_npc_thoren_s) {
 			this.load.image('sm_npc_thoren_s', SAMPLE_ASSETS.npcStand.sm_npc_thoren_s)
 		}
+		for (const dk of [
+			'sm_disc_sword1', 'sm_disc_sword2', 'sm_disc_meditate1', 'sm_disc_meditate2',
+			'sm_disc_read', 'sm_disc_sweep', 'sm_disc_forge1', 'sm_disc_forge2',
+		]) {
+			if (SAMPLE_ASSETS.npcStand?.[dk]) this.load.image(dk, SAMPLE_ASSETS.npcStand[dk])
+		}
 		for (const cfg of Object.values(SAMPLE_ASSETS.spritesheets)) {
 			this.load.spritesheet(cfg.key, cfg.path, {
 				frameWidth: cfg.frameWidth,
@@ -110,8 +119,9 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 				'sm_flora_bush', 'sm_flora_flower_bush', 'sm_flora_grass',
 				'sm_flora_rock_lg', 'sm_flora_rock_md', 'sm_flora_rock_sm',
 				'lm_tree_cliff_pine', 'lm_tree_willow', 'lm_flower_garden',
+				'var_tree_ancient_pine', 'var_tree_maple_gold', 'var_bush_blossom',
 			],
-			cliffKey: 'ow_cliff_rock',
+			cliffKeys: ['ow_cliff_rock', 'var_cliff_moss_a', 'var_cliff_moss_b', 'var_cliff_bamboo_rock', 'var_cliff_flower_rock'],
 			subzones: sz,
 			roads: getZoneRoads('son_mon'),
 			ridgeLines: [
@@ -382,38 +392,40 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 			},
 		})
 
-		// Cổng dịch chuyển sang Trúc Lâm & Tàng Kinh Các ngay gần Quảng Trường h0
-		const tlGatePos = { x: h0.x + 280, y: h0.y + 40 }
-		const tkGatePos = { x: h0.x + 420, y: h0.y + 40 }
-		this.trucLamGate = this.add.image(tlGatePos.x, tlGatePos.y, 'portal_gate').setOrigin(0.5, 1).setScale(0.86).setDepth(tlGatePos.y)
-		this.colliders.push({ x: tlGatePos.x, y: tlGatePos.y - 8, hw: 34, hh: 12 })
-		this.addInteractable({
-			id: 'truc_lam',
-			x: tlGatePos.x,
-			y: tlGatePos.y + 10,
-			radius: 110,
+		// Cổng dịch chuyển lớn tách xa nhau (>500px) — KHÔNG đặt 2 cổng sát cạnh nhau
+		const tlGatePos = { x: h0.x + 360, y: h0.y + 230 }
+		const tkGatePos = { x: h0.x + 440, y: h0.y - 260 }
+		this.trucLamGate = addGrandPortal(this, {
+			x: tlGatePos.x, y: tlGatePos.y,
+			texKey: 'portal_grand_jade', tint: 0x34d399, scale: 0.96,
 			label: '🎋 Cổng Trúc Lâm',
 			prompt: '[E] hoặc Click: Dịch chuyển sang Trúc Lâm',
-			ringColor: 0x34d399,
-			sprite: this.trucLamGate,
 			onTrigger: () => this.goToTrucLam(),
 		})
-
-		this.tangKinhCacGate = this.add.image(tkGatePos.x, tkGatePos.y, 'portal_gate').setOrigin(0.5, 1).setScale(0.86).setDepth(tkGatePos.y)
-		this.colliders.push({ x: tkGatePos.x, y: tkGatePos.y - 8, hw: 34, hh: 12 })
-		this.addInteractable({
-			id: 'tang_kinh_cac',
-			x: tkGatePos.x,
-			y: tkGatePos.y + 10,
-			radius: 110,
+		this.tangKinhCacGate = addGrandPortal(this, {
+			x: tkGatePos.x, y: tkGatePos.y,
+			texKey: 'portal_grand_gold', tint: 0xfbbf24, scale: 0.96,
 			label: '📚 Tàng Kinh Các',
 			prompt: '[E] hoặc Click: Vào Tàng Kinh Các',
-			ringColor: 0xf59e0b,
-			sprite: this.tangKinhCacGate,
 			onTrigger: () => {
 				this.switchingMap = true
 				this.scene.start('TangKinhCacScene', { from: 'SonMonPreviewScene' })
 			},
+		})
+
+		// 6b. 8 Sư huynh đệ / Đệ tử nội môn Sơn Môn (hành động thật: đấu kiếm, thiền, quét sân, đọc sách, rèn!)
+		populateZoneNpcsAndSecrets(this, {
+			zoneKey: 'son_mon',
+			npcs: [
+				{ id: 'sm_d_med1', name: 'Đệ tử Minh Tâm', imgKey: 'sm_disc_meditate1', x: h0.x - 165, y: h0.y + 45, action: 'meditate', dialog: '🧘 Minh Tâm: "Tâm tĩnh như nước giếng cổ, mỗi từ Cổ Ngữ tự khắc sâu vào trí nhớ."' },
+				{ id: 'sm_d_med2', name: 'Đệ tử Thanh Liên', imgKey: 'sm_disc_meditate2', x: h0.x + 175, y: h0.y + 52, action: 'meditate', dialog: '🧘 Thanh Liên: "Hít thở đều — linh khí quanh Chính Điện đang tụ lại rất mạnh!"' },
+				{ id: 'sm_d_sweep', name: 'Sư huynh Tịnh Trần', imgKey: 'sm_disc_sweep', x: h0.x - 245, y: h0.y + 150, action: 'sweep', dialog: '🧹 Tịnh Trần: "Quét sạch lá tùng mỗi sáng, lòng nhẹ tựa mây bay! Đệ nhớ giữ sân sạch nhé."' },
+				{ id: 'sm_d_read', name: 'Sư tỷ Nhã Khanh', imgKey: 'sm_disc_read', x: h1.x - 140, y: h1.y + 40, action: 'sit_read', dialog: '📜 Nhã Khanh: "Ta đang chép lại bảng từ vựng mới của Trúc Lâm. Đọc kỹ ví dụ là nhớ lâu nhất!"' },
+				{ id: 'sm_d_forge1', name: 'Đệ tử Thiết Hầu', imgKey: 'sm_disc_forge1', x: h2.x - 105, y: h2.y + 38, action: 'forge_hammer', dialog: '⚒ Thiết Hầu: "Thanh kiếm này vừa rèn xong! Đem đi thử lửa với đám quái Trúc Lâm đi!"' },
+				{ id: 'sm_d_forge2', name: 'Đệ tử Lục Phong', imgKey: 'sm_disc_forge2', x: h2.x + 125, y: h2.y + 32, flip: true, action: 'idle', dialog: '🤝 Lục Phong: "Mặc thêm đồ ở Túi đồ [I] nhớ chọn cả Linh Thú (Pet) đi cùng nhé!"' },
+				{ id: 'sm_d_sw1', name: 'Sư huynh Kiếm Nam', imgKey: 'sm_disc_sword1', x: h3.x - 78, y: h3.y + 52, action: 'spar', dialog: '⚔ Kiếm Nam: "Xuất chiêu gọn, giữ nhịp chắc! Đúng 3 câu liên tiếp được thưởng +1 Linh Khí!"' },
+				{ id: 'sm_d_sw2', name: 'Sư tỷ Băng Nhi', imgKey: 'sm_disc_sword2', x: h3.x + 62, y: h3.y + 52, flip: true, action: 'spar', dialog: '🥋 Băng Nhi: "Thế thủ vững mới phản kích chuẩn! Tới Võ Đường luyện thêm cùng bọn ta nào!"' },
+			],
 		})
 
 		// 7. Nhân vật + Camera bám mượt trên 16.384 × 12.288
@@ -433,17 +445,23 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 			.setDepth(sy + 10)
 		this.cameras.main.setBounds(0, 0, WORLD_W, WORLD_H).startFollow(this.player, true, 0.1, 0.1)
 
-		// 8. Thắng cảnh đặc sắc ở từng phân khu
-		addLivingWaterfall(this, { x: h4.x + 220, y: h4.y - 160, texKey: 'lm_wf_mossy', scale: 1.55, foamColor: 0xe0f2fe })
-		if (this.textures.exists('lm_pond_koi')) this.add.image(h4.x + 220, h4.y - 25, 'lm_pond_koi').setOrigin(0.5, 0.5).setScale(1.15).setDepth(12)
+		// 8. Thác nước dài rộng & tiểu cảnh sân vườn (ghế đá, bồn hoa, giá phơi, rào gỗ thấp) + quầng sáng ấm
+		addLivingWaterfall(this, { x: h4.x + 260, y: h4.y - 125, texKey: this.textures.exists('wf_grand_jade') ? 'wf_grand_jade' : 'lm_wf_mossy', scale: this.textures.exists('wf_grand_jade') ? 1.08 : 1.55, foamColor: 0xe0f2fe, wide: true })
+		if (this.textures.exists('lm_pond_koi')) this.add.image(h4.x + 250, h4.y - 5, 'lm_pond_koi').setOrigin(0.5, 0.5).setScale(1.25).setDepth(12)
+		addWarmGlow(this, h0.x - 200, h0.y - 140, 72, 0xffc86b, 0.24)
+		addWarmGlow(this, h0.x + 200, h0.y - 140, 72, 0xffc86b, 0.24)
+		addWarmGlow(this, h2.x - 35, h2.y - 110, 96, 0xff7a33, 0.28) // ánh lửa lò Rèn Phường
 		const scenicSpreads = [
-			['lm_pergola_flower', h1.x - 200, h1.y + 40, 1.05], ['lm_tree_willow', h1.x + 230, h1.y + 50, 1.05],
-			['lm_rockery', h1.x - 240, h1.y - 100, 1.0], ['lm_flower_garden', h1.x + 120, h1.y + 120, 1.05],
-			['lm_tree_cliff_pine', h2.x - 240, h2.y - 60, 1.12], ['lm_lantern_arch', h2.x, h2.y + 90, 1.05],
-			['lm_statue_lion', h2.x - 130, h2.y + 60, 0.96], ['lm_statue_lion', h2.x + 130, h2.y + 60, 0.96],
-			['lm_tree_cliff_pine', h3.x - 220, h3.y - 80, 1.1], ['lm_pergola_flower', h3.x + 220, h3.y - 60, 1.05],
-			['lm_flower_garden', h3.x, h3.y + 110, 1.0], ['lm_gazebo', h4.x - 210, h4.y + 90, 1.15],
-			['lm_tree_willow', h4.x + 280, h4.y + 90, 1.08], ['lm_rockery', h4.x - 60, h4.y + 130, 1.05],
+			['var_stone_bench', h0.x - 255, h0.y + 10, 0.96], ['var_flower_bed', h0.x - 290, h0.y + 205, 0.98],
+			['var_flower_bed', h0.x + 225, h0.y + 185, 0.98], ['var_low_wood_fence', h0.x - 320, h0.y - 30, 0.96],
+			['var_tree_ancient_pine', h0.x - 340, h0.y - 120, 1.08], ['var_tree_maple_gold', h0.x + 330, h0.y - 105, 1.04],
+			['lm_pergola_flower', h1.x - 260, h1.y + 60, 1.05], ['lm_tree_willow', h1.x + 290, h1.y + 50, 1.05],
+			['var_stone_bench', h1.x - 140, h1.y + 42, 0.9], ['var_flower_bed', h1.x + 155, h1.y + 145, 1.02],
+			['var_drying_rack', h2.x + 255, h2.y + 120, 0.98], ['lm_lantern_arch', h2.x, h2.y + 155, 1.05],
+			['lm_statue_lion', h2.x - 165, h2.y + 75, 0.96], ['lm_statue_lion', h2.x + 165, h2.y + 75, 0.96],
+			['var_tree_ancient_pine', h3.x - 280, h3.y - 80, 1.1], ['lm_pergola_flower', h3.x + 280, h3.y - 60, 1.05],
+			['var_flower_bed', h3.x, h3.y + 155, 1.0], ['lm_gazebo', h4.x - 260, h4.y + 110, 1.15],
+			['lm_tree_willow', h4.x + 340, h4.y + 115, 1.08], ['lm_rockery', h4.x - 75, h4.y + 155, 1.05],
 		]
 		for (const [k, x, y, sc] of scenicSpreads) {
 			if (!this.textures.exists(k)) continue

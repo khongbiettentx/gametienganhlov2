@@ -5,6 +5,7 @@ import {
 	attachMapPerformanceAndSprint,
 	attachSubzoneSystem,
 	addLivingWaterfall,
+	addWarmGlow,
 	populateZoneNpcsAndSecrets,
 	addContactShadow,
 	spawnPatrolMonsters,
@@ -90,7 +91,7 @@ export default class MaVucScene extends Phaser.Scene {
 				'mv_flora_rock_lg', 'mv_flora_rock_md', 'mv_flora_lava_crystal',
 				'mv_flora_pillar', 'mv_flora_bones', 'lava_rock',
 			],
-			cliffKey: 'ow_cliff_lava',
+			cliffKeys: ['ow_cliff_lava', 'var_cliff_moss_b', 'ow_wall_ruin'],
 			subzones: sz,
 			roads: getZoneRoads('ma_vuc'),
 			ridgeLines: [
@@ -181,8 +182,10 @@ export default class MaVucScene extends Phaser.Scene {
 		this.addProp(h2.x - 140, h2.y + 110, 'mv_flora_banner', 1.05, 24, 14, 24);
 		this.addProp(h2.x + 140, h2.y + 110, 'mv_flora_banner', 1.05, 24, 14, 24);
 
-		// h3: Thác Dung Nham & vết nứt lửa (South)
-		addLivingWaterfall(this, { x: h3.x, y: h3.y - 135, texKey: 'lm_wf_lava', scale: 1.55, foamColor: 0xf97316, mistColor: 0xfef08a });
+		// h3: Thác Dung Nham dài rộng & vết nứt lửa (South)
+		addLivingWaterfall(this, { x: h3.x, y: h3.y - 125, texKey: 'lm_wf_lava', scale: 1.65, foamColor: 0xf97316, mistColor: 0xfef08a, wide: true });
+		addWarmGlow(this, h0.x + 20, h0.y - 45, 92, 0xff6b33, 0.28);
+		addWarmGlow(this, h2.x, h2.y - 120, 108, 0xff5a22, 0.3);
 		if (this.anims.exists('ma_vuc_fire_tornado')) {
 			this.add.sprite(h3.x - 170, h3.y + 20, 'vfx_fire_tornado').setScale(0.65).setAlpha(0.72).setDepth(h3.y + 25).play('ma_vuc_fire_tornado');
 			this.add.sprite(h3.x + 170, h3.y + 40, 'vfx_fire_tornado').setScale(0.65).setAlpha(0.72).setDepth(h3.y + 45).play('ma_vuc_fire_tornado');
@@ -272,11 +275,11 @@ export default class MaVucScene extends Phaser.Scene {
 		populateZoneNpcsAndSecrets(this, {
 			zoneKey: 'ma_vuc',
 			npcs: [
-				{ id: 'mv_khai', name: 'Tướng lưu vong Khải', imgKey: 'mv_npc_khai_s', x: h0.x + 120, y: h0.y - 10, dialog: '⚔ Khải: "Lệnh ‘tiến’ bị đảo thành ‘lùi’… Thế là tan quân! Hãy phá Lò Đảo Nghĩa!"', event: 'mv_flip_done' },
-				{ id: 'mv_thay_dong', name: 'Thầy đồng', imgKey: 'mv_npc_thaydong_s', x: h1.x - 60, y: h1.y + 40, dialog: '🔮 Thầy đồng: "Nói đúng thứ tự câu Cổ Ngữ thì oán hồn mới được yên nghỉ…"', event: 'mv_soul_done' },
-				{ id: 'mv_lai_buon', name: 'Lái buôn đen', imgKey: 'mv_npc_laibuon_s', x: h2.x - 120, y: h2.y + 30, flip: true, dialog: '💰 Lái buôn đen: "Đồ hiếm Ma Vực ở đây đắt nhưng sắc — đừng hỏi nguồn gốc!"' },
-				{ id: 'mv_child', name: 'Hồn đứa trẻ', imgKey: 'mv_npc_hontre_s', x: h3.x - 80, y: h3.y + 40, dialog: '👻 Hồn đứa trẻ: "Con từng biết tên mình… Người tạo ra Vô Tự từng khóc trước lò lửa này."', event: 'mv_shadow_done' },
-				{ id: 'mv_smith', name: 'Thợ rèn què', imgKey: 'mv_npc_thoren_s', x: h2.x + 110, y: h2.y - 10, flip: true, dialog: '🔥 Thợ rèn què: "Sự thật về Sư phụ Huyền Chân nằm ngay sau khi hạ Ma Long…"', event: 'mv_hunt_done' },
+				{ id: 'mv_khai', name: 'Tướng lưu vong Khải', imgKey: 'mv_npc_khai_s', x: h0.x + 120, y: h0.y - 10, action: 'spar', dialog: '⚔ Khải: "Lệnh ‘tiến’ bị đảo thành ‘lùi’… Thế là tan quân! Hãy phá Lò Đảo Nghĩa!"', event: 'mv_flip_done' },
+				{ id: 'mv_thay_dong', name: 'Thầy đồng', imgKey: 'mv_npc_thaydong_s', x: h1.x - 60, y: h1.y + 40, action: 'meditate', dialog: '🔮 Thầy đồng: "Nói đúng thứ tự câu Cổ Ngữ thì oán hồn mới được yên nghỉ…"', event: 'mv_soul_done' },
+				{ id: 'mv_lai_buon', name: 'Lái buôn đen', imgKey: 'mv_npc_laibuon_s', x: h2.x - 120, y: h2.y + 30, flip: true, action: 'idle', dialog: '💰 Lái buôn đen: "Đồ hiếm Ma Vực ở đây đắt nhưng sắc — đừng hỏi nguồn gốc!"' },
+				{ id: 'mv_child', name: 'Hồn đứa trẻ', imgKey: 'mv_npc_hontre_s', x: h3.x - 80, y: h3.y + 40, action: 'meditate', dialog: '👻 Hồn đứa trẻ: "Con từng biết tên mình… Người tạo ra Vô Tự từng khóc trước lò lửa này."', event: 'mv_shadow_done' },
+				{ id: 'mv_smith', name: 'Thợ rèn què', imgKey: 'mv_npc_thoren_s', x: h2.x + 110, y: h2.y - 10, flip: true, action: 'forge_hammer', dialog: '🔥 Thợ rèn què: "Sự thật về Sư phụ Huyền Chân nằm ngay sau khi hạ Ma Long…"', event: 'mv_hunt_done' },
 			],
 			chests: [
 				{ id: 'mv_chest_1', x: h1.x + 200, y: h1.y - 30, imgKey: 'mv_prop_ruong_ma', label: 'Rương Làng nguyền', coins: 150, xp: 85 },

@@ -60,7 +60,9 @@ export default class ChunkManager {
 		this.tilesetKey = cfg.tilesetKey
 		this.tiles = cfg.tiles || { base: 0, alt: 0, road: 1, plaza: 2, water: 4, bank: 5 }
 		this.floraKeys = (cfg.floraKeys || []).filter((k) => scene.textures.exists(k))
-		this.cliffKey = cfg.cliffKey && scene.textures.exists(cfg.cliffKey) ? cfg.cliffKey : null
+		const rawCliffs = Array.isArray(cfg.cliffKeys) && cfg.cliffKeys.length ? cfg.cliffKeys : (cfg.cliffKey ? [cfg.cliffKey] : [])
+		this.cliffKeys = rawCliffs.filter((k) => scene.textures.exists(k))
+		this.cliffKey = this.cliffKeys[0] || null
 		this.subzones = cfg.subzones || []
 		this.roads = cfg.roads || [] // [[x1, y1, x2, y2], ...]
 		this.riverX = cfg.riverX ?? null // Optional wide vertical river dividing West/East
@@ -122,14 +124,18 @@ export default class ChunkManager {
 	}
 
 	getTileIdAt(wx, wy) {
-		// 1. Subzone plaza (organic rounded radius)
+		// 1. Subzone plaza (organic rounded radius + soft feathering)
 		for (const sz of this.subzones) {
 			const tx = sz.teleport?.x
 			const ty = sz.teleport?.y
 			if (tx != null) {
 				const d = Math.hypot(wx - tx, wy - ty)
-				const edgeNoise = (valueNoise2D(wx * 0.008, wy * 0.008, this.seed + 7) - 0.5) * 90
-				if (d < 340 + edgeNoise) return this.tiles.plaza
+				const edgeNoise = (valueNoise2D(wx * 0.0085, wy * 0.0085, this.seed + 7) - 0.5) * 110
+				if (d < 345 + edgeNoise) {
+					const innerNoise = valueNoise2D(wx * 0.022, wy * 0.022, this.seed + 19)
+					if (innerNoise > 0.78 && this.tiles.alt != null) return this.tiles.alt
+					return this.tiles.plaza
+				}
 			}
 		}
 		// 2. River with smooth curved bank
@@ -141,12 +147,19 @@ export default class ChunkManager {
 				if (distR <= this.riverHalfW + 56) return this.tiles.bank
 			}
 		}
-		// 3. Paved roads/trails connecting all 5 subzones
-		if (this.isOnRoad(wx, wy, 96)) return this.tiles.road
-		// 4. Organic biome scatter (zero harsh square repeating grids!)
-		const n = valueNoise2D(wx * 0.0045, wy * 0.0045, this.seed)
-		if (n > 0.64) return this.tiles.alt
-		if (this.tiles.alt2 != null && n < 0.24) return this.tiles.alt2
+		// 3. Paved roads/trails with subtle worn edges
+		if (this.isOnRoad(wx, wy, 96)) {
+			const rn = valueNoise2D(wx * 0.018, wy * 0.018, this.seed + 31)
+			if (rn > 0.8 && this.tiles.alt2 != null) return this.tiles.alt2
+			return this.tiles.road
+		}
+		// 4. Multi-octave organic biome noise (breaks tile grid repetition!)
+		const n1 = valueNoise2D(wx * 0.0042, wy * 0.0042, this.seed)
+		const n2 = valueNoise2D(wx * 0.015, wy * 0.015, this.seed + 97)
+		const n = n1 * 0.68 + n2 * 0.32
+		if (n > 0.62) return this.tiles.alt
+		if (this.tiles.alt3 != null && n < 0.22) return this.tiles.alt3
+		if (this.tiles.alt2 != null && n < 0.36) return this.tiles.alt2
 		return this.tiles.base
 	}
 
@@ -169,30 +182,40 @@ export default class ChunkManager {
 		const layer = map.createLayer(0, ts, originX, originY).setDepth(2)
 		objects.push(layer)
 
-		// 2. Deterministic ridge mountain barriers separating subzones (with real collision)
+		// 2. Organic mountain cliff ridges separating subzones (varied cliffKeys, scale, flipX & companion foliage)
 		const rng = mulberry32(hashSeed(this.seed, cx, cy))
-		if (this.cliffKey) {
+		if (this.cliffKeys.length) {
 			for (let gy = 0; gy < 4; gy++) {
 				for (let gx = 0; gx < 4; gx++) {
-					const wx = originX + gx * 256 + 128 + (rng() - 0.5) * 90
-					const wy = originY + gy * 256 + 128 + (rng() - 0.5) * 90
-					if (!this.isOnRidge(wx, wy, 90)) continue
+					const wx = originX + gx * 256 + 128 + (rng() - 0.5) * 115
+					const wy = originY + gy * 256 + 128 + (rng() - 0.5) * 105
+					if (!this.isOnRidge(wx, wy, 95)) continue
 					if (this.isInRiver(wx, wy)) continue
-					const sc = 1.05 + rng() * 0.45
-					const sh = addContactShadow(this.scene, wx, wy - 4, 180 * sc, 36 * sc, wy - 6)
-					const sp = this.scene.add.image(wx, wy, this.cliffKey).setOrigin(0.5, 1).setScale(sc).setFlipX(rng() > 0.5).setDepth(wy)
+					const ck = this.cliffKeys[Math.floor(rng() * this.cliffKeys.length)]
+					const sc = 0.88 + rng() * 0.42
+					const sh = addContactShadow(this.scene, wx, wy - 4, 168 * sc, 34 * sc, wy - 6)
+					const sp = this.scene.add.image(wx, wy, ck).setOrigin(0.5, 1).setScale(sc).setFlipX(rng() > 0.5).setDepth(wy)
 					objects.push(sh, sp)
-					colliders.push({ x: wx, y: wy - 28, hw: 76 * sc, hh: 36 * sc })
+					colliders.push({ x: wx, y: wy - 26, hw: 68 * sc, hh: 34 * sc })
+					if (this.floraKeys.length && rng() > 0.48) {
+						const fk = this.floraKeys[Math.floor(rng() * this.floraKeys.length)]
+						const fx = wx + (rng() - 0.5) * 130
+						const fy = wy + 18 + rng() * 44
+						const fsc = 0.8 + rng() * 0.28
+						const fsp = this.scene.add.image(fx, fy, fk).setOrigin(0.5, 1).setScale(fsc).setFlipX(rng() > 0.5).setDepth(fy)
+						objects.push(fsp)
+					}
 				}
 			}
 		}
 
-		// 3. Border world cliffs so player sees natural mountain boundary around 16K x 12K
-		if (this.cliffKey && (cx === 0 || cx === CHUNKS_X - 1 || cy === 0 || cy === CHUNKS_Y - 1)) {
+		// 3. Varied border cliffs around 16K x 12K perimeter
+		if (this.cliffKeys.length && (cx === 0 || cx === CHUNKS_X - 1 || cy === 0 || cy === CHUNKS_Y - 1)) {
 			for (let k = 0; k < 4; k++) {
-				const bx = cx === 0 ? originX + 80 : cx === CHUNKS_X - 1 ? originX + CHUNK_SIZE - 80 : originX + k * 256 + 128
-				const by = cy === 0 ? originY + 120 : cy === CHUNKS_Y - 1 ? originY + CHUNK_SIZE - 60 : originY + k * 256 + 128
-				const sp = this.scene.add.image(bx, by, this.cliffKey).setOrigin(0.5, 1).setScale(1.35).setDepth(by)
+				const bx = (cx === 0 ? originX + 80 : cx === CHUNKS_X - 1 ? originX + CHUNK_SIZE - 80 : originX + k * 256 + 128) + (rng() - 0.5) * 40
+				const by = (cy === 0 ? originY + 120 : cy === CHUNKS_Y - 1 ? originY + CHUNK_SIZE - 60 : originY + k * 256 + 128) + (rng() - 0.5) * 32
+				const ck = this.cliffKeys[Math.floor(rng() * this.cliffKeys.length)]
+				const sp = this.scene.add.image(bx, by, ck).setOrigin(0.5, 1).setScale(1.12 + rng() * 0.34).setFlipX(rng() > 0.5).setDepth(by)
 				objects.push(sp)
 			}
 		}
@@ -210,19 +233,26 @@ export default class ChunkManager {
 			}
 		}
 
-		// 5. Dense biome flora clusters (avoiding roads, plazas, rivers, ridges!)
+		// 5. Natural clustered biome groves (2-3 varied sprites per cluster, scale 0.85-1.15, flipX)
 		if (this.floraKeys.length) {
-			for (let i = 0; i < this.density; i++) {
-				const wx = originX + 64 + rng() * (CHUNK_SIZE - 128)
-				const wy = originY + 96 + rng() * (CHUNK_SIZE - 140)
-				if (this.isOnRoad(wx, wy, 148) || this.isInPlaza(wx, wy, 480) || this.isInRiver(wx, wy) || this.isOnRidge(wx, wy, 120)) continue
-				const key = this.floraKeys[Math.floor(rng() * this.floraKeys.length)]
-				const sc = 0.85 + rng() * 0.35
-				const isSolid = /tree|pine|bamboo_tall|banyan|rock_lg|boulder|pillar|crystals/.test(key)
-				const sh = addContactShadow(this.scene, wx, wy - 2, 74 * sc, 18 * sc, wy - 3)
-				const sp = this.scene.add.image(wx, wy, key).setOrigin(0.5, 1).setScale(sc).setFlipX(rng() > 0.5).setDepth(wy)
-				objects.push(sh, sp)
-				if (isSolid) colliders.push({ x: wx, y: wy - 12, hw: 24 * sc, hh: 12 })
+			const clusters = Math.max(4, Math.round(this.density * 0.52))
+			for (let cl = 0; cl < clusters; cl++) {
+				const cxp = originX + 90 + rng() * (CHUNK_SIZE - 180)
+				const cyp = originY + 110 + rng() * (CHUNK_SIZE - 170)
+				if (this.isOnRoad(cxp, cyp, 165) || this.isInPlaza(cxp, cyp, 500) || this.isInRiver(cxp, cyp) || this.isOnRidge(cxp, cyp, 130)) continue
+				const members = 2 + (rng() > 0.45 ? 1 : 0)
+				for (let m = 0; m < members; m++) {
+					const wx = cxp + (rng() - 0.5) * 145
+					const wy = cyp + (rng() - 0.5) * 95
+					if (this.isOnRoad(wx, wy, 140) || this.isInPlaza(wx, wy, 460) || this.isInRiver(wx, wy)) continue
+					const key = this.floraKeys[Math.floor(rng() * this.floraKeys.length)]
+					const sc = 0.84 + rng() * 0.32
+					const isSolid = /tree|pine|bamboo_tall|banyan|rock_lg|boulder|pillar|crystals|maple/.test(key)
+					const sh = addContactShadow(this.scene, wx, wy - 2, 74 * sc, 18 * sc, wy - 3)
+					const sp = this.scene.add.image(wx, wy, key).setOrigin(0.5, 1).setScale(sc).setFlipX(rng() > 0.5).setDepth(wy)
+					objects.push(sh, sp)
+					if (isSolid) colliders.push({ x: wx, y: wy - 12, hw: 24 * sc, hh: 12 })
+				}
 			}
 		}
 

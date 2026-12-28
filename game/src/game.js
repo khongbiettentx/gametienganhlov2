@@ -20,6 +20,7 @@ import progress from './progress'
 import quests from './quests'
 import skillTree from './skillTree'
 import equipment from './equipment'
+import pets from './pets'
 import { allWords } from './library'
 import { best } from './modes'
 import { ACADEMY_BANK } from './academy'
@@ -1202,6 +1203,13 @@ export default class Game {
 			this.lastResultLoot = loot
 			if (this.level === 'boss_trial') quests.recordEvent('boss_trial_win')
 			if (isBoss && this.currentZone) quests.recordEvent(`boss_${this.currentZone}_win`)
+			const activePet = pets.getActivePetDef()
+			if (activePet?.postBattleHealPct > 0) {
+				const bonusCoins = 8
+				progress.reward(0, bonusCoins)
+				coinGain += bonusCoins
+				note = note ? `${note} · ${activePet.name} hồi lực!` : `🐾 ${activePet.name} hồi +${Math.round(activePet.postBattleHealPct * 100)}% HP & tặng +${bonusCoins} 💎`
+			}
 		}
 		const winners = win ? (this.party || []).filter((u) => u.alive) : (this.enemies || []).filter((u) => u.alive)
 		await this.wait(300)
