@@ -3,6 +3,7 @@ import {
 	attachMinimapAndWorldMap,
 	attachZoneHudAndQuestCard,
 	attachMapPerformanceAndSprint,
+	populateZoneNpcsAndSecrets,
 	addContactShadow,
 	spawnPatrolMonsters,
 	preloadHeroSpritesheets,
@@ -10,6 +11,8 @@ import {
 	getActiveHeroId,
 	applyHeroVisualEquipment,
 } from './MapNavigation'
+import { playZoneIntroCutscene } from '../ui/cutscenes'
+import audio from '../audio'
 import { HEROES } from '../characters'
 import { GAME_W, GAME_H } from '../config'
 import { SAMPLE_ASSETS } from '../assetsManifest'
@@ -423,6 +426,24 @@ export default class TangKinhCacScene extends Phaser.Scene {
 			{ x: 1720, y: 660, patrolDx: -60 },
 			{ x: 2180, y: 640, patrolDx: 55, bossOnly: true },
 		])
+		// M9: 5 NPC Tàng Kinh Các + 3 rương + 1 ngách ẩn kệ xoay (Mục 4.4)
+		populateZoneNpcsAndSecrets(this, {
+			zoneKey: 'tang_kinh_cac',
+			npcs: [
+				{ id: 'tk_an', name: 'Thủ thư An', sheetKey: 'thon_truong_sheet', x: 340, y: 650, dialog: '📚 Thủ thư An: "Mỗi đêm mất thêm một kệ chữ. Giúp ta sắp lại sách quá hạn nhé!"', event: 'tk_overdue_done' },
+				{ id: 'tk_tieu_dong', name: 'Tiểu đồng', sheetKey: 'tieu_thuong_sheet', x: 640, y: 610, scale: 1.55, dialog: '🕯 Tiểu đồng: "Suỵt! Đừng đánh thức những cuộn kinh cổ đang ngủ trên tầng mật."' },
+				{ id: 'tk_lao_chep', name: 'Lão chép kinh', sheetKey: 'su_phu_sheet', x: 1510, y: 615, dialog: '🖋 Lão chép kinh: "Mang nghiên mực quý từ Gian Tây cho ta, ta đổi đồ tốt cho!"', event: 'tk_ink_done' },
+				{ id: 'tk_vu', name: 'Học giả Vũ', sheetKey: 'thon_truong_sheet', x: 1250, y: 920, flip: true, dialog: '📖 Học giả Vũ: "Đọc chậm thôi — nghĩa thực sự nằm trong 2 dòng câu hỏi!"', event: 'tk_read_done' },
+				{ id: 'tk_ba_quet', name: 'Bà quét sân', sheetKey: 'tieu_thuong_sheet', x: 960, y: 555, flip: true, dialog: '🧹 Bà quét sân: "Bí mật à? Kệ thứ ba ở Gian Đông biết xoay đấy… thử tìm xem!"' },
+			],
+			chests: [
+				{ id: 'tk_chest_1', x: 780, y: 560, icon: '📦', label: 'Rương Gian Đông', coins: 90, xp: 55, event: 'tk_pages_done', msg: '📦 Tìm thấy 8 Trang rơi & 90 💎!' },
+				{ id: 'tk_chest_2', x: 2040, y: 560, icon: '💎', label: 'Rương Gian Tây', coins: 120, xp: 70, msg: '💎 Mở Rương Gian Tây! +120 💎 · +70 KN' },
+				{ id: 'tk_chest_hidden', x: 1080, y: 470, icon: '✨', label: 'Ngách ẩn Kệ thứ ba', coins: 220, xp: 110, msg: '✨ Xoay kệ thứ ba! Nhận 220 💎 & bí kíp Cổ Ngữ.' },
+			],
+		})
+		audio.playBgm('tang_kinh_cac')
+		playZoneIntroCutscene('tang_kinh_cac')
 	}
 
 	spawnJumpingKoi(x, y, initialDelay = 400) {

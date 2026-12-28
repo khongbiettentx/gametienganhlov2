@@ -4,6 +4,7 @@ import { MONSTERS_BY_ZONE } from '../data/monsters.js';
 import { ZONE_BANNERS } from '../storyData.js';
 import quests from '../quests.js';
 import progress from '../progress.js';
+import { storyProgress } from '../ui/cutscenes.js';
 
 export const HERO_SPRITE_MAP = {
 	hero_1: 'kiem_khach',
@@ -884,4 +885,125 @@ export function spawnPatrolMonsters(scene, zone, spots = []) {
 		placeAll();
 	}
 	return spawned;
+}
+
+// Helper dùng chung cho M9-M12 (Tàng Kinh Các, Tuyết Sơn, Ma Vực, Thiên Giới):
+// Gắn 5 NPC (ẩn/hiện tên khi đứng gần <= 140px hoặc rê chuột, Y-sorting, bóng đổ, nhịp thở Living Motion),
+// 3 rương kho báu lưu localStorage + 1 ngách ẩn + mũi tên chỉ đường nhiệm vụ.
+export function populateZoneNpcsAndSecrets(scene, { zoneKey, npcs = [], chests = [] } = {}) {
+	const spriteKeys = new Set();
+	for (const n of npcs) {
+		const k = n.sheetKey || 'su_phu_sheet';
+		if (!scene.textures.exists(k)) spriteKeys.add(k);
+	}
+	const cfgMap = {
+		su_phu_sheet: SAMPLE_ASSETS.spritesheets.su_phu,
+		thon_truong_sheet: SAMPLE_ASSETS.spritesheets.thon_truong,
+		tieu_thuong_sheet: SAMPLE_ASSETS.spritesheets.tieu_thuong,
+	};
+	for (const k of spriteKeys) {
+		const cfg = cfgMap[k];
+		if (cfg) scene.load.spritesheet(cfg.key, cfg.path, { frameWidth: cfg.frameWidth, frameHeight: cfg.frameHeight });
+	}
+
+	const npcEntries = [];
+	const buildAll = () => {
+		if (!scene.sys) return;
+		const notify = (msg) => {
+			if (scene.showNotice) scene.showNotice(msg);
+			else if (scene.showBanner) scene.showBanner(msg);
+		};
+		for (const n of npcs) {
+			const tex = scene.textures.exists(n.sheetKey || 'su_phu_sheet') ? (n.sheetKey || 'su_phu_sheet') : 'su_phu_sheet';
+			const frame = tex === 'su_phu_sheet' ? 0 : 2;
+			const baseScale = n.scale || 1.9;
+			const sh = addContactShadow(scene, n.x, n.y - 2, 46, 14, n.y - 1);
+			const spr = scene.add.sprite(n.x, n.y, tex, frame).setOrigin(0.5, 1).setScale(baseScale).setFlipX(Boolean(n.flip)).setDepth(n.y).setInteractive({ useHandCursor: true });
+			const tag = scene.add
+				.text(n.x, n.y - 118, n.name, {
+					fontFamily: '"Noto Serif", Georgia, serif',
+					fontSize: '13px',
+					fontStyle: 'bold',
+					color: '#F6EFD9',
+					backgroundColor: 'rgba(27,30,43,0.92)',
+					padding: { x: 7, y: 2 },
+				})
+				.setOrigin(0.5, 1)
+				.setDepth(2250)
+				.setVisible(false);
+			spr.on('pointerover', () => tag.setVisible(true));
+			spr.on('pointerout', () => {
+				if (scene.player && Phaser.Math.Distance.Between(scene.player.x, scene.player.y, n.x, n.y) > 140) tag.setVisible(false);
+			});
+			const trigger = () => {
+				if (n.event) {
+					quests.recordEvent(n.event);
+					scene.zoneHud?.refresh?.();
+				}
+				if (typeof n.onInteract === 'function') n.onInteract(notify);
+				else notify(n.dialog);
+			};
+			spr.on('pointerdown', trigger);
+			if (scene.interactables) {
+				scene.interactables.push({
+					id: n.id,
+					x: n.x,
+					y: n.y,
+					radius: 98,
+					label: `[E] ${n.name}`,
+					prompt: `[E] hoặc Click: ${n.name}`,
+					callback: trigger,
+					onTrigger: trigger,
+					target: spr,
+				});
+			}
+			npcEntries.push({ x: n.x, y: n.y, spr, sh, tag, baseScale, ph: n.x * 0.01 });
+		}
+
+		for (const c of chests) {
+			if (storyProgress.isChestOpened(c.id)) continue;
+			const icon = scene.add.text(c.x, c.y - 10, c.icon || '📦', { fontSize: '28px' }).setOrigin(0.5, 1).setDepth(c.y).setInteractive({ useHandCursor: true });
+			scene.tweens.add({ targets: icon, y: c.y - 18, duration: 920, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+			let opened = false;
+			const open = () => {
+				if (opened) return;
+				opened = true;
+				storyProgress.markChestOpened(c.id);
+				icon.destroy();
+				progress.reward(c.xp || 60, c.coins || 90);
+				if (c.event) quests.recordEvent(c.event);
+				scene.zoneHud?.refresh?.();
+				notify(c.msg || `📦 Mở ${c.label}! +${c.coins || 90} 💎 · +${c.xp || 60} KN`);
+			};
+			icon.on('pointerdown', open);
+			if (scene.interactables) {
+				scene.interactables.push({
+					id: c.id,
+					x: c.x,
+					y: c.y,
+					radius: 82,
+					label: `[E] ${c.label}`,
+					prompt: `[E] hoặc Click: ${c.label}`,
+					callback: open,
+					onTrigger: open,
+					target: icon,
+				});
+			}
+		}
+	};
+
+	const onTick = () => {
+		if (!scene.player) return;
+		const t = performance.now() * 0.0028;
+		for (const e of npcEntries) {
+			const d = Phaser.Math.Distance.Between(scene.player.x, scene.player.y, e.x, e.y);
+			e.tag.setVisible(d <= 140);
+			e.spr.setScale(e.baseScale, e.baseScale + Math.sin(t + e.ph) * 0.02);
+		}
+	};
+	scene.events.on('update', onTick);
+	scene.events.once('shutdown', () => scene.events.off('update', onTick));
+
+	if (spriteKeys.size > 0) safeQueueLoad(scene, buildAll);
+	else buildAll();
 }

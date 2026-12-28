@@ -1,5 +1,8 @@
 import Phaser from 'phaser';
-import { attachMinimapAndWorldMap, attachZoneHudAndQuestCard, attachMapPerformanceAndSprint, addContactShadow, spawnPatrolMonsters, preloadHeroSpritesheets, resolveHeroAvatar, applyHeroVisualEquipment } from './MapNavigation.js';
+import { attachMinimapAndWorldMap, attachZoneHudAndQuestCard, attachMapPerformanceAndSprint, populateZoneNpcsAndSecrets, addContactShadow, spawnPatrolMonsters, preloadHeroSpritesheets, resolveHeroAvatar, applyHeroVisualEquipment } from './MapNavigation.js';
+import { playZoneIntroCutscene } from '../ui/cutscenes.js';
+import audio from '../audio.js';
+import storage from '../storage.js';
 import { SAMPLE_ASSETS } from '../assetsManifest.js';
 
 const WORLD_W = 3200;
@@ -490,6 +493,45 @@ export default class ThienGioiScene extends Phaser.Scene {
 			{ x: 2680, y: 1260, patrolDx: 65 },
 			{ x: 2360, y: 1260, patrolDx: 55, bossOnly: true },
 		]);
+		// M12: 4 NPC mới Thiên Giới + Huyền Chân (Mục 4.7) + 3 rương + 1 ngách ẩn mây
+		populateZoneNpcsAndSecrets(this, {
+			zoneKey: 'thien_gioi',
+			npcs: [
+				{ id: 'tg_van', name: 'Tiên lại Vân', sheetKey: 'tieu_thuong_sheet', x: 520, y: 1240, dialog: '☁ Tiên lại Vân: "Sổ Trời chỉ còn đúng một trang… Vượt 3 ấn Nghe–Đọc–Cổ Ngữ nhé!"', event: 'tg_seals_done' },
+				{
+					id: 'tg_hac',
+					name: 'Hạc đồng (Dịch chuyển)',
+					sheetKey: 'thon_truong_sheet',
+					x: 780,
+					y: 1180,
+					onInteract: (notify) => {
+						if (this.player) this.player.setPosition(2220, 1260);
+						notify('🕊 Hạc đồng đưa ngươi thẳng lên Đỉnh Trang Cuối!');
+					},
+				},
+				{ id: 'tg_vuon', name: 'Người giữ vườn', sheetKey: 'tieu_thuong_sheet', x: 1240, y: 1580, flip: true, dialog: '🌸 Người giữ vườn: "Hoa tiên nở khi nghe đúng tên. Đây là chúc phúc hồi lực!"', event: 'tg_garden_done' },
+				{
+					id: 'tg_su_quan',
+					name: 'Sử quan',
+					sheetKey: 'thon_truong_sheet',
+					x: 1680,
+					y: 1320,
+					onInteract: (notify) => {
+						const s = storage.getSummary();
+						notify(`📜 Sử quan: Ngươi đã đúng ${s.totalRight} câu, thuộc ${s.masteredCount} từ. Cố lên!`);
+					},
+					event: 'tg_book_done',
+				},
+				{ id: 'tg_huyen_chan', name: 'Huyền Chân', sheetKey: 'su_phu_sheet', x: 2060, y: 1210, dialog: '🙏 Huyền Chân: "Ta đã sai khi muốn xóa lời đau lòng… Nay mọi hy vọng trao lại cho ngươi!"', event: 'tg_bond_done' },
+			],
+			chests: [
+				{ id: 'tg_chest_1', x: 960, y: 880, icon: '📦', label: 'Rương Vườn tiên', coins: 220, xp: 120 },
+				{ id: 'tg_chest_2', x: 1780, y: 1760, icon: '💎', label: 'Rương Thư đài', coins: 280, xp: 150 },
+				{ id: 'tg_chest_hidden', x: 1420, y: 580, icon: '✨', label: 'Ngách ẩn Bậc mây', coins: 420, xp: 200, msg: '✨ Khám phá Ngách ẩn Thiên Giới! +420 💎 · +200 KN' },
+			],
+		});
+		audio.playBgm('thien_gioi');
+		playZoneIntroCutscene('thien_gioi');
 
 		this.bannerText = this.add
 			.text(640, 74, '', {
