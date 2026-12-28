@@ -16,6 +16,7 @@ import { INTRO_REINCARNATION } from '../storyData'
 import quests from '../quests'
 import progress from '../progress'
 import storage from '../storage'
+import { playIntroCutscene } from '../ui/cutscenes'
 
 const PLAYER_HALF_W = 18
 const PLAYER_HALF_H = 10
@@ -204,15 +205,50 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 		this.master.setInteractive({ useHandCursor: true })
 		this.colliders.push({ x: 640, y: 488, hw: 24, hh: 12 })
 
-		this.add
-			.text(640, 504, 'Sư phụ Sơn Môn', {
-				font: 'bold 15px "Noto Serif", serif',
-				color: '#ffe6a5',
-				backgroundColor: '#101721cc',
+		this.masterLabel = this.add
+			.text(640, 504, 'Huyền Chân (Sư phụ)', {
+				font: 'bold 14px "Noto Serif", serif',
+				color: '#F6EFD9',
+				backgroundColor: 'rgba(27,30,43,0.90)',
 				padding: { x: 8, y: 3 },
 			})
 			.setOrigin(0.5, 0)
-			.setDepth(900)
+			.setDepth(2250)
+			.setVisible(false)
+
+		// M3: NPC Thợ rèn Sơn Môn tại góc rèn (cạnh Đài Rèn & Cửa Hàng)
+		const forgeNpc = this.add.sprite(312, 878, sp.key, 0).setOrigin(0.5, 1).setScale(1.9).setDepth(878)
+		addContactShadow(this, 312, 880, 52, 15, 876)
+		forgeNpc.setFlipX(false).setInteractive({ useHandCursor: true })
+		this.forgeNpc = forgeNpc
+		this.forgeLabel = this.add
+			.text(312, 760, 'Thợ rèn Sơn Môn', {
+				font: 'bold 13px "Noto Serif", serif',
+				color: '#F6EFD9',
+				backgroundColor: 'rgba(27,30,43,0.90)',
+				padding: { x: 7, y: 2 },
+			})
+			.setOrigin(0.5, 1)
+			.setDepth(2250)
+			.setVisible(false)
+		forgeNpc.on('pointerover', () => this.forgeLabel.setVisible(true))
+		forgeNpc.on('pointerout', () => {
+			if (this.player && Phaser.Math.Distance.Between(this.player.x, this.player.y, 312, 878) > 140) this.forgeLabel.setVisible(false)
+		})
+		this.master.on('pointerover', () => this.masterLabel.setVisible(true))
+		this.master.on('pointerout', () => {
+			if (this.player && Phaser.Math.Distance.Between(this.player.x, this.player.y, 640, 495) > 140) this.masterLabel.setVisible(false)
+		})
+		this.addInteractable({
+			id: 'blacksmith',
+			x: 312,
+			y: 878,
+			radius: 105,
+			prompt: '[E] hoặc Click: Thợ rèn — Trang bị & Cửa hàng',
+			ringColor: 0xf97316,
+			sprite: forgeNpc,
+			onTrigger: () => this.openDomModal((_, done) => this.scene.get('BattleScene')?.game?.extras?.openShop(done)),
+		})
 
 		this.questIcon = this.add.sprite(640, 365, SAMPLE_ASSETS.spritesheets.quest_icons.key, 0).setScale(1.2).setDepth(900)
 		this.tweens.add({
@@ -482,11 +518,11 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 		this.buildDialogueBox()
 		this.refreshQuestHud()
 
-		// Tự động hiện cốt truyện chuyển sinh ở lần đầu vào Sơn Môn
+		// Tự động hiện Intro 5 cảnh (Mục 3.5, có tương tác câu hỏi sword & nút Bỏ qua) ở lần đầu vào Sơn Môn
 		if (!quests.isIntroSeen()) {
-			this.openDialogue(DIALOGUE_REINCARNATION, {
-				skippable: true,
-				onClose: () => quests.markIntroSeen(),
+			playIntroCutscene(() => {
+				quests.markIntroSeen()
+				this.refreshQuestHud()
 			})
 		}
 
@@ -840,6 +876,15 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 		this.player.setDepth(this.player.y)
 		if (this.playerShadow) this.playerShadow.setPosition(this.player.x, this.player.y + 2).setDepth(this.player.y - 1)
 		this.playerLabel.setPosition(this.player.x, this.player.y + 8)
+		// M3: Chỉ hiện tên NPC khi đứng gần (<= 140px) hoặc rê chuột
+		if (this.masterLabel) {
+			const dM = Phaser.Math.Distance.Between(this.player.x, this.player.y, 640, 495)
+			this.masterLabel.setVisible(dM <= 140)
+		}
+		if (this.forgeLabel) {
+			const dF = Phaser.Math.Distance.Between(this.player.x, this.player.y, 312, 878)
+			this.forgeLabel.setVisible(dF <= 140)
+		}
 
 		// Tìm điểm tương tác gần nhất
 		let nearest = null

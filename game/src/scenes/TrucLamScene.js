@@ -14,6 +14,8 @@ import { HEROES } from '../characters'
 import { GAME_W, GAME_H } from '../config'
 import { SAMPLE_ASSETS } from '../assetsManifest'
 import progress from '../progress'
+import quests from '../quests'
+import { storyProgress, playZoneIntroCutscene } from '../ui/cutscenes'
 
 const WORLD_W = 3840
 const WORLD_H = 2160
@@ -84,11 +86,15 @@ export default class TrucLamScene extends Phaser.Scene {
 		this.load.image(ts.key, ts.path)
 		for (const key of [
 			'bamboo_dense',
+			'bamboo_cluster',
 			'bamboo_pavilion',
 			'lang_truc_nha_1',
 			'lang_truc_nha_2',
 			'lang_truc_gieng',
 			'lang_truc_sap_cho',
+			'lantern_wood',
+			'incense_burner',
+			'ancient_stele',
 			'wooden_bridge',
 			'spirit_herb',
 			'koi_fish',
@@ -96,7 +102,7 @@ export default class TrucLamScene extends Phaser.Scene {
 		]) {
 			this.load.image(key, SAMPLE_ASSETS.obstacles[key])
 		}
-		for (const npcKey of ['thon_truong', 'tieu_thuong']) {
+		for (const npcKey of ['thon_truong', 'tieu_thuong', 'su_phu']) {
 			const cfg = SAMPLE_ASSETS.spritesheets[npcKey]
 			this.load.spritesheet(cfg.key, cfg.path, { frameWidth: cfg.frameWidth, frameHeight: cfg.frameHeight })
 		}
@@ -225,8 +231,12 @@ export default class TrucLamScene extends Phaser.Scene {
 			this.colliders.push({ x: b.x, y: b.y - 10, hw: 34, hh: 14 })
 		}
 
-		// 6b. Góc Làng Trúc (4 props + 2 NPC 4 hướng chuẩn nb3-pixel-craft, scale 2 khớp Hero)
+		// 6b. Góc Làng Trúc (4 nhà, cụm đạo cụ, 8 NPC, bướm, 3 rương, ngách ẩn, 3 ấn trúc, diều Bé Na)
+		this.butterflies = []
 		this.buildLangTrucCorner()
+		this.buildChestsAndSecrets()
+		// Intro vùng lần đầu (M5b / Chương 16)
+		playZoneIntroCutscene('truc_lam')
 
 		// 7. Lá trúc rơi nhẹ theo gió (gắn camera)
 		if (!this.textures.exists('tl_bamboo_leaf')) {
@@ -358,6 +368,19 @@ export default class TrucLamScene extends Phaser.Scene {
 			.setOrigin(0.5, 0)
 			.setDepth(2250)
 
+		// Mũi tên chỉ đường tới mục tiêu nhiệm vụ hiện tại (M5)
+		this.questArrow = this.add
+			.text(sx, sy - 134, '➤', {
+				fontSize: '20px',
+				fontStyle: 'bold',
+				color: '#fef08a',
+				stroke: '#1B1E2B',
+				strokeThickness: 4,
+			})
+			.setOrigin(0.5)
+			.setDepth(2300)
+			.setVisible(false)
+
 		this.cameras.main.setBounds(0, 0, WORLD_W, WORLD_H)
 		this.cameras.main.startFollow(this.player, true, 0.1, 0.1)
 
@@ -446,31 +469,52 @@ export default class TrucLamScene extends Phaser.Scene {
 	}
 
 	buildLangTrucCorner() {
-		// 2 nhà trúc/tranh, 1 giếng đá rêu, 1 sạp chợ mái vải (collider sát chân tường để đi ra sau Y-sorting)
+		// 4 nhà (2 cặp nhà trúc/tranh đối xứng hợp lý) + 12+ đạo cụ xếp theo cụm (không rải đều)
 		const props = [
 			{ key: 'lang_truc_nha_1', x: 840, y: 1420, sw: 296, sh: 44, col: { x: 840, y: 1384, hw: 136, hh: 36 } },
 			{ key: 'lang_truc_nha_2', x: 1190, y: 1428, sw: 308, sh: 46, col: { x: 1190, y: 1390, hw: 142, hh: 38 } },
+			{ key: 'lang_truc_nha_2', x: 520, y: 1425, flip: true, scale: 1.85, sw: 280, sh: 42, col: { x: 520, y: 1388, hw: 128, hh: 34 } },
+			{ key: 'lang_truc_nha_1', x: 540, y: 1710, flip: true, scale: 1.85, sw: 274, sh: 42, col: { x: 540, y: 1674, hw: 124, hh: 34 } },
 			{ key: 'lang_truc_gieng', x: 820, y: 1585, sw: 132, sh: 32, col: { x: 820, y: 1564, hw: 56, hh: 22 } },
 			{ key: 'lang_truc_sap_cho', x: 1180, y: 1582, sw: 178, sh: 34, col: { x: 1180, y: 1560, hw: 82, hh: 22 } },
+			{ key: 'lantern_wood', x: 705, y: 1455, scale: 0.9, sw: 48, sh: 16, col: { x: 705, y: 1448, hw: 18, hh: 10 } },
+			{ key: 'lantern_wood', x: 1020, y: 1455, scale: 0.9, sw: 48, sh: 16, col: { x: 1020, y: 1448, hw: 18, hh: 10 } },
+			{ key: 'lantern_wood', x: 1345, y: 1455, scale: 0.9, sw: 48, sh: 16, col: { x: 1345, y: 1448, hw: 18, hh: 10 } },
+			{ key: 'ancient_stele', x: 720, y: 1615, scale: 0.72, sw: 64, sh: 18, col: { x: 720, y: 1606, hw: 20, hh: 10 } },
+			{ key: 'incense_burner', x: 960, y: 1465, scale: 0.76, sw: 60, sh: 18, col: { x: 960, y: 1456, hw: 20, hh: 10 } },
+			{ key: 'bamboo_cluster', x: 420, y: 1540, scale: 0.92, sw: 108, sh: 24, col: { x: 420, y: 1530, hw: 28, hh: 12 } },
+			{ key: 'bamboo_cluster', x: 1365, y: 1650, scale: 0.92, sw: 108, sh: 24, col: { x: 1365, y: 1640, hw: 28, hh: 12 } },
+			{ key: 'bamboo_pavilion', x: 1715, y: 1125, scale: 0.8, sw: 168, sh: 34, col: { x: 1715, y: 1105, hw: 64, hh: 22 } }, // chòi câu Suối Ngọc
 		]
 		for (const p of props) {
-			addContactShadow(this, p.x, p.y - 4, p.sw, p.sh, p.y - 6)
-			this.add.image(p.x, p.y, p.key).setOrigin(0.5, 1).setScale(2).setDepth(p.y)
+			const sh = addContactShadow(this, p.x, p.y - 4, p.sw, p.sh, p.y - 6)
+			const spr = this.add.image(p.x, p.y, p.key).setOrigin(0.5, 1).setScale(p.scale || 2).setFlipX(Boolean(p.flip)).setDepth(p.y)
+			this.cullables.push(sh, spr)
 			this.colliders.push(p.col)
 		}
 
-		// Tương tác giếng đá Làng Trúc
+		// Đèn lồng ấm áp + bướm bay nhẹ (giới hạn <= 6 con)
+		for (let i = 0; i < 6; i++) {
+			const bf = this.add.ellipse(650 + i * 160, 1460 + (i % 2) * 110, 8, 5, i % 2 === 0 ? 0xfef08a : 0xbae6fd, 0.9).setDepth(2100)
+			this.butterflies.push({ spr: bf, bx: bf.x, by: bf.y, ph: i * 1.15 })
+		}
+
+		// Tương tác giếng đá Làng Trúc (hoàn thành "Chữ trên giếng")
 		this.addInteractable({
 			id: 'lang_truc_well',
 			x: 820,
 			y: 1585,
 			radius: 108,
-			prompt: '[E] hoặc Click: Múc nước giếng Làng Trúc',
+			prompt: '[E] hoặc Click: Đọc chữ cổ trên thành giếng',
 			ringColor: 0x67e8f9,
-			onTrigger: () => this.showNotice('💧 Nước giếng đá rêu mát lạnh, mang theo hương trúc dịu nhẹ!'),
+			onTrigger: () => {
+				quests.recordEvent('tl_well_done')
+				this.refreshHud()
+				this.showNotice('💧 Chữ "WELL" hiện rõ trên thành giếng đá rêu! Đã ghi nhận nhiệm vụ Chữ trên giếng.')
+			},
 		})
 
-		// Đăng ký animation 4 hướng cho 2 NPC (topdown4: S, E, N, W)
+		// Đăng ký animation 4 hướng cho 2 NPC (topdown4: S, E, N, W) + su_phu
 		for (const npcKey of ['thon_truong', 'tieu_thuong']) {
 			const cfg = SAMPLE_ASSETS.spritesheets[npcKey]
 			for (const anim of Object.values(cfg.anims)) {
@@ -485,55 +529,47 @@ export default class TrucLamScene extends Phaser.Scene {
 			}
 		}
 
-		const npcSpecs = [
+		// Đủ 8 NPC Làng Trúc (2 NPC đi lại có sheet riêng + 6 NPC đứng đúng vị trí vai trò theo Mục 4.3)
+		const movingSpecs = [
 			{
 				id: 'npc_thon_truong',
 				cfgKey: 'thon_truong',
-				name: 'Thôn Trưởng',
-				waypoints: [
-					{ x: 905, y: 1518 },
-					{ x: 1085, y: 1518 },
-				],
+				name: 'Trưởng làng Lâm',
+				waypoints: [{ x: 905, y: 1518 }, { x: 1085, y: 1518 }],
 				speed: 58,
 				pauseSec: 2.6,
 				phase: 0,
-				prompt: '[E] hoặc Click: Trò chuyện cùng Thôn Trưởng Làng Trúc',
-				dialog: '🧓 Thôn Trưởng: "Trúc Lâm gần đây yêu khí dâng cao — hãy cẩn trọng khi đi qua cầu gỗ về phía đông!"',
+				prompt: '[E] hoặc Click: Trò chuyện Trưởng làng Lâm',
+				dialog: '🧓 Trưởng làng Lâm: "Cả làng không gọi nổi tên cái giếng nữa… hãy chạm vào thành giếng xem!"',
 			},
 			{
 				id: 'npc_tieu_thuong',
 				cfgKey: 'tieu_thuong',
-				name: 'Tiểu Thương',
-				waypoints: [
-					{ x: 1075, y: 1622 },
-					{ x: 1275, y: 1622 },
-				],
+				name: 'Tiểu thương Hạnh',
+				waypoints: [{ x: 1075, y: 1622 }, { x: 1275, y: 1622 }],
 				speed: 52,
 				pauseSec: 2.8,
 				phase: 1.7,
-				prompt: '[E] hoặc Click: Ghé sạp Tiểu Thương Chợ Trúc',
-				dialog: '🧺 Tiểu Thương: "Măng tươi, trà xanh và linh thảo Làng Trúc mới hái sáng nay — mời đạo hữu dừng chân!"',
+				prompt: '[E] hoặc Click: Ghé sạp Tiểu thương Hạnh',
+				dialog: '🧺 Tiểu thương Hạnh: "Mua thuốc đi đạo hữu, kẻo ta lại quên mất giá mất!"',
 			},
 		]
 
-		for (const spec of npcSpecs) {
+		for (const spec of movingSpecs) {
 			const cfg = SAMPLE_ASSETS.spritesheets[spec.cfgKey]
 			const start = spec.waypoints[0]
 			const shadow = addContactShadow(this, start.x, start.y - 2, 48, 15, start.y - 1)
-			const sprite = this.add
-				.sprite(start.x, start.y, cfg.key, cfg.standFrames.S)
-				.setOrigin(0.5, 1)
-				.setScale(2)
-				.setDepth(start.y)
+			const sprite = this.add.sprite(start.x, start.y, cfg.key, cfg.standFrames.S).setOrigin(0.5, 1).setScale(2).setDepth(start.y)
 			const nameTag = this.add
 				.text(start.x, start.y - 124, spec.name, {
 					font: 'bold 13px "Noto Serif", serif',
-					color: '#fff4cf',
-					backgroundColor: '#131d14cc',
+					color: '#F6EFD9',
+					backgroundColor: 'rgba(27,30,43,0.92)',
 					padding: { x: 7, y: 2 },
 				})
 				.setOrigin(0.5, 1)
 				.setDepth(2250)
+				.setVisible(false)
 			const interactable = {
 				id: spec.id,
 				x: start.x,
@@ -545,18 +581,92 @@ export default class TrucLamScene extends Phaser.Scene {
 				onTrigger: () => this.showNotice(spec.dialog),
 			}
 			this.addInteractable(interactable)
-			this.villageNpcs.push({
-				...spec,
-				cfg,
-				sprite,
-				shadow,
-				nameTag,
-				interactable,
-				wpIdx: 1,
-				waitTimer: 1.1,
-				facing: 'S',
-				breathT: spec.phase,
+			this.villageNpcs.push({ ...spec, cfg, sprite, shadow, nameTag, interactable, wpIdx: 1, waitTimer: 1.1, facing: 'S', breathT: spec.phase })
+		}
+
+		// 6 NPC phụ còn lại (tạm dùng sheet chuẩn có sẵn, ghi tên riêng & file cần vẽ trong CAN_VE.md)
+		const staticNpcs = [
+			{ id: 'npc_tho_giay', name: 'Thợ giấy Mộc', key: 'su_phu_sheet', x: 640, y: 1470, flip: false, prompt: '[E] Thợ giấy Mộc', dialog: '📜 Thợ giấy Mộc: "Giấy của ta trắng đến đáng sợ. Đám Sơn Tặc trên Đường rừng còn giữ mực cổ!"', event: 'tl_paper_done' },
+			{ id: 'npc_be_na', name: 'Bé Na', key: 'tieu_thuong_sheet', x: 960, y: 1650, flip: false, scale: 1.55, prompt: '[E] Bé Na', dialog: '🪁 Bé Na: "Anh tìm giúp em con diều rơi bên bờ Suối Ngọc nhé!"' },
+			{ id: 'npc_be_ti', name: 'Bé Tí', key: 'thon_truong_sheet', x: 740, y: 1690, flip: true, scale: 1.5, prompt: '[E] Bé Tí', dialog: '🤫 Bé Tí: "Suỵt! Sau bụi tre rậm phía bắc rừng có một ngách hang giấu rương báu đấy!"' },
+			{ id: 'npc_linh_gac', name: 'Lính gác', key: 'thon_truong_sheet', x: 1365, y: 1435, flip: false, prompt: '[E] Lính gác', dialog: '🛡 Lính gác: "Chưa đủ sức thì đừng vào sâu Đầm sương nhé — quái hệ Độc rất rát!"' },
+			{ id: 'npc_lu_khach', name: 'Lữ khách', key: 'su_phu_sheet', x: 1090, y: 1710, flip: true, prompt: '[E] Lữ khách', dialog: '🧳 Lữ khách: "Phía bắc Trúc Lâm là Tàng Kinh Các… nghe nói sách ở đó cũng đang trắng dần."' },
+			{ id: 'npc_ong_cau_ca', name: 'Ông câu cá', key: 'su_phu_sheet', x: 1715, y: 1165, flip: true, prompt: '[E] Ông câu cá', dialog: '🎣 Ông câu cá: "Cá thì nhớ, chữ FISH thì quên… Đúng rồi! Nhớ thêm từ thiên nhiên nhé!"', event: 'tl_angler_done' },
+		]
+		this.staticNpcTags = []
+		for (const sn of staticNpcs) {
+			const sh = addContactShadow(this, sn.x, sn.y - 2, 44, 14, sn.y - 1)
+			const spr = this.add.sprite(sn.x, sn.y, sn.key, sn.key === 'su_phu_sheet' ? 0 : 2).setOrigin(0.5, 1).setScale(sn.scale || 1.9).setFlipX(Boolean(sn.flip)).setDepth(sn.y)
+			const tag = this.add
+				.text(sn.x, sn.y - (sn.scale ? 96 : 118), sn.name, {
+					font: 'bold 13px "Noto Serif", serif',
+					color: '#F6EFD9',
+					backgroundColor: 'rgba(27,30,43,0.92)',
+					padding: { x: 7, y: 2 },
+				})
+				.setOrigin(0.5, 1)
+				.setDepth(2250)
+				.setVisible(false)
+			spr.setInteractive({ useHandCursor: true })
+			spr.on('pointerover', () => tag.setVisible(true))
+			spr.on('pointerout', () => {
+				if (this.player && Phaser.Math.Distance.Between(this.player.x, this.player.y, sn.x, sn.y) > 140) tag.setVisible(false)
 			})
+			this.cullables.push(sh, spr)
+			this.staticNpcTags.push({ x: sn.x, y: sn.y, tag, spr, ph: sn.x * 0.01, baseScale: sn.scale || 1.9 })
+			this.addInteractable({
+				id: sn.id,
+				x: sn.x,
+				y: sn.y,
+				radius: 92,
+				prompt: sn.prompt,
+				ringColor: 0x86efac,
+				sprite: spr,
+				onTrigger: () => {
+					if (sn.event) {
+						quests.recordEvent(sn.event)
+						this.refreshHud()
+					}
+					this.showNotice(sn.dialog)
+				},
+			})
+		}
+	}
+
+	buildChestsAndSecrets() {
+		// 3 rương kho báu (lưu localStorage) + 1 ngách ẩn sau bụi tre rậm (gợi ý bởi Bé Tí) + Diều Bé Na
+		const pickups = [
+			{ id: 'tl_chest_1', x: 1520, y: 940, icon: '📦', label: 'Rương Đường rừng', coins: 65, xp: 35, msg: '📦 Mở Rương Đường rừng! +65 💎 · +35 KN' },
+			{ id: 'tl_chest_2', x: 2510, y: 1580, icon: '💎', label: 'Rương Đầm sương', coins: 110, xp: 55, msg: '💎 Mở Rương hiếm Đầm sương! +110 💎 · +55 KN' },
+			{ id: 'tl_chest_hidden', x: 1140, y: 495, icon: '✨', label: 'Rương Ngách ẩn', coins: 180, xp: 90, msg: '✨ Tìm ra Ngách ẩn sau bụi tre! +180 💎 · +90 KN' },
+			{ id: 'tl_kite', x: 1790, y: 1460, icon: '🪁', label: 'Con diều của Bé Na', coins: 40, xp: 50, event: 'tl_kite_done', msg: '🪁 Đã tìm thấy Con diều bên bờ Suối Ngọc! Hoàn thành nhiệm vụ Bé Na.' },
+		]
+		for (const pk of pickups) {
+			if (storyProgress.isChestOpened(pk.id)) continue
+			const icon = this.add.text(pk.x, pk.y - 12, pk.icon, { fontSize: '28px' }).setOrigin(0.5, 1).setDepth(pk.y)
+			this.tweens.add({ targets: icon, y: pk.y - 20, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
+			const item = {
+				id: pk.id,
+				x: pk.x,
+				y: pk.y,
+				radius: 78,
+				prompt: `[E] hoặc Click: Nhặt ${pk.label}`,
+				ringColor: 0xfde047,
+				sprite: icon,
+				collected: false,
+				onTrigger: () => {
+					if (item.collected) return
+					item.collected = true
+					storyProgress.markChestOpened(pk.id)
+					icon.destroy()
+					item.ring?.destroy()
+					progress.reward(pk.xp, pk.coins)
+					if (pk.event) quests.recordEvent(pk.event)
+					this.refreshHud()
+					this.showNotice(pk.msg)
+				},
+			}
+			this.addInteractable(item)
 		}
 	}
 
@@ -613,10 +723,23 @@ export default class TrucLamScene extends Phaser.Scene {
 			const ny = npc.sprite.y
 			npc.sprite.setDepth(ny)
 			npc.shadow.setPosition(nx, ny - 2).setDepth(ny - 1)
-			npc.nameTag.setPosition(nx, ny - 124)
+			npc.nameTag.setPosition(nx, ny - 124).setVisible(distPlayer <= 140)
 			npc.interactable.x = nx
 			npc.interactable.y = ny
 			if (npc.interactable.ring) npc.interactable.ring.setPosition(nx, ny + 2)
+		}
+		if (this.staticNpcTags) {
+			for (const s of this.staticNpcTags) {
+				const d = Phaser.Math.Distance.Between(this.player.x, this.player.y, s.x, s.y)
+				s.tag.setVisible(d <= 140)
+				s.spr.setScale(s.baseScale, s.baseScale + Math.sin(performance.now() * 0.0028 + s.ph) * 0.02)
+			}
+		}
+		if (this.butterflies) {
+			const t = performance.now() * 0.001
+			for (const b of this.butterflies) {
+				b.spr.setPosition(b.bx + Math.sin(t * 1.4 + b.ph) * 34, b.by + Math.cos(t * 2.1 + b.ph) * 18)
+			}
 		}
 	}
 
@@ -743,6 +866,29 @@ export default class TrucLamScene extends Phaser.Scene {
 		this.playerShadow.setPosition(this.player.x, this.player.y - 2).setDepth(this.player.y - 1)
 		this.playerLabel.setPosition(this.player.x, this.player.y + 8)
 		this.updateVillageNpcs(dt)
+		if (this.questArrow) {
+			const q = quests.getZoneActiveQuest?.('truc_lam')
+			let target = null
+			if (q?.id === 'tl_main_well') target = { x: 820, y: 1585 }
+			else if (q?.id === 'tl_main_paper') target = { x: 640, y: 1470 }
+			else if (q?.id === 'tl_side_kite') target = { x: 1790, y: 1460 }
+			else if (q?.id === 'tl_side_angler') target = { x: 1715, y: 1165 }
+			else if (q?.id === 'zone_truc_lam') target = { x: 2560, y: 1120 }
+			if (target) {
+				const dist = Phaser.Math.Distance.Between(this.player.x, this.player.y, target.x, target.y)
+				if (dist > 140) {
+					const ang = Math.atan2(target.y - this.player.y, target.x - this.player.x)
+					this.questArrow
+						.setVisible(true)
+						.setPosition(this.player.x + Math.cos(ang) * 58, this.player.y - 54 + Math.sin(ang) * 32)
+						.setRotation(ang)
+				} else {
+					this.questArrow.setVisible(false)
+				}
+			} else {
+				this.questArrow.setVisible(false)
+			}
+		}
 
 		let nearest = null
 		let bestDist = Infinity
