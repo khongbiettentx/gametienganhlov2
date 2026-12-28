@@ -22,6 +22,7 @@ import {
 	preloadOpenWorldAssets,
 	resolveHeroAvatar,
 	applyHeroVisualEquipment,
+	HERO_MAP_SCALE,
 } from './MapNavigation.js';
 import ChunkManager, { OW_WORLD_W, OW_WORLD_H } from './ChunkManager.js';
 import { ZONE_SUBZONES, getZoneRoads, getZoneCourtyards, getZoneRivers } from '../data/subzones.js';
@@ -200,8 +201,8 @@ export default class MaVucScene extends Phaser.Scene {
 		const furnKey = this.textures.exists('grand_mv_furnace') ? 'grand_mv_furnace' : 'mv_str_forge';
 		this.addProp(bFurn.x, bFurn.y, furnKey, 1.12, 118, 46, 78);
 
-		// mv_lava: Thác Dung Nham đóng khung mép Tây sân South
-		addLivingWaterfall(this, { x: hLava.x - 560, y: hLava.y - 120, texKey: 'lm_wf_lava', scale: 1.32, foamColor: 0xf97316, mistColor: 0xfef08a, wide: true });
+		// mv_lava: Thác Dung Nham tự nhiên NGOÀI mép Nam sân South (vách núi lửa + hồ magma!)
+		addLivingWaterfall(this, { x: 6920, y: byId('mv_lava').courtyard.y1 + 170, texKey: 'lm_wf_lava', scale: 1.32, foamColor: 0xf97316, mistColor: 0xfef08a, wide: true, zoneKey: 'ma_vuc', colliderMode: 'topleft' });
 		addWarmGlow(this, hGate.x, hGate.y - 185, 88, 0xff6b33, 0.28);
 		addWarmGlow(this, bFurn.x, bFurn.y - 40, 118, 0xff5a22, 0.3);
 		if (this.anims.exists('ma_vuc_fire_tornado')) {
@@ -233,8 +234,8 @@ export default class MaVucScene extends Phaser.Scene {
 	}
 
 	createPlayer(startX, startY) {
-		this.playerShadow = addContactShadow(this, startX, startY + 2, 46, 15, startY - 2);
-		this.player = this.add.sprite(startX, startY, this.avatarCfg.key, 0).setOrigin(0.5, 0.86).setScale(1.12).setDepth(startY);
+		this.playerShadow = addContactShadow(this, startX, startY + 2, 48, 15, startY - 2);
+		this.player = this.add.sprite(startX, startY, this.avatarCfg.key, 0).setOrigin(0.5, 1).setScale(HERO_MAP_SCALE).setDepth(startY);
 		this.playerShadow.setDepth(startY - 2);
 		applyHeroVisualEquipment(this, this.player);
 		this.player.play(this.avatarCfg.anims.idle.key);
@@ -280,7 +281,7 @@ export default class MaVucScene extends Phaser.Scene {
 			npcs: [
 				{ id: 'mv_khai', name: 'Tướng lưu vong Khải', imgKey: 'mv_npc_khai_s', x: hGate.x + 120, y: hGate.y - 10, action: 'spar', dialog: '⚔ Khải: "Lệnh ‘tiến’ bị đảo thành ‘lùi’… Thế là tan quân! Hãy phá Lò Đảo Nghĩa!"', event: 'mv_flip_done' },
 				{ id: 'mv_thay_dong', name: 'Thầy đồng', imgKey: 'mv_npc_thaydong_s', x: hVillage.x - 60, y: hVillage.y + 40, action: 'meditate', dialog: '🔮 Thầy đồng: "Nói đúng thứ tự câu Cổ Ngữ thì oán hồn mới được yên nghỉ…"', event: 'mv_soul_done' },
-				{ id: 'mv_lai_buon', name: 'Lái buôn đen', imgKey: 'mv_npc_laibuon_s', x: hFurnace.x - 120, y: hFurnace.y + 30, flip: true, action: 'idle', dialog: '💰 Lái buôn đen: "Đồ hiếm Ma Vực ở đây đắt nhưng sắc — đừng hỏi nguồn gốc!"' },
+				{ id: 'mv_lai_buon', name: 'Lái buôn đen', imgKey: 'mv_npc_laibuon_s', x: hFurnace.x - 120, y: hFurnace.y + 30, flip: true, action: 'sell', dialog: '💰 Lái buôn đen: "Đồ hiếm Ma Vực ở đây đắt nhưng sắc — đừng hỏi nguồn gốc!"' },
 				{ id: 'mv_child', name: 'Hồn đứa trẻ', imgKey: 'mv_npc_hontre_s', x: hLava.x - 80, y: hLava.y + 40, action: 'meditate', dialog: '👻 Hồn đứa trẻ: "Con từng biết tên mình… Người tạo ra Vô Tự từng khóc trước lò lửa này."', event: 'mv_shadow_done' },
 				{ id: 'mv_smith', name: 'Thợ rèn què', imgKey: 'mv_npc_thoren_s', x: hFurnace.x + 110, y: hFurnace.y - 10, flip: true, action: 'forge_hammer', dialog: '🔥 Thợ rèn què: "Sự thật về Sư phụ Huyền Chân nằm ngay sau khi hạ Ma Long…"', event: 'mv_hunt_done' },
 			],
@@ -304,9 +305,11 @@ export default class MaVucScene extends Phaser.Scene {
 	}
 
 	overlapsCollider(x, y) {
-		if (this.chunkManager?.overlapsCollider(x, y, 16, 10)) return true;
+		const ignoreWater = Boolean(this.isFlyingSword);
+		if (this.chunkManager?.overlapsCollider(x, y, 16, 10, { ignoreWater })) return true;
 		const px0 = x - 12, px1 = x + 12, py0 = y - 14, py1 = y;
 		for (const c of this.colliders) {
+			if (ignoreWater && c.isWater) continue;
 			if (px0 < c.x + c.w && px1 > c.x && py0 < c.y + c.h && py1 > c.y) return true;
 		}
 		return false;

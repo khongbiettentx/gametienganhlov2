@@ -154,7 +154,7 @@ export default class ChunkManager {
 	isOnBridge(wx, wy) {
 		for (const river of this.rivers) {
 			const rx = this.riverCenterX(river, wy)
-			if (Math.abs(wx - rx) <= river.halfW + 84 && river.bridgeYs.some((by) => Math.abs(wy - by) <= 108)) {
+			if (Math.abs(wx - rx) <= river.halfW + 76 && river.bridgeYs.some((by) => Math.abs(wy - by) <= 56)) {
 				return true
 			}
 		}
@@ -165,7 +165,18 @@ export default class ChunkManager {
 		for (const river of this.rivers) {
 			const rx = this.riverCenterX(river, wy)
 			if (Math.abs(wx - rx) <= river.halfW + extra) {
-				if (!river.bridgeYs.some((by) => Math.abs(wy - by) <= 108)) return true
+				if (!river.bridgeYs.some((by) => Math.abs(wy - by) <= 44)) return true
+			}
+		}
+		return false
+	}
+
+	isBlockedByRiver(x, y, hw = 18, hh = 10) {
+		for (const river of this.rivers) {
+			const rx = this.riverCenterX(river, y)
+			if (Math.abs(x - rx) < river.halfW + hw) {
+				const onBridge = river.bridgeYs.some((by) => Math.abs(y - by) <= 48 - Math.min(8, hh * 0.4))
+				if (!onBridge) return true
 			}
 		}
 		return false
@@ -401,13 +412,13 @@ export default class ChunkManager {
 		const ov = this.drawChunkOverlays(originX, originY)
 		objects.push(ov)
 
-		// 2. River collision segments (leaving bridges cleanly open!)
+		// 2. River collision segments (chặn đứng mọi lối xuống nước; chỉ chừa mặt cầu ±44px & cho bay Ngự Kiếm [F] xuyên!)
 		for (const river of this.rivers) {
-			for (let ry = originY + 32; ry < originY + CHUNK_SIZE; ry += 64) {
+			for (let ry = originY + 16; ry < originY + CHUNK_SIZE; ry += 32) {
 				const rx = this.riverCenterX(river, ry)
-				if (rx >= originX - river.halfW && rx <= originX + CHUNK_SIZE + river.halfW) {
-					if (!river.bridgeYs.some((by) => Math.abs(ry - by) <= 104)) {
-						colliders.push({ x: rx, y: ry, hw: river.halfW - 6, hh: 32 })
+				if (rx >= originX - river.halfW - 24 && rx <= originX + CHUNK_SIZE + river.halfW + 24) {
+					if (!river.bridgeYs.some((by) => Math.abs(ry - by) <= 44)) {
+						colliders.push({ x: rx, y: ry, hw: river.halfW + 4, hh: 16, isWater: true })
 					}
 				}
 			}
@@ -547,7 +558,8 @@ export default class ChunkManager {
 		this.activeCount = this.activeChunks.size
 	}
 
-	overlapsCollider(x, y, hw = 18, hh = 10) {
+	overlapsCollider(x, y, hw = 18, hh = 10, opts = {}) {
+		if (!opts?.ignoreWater && this.isBlockedByRiver(x, y, hw, hh)) return true
 		const cx = Math.floor(x / CHUNK_SIZE)
 		const cy = Math.floor(y / CHUNK_SIZE)
 		for (let dy = -1; dy <= 1; dy++) {
@@ -555,6 +567,7 @@ export default class ChunkManager {
 				const ch = this.activeChunks.get(`${cx + dx}_${cy + dy}`)
 				if (!ch) continue
 				for (const c of ch.colliders) {
+					if (opts?.ignoreWater && c.isWater) continue
 					if (Math.abs(x - c.x) < hw + c.hw && Math.abs(y - c.y) < hh + c.hh) return true
 				}
 			}

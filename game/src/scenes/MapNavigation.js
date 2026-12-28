@@ -31,6 +31,10 @@ export const HERO_SPRITE_MAP = {
 	hero_5: 'anh_ve',
 };
 
+// Tỉ lệ chuẩn hóa theo bounding box thực tế (hero=54–55px, NPC người lớn=55–58px, trẻ em=45–49px trong ô 64×64)
+export const HERO_MAP_SCALE = 2.15; // ~116–118 px
+export const NPC_MAP_SCALE = 1.85;  // ~102–107 px (người lớn), ~83–91 px (trẻ em)
+
 // Bộ nạp xếp hàng an toàn tránh đụng độ 2 lần gọi scene.load.start() trong Phaser 3.55.2 (BUG-01)
 export function safeQueueLoad(scene, onDone) {
 	if (!scene?.load || !onDone) return;
@@ -97,8 +101,32 @@ export function attachMapPerformanceAndSprint(scene, { baseSpeed = 260, sprintMu
 	// Kiếm quang + mây dưới chân khi Ngự Kiếm Phi Hành
 	const swordBlade = scene.add.rectangle(0, 0, 56, 7, 0x7dd3fc, 0.92).setStrokeStyle(1.5, 0xfef08a, 1).setDepth(5).setVisible(false);
 	const swordCloud = scene.add.ellipse(0, 0, 68, 22, 0xe0f2fe, 0.55).setDepth(4).setVisible(false);
+	const nudgeOffWaterIfNeeded = () => {
+		if (!scene.player || !scene.overlapsCollider) return;
+		if (!scene.overlapsCollider(scene.player.x, scene.player.y)) return;
+		const origX = scene.player.x;
+		const origY = scene.player.y;
+		for (let r = 32; r <= 480; r += 32) {
+			for (let i = 0; i < 16; i++) {
+				const a = (i / 16) * Math.PI * 2;
+				const nx = Math.round(origX + Math.cos(a) * r);
+				const ny = Math.round(origY + Math.sin(a) * r);
+				if (!scene.overlapsCollider(nx, ny)) {
+					scene.player.setPosition(nx, ny);
+					return;
+				}
+			}
+		}
+	};
+	const toggleFlyingSword = () => {
+		const next = !scene.isFlyingSword;
+		scene.isFlyingSword = next;
+		if (!next) nudgeOffWaterIfNeeded();
+		syncButtons();
+	};
 	scene.__disableFlyingSword = () => {
 		scene.isFlyingSword = false;
+		nudgeOffWaterIfNeeded();
 		swordBlade.setVisible(false);
 		swordCloud.setVisible(false);
 		syncButtons();
@@ -151,10 +179,7 @@ export function attachMapPerformanceAndSprint(scene, { baseSpeed = 260, sprintMu
 		scene.isSprintingToggle = !scene.isSprintingToggle;
 		syncButtons();
 	});
-	swordBtn.on('pointerdown', () => {
-		scene.isFlyingSword = !scene.isFlyingSword;
-		syncButtons();
-	});
+	swordBtn.on('pointerdown', () => toggleFlyingSword());
 
 	// FPS + Chunk Streaming HUD (F3 để bật/tắt)
 	let fpsVisible = false;
@@ -216,8 +241,7 @@ export function attachMapPerformanceAndSprint(scene, { baseSpeed = 260, sprintMu
 			fpsText.setVisible(fpsVisible);
 		}
 		if (Phaser.Input.Keyboard.JustDown(scene.fKey)) {
-			scene.isFlyingSword = !scene.isFlyingSword;
-			syncButtons();
+			toggleFlyingSword();
 		}
 		if (fpsVisible) {
 			fpsAccum += dt;
@@ -502,20 +526,33 @@ export function attachZoneHudAndQuestCard(scene, { zoneKey, zoneName, extraLine 
 
 export function applyHeroVisualEquipment(scene, sprite) {
 	if (!sprite || !sprite.active) return;
-	// Giữ màu gốc sắc nét của nhân vật (KHÔNG nhuộm xanh/đỏ đè mặt tóc!)
+	// Giữ màu gốc sắc nét của nhân vật (KHÔNG nhuộm xanh/đỏ đè mặt tóc, KHÔNG vẽ icon lơ lửng cạnh vai!)
 	sprite.clearTint();
 	if (scene.__heroEqLayers) {
 		for (const l of scene.__heroEqLayers) l.sp?.destroy?.();
 	}
+	if (scene.__heroAuraRing) {
+		scene.__heroAuraRing.destroy?.();
+		scene.__heroAuraRing = null;
+	}
 	scene.__heroEqLayers = [];
 	const heroId = getActiveHeroId(scene);
 	const layers = equipment.getHeroEquipVisualLayers(heroId);
-	const defs = [
-		{ slot: 'canh', dx: 0, dy: -66, scale: 0.92, depthOff: -0.5 },
-		{ slot: 'mu', dx: 0, dy: -116, scale: 0.44, depthOff: 0.4 },
-		{ slot: 'vu_khi', dx: 26, dy: -46, scale: 0.56, depthOff: 0.5, angle: 24 },
-		{ slot: 'ao', dx: -22, dy: -42, scale: 0.36, depthOff: 0.35 },
-	];
+	const equippedCount = Object.values(layers || {}).filter(Boolean).length;
+
+	// Nếu mặc >= 2 món trang bị, hiển thị vòng linh quang mảnh gọn dưới chân nhân vật
+	if (equippedCount >= 2) {
+		const ringColor = equippedCount >= 6 ? 0xfbbf24 : equippedCount >= 4 ? 0x38bdf8 : 0x6ee7b7;
+		scene.__heroAuraRing = scene.add
+			.ellipse(sprite.x, sprite.y - 2, 54, 18, ringColor, 0.14)
+			.setStrokeStyle(1.6, ringColor, 0.55)
+			.setDepth(Math.max(4, sprite.y - 2));
+	}
+
+	// Chỉ hiển thị đôi cánh (canh) gắn sát lưng nếu thực sự có trang bị cánh
+	const defs = layers?.canh?.icon
+		? [{ slot: 'canh', dx: 0, dy: -64, scale: 0.92, depthOff: -0.5 }]
+		: [];
 	let needLoad = false;
 	for (const d of defs) {
 		const it = layers[d.slot];
@@ -548,7 +585,11 @@ export function applyHeroVisualEquipment(scene, sprite) {
 	if (!scene.__heroEqHooked) {
 		scene.__heroEqHooked = true;
 		const sync = () => {
-			if (!sprite.active || !scene.__heroEqLayers) return;
+			if (!sprite.active) return;
+			if (scene.__heroAuraRing?.active) {
+				scene.__heroAuraRing.setPosition(sprite.x, sprite.y - 2).setDepth(Math.max(4, sprite.y - 2));
+			}
+			if (!scene.__heroEqLayers) return;
 			const fl = sprite.flipX ? -1 : 1;
 			for (const l of scene.__heroEqLayers) {
 				if (!l.sp?.active) continue;
@@ -562,6 +603,10 @@ export function applyHeroVisualEquipment(scene, sprite) {
 		scene.events.once('shutdown', () => {
 			scene.events.off('update', sync);
 			scene.__heroEqHooked = false;
+			if (scene.__heroAuraRing) {
+				scene.__heroAuraRing.destroy?.();
+				scene.__heroAuraRing = null;
+			}
 			if (scene.__heroEqLayers) {
 				for (const l of scene.__heroEqLayers) l.sp?.destroy?.();
 				scene.__heroEqLayers = [];
@@ -1703,8 +1748,8 @@ export function populateZoneNpcsAndSecrets(scene, { zoneKey, npcs = [], chests =
 			const useStandImg = Boolean(baseImg && scene.textures.exists(baseImg));
 			const startX = hasPatrol ? n.patrol[0].x : n.x;
 			const startY = hasPatrol ? n.patrol[0].y : n.y;
-			const baseScale = (useWalk4 || useStrip4 || useStandImg) ? (n.scale || 2) : (n.scale || 1.9);
-			const sh = addContactShadow(scene, startX, startY - 2, 46, 14, startY - 1);
+			const baseScale = n.scale || NPC_MAP_SCALE;
+			const sh = addContactShadow(scene, startX, startY - 2, 44, 13, startY - 1);
 
 			let spr;
 			let idleAnimKey = null;
@@ -1747,7 +1792,7 @@ export function populateZoneNpcsAndSecrets(scene, { zoneKey, npcs = [], chests =
 			}
 
 			const tag = scene.add
-				.text(startX, startY - 118, n.name, {
+				.text(startX, startY - 108, n.name, {
 					fontFamily: '"Noto Serif", Georgia, serif',
 					fontSize: '13px',
 					fontStyle: 'bold',
@@ -1925,7 +1970,7 @@ export function populateZoneNpcsAndSecrets(scene, { zoneKey, npcs = [], chests =
 				e.inter.y = e.y;
 				e.sh?.setPosition(e.x, e.y - 2).setDepth(e.y - 1);
 				e.spr.setDepth(e.y);
-				e.tag?.setPosition(e.x, e.y - 118).setDepth(e.y + 30);
+				e.tag?.setPosition(e.x, e.y - 108).setDepth(e.y + 30);
 
 				if (!inside) {
 					if (e.spr.visible) {
@@ -1949,39 +1994,69 @@ export function populateZoneNpcsAndSecrets(scene, { zoneKey, npcs = [], chests =
 			e.tag?.setVisible(d <= 150);
 			const p = now * 0.001 + e.ph;
 			if (!moving && e.action === 'meditate') {
-				if (!e.useStrip4) e.spr.setScale(e.baseScale, e.baseScale + Math.sin(p * 1.9) * 0.022);
+				e.spr.setScale(e.baseScale, e.baseScale + Math.sin(p * 2.1) * 0.03);
 				e.fxT += dt;
-				if (d <= 480 && e.fxT >= 1.8) {
+				if (d <= 540 && e.fxT >= 1.25) {
 					e.fxT = 0;
-					const qi = scene.add.circle(e.x + (Math.random() - 0.5) * 26, e.y - 38, 3.5, 0x7dd3fc, 0.7).setDepth(e.y + 4).setBlendMode(Phaser.BlendModes.ADD);
-					scene.tweens.add({ targets: qi, y: e.y - 76, alpha: 0, scale: 0.4, duration: 1100, onComplete: () => qi.destroy() });
+					const qiRing = scene.add.ellipse(e.x, e.y - 4, 34, 12, 0x38bdf8, 0).setStrokeStyle(1.8, 0x7dd3fc, 0.72).setDepth(e.y - 1);
+					scene.tweens.add({ targets: qiRing, scaleX: 1.8, scaleY: 1.6, alpha: 0, duration: 920, onComplete: () => qiRing.destroy() });
+					const qi = scene.add.circle(e.x + (Math.random() - 0.5) * 28, e.y - 36, 3.6, 0x7dd3fc, 0.85).setDepth(e.y + 4).setBlendMode(Phaser.BlendModes.ADD);
+					scene.tweens.add({ targets: qi, y: e.y - 84, alpha: 0, scale: 0.3, duration: 1050, onComplete: () => qi.destroy() });
 				}
 			} else if (!moving && e.action === 'sweep') {
-				if (!e.useStrip4) e.spr.angle = Math.sin(p * 2.8) * 3.5;
+				e.spr.angle = Math.sin(p * 3.1) * 4.2;
 				e.fxT += dt;
-				if (d <= 480 && e.fxT >= 1.6 && scene.textures.exists('sprint_dust_puff')) {
+				if (d <= 540 && e.fxT >= 1.15 && scene.textures.exists('sprint_dust_puff')) {
 					e.fxT = 0;
-					const dust = scene.add.image(e.x + (Math.random() - 0.5) * 20, e.y - 2, 'sprint_dust_puff').setDepth(e.y + 1).setAlpha(0.45).setScale(0.65);
-					scene.tweens.add({ targets: dust, y: e.y - 14, alpha: 0, scale: 1.25, duration: 480, onComplete: () => dust.destroy() });
+					const dust = scene.add.image(e.x + Math.sin(p * 3.1) * 14, e.y - 2, 'sprint_dust_puff').setDepth(e.y + 1).setAlpha(0.55).setScale(0.75);
+					scene.tweens.add({ targets: dust, y: e.y - 16, alpha: 0, scale: 1.45, duration: 500, onComplete: () => dust.destroy() });
+				}
+			} else if (!moving && e.action === 'sit_read') {
+				e.spr.setScale(e.baseScale, e.baseScale - Math.abs(Math.sin(p * 1.8)) * 0.028);
+				e.fxT += dt;
+				if (d <= 540 && e.fxT >= 1.55) {
+					e.fxT = 0;
+					const rune = scene.add.text(e.x + (Math.random() - 0.5) * 22, e.y - 82, Math.random() > 0.5 ? '✦' : '📜', { fontSize: '11px', color: '#fde68a' }).setOrigin(0.5).setDepth(e.y + 8).setAlpha(0.9);
+					scene.tweens.add({ targets: rune, y: e.y - 114, alpha: 0, duration: 1050, onComplete: () => rune.destroy() });
 				}
 			} else if (!moving && e.action === 'spar') {
-				const cyc = p % 2.6;
-				const lunge = cyc < 0.35 ? Math.sin((cyc / 0.35) * Math.PI) * 6 : 0;
+				const cyc = p % 2.2;
+				const lunge = cyc < 0.36 ? Math.sin((cyc / 0.36) * Math.PI) * 9 : 0;
 				e.spr.x = e.x + (e.spr.flipX ? -lunge : lunge);
-			} else if (!moving && e.action === 'forge_hammer') {
-				const cyc = p % 2.0;
 				e.fxT += dt;
-				if (d <= 480 && cyc > 0.32 && cyc < 0.46 && e.fxT >= 0.55) {
+				if (d <= 540 && cyc > 0.14 && cyc < 0.28 && e.fxT >= 0.75) {
 					e.fxT = 0;
-					const spk = scene.add.circle(e.x + 12, e.y - 28, 3, 0xfef08a, 0.92).setDepth(e.y + 6).setBlendMode(Phaser.BlendModes.ADD);
-					scene.tweens.add({ targets: spk, x: e.x + 28, y: e.y - 44, alpha: 0, duration: 280, onComplete: () => spk.destroy() });
+					const sx = e.x + (e.spr.flipX ? -26 : 26);
+					const slash = scene.add.arc(sx, e.y - 42, 18, e.spr.flipX ? 120 : -60, e.spr.flipX ? 240 : 60, false, 0x7dd3fc, 0).setStrokeStyle(3, 0xe0f2fe, 0.9).setBlendMode(Phaser.BlendModes.ADD).setDepth(e.y + 8);
+					scene.tweens.add({ targets: slash, scale: 1.45, alpha: 0, duration: 240, onComplete: () => slash.destroy() });
+				}
+			} else if (!moving && e.action === 'forge_hammer') {
+				const cyc = p % 1.8;
+				e.spr.angle = cyc < 0.32 ? -5 : (cyc < 0.48 ? 6 : 0);
+				e.fxT += dt;
+				if (d <= 540 && cyc > 0.32 && cyc < 0.48 && e.fxT >= 0.48) {
+					e.fxT = 0;
+					for (let k = 0; k < 2; k++) {
+						const spk = scene.add.circle(e.x + 12, e.y - 32, 3.2, k === 0 ? 0xfef08a : 0xf97316, 0.95).setDepth(e.y + 6).setBlendMode(Phaser.BlendModes.ADD);
+						scene.tweens.add({ targets: spk, x: e.x + 26 + k * 14, y: e.y - 48 - k * 10, alpha: 0, duration: 300, onComplete: () => spk.destroy() });
+					}
 				}
 			} else if (!moving && e.action === 'fish') {
+				e.spr.angle = Math.sin(p * 1.4) * 2.2;
 				e.fxT += dt;
-				if (d <= 480 && e.fxT >= 2.2) {
+				if (d <= 540 && e.fxT >= 1.6) {
 					e.fxT = 0;
-					const rip = scene.add.ellipse(e.x + 36, e.y + 6, 18, 6, 0xbae6fd, 0).setStrokeStyle(1.5, 0xe0f2fe, 0.65).setDepth(e.y - 2);
-					scene.tweens.add({ targets: rip, scaleX: 2.3, scaleY: 2.0, alpha: 0, duration: 900, onComplete: () => rip.destroy() });
+					const bx = e.x + (e.spr.flipX ? -38 : 38);
+					const rip = scene.add.ellipse(bx, e.y + 4, 18, 6, 0xbae6fd, 0).setStrokeStyle(1.6, 0xe0f2fe, 0.72).setDepth(e.y - 2);
+					scene.tweens.add({ targets: rip, scaleX: 2.3, scaleY: 2.0, alpha: 0, duration: 920, onComplete: () => rip.destroy() });
+				}
+			} else if (!moving && e.action === 'sell') {
+				e.spr.setScale(e.baseScale, e.baseScale + Math.sin(p * 3.0) * 0.032);
+				e.fxT += dt;
+				if (d <= 540 && e.fxT >= 1.75) {
+					e.fxT = 0;
+					const coin = scene.add.circle(e.x + (Math.random() - 0.5) * 18, e.y - 78, 4, 0xfbbf24, 0.92).setStrokeStyle(1, 0x78350f, 1).setDepth(e.y + 8);
+					scene.tweens.add({ targets: coin, y: e.y - 106, alpha: 0, scale: 0.7, duration: 760, onComplete: () => coin.destroy() });
 				}
 			} else if (!moving && !e.useStrip4 && !e.walkBaseKey) {
 				e.spr.setScale(e.baseScale, e.baseScale + Math.sin(p * 2.6) * 0.02);
@@ -1995,13 +2070,75 @@ export function populateZoneNpcsAndSecrets(scene, { zoneKey, npcs = [], chests =
 	else buildAll();
 }
 
-// Danh lam thắng cảnh thác nước dài rộng sống động: ưu tiên spritesheet 4 khung + màn nước chảy dọc + bọt/sương Camera-Culled
-export function addLivingWaterfall(scene, { x, y, texKey, scale = 1.25, foamColor = 0xe0f2fe, mistColor = 0xffffff, wide = false } = {}) {
+const WF_BIOME_PALETTE = {
+	son_mon: { cliff: 'ow_cliff_rock', rock: 'sm_flora_rock_lg', bank: 0x5c6b54, rim: 0x7c8570, deep: 0x1f6f9f, mid: 0x3b96c4, hi: 0xbae6fd },
+	truc_lam: { cliff: 'var_cliff_bamboo_rock', rock: 'tl_flora_rock_lg', bank: 0x4e6642, rim: 0x6f8760, deep: 0x1e6b6b, mid: 0x37948d, hi: 0xcdf7ee },
+	tang_kinh_cac: { cliff: 'var_cliff_moss_a', rock: 'lm_rockery', bank: 0x5b5245, rim: 0x807564, deep: 0x1d6870, mid: 0x359191, hi: 0xd1fae5 },
+	tuyet_son: { cliff: 'ow_cliff_ice', rock: 'ts_flora_rock_lg', bank: 0x6b8299, rim: 0xa8c5dc, deep: 0x2b6f9c, mid: 0x67b3d8, hi: 0xe0f2fe },
+	ma_vuc: { cliff: 'ow_cliff_lava', rock: 'lava_rock', bank: 0x362226, rim: 0x5e3430, deep: 0x991b1b, mid: 0xea580c, hi: 0xfde047 },
+	thien_gioi: { cliff: 'ow_cliff_jade', rock: 'var_cliff_flower_rock', bank: 0x8fa3a3, rim: 0xd4af37, deep: 0x1e7e99, mid: 0x42b4c9, hi: 0xf0fdfa },
+};
+
+function pushWaterCollider(scene, cx, cy, hw, hh, colliderMode = 'center') {
+	if (!scene.colliders) return;
+	if (colliderMode === 'topleft') scene.colliders.push({ x: cx - hw, y: cy - hh, w: hw * 2, h: hh * 2, isWater: true });
+	else scene.colliders.push({ x: cx, y: cy, hw, hh, isWater: true });
+}
+
+// Danh lam thắng cảnh thác nước TỰ NHIÊN: vách đá ôm lưng & 2 bên + hồ nước thật bờ đá rêu + va chạm isWater
+export function addLivingWaterfall(scene, { x, y, texKey, scale = 1.25, foamColor = 0xe0f2fe, mistColor = 0xffffff, wide = false, zoneKey = 'son_mon', colliderMode = 'center', skipBasin = false } = {}) {
 	if (!scene.textures.exists(texKey) && !SAMPLE_ASSETS.animatedPropSheets?.[texKey]) return null;
-	const dispW = wide ? Math.round(290 * scale) : Math.round(160 * scale);
-	const sh = addContactShadow(scene, x, y - 2, dispW * 1.1, (wide ? 48 : 34) * scale, y - 4);
-	const spr = createAnimatedProp(scene, x, y, texKey, { scale, depth: y });
 	if (!scene.cullables) scene.cullables = [];
+	const pal = WF_BIOME_PALETTE[zoneKey] || WF_BIOME_PALETTE.son_mon;
+	const dispW = wide ? Math.round(290 * scale) : Math.round(160 * scale);
+
+	if (!skipBasin) {
+		// 1. Vách đá tự nhiên ôm phía sau & hai bên thác
+		const cliffKey = scene.textures.exists(pal.cliff) ? pal.cliff : (scene.textures.exists('ow_cliff_rock') ? 'ow_cliff_rock' : null);
+		const rockKey = scene.textures.exists(pal.rock) ? pal.rock : (scene.textures.exists('sm_flora_rock_lg') ? 'sm_flora_rock_lg' : null);
+		if (cliffKey) {
+			const cBack = scene.add.image(x, y - 42 * scale, cliffKey).setOrigin(0.5, 1).setScale(1.32 * scale).setDepth(y - 16);
+			const cLeft = scene.add.image(x - dispW * 0.44, y - 6 * scale, cliffKey).setOrigin(0.5, 1).setScale(0.95 * scale).setDepth(y - 8);
+			const cRight = scene.add.image(x + dispW * 0.44, y - 6 * scale, cliffKey).setOrigin(0.5, 1).setScale(0.95 * scale).setFlipX(true).setDepth(y - 8);
+			scene.cullables.push(cBack, cLeft, cRight);
+		}
+		if (rockKey) {
+			for (const [rx, ry, rsc, fl] of [
+				[x - dispW * 0.56, y + 36, 0.92 * scale, false],
+				[x + dispW * 0.56, y + 36, 0.92 * scale, true],
+				[x - dispW * 0.34, y + 92, 0.72 * scale, true],
+				[x + dispW * 0.34, y + 92, 0.72 * scale, false],
+			]) {
+				const shR = addContactShadow(scene, rx, ry - 2, 68 * rsc, 16 * rsc, ry - 3);
+				const rk = scene.add.image(rx, ry, rockKey).setOrigin(0.5, 1).setScale(rsc).setFlipX(fl).setDepth(ry);
+				scene.cullables.push(shR, rk);
+			}
+		}
+
+		// 2. Hồ nước tự nhiên có viền đá rêu ở chân thác (depth = 4, nằm DƯỚI nhân vật & dưới mặt thác!)
+		const poolW = Math.round(dispW * 1.18);
+		const poolH = Math.round(118 * scale);
+		const poolY = y + Math.round(42 * scale);
+		const basin = scene.add.graphics().setDepth(4);
+		basin.fillStyle(pal.bank, 0.96);
+		basin.fillEllipse(x, poolY, poolW + 34, poolH + 26);
+		basin.fillStyle(pal.rim, 0.92);
+		basin.fillEllipse(x, poolY, poolW + 18, poolH + 14);
+		basin.fillStyle(pal.deep, 0.98);
+		basin.fillEllipse(x, poolY, poolW, poolH);
+		basin.fillStyle(pal.mid, 0.9);
+		basin.fillEllipse(x, poolY + 4, poolW * 0.78, poolH * 0.72);
+		basin.fillStyle(pal.hi, 0.42);
+		basin.fillEllipse(x - 12, poolY - 6, poolW * 0.42, poolH * 0.32);
+		scene.cullables.push(basin);
+
+		// Va chạm cứng cho thác + hồ nước khi đi bộ thường (bay Ngự Kiếm [F] xuyên qua được!)
+		pushWaterCollider(scene, x, y - 36 * scale, dispW * 0.46, 48 * scale, colliderMode);
+		pushWaterCollider(scene, x, poolY, poolW * 0.44, poolH * 0.42, colliderMode);
+	}
+
+	const sh = addContactShadow(scene, x, y - 2, dispW * 0.96, (wide ? 38 : 28) * scale, y - 4);
+	const spr = createAnimatedProp(scene, x, y, texKey, { scale, depth: y });
 	scene.cullables.push(sh);
 
 	// 3 dải nước chảy dọc liên tục trên thân thác
@@ -2025,7 +2162,7 @@ export function addLivingWaterfall(scene, { x, y, texKey, scale = 1.25, foamColo
 
 	// Gợn sóng đồng tâm rộng ở chân thác
 	for (let r = 0; r < 2; r++) {
-		const ripple = scene.add.ellipse(x, y - 8, (wide ? 175 : 88) * scale, (wide ? 36 : 22) * scale, foamColor, 0.18)
+		const ripple = scene.add.ellipse(x, y + 6, (wide ? 175 : 88) * scale, (wide ? 36 : 22) * scale, foamColor, 0.18)
 			.setStrokeStyle(2, mistColor, 0.65)
 			.setDepth(y + 1);
 		scene.tweens.add({
@@ -2085,11 +2222,11 @@ export function addLivingWaterfall(scene, { x, y, texKey, scale = 1.25, foamColo
 	return spr;
 }
 
-// Thác nước 3 tầng hùng vĩ (dành cho Tháp & Thác 3 Tầng Sơn Môn)
-export function addThreeTierWaterfall(scene, { x, y, texKey = 'wf_grand_jade', scale = 1.0 } = {}) {
-	addLivingWaterfall(scene, { x: x - 18, y: y - 188 * scale, texKey, scale: scale * 0.76, foamColor: 0xe0f2fe, wide: true });
-	addLivingWaterfall(scene, { x: x + 12, y: y - 94 * scale, texKey, scale: scale * 0.90, foamColor: 0xdff6ff, wide: true });
-	return addLivingWaterfall(scene, { x, y, texKey, scale: scale * 1.08, foamColor: 0xe0f2fe, wide: true });
+// Thác nước 3 tầng hùng vĩ có vách đá núi ôm trọn lưng & đổ vào hồ nước tự nhiên phía dưới
+export function addThreeTierWaterfall(scene, { x, y, texKey = 'wf_grand_jade', scale = 1.0, zoneKey = 'son_mon', colliderMode = 'center' } = {}) {
+	addLivingWaterfall(scene, { x: x - 14, y: y - 178 * scale, texKey, scale: scale * 0.76, foamColor: 0xe0f2fe, wide: true, zoneKey, colliderMode, skipBasin: true });
+	addLivingWaterfall(scene, { x: x + 10, y: y - 88 * scale, texKey, scale: scale * 0.90, foamColor: 0xdff6ff, wide: true, zoneKey, colliderMode, skipBasin: true });
+	return addLivingWaterfall(scene, { x, y, texKey, scale: scale * 1.05, foamColor: 0xe0f2fe, wide: true, zoneKey, colliderMode });
 }
 
 // Cổng dịch chuyển cổ trang lớn 4 khung có vòng xoáy linh quang, rune xoay nhẹ & nhãn gần (<= 160px)
@@ -2323,8 +2460,9 @@ export function spawnZoneBuildingsAndExpansion(scene, zoneKey, { colliderMode = 
 		const sc = b.scale || 1;
 		const hw = b.hw || 72;
 		const hh = b.hh || 28;
-		const sh = addContactShadow(scene, b.x, b.y - 2, b.shW || hw * 2.4, Math.max(20, hh * 1.15), b.y - 3);
-		const spr = createAnimatedProp(scene, b.x, b.y, b.key, { scale: sc, flipX: Boolean(b.flip), depth: b.y });
+		const sh = addContactShadow(scene, b.x, b.y - 2, b.shW || hw * 2.4, Math.max(20, hh * 1.15), (b.depth ?? b.y) - 3);
+		const spr = createAnimatedProp(scene, b.x, b.y, b.key, { scale: sc, flipX: Boolean(b.flip), depth: b.depth ?? b.y });
+		if (spr && b.tint != null && spr.setTint) spr.setTint(b.tint);
 		if (scene.cullables) scene.cullables.push(sh);
 		if (b.solid !== false && scene.colliders) {
 			if (colliderMode === 'topleft') scene.colliders.push({ x: b.x - hw, y: b.y - hh * 2, w: hw * 2, h: hh * 2 });

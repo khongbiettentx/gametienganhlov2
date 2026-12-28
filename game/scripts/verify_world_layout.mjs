@@ -24,7 +24,13 @@ function assetExists(relPath) {
 }
 
 function resolveObstaclePath(key) {
-	return SAMPLE_ASSETS.obstacles?.[key] || SAMPLE_ASSETS.npcStand?.[key] || SAMPLE_ASSETS.animatedPropSheets?.[key]?.path || SAMPLE_ASSETS.animatedNpcSheets?.[key]?.path || SAMPLE_ASSETS.spritesheets?.[key]?.path || null
+	return SAMPLE_ASSETS.obstacles?.[key]
+		|| SAMPLE_ASSETS.npcStand?.[key]
+		|| SAMPLE_ASSETS.animatedPropSheets?.[key]?.path
+		|| SAMPLE_ASSETS.animatedNpcSheets?.[key]?.path
+		|| SAMPLE_ASSETS.spritesheets?.[key]?.path
+		|| Object.values(SAMPLE_ASSETS.spritesheets || {}).find((s) => s.key === key)?.path
+		|| null
 }
 
 function rectGap(a, b) {
@@ -32,6 +38,24 @@ function rectGap(a, b) {
 	const dy = Math.max(a.y0 - b.y1, b.y0 - a.y1, 0)
 	return Math.hypot(dx, dy)
 }
+
+const BIOME_NPC_PREFIXES = {
+	son_mon: ['sm_', 'su_phu_sheet'],
+	truc_lam: ['tl_', 'thon_truong_sheet', 'tieu_thuong_sheet'],
+	tang_kinh_cac: ['tk_'],
+	tuyet_son: ['ts_'],
+	ma_vuc: ['mv_'],
+	thien_gioi: ['tg_', 'su_phu_sheet'],
+}
+const FORBIDDEN_BLDS = {
+	son_mon: ['grand_tl_teahouse', 'lm_gazebo'],
+	truc_lam: ['grand_tg_', 'grand_mv_', 'grand_ts_'],
+	tang_kinh_cac: ['bamboo_pavilion', 'grand_ts_', 'grand_mv_'],
+	tuyet_son: ['grand_tl_', 'grand_tg_', 'grand_mv_'],
+	ma_vuc: ['grand_tg_', 'grand_tl_', 'grand_ts_'],
+	thien_gioi: ['lm_gazebo', 'grand_tl_', 'grand_mv_', 'grand_ts_'],
+}
+const VALID_ACTIONS = new Set(['meditate', 'sweep', 'sit_read', 'forge_hammer', 'spar', 'fish', 'sell'])
 
 let failed = 0
 
@@ -124,6 +148,10 @@ for (const zone of zones) {
 			if (blds[i].key) {
 				const rp = resolveObstaclePath(blds[i].key)
 				if (!rp || !assetExists(rp)) errs.push(`Thiếu ảnh công trình ${blds[i].id}: key=${blds[i].key}`)
+				const forbid = FORBIDDEN_BLDS[zone] || []
+				if (forbid.some((p) => blds[i].key === p || blds[i].key.startsWith(p))) {
+					errs.push(`Kiến trúc lẫn vùng ${blds[i].id}: key=${blds[i].key} không hợp biome ${zone}`)
+				}
 			}
 		}
 
@@ -132,15 +160,29 @@ for (const zone of zones) {
 		if (npcs.length !== target.addedNpcs) {
 			errs.push(`Số NPC mới = ${npcs.length}, yêu cầu = ${target.addedNpcs}`)
 		}
+		const actionsSeen = new Set()
+		const allowedPrefixes = BIOME_NPC_PREFIXES[zone] || []
 		for (const n of npcs) {
-			const rp = resolveObstaclePath(n.imgKey || n.sheetKey)
-			if (!rp || !assetExists(rp)) errs.push(`Thiếu sprite NPC ${n.id}: ${n.imgKey || n.sheetKey}`)
+			const nk = n.imgKey || n.sheetKey
+			const rp = resolveObstaclePath(nk)
+			if (!rp || !assetExists(rp)) errs.push(`Thiếu sprite NPC ${n.id}: ${nk}`)
+			if (allowedPrefixes.length && !allowedPrefixes.some((p) => nk === p || nk.startsWith(p))) {
+				errs.push(`NPC lẫn biome ${n.id}: ${nk} không thuộc ${zone}`)
+			}
+			if (!VALID_ACTIONS.has(n.action)) {
+				errs.push(`NPC ${n.id} có action='${n.action}' (phải thuộc 7 hành động sinh hoạt)`)
+			} else {
+				actionsSeen.add(n.action)
+			}
 			const nearBld = blds.some((b) => Math.hypot(n.x - b.x, n.y - b.y) <= 220)
 			const nearRoad = roads.some((r) => distToSegment(n.x, n.y, r[0], r[1], r[2], r[3]) <= 140)
 			const nearBridge = rivers.some((rv) => rv.bridgeYs.some((by) => Math.hypot(n.x - rv.x, n.y - by) <= 200))
 			if (!nearBld && !nearRoad && !nearBridge) {
 				errs.push(`NPC ${n.id} (${n.x},${n.y}) bị cô lập — cách công trình/đường/cầu > 220px`)
 			}
+		}
+		if (actionsSeen.size < 3) {
+			errs.push(`Vùng ${zone} chỉ có ${actionsSeen.size} loại hành động NPC (cần >= 3)`)
 		}
 
 		// 5. Không đặt quái trong khu an toàn (bounds safe:true & cách teleport safe >= 450px)

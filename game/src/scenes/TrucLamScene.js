@@ -24,6 +24,8 @@ import {
 	resolveHeroAvatar,
 	getActiveHeroId,
 	applyHeroVisualEquipment,
+	HERO_MAP_SCALE,
+	NPC_MAP_SCALE,
 } from './MapNavigation'
 import ChunkManager, { OW_WORLD_W, OW_WORLD_H } from './ChunkManager'
 import { ZONE_SUBZONES, getZoneRoads, getZoneCourtyards, getZoneRivers } from '../data/subzones'
@@ -181,10 +183,12 @@ export default class TrucLamScene extends Phaser.Scene {
 			onTrigger: () => this.showNotice('🌿 Gió trúc thổi mát rượi — tinh thần trở nên minh mẫn!'),
 		})
 
-		// Thác nước Suối Ngọc đóng khung phía Bắc sân Center (sát bờ sông Đông)
-		addLivingWaterfall(this, { x: h2.x + 690, y: h2.y - 340, texKey: this.textures.exists('wf_grand_jade') ? 'wf_grand_jade' : 'lm_wf_mossy', scale: this.textures.exists('wf_grand_jade') ? 0.88 : 1.32, foamColor: 0xe0f2fe, wide: true })
-		this.spawnJumpingKoi(h2.x + 685, h2.y - 220, 500)
-		if (this.textures.exists('lm_pond_koi')) createAnimatedProp(this, h2.x + 685, h2.y - 205, 'lm_pond_koi', { originX: 0.5, originY: 0.5, scale: 1.08, depth: 12 })
+		// Thác nước Suối Ngọc tự nhiên (vách đá + hồ rêu) đặt NGOÀI mép Bắc sân Center (trên nền cỏ!)
+		const wfX = 7060
+		const wfY = sz[2].courtyard.y0 - 150
+		addLivingWaterfall(this, { x: wfX, y: wfY, texKey: this.textures.exists('wf_grand_jade') ? 'wf_grand_jade' : 'lm_wf_mossy', scale: this.textures.exists('wf_grand_jade') ? 0.88 : 1.32, foamColor: 0xe0f2fe, wide: true, zoneKey: 'truc_lam' })
+		this.spawnJumpingKoi(wfX, wfY + 42, 500)
+		if (this.textures.exists('lm_pond_koi')) createAnimatedProp(this, wfX, wfY + 48, 'lm_pond_koi', { originX: 0.5, originY: 0.5, scale: 1.05, depth: 5 })
 
 		// 4. Cổng dịch chuyển lớn 2 chiều đặt gọn trong sân Làng Trúc (tách xa 8 mái nhà!) & Miếu Cổ
 		const gateSM = { x: h0.x + 220, y: h0.y - 256 }
@@ -259,7 +263,7 @@ export default class TrucLamScene extends Phaser.Scene {
 		this.avatarCfg = kk
 		const activeHero = HEROES.find((h) => h.id === getActiveHeroId(this)) || HEROES[0]
 		this.playerShadow = addContactShadow(this, sx, sy + 2, 48, 15, sy - 1)
-		this.player = this.add.sprite(sx, sy, kk.key, 0).setOrigin(0.5, 1).setScale(2).setDepth(sy)
+		this.player = this.add.sprite(sx, sy, kk.key, 0).setOrigin(0.5, 1).setScale(HERO_MAP_SCALE).setDepth(sy)
 		applyHeroVisualEquipment(this, this.player)
 		this.player.play(kk.anims.idle.key)
 		this.playerLabel = this.add.text(sx, sy + 8, activeHero.name, { font: 'bold 14px "Noto Serif", serif', color: '#9ee7ff', backgroundColor: '#101721cc', padding: { x: 8, y: 2 } }).setOrigin(0.5, 0).setDepth(sy + 10)
@@ -424,8 +428,8 @@ export default class TrucLamScene extends Phaser.Scene {
 			const cfg = SAMPLE_ASSETS.spritesheets[spec.cfgKey]
 			const start = spec.waypoints[0]
 			const shadow = addContactShadow(this, start.x, start.y - 2, 48, 15, start.y - 1)
-			const sprite = this.add.sprite(start.x, start.y, cfg.key, cfg.standFrames.S).setOrigin(0.5, 1).setScale(2).setDepth(start.y)
-			const nameTag = this.add.text(start.x, start.y - 124, spec.name, { font: 'bold 13px "Noto Serif", serif', color: '#F6EFD9', backgroundColor: 'rgba(27,30,43,0.92)', padding: { x: 7, y: 2 } }).setOrigin(0.5, 1).setDepth(start.y + 30).setVisible(false)
+			const sprite = this.add.sprite(start.x, start.y, cfg.key, cfg.standFrames.S).setOrigin(0.5, 1).setScale(NPC_MAP_SCALE).setDepth(start.y)
+			const nameTag = this.add.text(start.x, start.y - 108, spec.name, { font: 'bold 13px "Noto Serif", serif', color: '#F6EFD9', backgroundColor: 'rgba(27,30,43,0.92)', padding: { x: 7, y: 2 } }).setOrigin(0.5, 1).setDepth(start.y + 30).setVisible(false)
 			const interactable = {
 				id: spec.id,
 				x: start.x,
@@ -452,10 +456,10 @@ export default class TrucLamScene extends Phaser.Scene {
 			zoneKey: 'truc_lam',
 			npcs: [
 				{ id: 'npc_tho_giay', name: 'Thợ giấy Mộc', imgKey: 'tl_npc_thogiay_s', x: this.paperPos.x, y: this.paperPos.y, action: 'sit_read', dialog: '📜 Thợ giấy Mộc: "Giấy của ta trắng đến đáng sợ. Đám Sơn Tặc trên Đường rừng còn giữ mực cổ!"', event: 'tl_paper_done' },
-				{ id: 'npc_be_na', name: 'Bé Na', imgKey: 'tl_npc_bena_s', x: h0.x + 64, y: h0.y + 112, action: 'idle', dialog: '🪁 Bé Na: "Anh tìm giúp em con diều rơi bên bờ Suối Ngọc nhé!"' },
-				{ id: 'npc_be_ti', name: 'Bé Tí', imgKey: 'tl_npc_beti_s', x: h0.x - 108, y: h0.y + 112, action: 'idle', dialog: '🤫 Bé Tí: "Suỵt! Sau bụi tre rậm ở Rừng Trúc Sâu (Bắc) có một ngách hang giấu rương báu đấy!"' },
+				{ id: 'npc_be_na', name: 'Bé Na', imgKey: 'tl_npc_bena_s', x: h0.x + 64, y: h0.y + 112, action: 'sweep', dialog: '🪁 Bé Na: "Anh tìm giúp em con diều rơi bên bờ Suối Ngọc nhé!"' },
+				{ id: 'npc_be_ti', name: 'Bé Tí', imgKey: 'tl_npc_beti_s', x: h0.x - 108, y: h0.y + 112, action: 'sit_read', dialog: '🤫 Bé Tí: "Suỵt! Sau bụi tre rậm ở Rừng Trúc Sâu (Bắc) có một ngách hang giấu rương báu đấy!"' },
 				{ id: 'npc_linh_gac', name: 'Lính gác', imgKey: 'tl_npc_linhgac_s', x: h0.x + 360, y: h0.y, action: 'spar', dialog: '🛡 Lính gác: "Nhấn [F] bật Ngự Kiếm để bay nhanh sang Suối Ngọc hoặc Miếu Cổ nhé!"' },
-				{ id: 'npc_lu_khach', name: 'Lữ khách', imgKey: 'tl_npc_lukhach_s', x: h0.x + 192, y: h0.y + 148, action: 'idle', dialog: '🧳 Lữ khách: "Phía bắc Trúc Lâm là Tàng Kinh Các… nghe nói sách ở đó cũng đang trắng dần."' },
+				{ id: 'npc_lu_khach', name: 'Lữ khách', imgKey: 'tl_npc_lukhach_s', x: h0.x + 192, y: h0.y + 148, action: 'sell', dialog: '🧳 Lữ khách: "Phía bắc Trúc Lâm là Tàng Kinh Các… nghe nói sách ở đó cũng đang trắng dần."' },
 				{ id: 'npc_ong_cau_ca', name: 'Ông câu cá', imgKey: 'tl_npc_ongcauca_s', x: this.anglerPos.x, y: this.anglerPos.y, action: 'fish', dialog: '🎣 Ông câu cá: "Cá thì nhớ, chữ FISH thì quên… Đúng rồi! Nhớ thêm từ thiên nhiên nhé!"', event: 'tl_angler_done' },
 			],
 		})
@@ -539,17 +543,17 @@ export default class TrucLamScene extends Phaser.Scene {
 			if (moving) {
 				const animKey = npc.cfg.anims[`walk_${npc.facing}`].key
 				if (npc.sprite.anims.currentAnim?.key !== animKey) npc.sprite.play(animKey)
-				npc.sprite.setScale(2, 2)
+				npc.sprite.setScale(NPC_MAP_SCALE, NPC_MAP_SCALE)
 			} else {
 				npc.sprite.anims.stop()
 				npc.sprite.setFrame(npc.cfg.standFrames[npc.facing] ?? npc.cfg.standFrames.S)
-				npc.sprite.setScale(2, 2 + Math.sin(npc.breathT * 2.8) * 0.024)
+				npc.sprite.setScale(NPC_MAP_SCALE, NPC_MAP_SCALE + Math.sin(npc.breathT * 2.8) * 0.022)
 			}
 			const nx = npc.sprite.x
 			const ny = npc.sprite.y
 			npc.sprite.setDepth(ny)
 			npc.shadow.setPosition(nx, ny - 2).setDepth(ny - 1)
-			npc.nameTag.setPosition(nx, ny - 124).setDepth(ny + 30).setVisible(distPlayer <= 140)
+			npc.nameTag.setPosition(nx, ny - 108).setDepth(ny + 30).setVisible(distPlayer <= 140)
 			npc.interactable.x = nx
 			npc.interactable.y = ny
 			if (npc.interactable.ring) npc.interactable.ring.setPosition(nx, ny + 2)
@@ -622,8 +626,10 @@ export default class TrucLamScene extends Phaser.Scene {
 
 	overlapsCollider(x, y) {
 		if (x < BOUNDS.minX || x > BOUNDS.maxX || y < BOUNDS.minY || y > BOUNDS.maxY) return true
-		if (this.chunkManager?.overlapsCollider(x, y, PLAYER_HALF_W, PLAYER_HALF_H)) return true
+		const ignoreWater = Boolean(this.isFlyingSword)
+		if (this.chunkManager?.overlapsCollider(x, y, PLAYER_HALF_W, PLAYER_HALF_H, { ignoreWater })) return true
 		for (const c of this.colliders) {
+			if (ignoreWater && c.isWater) continue
 			if (Math.abs(x - c.x) < PLAYER_HALF_W + c.hw && Math.abs(y - c.y) < PLAYER_HALF_H + c.hh) return true
 		}
 		return false

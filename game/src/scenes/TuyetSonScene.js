@@ -22,6 +22,7 @@ import {
 	preloadOpenWorldAssets,
 	resolveHeroAvatar,
 	applyHeroVisualEquipment,
+	HERO_MAP_SCALE,
 } from './MapNavigation.js';
 import ChunkManager, { OW_WORLD_W, OW_WORLD_H } from './ChunkManager.js';
 import { ZONE_SUBZONES, getZoneRoads, getZoneCourtyards, getZoneRivers } from '../data/subzones.js';
@@ -185,8 +186,8 @@ export default class TuyetSonScene extends Phaser.Scene {
 		// h1: Sườn Thông Tuyết (cổng quái bám mép Nam sân NW)
 		this.addProp(h1.x, sz[1].courtyard.y1 - 12, 'ts_str_gate_monster', 1.02, 0, 0, 52);
 
-		// h2: Hang Băng Pha Lê & Thác Băng đóng khung mép Tây sân South
-		addLivingWaterfall(this, { x: h2.x - 560, y: h2.y - 120, texKey: 'lm_wf_ice', scale: 1.32, foamColor: 0xbae6fd, mistColor: 0xf0f9ff, wide: true });
+		// h2: Hang Băng Pha Lê & Thác Băng tự nhiên NGOÀI mép Nam sân South (vách băng + hồ nước!)
+		addLivingWaterfall(this, { x: 6920, y: sz[2].courtyard.y1 + 170, texKey: 'lm_wf_ice', scale: 1.32, foamColor: 0xbae6fd, mistColor: 0xf0f9ff, wide: true, zoneKey: 'tuyet_son', colliderMode: 'topleft' });
 		addWarmGlow(this, h0.x, h0.y - 185, 88, 0xff8c3a, 0.28);
 		this.addProp(h2.x + 480, h2.y - 80, 'lm_crystal_boulder', 1.1, 52, 24, 44);
 		this.addProp(h2.x - 320, h2.y + 180, 'ts_prop_yak', 1.0, 52, 22, 36);
@@ -243,8 +244,8 @@ export default class TuyetSonScene extends Phaser.Scene {
 	}
 
 	createPlayer(startX, startY) {
-		this.playerShadow = addContactShadow(this, startX, startY + 2, 46, 15, startY - 2);
-		this.player = this.add.sprite(startX, startY, this.avatarCfg.key, 0).setOrigin(0.5, 0.86).setScale(1.12).setDepth(startY);
+		this.playerShadow = addContactShadow(this, startX, startY + 2, 48, 15, startY - 2);
+		this.player = this.add.sprite(startX, startY, this.avatarCfg.key, 0).setOrigin(0.5, 1).setScale(HERO_MAP_SCALE).setDepth(startY);
 		this.playerShadow.setDepth(startY - 2);
 		applyHeroVisualEquipment(this, this.player);
 		this.player.play(this.avatarCfg.anims.idle.key);
@@ -295,10 +296,10 @@ export default class TuyetSonScene extends Phaser.Scene {
 			zoneKey: 'tuyet_son',
 			npcs: [
 				{ id: 'ts_son', name: 'Đội trưởng Sơn', imgKey: 'ts_npc_doitruong_s', x: h0.x - 80, y: h0.y - 10, action: 'spar', dialog: '🛡 Đội trưởng Sơn: "Nhấn [F] Ngự Kiếm bay thẳng qua Sườn Thông Tuyết để gặp Thợ săn!"', event: 'ts_fire_done' },
-				{ id: 'ts_tuyet', name: 'Y sĩ Tuyết', imgKey: 'ts_npc_ysi_s', x: h0.x + 110, y: h0.y + 10, action: 'idle', dialog: '🍵 Y sĩ Tuyết: "Uống chén trà nóng đi — nhớ mang giáp chống Băng khi gặp Băng Long!"' },
+				{ id: 'ts_tuyet', name: 'Y sĩ Tuyết', imgKey: 'ts_npc_ysi_s', x: h0.x + 110, y: h0.y + 10, action: 'meditate', dialog: '🍵 Y sĩ Tuyết: "Uống chén trà nóng đi — nhớ mang giáp chống Băng khi gặp Băng Long!"' },
 				{ id: 'ts_hunter', name: 'Thợ săn câm', imgKey: 'ts_npc_thosan_s', x: h1.x - 120, y: h1.y + 10, action: 'spar', dialog: '🤫 Thợ săn câm: "(chỉ tay về Hang băng phía Nam — lắng nghe tiếng vang dưới lớp tinh thể!)"', event: 'ts_listen_done' },
 				{ id: 'ts_wood', name: 'Tiều phu', imgKey: 'ts_npc_tieuphu_s', x: h0.x + 190, y: h0.y + 95, flip: true, action: 'forge_hammer', dialog: '🪵 Tiều phu: "Lạnh thì chữ cũng đóng cứng. Ta để sẵn bó củi cạnh cầu treo!"' },
-				{ id: 'ts_yak', name: 'Cô bé chăn yak', imgKey: 'ts_npc_cobeyak_s', x: h2.x - 60, y: h2.y + 70, action: 'idle', dialog: '❄ Cô bé chăn yak: "Con nghe tiếng hát dưới thác băng… đàn yak cứ đứng nhìn hoài."', event: 'ts_yak_done' },
+				{ id: 'ts_yak', name: 'Cô bé chăn yak', imgKey: 'ts_npc_cobeyak_s', x: h2.x - 60, y: h2.y + 70, action: 'sell', dialog: '❄ Cô bé chăn yak: "Con nghe tiếng hát dưới thác băng… đàn yak cứ đứng nhìn hoài."', event: 'ts_yak_done' },
 			],
 			chests: [
 				{ id: 'ts_chest_1', x: h1.x + 180, y: h1.y + 30, imgKey: 'ts_prop_ruong_bang', label: 'Rương Sườn tuyết', coins: 115, xp: 65 },
@@ -320,9 +321,11 @@ export default class TuyetSonScene extends Phaser.Scene {
 	}
 
 	overlapsCollider(x, y) {
-		if (this.chunkManager?.overlapsCollider(x, y, 16, 10)) return true;
+		const ignoreWater = Boolean(this.isFlyingSword);
+		if (this.chunkManager?.overlapsCollider(x, y, 16, 10, { ignoreWater })) return true;
 		const px0 = x - 12, px1 = x + 12, py0 = y - 14, py1 = y;
 		for (const c of this.colliders) {
+			if (ignoreWater && c.isWater) continue;
 			if (px0 < c.x + c.w && px1 > c.x && py0 < c.y + c.h && py1 > c.y) return true;
 		}
 		return false;

@@ -23,6 +23,7 @@ import {
 	resolveHeroAvatar,
 	getActiveHeroId,
 	applyHeroVisualEquipment,
+	HERO_MAP_SCALE,
 } from './MapNavigation'
 import ChunkManager, { OW_WORLD_W, OW_WORLD_H } from './ChunkManager'
 import { ZONE_SUBZONES, getZoneRoads, getZoneCourtyards, getZoneRivers } from '../data/subzones'
@@ -177,14 +178,16 @@ export default class TangKinhCacScene extends Phaser.Scene {
 			this.addInteractable({ id: `desk_${dk.x}`, x: dk.x, y: dk.y, radius: 115, label: '📜 Bàn Đọc Cổ Ngữ', prompt: '[E] hoặc Click: Luyện Đọc Cổ Ngữ (Reading)', ringColor: 0xffd24a, sprite: spr, onTrigger: () => this.openReading() })
 		}
 
-		// 6. Sân Trong Hồ Sen & Thác Non Bộ đóng khung phía Đông sân South
-		addLivingWaterfall(this, { x: h3.x + 560, y: h3.y - 110, texKey: this.textures.exists('wf_grand_jade') ? 'wf_grand_jade' : 'lm_wf_mossy', scale: this.textures.exists('wf_grand_jade') ? 0.88 : 1.24, foamColor: 0xe0f2fe, wide: true })
+		// 6. Thác Non Bộ & Hồ Sen tự nhiên đặt NGOÀI mép Nam sân South (kèm va chạm nước isWater!)
+		const wfX = 6920
+		const wfY = sz[3].courtyard.y1 + 170
+		addLivingWaterfall(this, { x: wfX, y: wfY, texKey: this.textures.exists('wf_grand_jade') ? 'wf_grand_jade' : 'lm_wf_mossy', scale: this.textures.exists('wf_grand_jade') ? 0.88 : 1.24, foamColor: 0xe0f2fe, wide: true, zoneKey: 'tang_kinh_cac' })
 		addWarmGlow(this, h0.x + 196, h0.y - 120, 68, 0xffc86b, 0.25)
 		addWarmGlow(this, h2.x, h2.y + 40, 72, 0xffc86b, 0.24)
-		if (this.textures.exists('lm_pond_koi')) createAnimatedProp(this, h3.x + 548, h3.y + 16, 'lm_pond_koi', { originX: 0.5, originY: 0.5, scale: 1.12, depth: 12 })
-		this.spawnJumpingKoi(h3.x + 520, h3.y + 16, 400)
-		this.spawnJumpingKoi(h3.x + 576, h3.y + 24, 1500)
-		for (const [lx, ly] of [[h3.x + 480, h3.y - 10], [h3.x + 600, h3.y - 14], [h3.x + 536, h3.y + 52]]) {
+		if (this.textures.exists('lm_pond_koi')) createAnimatedProp(this, wfX, wfY + 48, 'lm_pond_koi', { originX: 0.5, originY: 0.5, scale: 1.08, depth: 5 })
+		this.spawnJumpingKoi(wfX - 28, wfY + 42, 400)
+		this.spawnJumpingKoi(wfX + 28, wfY + 48, 1500)
+		for (const [lx, ly] of [[wfX - 64, wfY + 24], [wfX + 64, wfY + 26], [wfX, wfY + 72]]) {
 			const pad = this.add.image(lx, ly, 'lotus_pad').setOrigin(0.5, 0.6).setScale(0.85).setDepth(ly)
 			registerWindFlora(this, pad, { mode: 'bob', baseY: ly, amp: 3, freq: 1.7 })
 		}
@@ -217,7 +220,7 @@ export default class TangKinhCacScene extends Phaser.Scene {
 		this.avatarCfg = kk
 		const activeHero = HEROES.find((h) => h.id === getActiveHeroId(this)) || HEROES[0]
 		this.playerShadow = addContactShadow(this, sx, sy + 2, 48, 15, sy - 1)
-		this.player = this.add.sprite(sx, sy, kk.key, 0).setOrigin(0.5, 1).setScale(2).setDepth(sy)
+		this.player = this.add.sprite(sx, sy, kk.key, 0).setOrigin(0.5, 1).setScale(HERO_MAP_SCALE).setDepth(sy)
 		applyHeroVisualEquipment(this, this.player)
 		this.player.play(kk.anims.idle.key)
 		this.playerLabel = this.add.text(sx, sy + 8, activeHero.name, { font: 'bold 14px "Noto Serif", serif', color: '#9ee7ff', backgroundColor: '#101721cc', padding: { x: 8, y: 2 } }).setOrigin(0.5, 0).setDepth(sy + 10)
@@ -259,7 +262,7 @@ export default class TangKinhCacScene extends Phaser.Scene {
 			zoneKey: 'tang_kinh_cac',
 			npcs: [
 				{ id: 'tk_an', name: 'Thủ thư An', imgKey: 'tk_npc_thuthu_s', x: h0.x + 90, y: h0.y - 35, action: 'sit_read', dialog: '📚 Thủ thư An: "Mỗi đêm mất thêm một kệ chữ. Giúp ta sắp lại sách quá hạn nhé!"', event: 'tk_overdue_done' },
-				{ id: 'tk_tieu_dong', name: 'Tiểu đồng', imgKey: 'tk_npc_tieudong_s', x: h1.x - 120, y: h1.y + 20, action: 'idle', dialog: '🕯 Tiểu đồng: "Suỵt! Đừng đánh thức những cuộn kinh cổ đang ngủ trên Tầng Mật."' },
+				{ id: 'tk_tieu_dong', name: 'Tiểu đồng', imgKey: 'tk_npc_tieudong_s', x: h1.x - 120, y: h1.y + 20, action: 'sweep', dialog: '🕯 Tiểu đồng: "Suỵt! Đừng đánh thức những cuộn kinh cổ đang ngủ trên Tầng Mật."' },
 				{ id: 'tk_lao_chep', name: 'Lão chép kinh', imgKey: 'tk_npc_laochep_s', x: h2.x + 160, y: h2.y + 20, action: 'sit_read', dialog: '🖋 Lão chép kinh: "Mang nghiên mực quý từ Gian Tây cho ta, ta đổi đồ tốt cho!"', event: 'tk_ink_done' },
 				{ id: 'tk_vu', name: 'Học giả Vũ', imgKey: 'tk_npc_hocgia_s', x: h2.x - 120, y: h2.y + 90, action: 'sit_read', dialog: '📖 Học giả Vũ: "Đọc chậm thôi — nghĩa thực sự nằm trong 2 dòng câu hỏi!"', event: 'tk_read_done' },
 				{ id: 'tk_ba_quet', name: 'Bà quét sân', imgKey: 'tk_npc_baquet_s', x: h1.x + 60, y: h1.y - 50, flip: true, action: 'sweep', dialog: '🧹 Bà quét sân: "Bí mật à? Kệ thứ ba ở Gian Đông biết xoay đấy… thử tìm xem!"' },
@@ -317,8 +320,10 @@ export default class TangKinhCacScene extends Phaser.Scene {
 
 	overlapsCollider(x, y) {
 		if (x < BOUNDS.minX || x > BOUNDS.maxX || y < BOUNDS.minY || y > BOUNDS.maxY) return true
-		if (this.chunkManager?.overlapsCollider(x, y, PLAYER_HALF_W, PLAYER_HALF_H)) return true
+		const ignoreWater = Boolean(this.isFlyingSword)
+		if (this.chunkManager?.overlapsCollider(x, y, PLAYER_HALF_W, PLAYER_HALF_H, { ignoreWater })) return true
 		for (const c of this.colliders) {
+			if (ignoreWater && c.isWater) continue
 			if (Math.abs(x - c.x) < PLAYER_HALF_W + c.hw && Math.abs(y - c.y) < PLAYER_HALF_H + c.hh) return true
 		}
 		return false

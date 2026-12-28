@@ -22,6 +22,7 @@ import {
 	preloadOpenWorldAssets,
 	resolveHeroAvatar,
 	applyHeroVisualEquipment,
+	HERO_MAP_SCALE,
 } from './MapNavigation.js';
 import ChunkManager, { OW_WORLD_W, OW_WORLD_H } from './ChunkManager.js';
 import { ZONE_SUBZONES, getZoneRoads, getZoneCourtyards, getZoneRivers } from '../data/subzones.js';
@@ -184,10 +185,12 @@ export default class ThienGioiScene extends Phaser.Scene {
 		// h1: Vườn Đào Tiên (2 công trình đối xứng)
 		this.addProp(bPeach.x, bPeach.y, 'lm_pergola_flower', 1.06, 48, 22, 48);
 
-		// h2: Hồ Linh Khí & Thác Ngân Hà đóng khung mép Tây sân South
-		addLivingWaterfall(this, { x: h2.x - 560, y: h2.y - 110, texKey: this.textures.exists('wf_grand_celestial') ? 'wf_grand_celestial' : 'lm_wf_celestial', scale: this.textures.exists('wf_grand_celestial') ? 0.88 : 1.32, foamColor: 0xbae6fd, mistColor: 0xffffff, wide: true });
+		// h2: Hồ Linh Khí & Thác Ngân Hà tự nhiên NGOÀI mép Nam sân South (vách ngọc + hồ thiên quang!)
+		const wfX = 6920;
+		const wfY = sz[2].courtyard.y1 + 170;
+		addLivingWaterfall(this, { x: wfX, y: wfY, texKey: this.textures.exists('wf_grand_celestial') ? 'wf_grand_celestial' : 'lm_wf_celestial', scale: this.textures.exists('wf_grand_celestial') ? 0.88 : 1.32, foamColor: 0xbae6fd, mistColor: 0xffffff, wide: true, zoneKey: 'thien_gioi', colliderMode: 'topleft' });
 		addWarmGlow(this, bSkyLib.x, bSkyLib.y + 12, 118, 0xfef08a, 0.25);
-		if (this.textures.exists('lm_pond_koi')) createAnimatedProp(this, h2.x - 548, h2.y + 16, 'lm_pond_koi', { originX: 0.5, originY: 0.5, scale: 1.12, depth: 12 });
+		if (this.textures.exists('lm_pond_koi')) createAnimatedProp(this, wfX, wfY + 48, 'lm_pond_koi', { originX: 0.5, originY: 0.5, scale: 1.08, depth: 5 });
 		this.addCelestialVfx(h2.x + 420, h2.y + 80, 0xfde047, 0.95);
 		const lotusShrine = this.addProp(h2.x + 420, h2.y + 80, 'golden_lotus_pedestal', 1.0, 84, 38, 54);
 		if (lotusShrine) this.registerInteractable(lotusShrine, h2.x + 420, h2.y + 80, 120, '[E] Khiêu Chiến Thiên Kiếp (Boss)', () => this.openBossChallenge());
@@ -217,8 +220,8 @@ export default class ThienGioiScene extends Phaser.Scene {
 	}
 
 	createPlayer(startX, startY) {
-		this.playerShadow = addContactShadow(this, startX, startY + 2, 46, 15, startY - 2);
-		this.player = this.add.sprite(startX, startY, this.avatarCfg.key, 0).setOrigin(0.5, 0.86).setScale(1.12).setDepth(startY);
+		this.playerShadow = addContactShadow(this, startX, startY + 2, 48, 15, startY - 2);
+		this.player = this.add.sprite(startX, startY, this.avatarCfg.key, 0).setOrigin(0.5, 1).setScale(HERO_MAP_SCALE).setDepth(startY);
 		this.playerShadow.setDepth(startY - 2);
 		applyHeroVisualEquipment(this, this.player);
 		this.player.play(this.avatarCfg.anims.idle.key);
@@ -268,7 +271,7 @@ export default class ThienGioiScene extends Phaser.Scene {
 			npcs: [
 				{ id: 'tg_van', name: 'Tiên lại Vân', imgKey: 'tg_npc_van_s', x: h0.x + 110, y: h0.y - 10, action: 'sit_read', dialog: '☁ Tiên lại Vân: "Sổ Trời chỉ còn đúng một trang… Vượt 3 ấn Nghe–Đọc–Cổ Ngữ nhé!"', event: 'tg_seals_done' },
 				{
-					id: 'tg_hac', name: 'Hạc đồng (Dịch chuyển)', imgKey: 'tg_npc_hacdong_s', x: h0.x + 210, y: h0.y - 40, action: 'idle',
+					id: 'tg_hac', name: 'Hạc đồng (Dịch chuyển)', imgKey: 'tg_npc_hacdong_s', x: h0.x + 210, y: h0.y - 40, action: 'meditate',
 					onInteract: (notify) => { if (this.player) this.player.setPosition(h4.x, h4.y + 120); notify('🕊 Hạc đồng đưa ngươi thẳng lên Đỉnh Trang Cuối!'); },
 				},
 				{ id: 'tg_vuon', name: 'Người giữ vườn', imgKey: 'tg_npc_giuvuon_s', x: h1.x - 60, y: h1.y + 20, flip: true, action: 'sweep', dialog: '🌸 Người giữ vườn: "Hoa tiên nở khi nghe đúng tên. Đây là chúc phúc hồi lực!"', event: 'tg_garden_done' },
@@ -299,9 +302,11 @@ export default class ThienGioiScene extends Phaser.Scene {
 	}
 
 	overlapsCollider(x, y) {
-		if (this.chunkManager?.overlapsCollider(x, y, 16, 10)) return true;
+		const ignoreWater = Boolean(this.isFlyingSword);
+		if (this.chunkManager?.overlapsCollider(x, y, 16, 10, { ignoreWater })) return true;
 		const px0 = x - 12, px1 = x + 12, py0 = y - 14, py1 = y;
 		for (const c of this.colliders) {
+			if (ignoreWater && c.isWater) continue;
 			if (px0 < c.x + c.w && px1 > c.x && py0 < c.y + c.h && py1 > c.y) return true;
 		}
 		return false;

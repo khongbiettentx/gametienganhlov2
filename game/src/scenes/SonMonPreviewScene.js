@@ -23,6 +23,8 @@ import {
 	resolveHeroAvatar,
 	getActiveHeroId,
 	applyHeroVisualEquipment,
+	HERO_MAP_SCALE,
+	NPC_MAP_SCALE,
 } from './MapNavigation'
 import ChunkManager, { OW_WORLD_W, OW_WORLD_H } from './ChunkManager'
 import { ZONE_SUBZONES, getZoneRoads, getZoneCourtyards, getZonePortalPlazas, getZoneRivers } from '../data/subzones'
@@ -241,7 +243,7 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 		}
 
 		this.masterPos = { x: h0.x, y: 5608 }
-		this.master = this.add.sprite(this.masterPos.x, this.masterPos.y, sp.key, 0).setOrigin(0.5, 1).setScale(2).setDepth(this.masterPos.y)
+		this.master = this.add.sprite(this.masterPos.x, this.masterPos.y, sp.key, 0).setOrigin(0.5, 1).setScale(NPC_MAP_SCALE).setDepth(this.masterPos.y)
 		this.master.play(sp.anims.idle.key)
 		this.master.setInteractive({ useHandCursor: true })
 		this.colliders.push({ x: this.masterPos.x, y: this.masterPos.y - 6, hw: 24, hh: 12 })
@@ -274,14 +276,14 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 					repeat: -1,
 				})
 			}
-			forgeNpc = this.add.sprite(this.forgePos.x, this.forgePos.y, thorenAnim.key, 0).setOrigin(0.5, 1).setScale(2).setDepth(this.forgePos.y)
+			forgeNpc = this.add.sprite(this.forgePos.x, this.forgePos.y, thorenAnim.key, 0).setOrigin(0.5, 1).setScale(NPC_MAP_SCALE).setDepth(this.forgePos.y)
 			forgeNpc.play(ak)
 			this.cullableAnims?.push?.(forgeNpc)
 		} else {
 			const forgeKey = this.textures.exists('sm_npc_thoren_s') ? 'sm_npc_thoren_s' : sp.key
 			forgeNpc = forgeKey === 'sm_npc_thoren_s'
-				? this.add.image(this.forgePos.x, this.forgePos.y, forgeKey).setOrigin(0.5, 1).setScale(2).setDepth(this.forgePos.y)
-				: this.add.sprite(this.forgePos.x, this.forgePos.y, forgeKey, 0).setOrigin(0.5, 1).setScale(1.9).setDepth(this.forgePos.y)
+				? this.add.image(this.forgePos.x, this.forgePos.y, forgeKey).setOrigin(0.5, 1).setScale(NPC_MAP_SCALE).setDepth(this.forgePos.y)
+				: this.add.sprite(this.forgePos.x, this.forgePos.y, forgeKey, 0).setOrigin(0.5, 1).setScale(NPC_MAP_SCALE).setDepth(this.forgePos.y)
 		}
 		addContactShadow(this, this.forgePos.x, this.forgePos.y + 2, 52, 15, this.forgePos.y - 2)
 		forgeNpc.setInteractive({ useHandCursor: true })
@@ -457,15 +459,15 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 				{ id: 'sm_d_sweep', name: 'Sư huynh Tịnh Trần', imgKey: 'sm_disc_sweep', x: h0.x - 216, y: 5952, action: 'sweep', dialog: '🧹 Tịnh Trần: "Quét sạch lá tùng mỗi sáng, lòng nhẹ tựa mây bay! Đệ nhớ giữ sân sạch nhé."' },
 				{ id: 'sm_d_read', name: 'Sư tỷ Nhã Khanh', imgKey: 'sm_disc_read', x: bAcad.x - 110, y: bAcad.y + 88, action: 'sit_read', dialog: '📜 Nhã Khanh: "Ta đang chép lại bảng từ vựng mới của Trúc Lâm. Đọc kỹ ví dụ là nhớ lâu nhất!"' },
 				{ id: 'sm_d_forge1', name: 'Đệ tử Thiết Hầu', imgKey: 'sm_disc_forge1', x: bForge.x - 96, y: bForge.y + 88, action: 'forge_hammer', dialog: '⚒ Thiết Hầu: "Thanh kiếm này vừa rèn xong! Đem đi thử lửa với đám quái Trúc Lâm đi!"' },
-				{ id: 'sm_d_forge2', name: 'Đệ tử Lục Phong', imgKey: 'sm_disc_forge2', x: bForge.x + 108, y: bForge.y + 88, flip: true, action: 'idle', dialog: '🤝 Lục Phong: "Mặc thêm đồ ở Túi đồ [I] nhớ chọn cả Linh Thú (Pet) đi cùng nhé!"' },
+				{ id: 'sm_d_forge2', name: 'Đệ tử Lục Phong', imgKey: 'sm_disc_forge2', x: bForge.x + 108, y: bForge.y + 88, flip: true, action: 'sell', dialog: '🤝 Lục Phong: "Mặc thêm đồ ở Túi đồ [I] nhớ chọn cả Linh Thú (Pet) đi cùng nhé!"' },
 				{ id: 'sm_d_sw1', name: 'Sư huynh Kiếm Nam', imgKey: 'sm_disc_sword1', x: bDojo.x - 84, y: bDojo.y + 112, action: 'spar', dialog: '⚔ Kiếm Nam: "Xuất chiêu gọn, giữ nhịp chắc! Đúng 3 câu liên tiếp được thưởng +1 Linh Khí!"' },
 				{ id: 'sm_d_sw2', name: 'Sư tỷ Băng Nhi', imgKey: 'sm_disc_sword2', x: bDojo.x + 84, y: bDojo.y + 112, flip: true, action: 'spar', dialog: '🥋 Băng Nhi: "Thế thủ vững mới phản kích chuẩn! Tới Võ Đường luyện thêm cùng bọn ta nào!"' },
 			],
 		})
 
-		// 7. Nhân vật + Camera bám mượt trên 16.384 × 12.288
+		// 7. Nhân vật + Camera bám mượt trên 16.384 × 12.288 (hero cao nhỉnh hơn NPC thường!)
 		const activeHero = HEROES.find((h) => h.id === getActiveHeroId(this)) || HEROES[0]
-		this.player = this.add.sprite(sx, sy, this.avatarCfg.key, 0).setOrigin(0.5, 1).setScale(2).setDepth(sy)
+		this.player = this.add.sprite(sx, sy, this.avatarCfg.key, 0).setOrigin(0.5, 1).setScale(HERO_MAP_SCALE).setDepth(sy)
 		applyHeroVisualEquipment(this, this.player)
 		this.player.play(this.avatarCfg.anims.idle.key)
 		this.playerShadow = addContactShadow(this, sx, sy + 2, 48, 15, sy - 1)
@@ -480,9 +482,11 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 			.setDepth(sy + 10)
 		this.cameras.main.setBounds(0, 0, WORLD_W, WORLD_H).startFollow(this.player, true, 0.1, 0.1)
 
-		// 8. Thác 3 tầng hùng vĩ & hồ koi đóng khung mép Đông của Tháp Thử Thách (không vướng sân!)
-		addThreeTierWaterfall(this, { x: h4.x + 430, y: h4.y - 60, texKey: this.textures.exists('wf_grand_jade') ? 'wf_grand_jade' : 'lm_wf_mossy', scale: this.textures.exists('wf_grand_jade') ? 0.92 : 1.35 })
-		if (this.textures.exists('lm_pond_koi')) createAnimatedProp(this, h4.x + 425, h4.y + 32, 'lm_pond_koi', { originX: 0.5, originY: 0.5, scale: 1.24, depth: 12 })
+		// 8. Thác 3 tầng hùng vĩ + vách đá & hồ nước tự nhiên ĐẶT NGOÀI mép Đông sân Tháp Thử Thách (KHÔNG đặt trên gạch!)
+		const wfX = sz[4].courtyard.x1 + 240
+		const wfY = h4.y - 40
+		addThreeTierWaterfall(this, { x: wfX, y: wfY, texKey: this.textures.exists('wf_grand_jade') ? 'wf_grand_jade' : 'lm_wf_mossy', scale: this.textures.exists('wf_grand_jade') ? 0.92 : 1.35, zoneKey: 'son_mon' })
+		if (this.textures.exists('lm_pond_koi')) createAnimatedProp(this, wfX, wfY + 56, 'lm_pond_koi', { originX: 0.5, originY: 0.5, scale: 1.15, depth: 5 })
 		addWarmGlow(this, h0.x - 196, 5675, 64, 0xffc86b, 0.24)
 		addWarmGlow(this, h0.x + 196, 5675, 64, 0xffc86b, 0.24)
 		addWarmGlow(this, forgeFirePos.x, forgeFirePos.y - 24, 86, 0xff7a33, 0.28)
@@ -775,8 +779,10 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 
 	overlapsCollider(x, y) {
 		if (x < BOUNDS.minX || x > BOUNDS.maxX || y < BOUNDS.minY || y > BOUNDS.maxY) return true
-		if (this.chunkManager?.overlapsCollider(x, y, PLAYER_HALF_W, PLAYER_HALF_H)) return true
+		const ignoreWater = Boolean(this.isFlyingSword)
+		if (this.chunkManager?.overlapsCollider(x, y, PLAYER_HALF_W, PLAYER_HALF_H, { ignoreWater })) return true
 		for (const c of this.colliders) {
+			if (ignoreWater && c.isWater) continue
 			if (Math.abs(x - c.x) < PLAYER_HALF_W + c.hw && Math.abs(y - c.y) < PLAYER_HALF_H + c.hh) return true
 		}
 		return false

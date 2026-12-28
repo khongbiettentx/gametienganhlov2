@@ -1,9 +1,9 @@
 # Tiến độ Phát triển Game: Kiếm Khách Chuyển Sinh – Bí Mật Cổ Ngữ
 
-- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K (`a6ff1e4`, `d45b801`), Polish World (`aa7eeb1`), UI Overhaul 5 màn hình (`ff3b515`), Cleanup (`963ca1d`), Nâng cấp 6/6 vùng (`aaa27b8`..`2625696`), Grand Architecture (`06665e3`), **Tái cấu trúc 4 Quy luật Bố cục Khế Linh Đạo + Vệt dẫn đường vàng (6/6 vùng, 2 sông + cầu, sân chữ nhật đối xứng, NPC bám cạnh, dọn mảnh thừa 7 `grand_*.png`, fix click-through DOM modal)**
+- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K (`a6ff1e4`, `d45b801`), Polish World (`aa7eeb1`), UI Overhaul 5 màn hình (`ff3b515`), Cleanup (`963ca1d`), Nâng cấp 6/6 vùng (`aaa27b8`..`2625696`), Grand Architecture (`06665e3`), 4 Quy luật Bố cục Khế Linh Đạo (`3a23975`), **Sửa dứt điểm 6 lỗi hiển thị & va chạm (khóa biome NPC/kiến trúc 6 vùng, chuẩn hóa scale `HERO=2.15`/`NPC=1.85`, bỏ icon trang bị lơ lửng, cầu depth=8 + va chạm nước cứng + bay `Ngự Kiếm [F]`, thác nước vách đá + hồ nước rêu ngoài nền gạch, đủ 7 hành động NPC)**
 - `DANG_LAM_DO:` Không
 - `BUOC_TIEP_THEO:` Chơi thử & đánh giá thực tế 6 vùng thế giới mở mới
-- `ASSET_MOI:` Giữ nguyên toàn bộ asset hiện có (không sinh sprite mới); đã dọn sạch mảnh vỡ thừa trên 7 file `game/public/assets/maps/grand/grand_*.png` (`grand_sm_bridge.png`, `grand_sm_bell.png`, `grand_tg_sky_library.png`, `grand_mv_ruin_arch.png`, `grand_tg_cloud_bridge.png`, `grand_tg_water_pavilion.png`, `grand_ts_guard_post.png`)
+- `ASSET_MOI:` Giữ nguyên toàn bộ asset hiện có (không sinh sprite mới); đã kiểm toán thành phần rời trên toàn bộ 24 `grand_*.png` và giữ nguyên đèn lồng/ghế/tia lửa gốc sau khi dọn 7 ảnh lỗi cắt ở `3a23975`
 - `TON_DONG:` Xem `CAN_VE.md` (`walk_N` của `thon_truong`/`tieu_thuong`, video Flow `24 tín dụng/clip`) và `BUGS.md` (6/6 đã sửa)
 
 > File ghi chú tiến độ chính thức của dự án (`Phaser 3 + Vite + Howler`). Mỗi khi hoàn thành tính năng hoặc giai đoạn mới, cập nhật thêm vào đây.
