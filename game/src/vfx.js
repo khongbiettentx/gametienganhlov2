@@ -1681,6 +1681,10 @@ export default class VFX {
 
 	// ---------- camera ----------
 	shake(strength = 0.005, dur = 140) {
+		try {
+			const s = JSON.parse(localStorage.getItem('kktv_settings_v1') || '{}')
+			if (s.reduceShake) return
+		} catch { /* ignore */ }
 		this.scene.cameras.main.shake(dur, strength)
 	}
 

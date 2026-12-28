@@ -64,7 +64,12 @@ export function buildMixedDeck({ zoneWords = [], allWords = [], stateMap = {}, s
 	pushUnique(pickN(due, nDue))
 	pushUnique(pickN(fresh, nNew))
 	if (out.length < size) {
-		pushUnique(pickN(zoneWords.length ? zoneWords : allWords, size - out.length))
+		const remainZone = zoneWords.filter((w) => !seen.has(norm(w)))
+		pushUnique(pickN(remainZone, size - out.length))
+	}
+	if (out.length < size) {
+		const remainAll = allWords.filter((w) => !seen.has(norm(w)))
+		pushUnique(pickN(remainAll, size - out.length))
 	}
 	return out
 }

@@ -1,5 +1,7 @@
 import audio from '../audio'
 import quests from '../quests'
+import storage from '../storage'
+import { playIntroCutscene, playZoneIntroCutscene, ZONE_INTRO_SCENES } from './cutscenes'
 
 const SETTINGS_KEY = 'kktv_settings_v1'
 
@@ -16,9 +18,10 @@ export function loadGameSettings() {
 		return {
 			textSpeed: ['slow', 'normal', 'fast'].includes(raw.textSpeed) ? raw.textSpeed : 'normal',
 			showHints: raw.showHints !== false,
+			reduceShake: Boolean(raw.reduceShake),
 		}
 	} catch {
-		return { textSpeed: 'normal', showHints: true }
+		return { textSpeed: 'normal', showHints: true, reduceShake: false }
 	}
 }
 
@@ -135,7 +138,16 @@ export function buildSettingsScreen(root, onBackHome, onAudioSync) {
 		hintBtn.textContent = st.showHints ? '⌨ Hướng dẫn phím: Bật' : '⌨ Hướng dẫn phím: Tắt'
 	})
 	hintRow.append(hintBtn)
-	secDisp.append(fsRow, speedRow, hintRow)
+	const shakeRow = h('div', 'set-row')
+	shakeRow.append(h('span', 'set-lbl', 'Giảm rung màn hình khi đánh:'))
+	const shakeBtn = h('button', 'set-toggle', st.reduceShake ? '🧘 Giảm rung: Bật' : '💥 Rung màn hình: Bật')
+	shakeBtn.addEventListener('click', () => {
+		st.reduceShake = !st.reduceShake
+		saveGameSettings(st)
+		shakeBtn.textContent = st.reduceShake ? '🧘 Giảm rung: Bật' : '💥 Rung màn hình: Bật'
+	})
+	shakeRow.append(shakeBtn)
+	secDisp.append(fsRow, speedRow, hintRow, shakeRow)
 
 	// 3. Dữ liệu
 	const secData = h('div', 'set-sec')
@@ -165,7 +177,39 @@ export function buildSettingsScreen(root, onBackHome, onAudioSync) {
 	confirmBox.append(yesBtn, noBtn)
 	resetWrap.append(resetBtn, confirmBox)
 	dataRow.append(saveBtn, resetWrap)
-	secData.append(dataRow)
+	// M13: Xuất / Nhập file lưu JSON an toàn (kèm saveVersion & sao lưu bản cũ)
+	const ioRow = h('div', 'set-row')
+	const exportBtn = h('button', 'set-toggle', '📤 Xuất file lưu (.json)')
+	exportBtn.addEventListener('click', () => {
+		const json = storage.exportAllSavesJson()
+		const blob = new Blob([json], { type: 'application/json' })
+		const url = URL.createObjectURL(blob)
+		const a = document.createElement('a')
+		a.href = url
+		a.download = `kiem_khach_save_v${storage.saveVersion}.json`
+		a.click()
+		URL.revokeObjectURL(url)
+		notice.textContent = '✅ Đã xuất file lưu JSON!'
+		notice.classList.remove('hidden')
+	})
+	const importLabel = h('label', 'set-toggle', '📥 Nhập file lưu (.json)')
+	importLabel.style.cssText = 'cursor:pointer;display:inline-flex;align-items:center;justify-content:center'
+	const importInput = document.createElement('input')
+	importInput.type = 'file'
+	importInput.accept = '.json,application/json'
+	importInput.style.display = 'none'
+	importInput.addEventListener('change', async () => {
+		const file = importInput.files?.[0]
+		if (!file) return
+		const text = await file.text()
+		const res = storage.importAllSavesJson(text)
+		notice.textContent = res.ok ? `✅ ${res.msg}` : `⚠ ${res.msg}`
+		notice.classList.remove('hidden')
+		importInput.value = ''
+	})
+	importLabel.append(importInput)
+	ioRow.append(exportBtn, importLabel)
+	secData.append(dataRow, ioRow)
 
 	const backBtn = h('button', 'btn primary set-back', '⬅ Quay lại Trang Chủ')
 	backBtn.addEventListener('click', () => {
@@ -205,6 +249,15 @@ export function renderQuestsModal(root) {
 		row.append(top, desc, rew)
 		list.append(row)
 	})
-	modal.append(head, list)
+	const replayRow = h('div', 'bagtabs')
+	const introBtn = h('button', 'bagtab', '🎬 Xem lại Intro 5 cảnh')
+	introBtn.addEventListener('click', () => playIntroCutscene(null, { forceReplay: true }))
+	replayRow.append(introBtn)
+	Object.entries(ZONE_INTRO_SCENES).forEach(([zKey, info]) => {
+		const zb = h('button', 'bagtab', `🎞 ${info.title.split('·')[1]?.trim() || zKey}`)
+		zb.addEventListener('click', () => playZoneIntroCutscene(zKey, null, { forceReplay: true }))
+		replayRow.append(zb)
+	})
+	modal.append(head, replayRow, list)
 	root.append(modal)
 }

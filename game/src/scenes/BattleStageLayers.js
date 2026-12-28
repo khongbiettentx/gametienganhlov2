@@ -1,5 +1,6 @@
-// Hệ thống 5 layer sàn đấu có chiều sâu cho cả 6 vùng (KHÔNG dùng 1 ảnh background dính liền)
-// Layer 1: Trời & Mây | Layer 2: Núi xa | Layer 3: Rừng/Công trình giữa | Layer 4: Mặt đất | Layer 5: Tiền cảnh
+// Hệ thống 7 layer parallax sàn đấu Anime HD cho cả 6 vùng (Mục 9.4 — KHÔNG dùng 1 background dính liền hay dải phẳng)
+// L1: Trời (0) | L2: Mây (0.05) | L3: Núi xa (0.1) | L4: Rừng/Công trình giữa (0.3)
+// L5: Mặt đất có phối cảnh thật (1.0) | L6: Cỏ/đá gần (1.0) | L7: Tiền cảnh 2 góc mép (1.15)
 import Phaser from 'phaser'
 import { GAME_W, GAME_H, GROUND_Y } from '../config'
 
@@ -175,14 +176,46 @@ export default class BattleStageLayers {
 		this.sunHalo.setFillStyle(cfg.sunColor, 0.22)
 		this.floorBase.setFillStyle(cfg.floorColor, 1)
 		this.floorBandG.clear()
-		// Vẽ đường viền phối cảnh sàn đấu 2.5D (dải đá ngang tách lớp)
-		this.floorBandG.fillStyle(cfg.floorStripe, 0.35)
-		this.floorBandG.fillRect(0, 290, GAME_W, 18)
-		this.floorBandG.fillRect(0, 398, GAME_W, 10)
-		this.floorBandG.fillRect(0, 505, GAME_W, 14)
+		// L5: Vẽ phối cảnh mặt đất thật (lưới đá/đất hội tụ về điểm tụ chân trời + viền sáng mặt sân, KHÔNG dải màu phẳng)
+		const hy = 296
+		const by = GAME_H
+		const vpX = GAME_W / 2
+		// Nền chuyển sắc chân trời (gradient bands mềm)
+		for (let i = 0; i < 6; i++) {
+			const y0 = hy + i * 72
+			this.floorBandG.fillStyle(i % 2 === 0 ? cfg.floorColor : cfg.floorStripe, 0.14 + i * 0.03)
+			this.floorBandG.fillRect(0, y0, GAME_W, 72)
+		}
+		// Đường đá hội tụ phối cảnh (11 tia hướng về điểm tụ giữa chân trời)
+		this.floorBandG.lineStyle(2, cfg.floorStripe, 0.34)
+		for (let k = -5; k <= 5; k++) {
+			const topX = vpX + k * 78
+			const botX = vpX + k * 235
+			this.floorBandG.lineBetween(topX, hy, botX, by)
+		}
+		// Đường ngang tăng dần khoảng cách theo phối cảnh
+		const perspRows = [308, 326, 352, 386, 430, 488, 560, 650]
+		perspRows.forEach((ry, idx) => {
+			this.floorBandG.lineStyle(idx > 4 ? 2.5 : 1.5, cfg.floorStripe, 0.22 + idx * 0.04)
+			this.floorBandG.lineBetween(0, ry, GAME_W, ry)
+		})
+		// Sân đấu oval nổi nhẹ giữa màn hình để tách rõ đội hình 4v5
+		this.floorBandG.fillStyle(0xffffff, 0.05)
+		this.floorBandG.fillEllipse(GAME_W / 2, 430, 980, 210)
 		this.waterBand.setVisible(this.visible && Boolean(cfg.waterStrip))
 
+		// L7: Tiền cảnh 2 góc mép (strictly x < 110 / x > 1170 — KHÔNG bao giờ che quái hoặc nhân vật)
 		this.clearDynamic()
+		for (const side of [-1, 1]) {
+			const fx = side < 0 ? 32 : GAME_W - 32
+			const frameTri = scene.add
+				.ellipse(fx, GAME_H - 36, 155, 210, cfg.fgTint, 0.62)
+				.setScrollFactor(0)
+				.setDepth(24.2)
+				.setVisible(this.visible)
+			scene.tweens.add({ targets: frameTri, x: fx + side * 6, duration: 2900, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
+			this.dynamicObjs.push(frameTri)
+		}
 
 		// Tia nắng xiên hoặc ánh dung nham
 		if (cfg.sunbeams) {

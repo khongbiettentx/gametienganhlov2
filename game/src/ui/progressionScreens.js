@@ -84,18 +84,22 @@ export function renderSkillTreeModal(root, initialHeroId = 'hero_1', onClose = n
 			const img = document.createElement('img')
 			img.src = def.icon
 			img.alt = def.name
+			const isMysteryUlt = def.row === 2 && lv === 0
+			const shownDesc = isMysteryUlt
+				? 'Truyền thuyết: “Khi Cổ Ngữ viên mãn, một thức này đủ chẻ đôi mây trời.”'
+				: def.desc
 			node.append(
 				img,
-				h('div', 'sk-node-name', def.name),
+				h('div', 'sk-node-name', isMysteryUlt ? '✦ Tuyệt học ẩn' : def.name),
 				h('div', 'sk-node-lv', `Cấp ${lv}/${def.maxLv}`)
 			)
-			node.title = def.desc
+			node.title = shownDesc
 			node.addEventListener('click', () => {
 				if (skillTree.upgrade(activeHeroId, def.id)) {
 					infoBar.textContent = `✅ Đã nâng ${def.name} lên cấp ${skillTree.getNodeLevel(activeHeroId, def.id)} (${def.desc})`
 					draw()
 				} else {
-					infoBar.textContent = `ℹ ${def.name}: ${def.desc} (Cần Điểm kỹ năng và mở khóa nhánh phía trên)`
+					infoBar.textContent = `ℹ ${isMysteryUlt ? 'Truyền thuyết' : def.name}: ${shownDesc}`
 				}
 			})
 			board.append(node)

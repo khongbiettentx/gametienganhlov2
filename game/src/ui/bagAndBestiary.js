@@ -4,6 +4,7 @@ import equipment, { EQUIP_SLOTS } from '../equipment'
 import skillTree from '../skillTree'
 import progress from '../progress'
 import { renderSkillTreeModal } from './progressionScreens'
+import { storyProgress } from './cutscenes'
 
 const SLOT_SVGS = {
 	mu: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 15c0-4.4 3.6-8 8-8s8 3.6 8 8"/><path d="M2 15h20v2H2z"/><circle cx="12" cy="5.5" r="1.5"/></svg>',
@@ -259,23 +260,33 @@ export function renderBestiaryModal(root, onChallenge) {
 		grid.replaceChildren()
 		const list = z === 'all' ? MONSTERS : MONSTERS.filter((m) => m.zone === z)
 		list.forEach((m) => {
-			const card = h('div', `bagcard clickable ${m.isBoss ? 'r-Huyềnthoại' : 'r-Hiếm'}`)
+			// M5b / Ch.16: Quái chưa từng gặp hiện bóng đen ???; boss vẫn giữ khung truyền thuyết
+			const seen = storyProgress.isMonsterSeen(m.id) || storyProgress.isMonsterSeen(m.name)
+			const card = h('div', `bagcard ${seen ? 'clickable' : ''} ${m.isBoss ? 'r-Huyềnthoại' : 'r-Hiếm'}`)
 			const img = h('img')
 			img.src = m.hdSprite || m.sprite
-			img.alt = m.name
+			img.alt = seen ? m.name : '???'
+			if (!seen) img.style.filter = 'brightness(0) opacity(0.55)'
 			const info = h('div', 'baginfo')
-			info.append(
-				h('div', 'bagname', `${m.isBoss ? '👑 ' : ''}${m.name}`),
-				h('div', 'bagmeta', `${m.zoneName} · [${m.element}] · HP ${m.hp} · ATK ${m.attack}`)
-			)
-			card.append(img, info)
-			if (onChallenge) {
-				card.title = `Khiêu chiến ${m.name}`
-				card.addEventListener('click', () => {
-					modal.remove()
-					onChallenge(m)
-				})
+			if (seen) {
+				info.append(
+					h('div', 'bagname', `${m.isBoss ? '👑 ' : ''}${m.name}`),
+					h('div', 'bagmeta', `${m.zoneName} · [${m.element}] · HP ${m.hp} · ATK ${m.attack}`)
+				)
+				if (onChallenge) {
+					card.title = `Khiêu chiến ${m.name}`
+					card.addEventListener('click', () => {
+						modal.remove()
+						onChallenge(m)
+					})
+				}
+			} else {
+				info.append(
+					h('div', 'bagname', `${m.isBoss ? '👑 ' : ''}???`),
+					h('div', 'bagmeta', `${m.zoneName} · Chưa chạm trán — vào vùng để khám phá`)
+				)
 			}
+			card.append(img, info)
 			grid.append(card)
 		})
 	}

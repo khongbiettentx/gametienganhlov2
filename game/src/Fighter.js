@@ -40,7 +40,9 @@ export default class Fighter {
 		this.hpBg = scene.add.rectangle(x + 8, feetY + 14, barW + 4, 13, 0x0f172a, 0.92).setStrokeStyle(1.5, 0xd97706, 0.95).setDepth(20)
 		this.hpFill = scene.add.rectangle(x + 8 - barW / 2, feetY + 14, barW, 9, dir < 0 ? 0x22c55e : 0xef4444, 1).setOrigin(0, 0.5).setDepth(21)
 		this.hpLabel = scene.add.text(x + 8, feetY + 14, '', { fontSize: '9px', fontStyle: 'bold', color: '#ffffff' }).setOrigin(0.5).setDepth(22)
-		this.nameTag = scene.add.text(x, feetY + 28, '', { fontSize: '10px', fontStyle: 'bold', color: '#fef3c7', backgroundColor: 'rgba(15,23,42,0.78)', padding: { x: 4, y: 1 } }).setOrigin(0.5, 0).setDepth(22)
+		this.nameTag = scene.add.text(x, feetY + 28, '', { fontSize: '12px', fontStyle: 'bold', color: '#F6EFD9', backgroundColor: 'rgba(27,30,43,0.90)', padding: { x: 6, y: 2 } }).setOrigin(0.5, 0).setDepth(22).setVisible(false)
+		this.sprite.on('pointerover', () => { if (this.nameTag && this.sprite.visible) this.nameTag.setVisible(true) })
+		this.sprite.on('pointerout', () => { if (this.nameTag && !this._isSelected && !this._isActiveTurn) this.nameTag.setVisible(false) })
 		this.hpBarW = barW
 		this.setCharacter(char)
 	}
@@ -95,13 +97,17 @@ export default class Fighter {
 	}
 
 	setSelected(sel) {
-		if (this.hpBg) this.hpBg.setStrokeStyle(sel ? 2.5 : 1.5, sel ? 0xfef08a : 0xd97706, 1)
+		this._isSelected = Boolean(sel)
+		if (this.hpBg) this.hpBg.setStrokeStyle(sel ? 2.5 : 1.5, sel ? 0xfef08a : 0xC9A24B, 1)
 		if (this.targetArrow) this.targetArrow.setVisible(Boolean(sel && this.sprite.visible))
+		if (this.nameTag) this.nameTag.setVisible(Boolean((this._isSelected || this._isActiveTurn) && this.sprite.visible))
 	}
 
 	setActiveTurn(active) {
-		if (this.hpBg) this.hpBg.setStrokeStyle(active ? 2.5 : 1.5, active ? 0x38bdf8 : 0xd97706, 1)
+		this._isActiveTurn = Boolean(active)
+		if (this.hpBg) this.hpBg.setStrokeStyle(active ? 2.5 : 1.5, active ? 0x38bdf8 : 0xC9A24B, 1)
 		if (this.turnRing) this.turnRing.setVisible(Boolean(active && this.sprite.visible))
+		if (this.nameTag) this.nameTag.setVisible(Boolean((this._isSelected || this._isActiveTurn) && this.sprite.visible))
 	}
 
 	setShielded(on) {

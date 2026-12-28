@@ -24,6 +24,9 @@ import { allWords } from './library'
 import { best } from './modes'
 import { ACADEMY_BANK } from './academy'
 import { BOSS_INTRO_DIALOGUES, BOSS_OUTRO_DIALOGUES } from './storyData'
+import { storyProgress, playEndingCutscene } from './ui/cutscenes'
+import leitner from './leitner'
+import { getZoneVocab, pickSmartDistractors } from './zoneVocab'
 import applyScenery from './scenery'
 import { setupExtras, SENTENCES } from './extras'
 
@@ -300,6 +303,10 @@ export default class Game {
 		}
 
 		this.enemies = enemyList.slice(0, 5).map((mData, idx) => {
+			// M5b / Ch.16: Ghi nhận loài quái đã chạm trán vào Sổ Quái
+			storyProgress.markMonsterSeen(mData.id)
+			storyProgress.markMonsterSeen(mData.name)
+			if (mData.catalogId) storyProgress.markMonsterSeen(mData.catalogId)
 			const f = eFighters[idx]
 			const spd = Number(mData.speed || 90)
 			const u = {
@@ -351,9 +358,11 @@ export default class Game {
 		const texKey = this.scene.textures.exists(preKey) ? preKey : 'enemy_1'
 		return {
 			id: texKey,
+			catalogId: m.id,
 			v2Zone: null,
 			v2Id: null,
 			name: m.name,
+			role: m.role || (isBoss ? 'Boss' : 'Lính thường'),
 			sprite: hdPath,
 			hdSprite: hdPath,
 			zone: zoneKey,
@@ -601,12 +610,17 @@ export default class Game {
 		}
 		if (this.run !== run) return
 
-		if (this.deck.length === 0) this.deck = storage.pickSrsDeck(this.words)
+		if (this.deck.length === 0) {
+			const zonePool = getZoneVocab(this.currentZone)
+			const basePool = this.words?.length >= 4 ? this.words : zonePool
+			this.deck = leitner.buildDeck(zonePool, basePool, 24)
+		}
 		const word = this.deck.pop()
 		const en2vi = Math.random() < 0.7
 		const key = en2vi ? 'vi' : 'en'
-		const pool = this.distractors(word, key)
-		const opts = shuffle([word, ...shuffle(pool).slice(0, 3)])
+		const smartPool = word.pos ? pickSmartDistractors(word, [...getZoneVocab(this.currentZone), ...this.words], 3) : this.distractors(word, key)
+		const pool = smartPool.length >= 3 ? smartPool : this.distractors(word, key)
+		const opts = shuffle([word, ...pool.slice(0, 3)])
 		this.q = {
 			word,
 			en2vi,
@@ -681,6 +695,7 @@ export default class Game {
 		this.ui.showToast(q.word)
 		speak(q.word.en)
 		storage.recordAnswer(q.word, ok, { removeOnStreak: this.level === 'revenge' })
+		leitner.record(q.word, ok)
 
 		if (this.pendingShieldBreak) {
 			this.pendingShieldBreak = false
@@ -816,7 +831,7 @@ export default class Game {
 	}
 
 	startShieldBreak() {
-		if (this.state !== 'question' || this.pendingBasic || this.pendingShieldBreak) return
+		if (this.state !== 'question' || this.pendingBasic || this.pendingShieldBreak || this.actionLock) return
 		const target = this.enemies?.[this.selectedEnemyIdx]?.alive ? this.enemies[this.selectedEnemyIdx] : (this.enemies || []).find((e) => e.shieldActive)
 		if (!target?.shieldActive) return
 		this.pendingShieldBreak = true
@@ -936,7 +951,7 @@ export default class Game {
 
 	// ----- Vật phẩm & Tuyệt kỹ chủ động -----
 	async useItem(id) {
-		if (this.state !== 'question' || this.pendingBasic || this.pendingShieldBreak) return
+		if (this.state !== 'question' || this.pendingBasic || this.pendingShieldBreak || this.actionLock) return
 		const unit = this.activeUnit?.side === 'hero' ? this.activeUnit : this.party?.[0]
 		if (!unit) return
 		const { vfx } = this.scene
@@ -992,7 +1007,7 @@ export default class Game {
 	}
 
 	async triggerSpiritAction(actionId) {
-		if (this.state !== 'question' || this.pendingBasic || this.pendingShieldBreak) return
+		if (this.state !== 'question' || this.pendingBasic || this.pendingShieldBreak || this.actionLock) return
 		const unit = this.activeUnit?.side === 'hero' ? this.activeUnit : this.party?.[0]
 		const target = this.enemies?.[this.selectedEnemyIdx]?.alive ? this.enemies[this.selectedEnemyIdx] : (this.enemies || []).find((e) => e.alive)
 		if (!unit || !target) return
@@ -1083,7 +1098,7 @@ export default class Game {
 	}
 
 	async triggerUltimate() {
-		if (this.state !== 'question' || this.rage < 100) return
+		if (this.state !== 'question' || this.rage < 100 || this.actionLock) return
 		const unit = this.activeUnit?.side === 'hero' ? this.activeUnit : this.party?.[0]
 		const target = this.enemies?.[this.selectedEnemyIdx]?.alive ? this.enemies[this.selectedEnemyIdx] : (this.enemies || []).find((e) => e.alive)
 		if (!unit || !target) return
@@ -1193,8 +1208,9 @@ export default class Game {
 		await this.wait(900)
 		if (this.state !== 'ended' || this.run !== run) return
 		const targetReturnPos = win ? this.returnPos : this.safePos
+		const isFinalBossWin = win && this.currentZone === 'thien_gioi' && Boolean(this.soloMonster?.isBoss || this.stageIndex === 2)
 		const openResult = () => {
-			this.ui.showResult({
+			const showRes = () => this.ui.showResult({
 				win,
 				note,
 				xpGain,
@@ -1213,6 +1229,13 @@ export default class Game {
 				returnOpts: targetReturnPos ? { spawn: targetReturnPos } : {},
 				onRevive: () => this.reviveAfterReview(),
 			})
+			if (isFinalBossWin) {
+				const sum = storage.getSummary()
+				const acc = sum.totalRight + sum.totalWrong > 0 ? Math.round((sum.totalRight / (sum.totalRight + sum.totalWrong)) * 100) : 0
+				playEndingCutscene({ totalWords: sum.totalRight + sum.totalWrong, totalRight: sum.totalRight, accuracy: acc, maxCombo: this.maxCombo }, showRes)
+			} else {
+				showRes()
+			}
 		}
 		const isBossWin = win && Boolean(this.soloMonster?.isBoss || this.level === 'boss_trial' || this.stageIndex === 2)
 		const outroKey = this.level === 'boss_trial' ? 'boss_trial' : this.currentZone

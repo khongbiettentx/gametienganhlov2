@@ -161,11 +161,66 @@ const audio = {
 		currentTrack = trackKey
 		const next = getHowl(trackKey)
 		if (activeHowl && activeHowl !== next) {
-			activeHowl.stop()
+			const prev = activeHowl
+			// Crossfade mượt 0.5 giây giữa các vùng / trận đấu (M8)
+			try {
+				if (typeof prev.fade === 'function') {
+					prev.fade(prev.volume(), 0, 500)
+					setTimeout(() => { if (prev !== activeHowl) prev.stop() }, 520)
+				} else {
+					prev.stop()
+				}
+			} catch { prev.stop() }
 		}
 		activeHowl = next
 		if (!prefs.bgm || !next) return
-		if (!next.playing()) next.play()
+		const vol = prefs.bgmVol ?? 0.35
+		try {
+			if (!next.playing()) next.play()
+			if (typeof next.fade === 'function') next.fade(0, vol, 500)
+			else next.volume(vol)
+		} catch { /* ignore */ }
+	},
+
+	// Hạ nhạc nền xuống 25% khi phát âm từ tiếng Anh (M8)
+	duckForSpeech(durationMs = 1500) {
+		if (!activeHowl || !prefs.bgm) return
+		const target = prefs.bgmVol ?? 0.35
+		try {
+			activeHowl.volume(target * 0.25)
+			clearTimeout(activeHowl.__duckTimer)
+			activeHowl.__duckTimer = setTimeout(() => {
+				try { activeHowl?.volume(prefs.bgmVol ?? 0.35) } catch { /* ignore */ }
+			}, durationMs)
+		} catch { /* ignore */ }
+	},
+
+	// Tiếng bước chân theo mặt đất (M8: cỏ / đá / gỗ / tuyết)
+	footstep(surface = 'grass') {
+		if (surface === 'stone') noise('bandpass', 700, 1400, 0.05, 0.1)
+		else if (surface === 'wood') tone('triangle', 165, 95, 0.06, 0.09)
+		else if (surface === 'snow') noise('highpass', 1800, 3600, 0.07, 0.08)
+		else noise('lowpass', 550, 900, 0.05, 0.08)
+	},
+
+	shieldBreak() {
+		noise('highpass', 2200, 6800, 0.28, 0.45)
+		tone('triangle', 1100, 440, 0.22, 0.22)
+		tone('sine', 1650, 660, 0.32, 0.18, 0.04)
+	},
+
+	uiHover() { tone('sine', 740, 820, 0.04, 0.05) },
+	uiClick() { tone('triangle', 520, 410, 0.06, 0.09) },
+	bagOpen() { noise('bandpass', 900, 1900, 0.09, 0.12) },
+	loot() {
+		tone('triangle', 784, 784, 0.09, 0.18)
+		tone('triangle', 1046, 1046, 0.14, 0.2, 0.07)
+	},
+	levelUp() {
+		tone('triangle', 523, 523, 0.14, 0.22)
+		tone('triangle', 659, 659, 0.14, 0.22, 0.1)
+		tone('triangle', 784, 784, 0.16, 0.22, 0.2)
+		tone('triangle', 1046, 1046, 0.32, 0.25, 0.32)
 	},
 
 	whoosh() {

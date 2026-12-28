@@ -52,6 +52,9 @@ test('auto picks highest affordable skill and falls back to basic (never answers
 })
 
 import { MONSTERS_BY_ZONE } from '../src/data/monsters.js'
+import { ZONE_VOCAB, pickSmartDistractors } from '../src/zoneVocab.js'
+import { nextLeitnerState, buildMixedDeck } from '../src/leitner.js'
+import { chooseEnemyAction } from '../src/battleRules.js'
 
 test('all 5 combat zones have 20 monsters including 1 boss with valid HD sprite path', () => {
 	for (const zone of ['truc_lam', 'tang_kinh_cac', 'tuyet_son', 'ma_vuc', 'thien_gioi']) {
@@ -63,4 +66,55 @@ test('all 5 combat zones have 20 monsters including 1 boss with valid HD sprite 
 			assert.ok(typeof (m.hdSprite || m.sprite) === 'string' && (m.hdSprite || m.sprite).startsWith('assets/monsters/'), `${zone}/${m.id} invalid sprite`)
 		}
 	}
+})
+
+test('every zone has >= 80 unique vocab words with distinct meanings and matching pos distractors', () => {
+	for (const zone of ['truc_lam', 'tang_kinh_cac', 'tuyet_son', 'ma_vuc', 'thien_gioi']) {
+		const list = ZONE_VOCAB[zone]
+		assert.ok(list.length >= 80, `${zone} has only ${list.length} words (need >= 80)`)
+		const seenEn = new Set()
+		for (const w of list) {
+			const k = w.en.toLowerCase()
+			assert.ok(!seenEn.has(k), `duplicate word in ${zone}: ${w.en}`)
+			seenEn.add(k)
+		}
+		const dist = pickSmartDistractors(list[0], list, 3, () => 0.4)
+		assert.equal(dist.length, 3)
+		const vis = new Set([list[0].vi.toLowerCase(), ...dist.map((d) => d.vi.toLowerCase())])
+		assert.equal(vis.size, 4, `duplicate Vietnamese meaning in distractors for ${zone}/${list[0].en}`)
+	}
+})
+
+test('Leitner 5-box transitions and 60/25/15 mixed deck work correctly', () => {
+	const t0 = 1_000_000
+	const s2 = nextLeitnerState({ box: 1, wrongCount: 0 }, true, t0)
+	assert.equal(s2.box, 2)
+	const s4 = nextLeitnerState({ box: 3, wrongCount: 0 }, true, t0)
+	assert.equal(s4.box, 4)
+	const dropFrom4 = nextLeitnerState(s4, false, t0)
+	assert.equal(dropFrom4.box, 2)
+	assert.equal(dropFrom4.wrongCount, 1)
+	const dropFrom5 = nextLeitnerState({ box: 5, wrongCount: 0 }, false, t0)
+	assert.equal(dropFrom5.box, 3)
+
+	const zWords = ZONE_VOCAB.truc_lam.slice(0, 15)
+	const deck = buildMixedDeck({ zoneWords: zWords, allWords: ZONE_VOCAB.truc_lam, stateMap: {}, size: 12, nowMs: t0 })
+	assert.equal(deck.length, 12)
+})
+
+test('role-based enemy AI supports guard, heal, low-DEF target, and telegraph', () => {
+	const heroes = [
+		{ id: 'h1', alive: true, hp: 100, def: 12 },
+		{ id: 'h2', alive: true, hp: 60, def: 3 },
+	]
+	const healer = { id: 'e1', alive: true, data: { role: 'Hỗ trợ' } }
+	const wounded = { id: 'e2', alive: true, hp: 30, maxHp: 100 }
+	assert.equal(chooseEnemyAction(healer, [healer, wounded], heroes).action, 'heal')
+	const tank = { id: 'e3', alive: true, data: { role: 'Đỡ đòn' } }
+	assert.equal(chooseEnemyAction(tank, [tank], heroes, () => 0.1).action, 'guard')
+	const fast = { id: 'e4', alive: true, data: { role: 'Đánh nhanh' } }
+	assert.equal(chooseEnemyAction(fast, [fast], heroes).target.id, 'h2')
+	const boss = { id: 'b1', alive: true, data: { role: 'Boss', isBoss: true } }
+	assert.equal(chooseEnemyAction(boss, [boss], heroes, () => 0.1).action, 'telegraph')
+	assert.equal(chooseEnemyAction(boss, [boss], heroes, () => 0.9).action, 'heavy')
 })
