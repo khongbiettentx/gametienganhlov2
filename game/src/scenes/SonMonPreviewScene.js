@@ -25,6 +25,7 @@ import quests from '../quests'
 import progress from '../progress'
 import storage from '../storage'
 import { playIntroCutscene } from '../ui/cutscenes'
+import { openNpcDialogue, closeNpcDialogue } from '../ui/npcDialogue'
 
 const PLAYER_HALF_W = 18
 const PLAYER_HALF_H = 10
@@ -532,7 +533,7 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 			.setScrollFactor(0)
 			.setDepth(9200)
 			.setInteractive({ useHandCursor: true })
-		bestBtn.on('pointerdown', () => this.openDomModal((ui) => ui.showBestiary100?.()))
+		bestBtn.on('pointerdown', () => this.openDomModal((ui, done) => ui.showBestiary100?.(done)))
 
 		attachSubzoneSystem(this, 'son_mon')
 		attachMapPerformanceAndSprint(this, { baseSpeed: 245, sprintMult: 1.75, swordMult: 3.5 })
@@ -616,37 +617,30 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 	}
 
 	buildDialogueBox() {
-		this.dlgGroup = this.add.container(0, 0).setScrollFactor(0).setDepth(1100).setVisible(false)
-		const bg = this.add.rectangle(GAME_W / 2, 608, 920, 148, 0x0e1722, 0.94).setStrokeStyle(2, 0xcfa346)
-		bg.setInteractive({ useHandCursor: true })
-		bg.on('pointerdown', () => this.advanceDialogue())
-		this.dlgSpeaker = this.add.text(204, 548, '', { font: 'bold 18px "Noto Serif", serif', color: '#ffd24a' })
-		this.dlgSkip = this.add
-			.text(1080, 546, 'Bỏ qua ⏭', { font: 'bold 13px "Noto Serif", serif', color: '#ffd7b8', backgroundColor: '#283647', padding: { x: 10, y: 4 } })
-			.setOrigin(1, 0)
-			.setInteractive({ useHandCursor: true })
-		this.dlgSkip.on('pointerdown', () => this.closeDialogue())
-		this.dlgBody = this.add.text(204, 578, '', { font: '600 16px "Noto Serif", serif', color: '#f3e6c4', wordWrap: { width: 870 }, lineSpacing: 6 })
-		this.dlgHint = this.add.text(1080, 662, 'Nhấn [E] / Click để tiếp tục ▸', { font: 'bold 14px "Noto Serif", serif', color: '#9ee7ff' }).setOrigin(1, 1)
-		this.dlgGroup.add([bg, this.dlgSpeaker, this.dlgSkip, this.dlgBody, this.dlgHint])
+		// Khung thoại NPC dùng DOM Celeste (npcDialogue.js)
+		this.dialogueLines = null
 	}
 
 	openDialogue(lines, { skippable = false, onClose = null } = {}) {
 		this.dialogueLines = lines
-		this.dialogueIdx = 0
 		this.dialogueOnClose = onClose
-		this.dlgSkip.setVisible(skippable)
-		this.showDialogueLine()
+		this.promptText?.setVisible(false)
+		openNpcDialogue({
+			lines,
+			skippable,
+			onDone: () => {
+				const cb = this.dialogueOnClose
+				this.dialogueLines = null
+				this.dialogueOnClose = null
+				if (cb) cb()
+				this.refreshQuestHud()
+			},
+		})
 	}
 
 	closeDialogue() {
 		if (!this.dialogueLines) return
-		const cb = this.dialogueOnClose
-		this.dialogueLines = null
-		this.dialogueOnClose = null
-		this.dlgGroup.setVisible(false)
-		if (cb) cb()
-		this.refreshQuestHud()
+		closeNpcDialogue()
 	}
 
 	openMasterDialogue() {
@@ -675,22 +669,9 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 		return this.openDialogue([{ speaker: 'Sư phụ Sơn Môn', text: 'Con đã hoàn thành toàn bộ thử thách hiện tại tại Sơn Môn! Hãy bước vào Trúc Lâm để tiếp tục hành trình.' }])
 	}
 
-	showDialogueLine() {
-		const line = this.dialogueLines[this.dialogueIdx]
-		this.dlgSpeaker.setText(line.speaker)
-		this.dlgBody.setText(line.text)
-		const isLast = this.dialogueIdx >= this.dialogueLines.length - 1
-		this.dlgHint.setText(isLast ? '[E] / Click để đóng ✓' : '[E] / Click để tiếp tục ▸')
-		this.dlgGroup.setVisible(true)
-		this.promptText.setVisible(false)
-	}
+	showDialogueLine() {}
 
-	advanceDialogue() {
-		if (!this.dialogueLines) return
-		this.dialogueIdx++
-		if (this.dialogueIdx < this.dialogueLines.length) return this.showDialogueLine()
-		this.closeDialogue()
-	}
+	advanceDialogue() {}
 
 	refreshQuestHud() {
 		const iconState = quests.getNpcIconState()

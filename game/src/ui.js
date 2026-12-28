@@ -5,6 +5,7 @@ import { UI_CSS } from './ui/styles'
 import { renderBagModal, renderBestiaryModal } from './ui/bagAndBestiary'
 import { buildSettingsScreen, renderQuestsModal } from './ui/settingsAndQuests'
 import { renderSkillTreeModal, showLevelUpModal, openReviveReviewModal } from './ui/progressionScreens'
+import { openNpcDialogue } from './ui/npcDialogue'
 import { speak } from './speech'
 import storage from './storage'
 import progress from './progress'
@@ -790,49 +791,15 @@ export default class UI {
 	}
 
 	showStoryDialogue(lines = [], onDone = null) {
-		this.root.querySelector('.story-dlg')?.remove()
-		if (!Array.isArray(lines) || !lines.length) {
-			onDone?.()
-			return
-		}
-		const ov = h('div', 'overlay story-dlg')
-		const box = h('div', 'story-box panel')
-		const head = h('div', 'story-head')
-		const speaker = h('span', 'story-speaker', '')
-		const skip = h('button', 'back-sm', 'Bỏ qua ⏭')
-		const text = h('div', 'story-text', '')
-		const next = h('button', 'btn primary story-next', 'Tiếp tục ▸')
-		head.append(speaker, skip)
-		box.append(head, text, next)
-		ov.append(box)
-		this.root.append(ov)
-
-		let idx = 0
-		const finish = () => {
-			ov.remove()
-			onDone?.()
-		}
-		const draw = () => {
-			const ln = lines[idx]
-			speaker.textContent = ln.speaker || 'Cổ Ngữ'
-			text.textContent = ln.text || ''
-			next.textContent = idx >= lines.length - 1 ? 'Đóng ✓' : 'Tiếp tục ▸'
-		}
-		skip.addEventListener('click', finish)
-		next.addEventListener('click', () => {
-			idx++
-			if (idx >= lines.length) finish()
-			else draw()
-		})
-		draw()
+		openNpcDialogue({ lines, skippable: true, onDone })
 	}
 
 	showSkillTree(onClose = null) {
 		renderSkillTreeModal(this.root, this.heroId || HEROES[0].id, onClose)
 	}
 
-	showBestiary100() {
-		renderBestiaryModal(this.root, (m) => this.h.onSoloMonster?.(m))
+	showBestiary100(onClose = null) {
+		renderBestiaryModal(this.root, (m) => this.h.onSoloMonster?.(m), { onClose })
 	}
 
 	showLobbyNotice(msg) {

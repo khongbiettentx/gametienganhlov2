@@ -1,8 +1,8 @@
 # Tiến độ Phát triển Game: Kiếm Khách Chuyển Sinh – Bí Mật Cổ Ngữ
 
-- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K (`a6ff1e4`, `d45b801`), Polish World (`aa7eeb1`)
+- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K (`a6ff1e4`, `d45b801`), Polish World (`aa7eeb1`), UI Overhaul 5 màn hình (Moonlighter / Blasphemous / Wargroove / Stardew / Celeste)
 - `DANG_LAM_DO:` Không
-- `BUOC_TIEP_THEO:` Sẵn sàng chơi thử trên `http://localhost:8000/` (tùy chọn dời nhẹ `Bia Suối Ngọc` ra khỏi giữa thác `wf_grand_jade`)
+- `BUOC_TIEP_THEO:` Chơi thử bản UI Overhaul trên `http://localhost:8000/` (`0 console error`, `8/8` unit test PASS)
 - `ASSET_MOI:` Polish World: 6 sheet Google Flow (`0 tín dụng`, `Nano Banana 2.1`) → 28 asset (`wf_grand_jade/celestial 520px`, `portal_grand_jade/gold`, 8 `sm_disc_*`, 12 `var_*`, 4 dải `pet_*_walk` 4 khung) — `28/28` đạt `alpha=[0,255]`, `mag=0`, `half=0`
 - `TON_DONG:` Xem `CAN_VE.md` (`walk_N` của `thon_truong`/`tieu_thuong`, video Flow `24 tín dụng/clip`) và `BUGS.md` (6/6 đã sửa)
 
@@ -227,4 +227,20 @@
   - Thêm sân làng + đường đá nối vào `vertLeft` / `mainLower` tại `c=21..41, r=28..40` (`x=672..1344, y=1232..1648`, chừa rộng tránh quái tuần tra `(1450, 1420)` và suối).
   - Đặt cả 4 props & 2 NPC ở `.setScale(2)` khớp tỉ lệ `Hero`, bóng đổ mềm tiếp xúc, collider sát chân tường/đế để đi ra sau Y-sorting (`depth = y`), tương tác `[E]`/Click cho Giếng đá, Thôn Trưởng & Tiểu Thương, đánh dấu trên Minimap.
   - Thư mục trung gian & script hậu kỳ nằm riêng trong `pixel_lang_truc/` (không chạm `tools/`).
+
+---
+
+## 9. UI Overhaul 5 Màn Hình & Sửa 2 Lỗi Tồn Đọng (`Moonlighter` / `Blasphemous` / `Wargroove` / `Stardew` / `Celeste`)
+- **Hệ thống quản lý Modal LIFO & phím `Esc` (`game/src/ui/modalManager.js`):** Đóng duy nhất cửa sổ trên cùng (`Esc`), khôi phục focus về canvas (`resetKeys` + `queueMicrotask`), gắn guard tránh `TuyetSonScene` / `MaVucScene` / `ThienGioiScene` thoát nhầm về sảnh khi bấm `Esc` đóng modal.
+- **Sửa 2 lỗi tồn đọng:**
+  - **Phím `L` (`attachAmbientLighting`):** chuyển sang `window` capture `keydown` (`KeyL` / `'l'`), luôn đổi mượt `☀ Sáng → 🌇 Hoàng hôn → 🌙 Đêm` ngay sau khi đóng `[I]`, `[K]`, `[M]` và thoại NPC.
+  - **`Bia Suối Ngọc` (`game/src/data/subzones.js`):** dời từ `(7420, 6120)` sang **`(7650, 6320)`** cạnh bờ Đông Nam hồ cá koi, không chắn trước tầng giữa thác `wf_grand_jade`.
+- **5 Màn hình UI mới** (bảng màu `#1B1E2B`, `#C9A24B`, `#F6EFD9`, font tiếng Việt dễ đọc không monospace, nội dung `>= 16px`, nhãn phụ `>= 13px`):
+  1. **Túi đồ `[I]`, Đội hình & Pet (`game/src/ui/bagAndBestiary.js`):** cuốn sổ mở đôi kiểu Moonlighter (thanh đội hình 5 nhân vật phía trên, trang trái 5 tab + lưới + chi tiết, trang phải sân khấu nhân vật 8 ô trang bị + 4 Pet, thẻ đánh dấu sách thò mép phải hiển thị Lực chiến & so sánh xanh/đỏ).
+  2. **Cây Kỹ Năng `[K]` (`game/src/skillTree.js`, `game/src/ui/progressionScreens.js`):** bố cục tối cổ kính kiểu Blasphemous, tách biệt 100% tên/icon/mô tả/lore của cả 5 nhân vật (`Kiếm Pháp Nhập Môn`, `Phù Chú Nhập Môn`, `Linh Bộ Nhập Môn`, `Cổ Ngữ Khai Tâm`, `Ảnh Đao Nhập Môn`), sơ đồ nhánh hình thoi dọc bên trái và khung minh họa + mô tả + nút nâng cấp lớn bên phải.
+  3. **Sổ Quái & Sổ Từ Vựng (`game/src/ui/bagAndBestiary.js`, `game/src/library.js`):** Bách khoa toàn thư kiểu Wargroove Codex với tab ngang (6 tab Quái + tab `📚 Sổ Từ Vựng`), danh sách dọc bên trái (bóng đen `???` cho quái chưa gặp), mô tả/chỉ số giữa, sprite đứng trên nền địa hình vùng + vòng khắc hệ (`Hỏa > Băng > Lôi > Độc`) bên phải.
+  4. **Bản đồ `[M]` (`game/src/scenes/MapNavigation.js`):** khung gỗ đồng 4 đinh tán kiểu Stardew Valley bao quanh `world_map_scroll.png`, nhãn tên vùng treo dưới từng khu vực, biển tên treo dưới cạnh đáy bản đồ và cột phải 5 phân khu dịch chuyển nhanh.
+  5. **Khung thoại NPC (`game/src/ui/npcDialogue.js`):** hộp thoại kiểu Celeste có góc viền cổ, chân dung sprite thật bên trái, tự tô màu địa danh (`#7dd3fc`), vật phẩm/Boss (`#fde047`), từ vựng tiếng Anh (`#6ee7b7` — chỉ tô từ in hoa/từ điển game, không tô nhầm tiếng Việt không dấu như `xem`) và mũi tên `▼` báo bấm tiếp.
+- **Kiểm định:** `npm.cmd run build` xanh (`59 modules`, `0` lỗi), `node --test scripts/test_battle_rules.mjs` **8/8 PASS**, Browser QA (`http://localhost:8000/`, `1280×720`) **0 console error**, **0 failed HTTP request** (`50/50`), đủ 5 màn hình + 2 lỗi đều **PASS**.
+
 

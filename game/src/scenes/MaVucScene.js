@@ -17,6 +17,7 @@ import {
 import ChunkManager, { OW_WORLD_W, OW_WORLD_H } from './ChunkManager.js';
 import { ZONE_SUBZONES, getZoneRoads } from '../data/subzones.js';
 import { playZoneIntroCutscene } from '../ui/cutscenes.js';
+import { isAnyDomModalOpen, wasModalClosedRecently } from '../ui/modalManager.js';
 import audio from '../audio.js';
 import { SAMPLE_ASSETS } from '../assetsManifest.js';
 
@@ -117,7 +118,10 @@ export default class MaVucScene extends Phaser.Scene {
 			interact: Phaser.Input.Keyboard.KeyCodes.E,
 		});
 		this.input.keyboard.on('keydown-E', () => this.tryInteract());
-		this.input.keyboard.on('keydown-ESC', () => this.exitToLobby());
+		this.input.keyboard.on('keydown-ESC', () => {
+			if (isAnyDomModalOpen() || wasModalClosedRecently()) return;
+			this.exitToLobby();
+		});
 		this.showBanner('🔥 Ma Vực – Chiến Trường Huyết Ma Hộ Pháp');
 	}
 

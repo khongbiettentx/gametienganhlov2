@@ -23,6 +23,7 @@ import { SAMPLE_ASSETS } from '../assetsManifest'
 import progress from '../progress'
 import quests from '../quests'
 import { storyProgress, playZoneIntroCutscene } from '../ui/cutscenes'
+import { openNpcDialogue } from '../ui/npcDialogue'
 
 const WORLD_W = OW_WORLD_W
 const WORLD_H = OW_WORLD_H
@@ -407,7 +408,22 @@ export default class TrucLamScene extends Phaser.Scene {
 			const shadow = addContactShadow(this, start.x, start.y - 2, 48, 15, start.y - 1)
 			const sprite = this.add.sprite(start.x, start.y, cfg.key, cfg.standFrames.S).setOrigin(0.5, 1).setScale(2).setDepth(start.y)
 			const nameTag = this.add.text(start.x, start.y - 124, spec.name, { font: 'bold 13px "Noto Serif", serif', color: '#F6EFD9', backgroundColor: 'rgba(27,30,43,0.92)', padding: { x: 7, y: 2 } }).setOrigin(0.5, 1).setDepth(start.y + 30).setVisible(false)
-			const interactable = { id: spec.id, x: start.x, y: start.y, radius: 96, prompt: spec.prompt, ringColor: 0xfbbf24, sprite, onTrigger: () => this.showNotice(spec.dialog) }
+			const interactable = {
+				id: spec.id,
+				x: start.x,
+				y: start.y,
+				radius: 96,
+				prompt: spec.prompt,
+				ringColor: 0xfbbf24,
+				sprite,
+				onTrigger: () => openNpcDialogue({
+					lines: [{
+						speaker: spec.name,
+						text: String(spec.dialog || '').replace(/^[^"“”]+:\s*/, '').replace(/^["“]|["”]$/g, ''),
+						portrait: { src: cfg.path, isSheet: true, cols: 8, rows: 4, fx: 2, fy: 0 },
+					}],
+				}),
+			}
 			this.addInteractable(interactable)
 			this.villageNpcs.push({ ...spec, cfg, sprite, shadow, nameTag, interactable, wpIdx: 1, waitTimer: 1.1, facing: 'S', breathT: spec.phase })
 		}
@@ -440,7 +456,13 @@ export default class TrucLamScene extends Phaser.Scene {
 				id: sn.id, x: sn.x, y: sn.y, radius: 92, prompt: sn.prompt, ringColor: 0x86efac, sprite: spr,
 				onTrigger: () => {
 					if (sn.event) { quests.recordEvent(sn.event); this.refreshHud() }
-					this.showNotice(sn.dialog)
+					openNpcDialogue({
+						lines: [{
+							speaker: sn.name,
+							text: String(sn.dialog || '').replace(/^[^"“”]+:\s*/, '').replace(/^["“]|["”]$/g, ''),
+							portrait: isStandImg ? { src: SAMPLE_ASSETS.npcStand[sn.key] } : undefined,
+						}],
+					})
 				},
 			})
 		}

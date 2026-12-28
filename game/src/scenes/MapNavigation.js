@@ -8,6 +8,14 @@ import progress from '../progress.js';
 import equipment from '../equipment.js';
 import pets from '../pets.js';
 import { storyProgress } from '../ui/cutscenes.js';
+import { openNpcDialogue } from '../ui/npcDialogue.js';
+import {
+	registerPhaserGame,
+	isAnyDomModalOpen,
+	restoreGameFocus,
+	pushModal,
+	popModal,
+} from '../ui/modalManager.js';
 
 export const HERO_SPRITE_MAP = {
 	hero_1: 'kiem_khach',
@@ -614,16 +622,17 @@ const AMBIENT_MOODS = [
 ];
 
 export function attachAmbientLighting(scene) {
+	registerPhaserGame(scene?.game);
 	const overlay = scene.add.rectangle(640, 360, 1300, 740, 0xfff8e7, 0.03).setScrollFactor(0).setDepth(8950);
 	let moodIdx = 0;
 	const btn = scene.add
 		.text(952, 692, AMBIENT_MOODS[0].label, {
 			fontFamily: '"Noto Serif", Georgia, serif',
-			fontSize: '12px',
+			fontSize: '13px',
 			fontStyle: 'bold',
-			color: '#fef3c7',
-			backgroundColor: 'rgba(27, 30, 43, 0.90)',
-			padding: { x: 10, y: 8 },
+			color: '#F6EFD9',
+			backgroundColor: 'rgba(27, 30, 43, 0.92)',
+			padding: { x: 10, y: 7 },
 		})
 		.setOrigin(1, 1)
 		.setScrollFactor(0)
@@ -643,13 +652,22 @@ export function attachAmbientLighting(scene) {
 		applyMood();
 	};
 	btn.on('pointerdown', cycle);
-	const keyL = scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.L);
-	const onTick = () => {
-		if (Phaser.Input.Keyboard.JustDown(keyL)) cycle();
+	// Dùng window keydown (capture) thay vì Phaser JustDown để phím L luôn nhạy sau khi đóng DOM modal
+	const onKeyL = (ev) => {
+		if (ev.repeat || ev.ctrlKey || ev.altKey || ev.metaKey) return;
+		const isL = ev.code === 'KeyL' || (ev.key || '').toLowerCase() === 'l';
+		if (!isL) return;
+		const tag = (ev.target?.tagName || '').toUpperCase();
+		if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+		if (!scene.sys?.isActive?.() || scene.sys.isSleeping?.()) return;
+		if (isAnyDomModalOpen()) return;
+		const uiEl = document.getElementById('ui');
+		if (uiEl && uiEl.style.display !== 'none') return;
+		cycle();
 	};
-	scene.events.on('update', onTick);
+	window.addEventListener('keydown', onKeyL, true);
 	scene.events.once('shutdown', () => {
-		scene.events.off('update', onTick);
+		window.removeEventListener('keydown', onKeyL, true);
 		overlay.destroy();
 		btn.destroy();
 	});
@@ -692,12 +710,12 @@ export function resolveHeroAvatar(scene) {
 }
 
 export const WORLD_MAPS = [
-	{ key: 'SonMonPreviewScene', zone: 'son_mon', icon: '⛩', name: 'Sơn Môn', recLevel: 'Cấp 1–3', teaser: 'Điểm khởi hành của mọi kiếm khách.', unlockText: 'Đã mở sẵn', x: 198, y: 318, color: 0xfbbf24 },
-	{ key: 'TrucLamScene', zone: 'truc_lam', icon: '🎋', name: 'Trúc Lâm', recLevel: 'Cấp 2–6', teaser: 'Tre ngả trong sương mờ.', unlockText: 'Hoàn tất mở đầu Sơn Môn', x: 358, y: 500, color: 0x34d399 },
-	{ key: 'TangKinhCacScene', zone: 'tang_kinh_cac', icon: '📚', name: 'Tàng Kinh Các', recLevel: 'Cấp 6–11', teaser: 'Một cửa sổ còn sáng đèn.', unlockText: 'Hạ Boss Trúc Yêu Vương', x: 548, y: 352, color: 0xf59e0b },
-	{ key: 'TuyetSonScene', zone: 'tuyet_son', icon: '❄️', name: 'Tuyết Sơn', recLevel: 'Cấp 12–17', teaser: 'Đỉnh núi trắng sau mây.', unlockText: 'Hạ Boss Tàng Kinh Hộ Pháp', x: 718, y: 222, color: 0x38bdf8 },
-	{ key: 'MaVucScene', zone: 'ma_vuc', icon: '🔥', name: 'Ma Vực', recLevel: 'Cấp 18–23', teaser: 'Ánh lửa đỏ cuối chân trời.', unlockText: 'Hạ Boss Băng Long', x: 892, y: 486, color: 0xef4444 },
-	{ key: 'ThienGioiScene', zone: 'thien_gioi', icon: '✨', name: 'Thiên Giới', recLevel: 'Cấp 24–30', teaser: 'Một bóng rồng giữa mây.', unlockText: 'Hạ Boss Ma Long', x: 1094, y: 245, color: 0xfef08a },
+	{ key: 'SonMonPreviewScene', zone: 'son_mon', icon: '⛩', name: 'Sơn Môn', recLevel: 'Cấp 1–3', teaser: 'Điểm khởi hành của mọi kiếm khách.', unlockText: 'Đã mở sẵn', x: 196, y: 292, color: 0xfbbf24 },
+	{ key: 'TrucLamScene', zone: 'truc_lam', icon: '🎋', name: 'Trúc Lâm', recLevel: 'Cấp 2–6', teaser: 'Tre ngả trong sương mờ.', unlockText: 'Hoàn tất mở đầu Sơn Môn', x: 356, y: 504, color: 0x34d399 },
+	{ key: 'TangKinhCacScene', zone: 'tang_kinh_cac', icon: '📚', name: 'Tàng Kinh Các', recLevel: 'Cấp 6–11', teaser: 'Một cửa sổ còn sáng đèn.', unlockText: 'Hạ Boss Trúc Yêu Vương', x: 566, y: 368, color: 0xf59e0b },
+	{ key: 'TuyetSonScene', zone: 'tuyet_son', icon: '❄️', name: 'Tuyết Sơn', recLevel: 'Cấp 12–17', teaser: 'Đỉnh núi trắng sau mây.', unlockText: 'Hạ Boss Tàng Kinh Hộ Pháp', x: 726, y: 218, color: 0x38bdf8 },
+	{ key: 'MaVucScene', zone: 'ma_vuc', icon: '🔥', name: 'Ma Vực', recLevel: 'Cấp 18–23', teaser: 'Ánh lửa đỏ cuối chân trời.', unlockText: 'Hạ Boss Băng Long', x: 896, y: 492, color: 0xef4444 },
+	{ key: 'ThienGioiScene', zone: 'thien_gioi', icon: '✨', name: 'Thiên Giới', recLevel: 'Cấp 24–30', teaser: 'Một bóng rồng giữa mây.', unlockText: 'Hạ Boss Ma Long', x: 1102, y: 245, color: 0xfef08a },
 ];
 
 export function isZoneUnlocked(zoneKey) {
@@ -890,71 +908,111 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 				document.getElementById(id)?.classList.add('hidden');
 			});
 		}
+		const onDone = () => {
+			uiEl.style.display = 'none';
+			refreshHeroVisualEquipment(scene);
+			restoreGameFocus(scene);
+		};
 		if (kind === 'bag' || kind === 'party') {
-			ui.showBag100?.(() => {
-				uiEl.style.display = 'none';
-				refreshHeroVisualEquipment(scene);
-			}, () => refreshHeroVisualEquipment(scene));
+			ui.showBag100?.(onDone, () => refreshHeroVisualEquipment(scene));
 		}
-		if (kind === 'skill') ui.showSkillTree?.(() => { uiEl.style.display = 'none'; });
+		if (kind === 'skill') ui.showSkillTree?.(() => { uiEl.style.display = 'none'; restoreGameFocus(scene); });
 	};
 	quickBag.on('pointerdown', () => openOverlayModal('bag'));
 	quickSkill.on('pointerdown', () => openOverlayModal('skill'));
 	quickParty.on('pointerdown', () => openOverlayModal('party'));
-	const onKeyI = () => openOverlayModal('bag');
-	const onKeyK = () => openOverlayModal('skill');
+	const guardTextInput = (ev) => {
+		const tag = (ev?.target?.tagName || '').toUpperCase();
+		return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+	};
+	const onKeyI = (ev) => {
+		if (guardTextInput(ev) || isAnyDomModalOpen()) return;
+		openOverlayModal('bag');
+	};
+	const onKeyK = (ev) => {
+		if (guardTextInput(ev) || isAnyDomModalOpen()) return;
+		openOverlayModal('skill');
+	};
 	scene.input.keyboard.on('keydown-I', onKeyI);
 	scene.input.keyboard.on('keydown-K', onKeyK);
 
-	// World Map Overlay bằng HTML/CSS (tránh triệt để lỗi lệch hit-test của Phaser 3.55.2 Container — BUG-03)
-	// Đồng thời hỗ trợ sương mù khám phá dần (Chương 16 / M5b) & phím Esc
+	// World Map Overlay bằng HTML/CSS — khung gỗ cổ trang kiểu Stardew Valley (tránh lệch hit-test Phaser Container)
 	let modalOpen = false;
 	const closeDomWorldMap = () => {
+		if (!modalOpen && !document.getElementById('worldmap-modal')) return;
 		modalOpen = false;
 		const el = document.getElementById('worldmap-modal');
 		if (el) el.remove();
+		popModal('worldmap', scene);
 	};
 	const openDomWorldMap = () => {
 		closeDomWorldMap();
 		modalOpen = true;
 		const el = document.createElement('div');
 		el.id = 'worldmap-modal';
-		el.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(8,12,22,0.86);display:flex;align-items:center;justify-content:center;font-family:"Noto Serif",Georgia,serif;pointer-events:auto;';
+		el.className = 'wm-overlay';
+
+		// Khung gỗ đồng có gờ nổi + 4 đinh tán góc + tấm biển tên treo dưới cạnh đáy
+		const frame = document.createElement('div');
+		frame.className = 'wm-frame';
+		frame.innerHTML = `
+			<span class="wm-rivet tl" aria-hidden="true"></span>
+			<span class="wm-rivet tr" aria-hidden="true"></span>
+			<span class="wm-rivet bl" aria-hidden="true"></span>
+			<span class="wm-rivet br" aria-hidden="true"></span>
+		`;
+
 		const box = document.createElement('div');
-		box.style.cssText = 'position:relative;width:min(1180px,95vw);height:min(620px,88vh);display:grid;grid-template-columns:1fr 330px;background:#1B1E2B;border:2px solid #C9A24B;border-radius:14px;box-shadow:0 24px 64px rgba(0,0,0,0.72);overflow:hidden;';
+		box.className = 'wm-inner';
+
 		const mapPane = document.createElement('div');
-		mapPane.style.cssText = 'position:relative;background:linear-gradient(180deg,rgba(14,16,26,0.16),rgba(14,16,26,0.28)),url("assets/ui/world_map_scroll.png") center/cover no-repeat;overflow:hidden;';
+		mapPane.className = 'wm-map-pane';
+
 		const header = document.createElement('div');
-		header.style.cssText = 'position:absolute;top:14px;left:18px;right:18px;display:flex;align-items:center;justify-content:space-between;z-index:3;';
-		header.innerHTML = `<div style="background:rgba(27,30,43,0.92);border:1.5px solid #C9A24B;border-radius:8px;padding:7px 14px;color:#F6EFD9;font-size:15.5px;font-weight:700;">🗺️ Bản Đồ Lục Địa — 6 Vùng Cổ Ngữ</div>`;
+		header.className = 'wm-header';
+		header.innerHTML = `<div class="wm-title-pill">🗺️ Bản Đồ Lục Địa — 6 Vùng Cổ Ngữ</div>`;
 		mapPane.appendChild(header);
+
+		const curZoneObj = WORLD_MAPS.find((m) => m.key === currentKey) || WORLD_MAPS[0];
+		const curZoneKey = curZoneObj.zone || 'son_mon';
+
+		// Biển tên treo dưới cạnh đáy khung bản đồ (kiểu Pelican Town — Stardew Valley)
+		const hangingSign = document.createElement('div');
+		hangingSign.className = 'wm-hanging-sign';
+		const updateSign = (m) => {
+			if (!m) return;
+			hangingSign.innerHTML = `<div class="wm-sign-name">${m.icon} ${m.name} · <span>${m.recLevel}</span></div><div class="wm-sign-sub">${m.teaser}</div>`;
+		};
+		updateSign(curZoneObj);
+
 		const sidePane = document.createElement('div');
-		sidePane.style.cssText = 'display:flex;flex-direction:column;gap:8px;padding:14px;background:rgba(15,19,30,0.97);border-left:2px solid #C9A24B;overflow-y:auto;';
+		sidePane.className = 'wm-side-pane';
 		const sideHead = document.createElement('div');
-		sideHead.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid rgba(201,162,75,0.4);padding-bottom:8px;';
-		const curZoneKey = WORLD_MAPS.find((m) => m.key === currentKey)?.zone || 'son_mon';
-		sideHead.innerHTML = `<div style="color:#fde68a;font-size:15px;font-weight:700;">📍 Phân khu: ${ZONE_MM_TITLE[currentKey] || curZoneKey}</div>`;
+		sideHead.className = 'wm-side-head';
+		sideHead.innerHTML = `<div class="wm-side-title">📍 ${ZONE_MM_TITLE[currentKey] || curZoneKey}</div>`;
 		const closeBtn = document.createElement('button');
+		closeBtn.type = 'button';
+		closeBtn.className = 'wm-close-btn';
 		closeBtn.textContent = '✕ [Esc]';
-		closeBtn.style.cssText = 'min-height:32px;padding:0 10px;background:rgba(127,29,29,0.95);color:#fee2e2;border:1.5px solid #fca5a5;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer;';
 		closeBtn.onclick = closeDomWorldMap;
 		sideHead.appendChild(closeBtn);
 		sidePane.appendChild(sideHead);
+
 		const legend = document.createElement('div');
-		legend.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;padding:6px 8px;border-radius:8px;background:rgba(27,30,43,0.88);border:1px solid rgba(201,162,75,0.35);font-size:11px;color:#e2e8f0;';
-		legend.innerHTML = '<span>✦ Bệ truyền tống</span><span>· 👹 Boss</span><span>· 🧑 NPC</span><span>· 🌊 Thác/Danh lam</span>';
+		legend.className = 'wm-legend';
+		legend.innerHTML = '<span>✦ Truyền tống</span><span>· 👹 Boss</span><span>· 🧑 NPC</span><span>· 🌊 Danh lam</span>';
 		sidePane.appendChild(legend);
+
 		const subList = ZONE_SUBZONES[curZoneKey] || [];
 		subList.forEach((sz, idx) => {
 			const visited = idx === 0 || storyProgress.isSubzoneVisited(sz.id);
 			const card = document.createElement('div');
-			card.style.cssText = `padding:9px 10px;border-radius:10px;border:1.5px solid ${visited ? '#C9A24B' : '#475569'};background:rgba(27,30,43,0.92);display:flex;flex-direction:column;gap:4px;`;
-			card.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;"><b style="color:${visited ? '#fef08a' : '#cbd5e1'};font-size:13.5px;">${idx + 1}. ${sz.name}</b><span style="font-size:11px;padding:1px 6px;border-radius:6px;background:${sz.safe ? '#14532d' : '#7f1d1d'};color:#F6EFD9;white-space:nowrap;">${sz.recLevel}</span></div><div style="font-size:12px;line-height:1.4;color:#cbd5e1;">${sz.desc}</div>`;
+			card.className = `wm-sub-card ${visited ? 'visited' : ''}`;
+			card.innerHTML = `<div class="wm-sub-top"><b>${idx + 1}. ${sz.name}</b><span class="wm-sub-badge ${sz.safe ? 'safe' : 'danger'}">${sz.recLevel}</span></div><div class="wm-sub-desc">${sz.desc}</div>`;
 			const tpBtn = document.createElement('button');
-			tpBtn.textContent = visited ? '⚡ Dịch chuyển nhanh' : '⚡ Tới điểm mốc (chưa khám phá)';
-			tpBtn.style.cssText = 'margin-top:4px;min-height:30px;padding:3px 10px;border-radius:7px;border:1.2px solid #C9A24B;background:#262c40;color:#fde68a;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;text-align:center;';
-			tpBtn.onmouseenter = () => { tpBtn.style.background = '#C9A24B'; tpBtn.style.color = '#1B1E2B'; };
-			tpBtn.onmouseleave = () => { tpBtn.style.background = '#262c40'; tpBtn.style.color = '#fde68a'; };
+			tpBtn.type = 'button';
+			tpBtn.className = 'wm-tp-btn';
+			tpBtn.textContent = visited ? '⚡ Dịch chuyển nhanh' : '⚡ Tới điểm mốc';
 			tpBtn.onclick = () => {
 				closeDomWorldMap();
 				if (scene.player && (sz.spawn || sz.teleport)) {
@@ -973,7 +1031,7 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 		const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
 		svg.setAttribute('viewBox', '0 0 1280 720');
 		svg.setAttribute('preserveAspectRatio', 'none');
-		svg.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;';
+		svg.classList.add('wm-svg');
 		for (let i = 0; i < WORLD_MAPS.length - 1; i++) {
 			const ln = document.createElementNS('http://www.w3.org/2000/svg', 'line');
 			ln.setAttribute('x1', String(WORLD_MAPS[i].x));
@@ -983,12 +1041,12 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 			ln.setAttribute('stroke', '#C9A24B');
 			ln.setAttribute('stroke-width', '5');
 			ln.setAttribute('stroke-dasharray', '10 6');
-			ln.setAttribute('opacity', '0.85');
+			ln.setAttribute('opacity', '0.9');
 			svg.appendChild(ln);
 		}
 		mapPane.appendChild(svg);
 
-		// 6 nút vùng (ghim đúng lên 6 địa danh minh họa + cấp độ + tiến độ x/5 khu + rương còn)
+		// 6 ghim vùng + nhãn tên treo ở cạnh dưới mỗi khu vực
 		const ZONE_CHEST_IDS = {
 			son_mon: [],
 			truc_lam: ['tl_chest_1', 'tl_chest_2', 'tl_chest_hidden'],
@@ -1003,17 +1061,37 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 			const zSubs = ZONE_SUBZONES[m.zone] || [];
 			const visitedCnt = zSubs.filter((s, idx) => idx === 0 || storyProgress.isSubzoneVisited(s.id)).length;
 			const chestLeft = (ZONE_CHEST_IDS[m.zone] || []).filter((id) => !storyProgress.isChestOpened(id)).length;
-			const btn = document.createElement('button');
 			const pctX = (m.x / 1280) * 100;
 			const pctY = (m.y / 720) * 100;
 			const hex = '#' + m.color.toString(16).padStart(6, '0');
-			btn.style.cssText = `position:absolute;left:${pctX}%;top:${pctY}%;transform:translate(-50%,-50%);min-width:120px;max-width:162px;padding:6px 9px;border-radius:11px;border:2px solid ${isCurrent ? '#fef08a' : unlocked ? hex : '#64748b'};background:${unlocked ? 'rgba(20,23,36,0.92)' : 'rgba(15,23,42,0.90)'};color:${unlocked ? '#F6EFD9' : '#cbd5e1'};cursor:${unlocked ? 'pointer' : 'not-allowed'};z-index:2;box-shadow:0 8px 24px rgba(0,0,0,0.58);text-align:center;font-family:inherit;white-space:nowrap;backdrop-filter:blur(2px);`;
+
+			const wrap = document.createElement('button');
+			wrap.type = 'button';
+			wrap.className = `wm-node ${isCurrent ? 'current' : ''} ${unlocked ? '' : 'locked'}`;
+			wrap.style.left = `${pctX}%`;
+			wrap.style.top = `${pctY}%`;
+			wrap.style.setProperty('--zone-color', unlocked ? hex : '#64748b');
+
+			const pin = document.createElement('div');
+			pin.className = 'wm-pin';
+			pin.textContent = unlocked ? m.icon : '☁';
+
+			const tag = document.createElement('div');
+			tag.className = 'wm-pin-tag';
 			if (!unlocked) {
-				btn.innerHTML = `<div style="font-size:12.5px;font-weight:700;">☁ ???</div><div style="font-size:10px;color:#fbbf24;margin-top:2px;white-space:normal;">Mở: ${m.unlockText}</div>`;
+				tag.innerHTML = `<div class="wm-tag-name">???</div><div class="wm-tag-meta">Mở: ${m.unlockText}</div>`;
 			} else {
 				const extra = chestLeft > 0 ? ` · 📦${chestLeft}` : '';
-				btn.innerHTML = `<div style="font-size:12.5px;font-weight:800;color:${isCurrent ? '#fef08a' : '#F6EFD9'};">${m.icon} ${m.name}</div><div style="font-size:10px;color:#bae6fd;margin-top:1px;">${m.recLevel} · ${visitedCnt}/${zSubs.length || 5} khu${extra}</div><div style="font-size:10px;color:${isCurrent ? '#86efac' : '#C9A24B'};font-weight:700;">${isCurrent ? '✦ Đang ở đây' : 'Nhấn để tới'}</div>`;
-				btn.onclick = () => {
+				tag.innerHTML = `<div class="wm-tag-name">${m.name}</div><div class="wm-tag-meta">${visitedCnt}/${zSubs.length || 5} khu${extra}${isCurrent ? ' · ✦ Ở đây' : ''}</div>`;
+			}
+
+			wrap.append(pin, tag);
+			wrap.addEventListener('mouseenter', () => {
+				if (unlocked) updateSign(m);
+			});
+			wrap.addEventListener('mouseleave', () => updateSign(curZoneObj));
+			if (unlocked) {
+				wrap.onclick = () => {
 					closeDomWorldMap();
 					if (isCurrent) return;
 					scene.isTransitioning = true;
@@ -1023,19 +1101,16 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 					scene.scene.start(m.key, { from: currentKey });
 				};
 			}
-			mapPane.appendChild(btn);
+			mapPane.appendChild(wrap);
 		});
 
-		const foot = document.createElement('div');
-		foot.style.cssText = 'position:absolute;bottom:12px;left:50%;transform:translateX(-50%);background:rgba(27,30,43,0.92);border:1px solid #C9A24B;border-radius:8px;padding:5px 12px;color:#e2e8f0;font-size:12px;z-index:3;max-width:92%;text-align:center;white-space:normal;';
-		foot.textContent = 'Chọn phân khu bên phải để dịch chuyển nhanh!';
-		mapPane.appendChild(foot);
 		box.append(mapPane, sidePane);
-
-		el.appendChild(box);
+		frame.append(box, hangingSign);
+		el.appendChild(frame);
 		el.addEventListener('click', (ev) => {
 			if (ev.target === el) closeDomWorldMap();
 		});
+		pushModal('worldmap', closeDomWorldMap, () => el.isConnected);
 		document.body.appendChild(el);
 	};
 
@@ -1045,12 +1120,12 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 	};
 	bg.on('pointerdown', toggleModal);
 	mapBtn.on('pointerdown', toggleModal);
-	const onKeyM = () => toggleModal();
-	const onKeyEsc = (ev) => {
-		if (ev.key === 'Escape' && modalOpen) closeDomWorldMap();
+	const onKeyM = (ev) => {
+		if (guardTextInput(ev)) return;
+		if (!modalOpen && isAnyDomModalOpen()) return;
+		toggleModal();
 	};
 	scene.input.keyboard.on('keydown-M', onKeyM);
-	window.addEventListener('keydown', onKeyEsc);
 
 	const onUpdate = () => {
 		if (!scene.player) return;
@@ -1082,7 +1157,6 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 		scene.input.keyboard.off('keydown-M', onKeyM);
 		scene.input.keyboard.off('keydown-I', onKeyI);
 		scene.input.keyboard.off('keydown-K', onKeyK);
-		window.removeEventListener('keydown', onKeyEsc);
 	});
 
 	return { minimapBg: bg, playerDot, toggleModal };
@@ -1372,8 +1446,17 @@ export function populateZoneNpcsAndSecrets(scene, { zoneKey, npcs = [], chests =
 					quests.recordEvent(n.event);
 					scene.zoneHud?.refresh?.();
 				}
-				if (typeof n.onInteract === 'function') n.onInteract(notify);
-				else notify(n.dialog);
+				if (typeof n.onInteract === 'function') {
+					n.onInteract(notify);
+					return;
+				}
+				const rawText = String(n.dialog || '').replace(/^[^"“”]+:\s*/, '').replace(/^["“]|["”]$/g, '');
+				const portrait = useStandImg
+					? { src: SAMPLE_ASSETS.npcStand[n.imgKey] }
+					: undefined;
+				openNpcDialogue({
+					lines: [{ speaker: n.name, text: rawText || n.dialog, portrait }],
+				});
 			};
 			spr.on('pointerdown', trigger);
 			if (scene.interactables) {

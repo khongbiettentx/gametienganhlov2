@@ -8,6 +8,7 @@ import TuyetSonScene from './scenes/TuyetSonScene'
 import MaVucScene from './scenes/MaVucScene'
 import ThienGioiScene from './scenes/ThienGioiScene'
 import { GAME_W, GAME_H } from './config'
+import { registerPhaserGame } from './ui/modalManager'
 
 const config = {
 	type: Phaser.AUTO,
@@ -22,4 +23,6 @@ const config = {
 	scene: [BattleScene, SonMonPreviewScene, TrucLamScene, TangKinhCacScene, TuyetSonScene, MaVucScene, ThienGioiScene],
 }
 
-export default new Phaser.Game(config)
+const game = new Phaser.Game(config)
+registerPhaserGame(game)
+export default game

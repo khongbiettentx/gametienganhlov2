@@ -86,7 +86,7 @@ export const ZONE_SUBZONES = {
 			safe: true,
 			bounds: { x0: 6000, y0: 4400, x1: 10200, y1: 8200 },
 			teleport: { x: 7600, y: 6200 },
-			stele: { x: 7420, y: 6120, title: 'Bia Suối Ngọc', lines: ['Con sông rộng chỉ qua được bằng cầu đá — nơi Ông câu cá thả cần.', 'Vượt qua cầu sang bờ Đông là Đầm Sương Độc và Miếu Cổ.'] },
+			stele: { x: 7650, y: 6320, title: 'Bia Suối Ngọc', lines: ['Con sông rộng chỉ qua được bằng cầu đá — nơi Ông câu cá thả cần.', 'Vượt qua cầu sang bờ Đông là Đầm Sương Độc và Miếu Cổ.'] },
 		},
 		{
 			id: 'tl_swamp',

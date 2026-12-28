@@ -2,6 +2,7 @@ import audio from '../audio'
 import quests from '../quests'
 import storage from '../storage'
 import { playIntroCutscene, playZoneIntroCutscene, ZONE_INTRO_SCENES } from './cutscenes'
+import { pushModal, popModal } from './modalManager'
 
 const SETTINGS_KEY = 'kktv_settings_v1'
 
@@ -229,8 +230,14 @@ export function renderQuestsModal(root) {
 	const modal = h('div', 'bagmodal')
 	const head = h('div', 'baghead')
 	head.append(h('h3', null, '📜 BẢNG NHIỆM VỤ SƠN MÔN'))
-	const close = h('button', 'back-sm', '✕ Đóng')
-	close.addEventListener('click', () => modal.remove())
+	const closeModal = () => {
+		if (!modal.isConnected) return
+		modal.remove()
+		popModal('quests')
+	}
+	const close = h('button', 'back-sm', '✕ Đóng [Esc]')
+	close.addEventListener('click', closeModal)
+	pushModal('quests', closeModal, () => modal.isConnected)
 	head.append(close)
 
 	const list = h('div', 'quest-list')
