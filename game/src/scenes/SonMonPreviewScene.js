@@ -71,6 +71,10 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 		if (SAMPLE_ASSETS.npcStand?.sm_npc_thoren_s) {
 			this.load.image('sm_npc_thoren_s', SAMPLE_ASSETS.npcStand.sm_npc_thoren_s)
 		}
+		if (SAMPLE_ASSETS.animatedNpcSheets?.sm_npc_thoren_s) {
+			const tc = SAMPLE_ASSETS.animatedNpcSheets.sm_npc_thoren_s
+			this.load.spritesheet(tc.key, tc.path, { frameWidth: tc.frameWidth, frameHeight: tc.frameHeight })
+		}
 		for (const dk of [
 			'sm_disc_sword1', 'sm_disc_sword2', 'sm_disc_meditate1', 'sm_disc_meditate2',
 			'sm_disc_read', 'sm_disc_sweep', 'sm_disc_forge1', 'sm_disc_forge2',
@@ -251,15 +255,29 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 		})
 
 		this.forgePos = { x: h2.x, y: h2.y - 45 }
-		const forgeKey = this.textures.exists('sm_npc_thoren_s') ? 'sm_npc_thoren_s' : sp.key
-		const forgeNpc = forgeKey === 'sm_npc_thoren_s'
-			? this.add.image(this.forgePos.x, this.forgePos.y, forgeKey).setOrigin(0.5, 1).setScale(2).setDepth(this.forgePos.y)
-			: this.add.sprite(this.forgePos.x, this.forgePos.y, forgeKey, 0).setOrigin(0.5, 1).setScale(1.9).setDepth(this.forgePos.y)
+		const thorenAnim = SAMPLE_ASSETS.animatedNpcSheets?.sm_npc_thoren_s
+		let forgeNpc
+		if (thorenAnim && this.textures.exists(thorenAnim.key)) {
+			const ak = `${thorenAnim.key}_idle`
+			if (!this.anims.exists(ak)) {
+				this.anims.create({
+					key: ak,
+					frames: this.anims.generateFrameNumbers(thorenAnim.key, { start: 0, end: 3 }),
+					frameRate: thorenAnim.frameRate || 6,
+					repeat: -1,
+				})
+			}
+			forgeNpc = this.add.sprite(this.forgePos.x, this.forgePos.y, thorenAnim.key, 0).setOrigin(0.5, 1).setScale(2).setDepth(this.forgePos.y)
+			forgeNpc.play(ak)
+			this.cullableAnims?.push?.(forgeNpc)
+		} else {
+			const forgeKey = this.textures.exists('sm_npc_thoren_s') ? 'sm_npc_thoren_s' : sp.key
+			forgeNpc = forgeKey === 'sm_npc_thoren_s'
+				? this.add.image(this.forgePos.x, this.forgePos.y, forgeKey).setOrigin(0.5, 1).setScale(2).setDepth(this.forgePos.y)
+				: this.add.sprite(this.forgePos.x, this.forgePos.y, forgeKey, 0).setOrigin(0.5, 1).setScale(1.9).setDepth(this.forgePos.y)
+		}
 		addContactShadow(this, this.forgePos.x, this.forgePos.y + 2, 52, 15, this.forgePos.y - 2)
 		forgeNpc.setInteractive({ useHandCursor: true })
-		if (forgeKey === 'sm_npc_thoren_s') {
-			this.tweens.add({ targets: forgeNpc, scaleY: 2.04, duration: 1450, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
-		}
 		this.forgeNpc = forgeNpc
 		this.forgeLabel = this.add
 			.text(this.forgePos.x, this.forgePos.y - 118, 'Thợ rèn Sơn Môn', {

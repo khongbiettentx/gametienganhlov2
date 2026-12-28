@@ -2028,7 +2028,7 @@ export function addThreeTierWaterfall(scene, { x, y, texKey = 'wf_grand_jade', s
 }
 
 // Cổng dịch chuyển cổ trang lớn 4 khung có vòng xoáy linh quang, rune xoay nhẹ & nhãn gần (<= 160px)
-export function addGrandPortal(scene, { x, y, texKey = 'portal_grand_jade', tint = 0x5ec8ff, scale = 0.96, label = '', prompt = '', radius = 120, onTrigger }) {
+export function addGrandPortal(scene, { x, y, texKey = 'portal_grand_jade', tint = 0x5ec8ff, scale = 0.96, label = '', prompt = '', radius = 120, colliderMode = 'center', onTrigger }) {
 	const actualKey = (scene.textures.exists(texKey) || SAMPLE_ASSETS.animatedPropSheets?.[texKey]) ? texKey : 'portal_gate';
 	const sh = addContactShadow(scene, x, y - 2, 168 * scale, 34 * scale, y - 4);
 	const spr = createAnimatedProp(scene, x, y, actualKey, { scale, depth: y });
@@ -2042,7 +2042,8 @@ export function addGrandPortal(scene, { x, y, texKey = 'portal_grand_jade', tint
 	}
 	if (!scene.cullables) scene.cullables = [];
 	scene.cullables.push(sh, rune);
-	scene.colliders?.push?.({ x, y: y - 14, hw: 46 * scale, hh: 14 });
+	if (colliderMode === 'topleft') scene.colliders?.push?.({ x: x - 46 * scale, y: y - 28, w: 92 * scale, h: 28 });
+	else scene.colliders?.push?.({ x, y: y - 14, hw: 46 * scale, hh: 14 });
 	if (scene.addInteractable) {
 		scene.addInteractable({ id: `gportal_${x}_${y}`, x, y, radius, label, prompt, ringColor: tint, sprite: spr, onTrigger });
 	} else {

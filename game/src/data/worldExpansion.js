@@ -246,4 +246,63 @@ export const WORLD_EXPANSION = {
 			{ x: 12860, y: 3920, patrolDx: 80, bossOnly: true },
 		],
 	},
+	ma_vuc: {
+		buildings: [
+			// Cổng Đổ Nát — mv_gate (3)
+			{ id: 'mv_camp', existing: true, key: 'mv_str_camp', x: 2260, y: 6110, label: 'Trại Lưu Vong Khải', smoke: { ox: 0, oy: -95, color: 0xc2b2b8 }, banner: { ox: -62, oy: -54, key: 'mv_flora_banner' } },
+			{ id: 'mv_bone_tower', key: 'broken_pillar', x: 2640, y: 6120, scale: 1.12, hw: 58, hh: 28, shW: 132, label: 'Tháp Canh Xương Đá', dialog: 'Tháp canh giữ cổng Tây Ma Vực, nơi quân lưu vong theo dõi làn sóng quái Hỏa.' },
+			{ id: 'mv_ruin_supply', key: 'mv_str_camp', x: 2400, y: 6620, scale: 1.04, hw: 92, hh: 38, shW: 196, label: 'Kho Quân Nhu Đổ Nát', dialog: 'Vũ khí cũ và dược liệu còn sót lại sau trận chiến với Vô Tự.' },
+			// Đồng Dung Nham — mv_lava (3)
+			{ id: 'mv_lava_watch', key: 'broken_pillar', x: 7980, y: 9520, scale: 1.15, hw: 60, hh: 28, shW: 138, label: 'Trạm Quan Sát Nham Thạch', dialog: 'Dòng dung nham cuộn chảy dữ dội — đừng bước chệch khỏi cầu đá lớn!' },
+			{ id: 'mv_fire_shrine', key: 'demon_altar', x: 8840, y: 9540, scale: 0.96, hw: 80, hh: 36, shW: 170, label: 'Đền Lửa Cổ', dialog: 'Chiêu hệ Độc và Băng có thể làm dịu ngọn lửa cuồng bạo của quái Ma Vực.' },
+			{ id: 'mv_bridge_tower', key: 'mv_str_gate_monster', x: 8400, y: 9940, scale: 1.08, hw: 44, hh: 20, shW: 148, solid: false, label: 'Tháp Đá Cầu Dung Nham', dialog: 'Phía Nam là vực nham thạch sâu không đáy, hãy cẩn trọng mỗi bước!' },
+			// Làng Cháy — mv_village (4)
+			{ id: 'mv_burnt_1', existing: true, key: 'mv_prop_nha_chay', x: 4680, y: 2690, label: 'Nhà Nguyền Cháy Rụi Bắc', smoke: { ox: 12, oy: -88, color: 0xa89ea2 } },
+			{ id: 'mv_burnt_2', key: 'mv_prop_nha_chay', x: 5100, y: 2690, scale: 1.12, flip: true, hw: 86, hh: 36, shW: 192, label: 'Nhà Nguyền Cháy Rụi Đông', dialog: 'Mái gỗ cháy đen nhưng trên khung cửa vẫn khắc mờ vài chữ Cổ Ngữ ngay thẳng.' },
+			{ id: 'mv_burnt_3', key: 'mv_prop_nha_chay', x: 4340, y: 2940, scale: 1.08, hw: 84, hh: 36, shW: 186, label: 'Nhà Nguyền Cháy Rụi Tây', dialog: 'Người làng từng sống yên bình cho tới ngày Vô Tự bẻ cong nghĩa mọi câu chữ.' },
+			{ id: 'mv_soul_shrine', key: 'demon_altar', x: 4840, y: 3140, scale: 0.94, hw: 78, hh: 34, shW: 164, label: 'Miếu Hồn Làng Cháy', dialog: 'Thầy đồng lập miếu này để cầu siêu cho những oán hồn còn quên mất tên mình.' },
+			// Lò Đảo Nghĩa — mv_furnace (3)
+			{ id: 'mv_forge_main', existing: true, key: 'mv_str_forge', x: 7600, y: 6105, label: 'Đại Lò Đảo Nghĩa', smoke: { ox: 0, oy: -128, color: 0xb8a39c } },
+			{ id: 'mv_demon_smithy', key: 'mv_str_forge', x: 7140, y: 6220, scale: 0.96, hw: 72, hh: 32, shW: 158, label: 'Xưởng Rèn Ma Khí', dialog: 'Rèn vũ khí kháng Hỏa để đối đầu Ma Long tại Điện Hắc Diện Thạch!' },
+			{ id: 'mv_truth_hall', key: 'mv_str_camp', x: 8080, y: 6200, scale: 1.04, hw: 90, hh: 38, shW: 194, label: 'Lầu Giữ Nghĩa Cổ', dialog: '“Black khác White, Rise khác Fall” — đọc vững nghĩa gốc để phá lời nguyền!' },
+			// Điện Ma Long — mv_hall (2)
+			{ id: 'mv_boss_gate', existing: true, key: 'mv_str_gate_boss', x: 12460, y: 3830, label: 'Cổng Huyết Ngọc', banner: { ox: 58, oy: -72, key: 'mv_flora_banner' } },
+			{ id: 'mv_boss_altar', existing: true, key: 'demon_altar', x: 12800, y: 3710, label: 'Điện Ma Long' },
+		],
+		addedNpcs: [
+			// Cổng Đổ Nát (3)
+			{ id: 'mv_add_01', name: 'Binh sĩ lưu vong', imgKey: 'mv_npc_khai_s', x: 2400, y: 6750, action: 'spar', patrol: [{ x: 2240, y: 6750 }, { x: 2560, y: 6750 }], dialog: 'Từ Cổng Đổ Nát có 2 hướng: phía Bắc tới Làng Cháy, phía Đông tới Lò Đảo Nghĩa.' },
+			{ id: 'mv_add_02', name: 'Y sĩ chiến trường', imgKey: 'ts_npc_ysi_s', x: 2260, y: 6260, action: 'idle', dialog: 'Nhớ giữ đầy Đan Hồi Xuân trước khi đặt chân vào Đồng Dung Nham!' },
+			{ id: 'mv_add_03', name: 'Lính canh cổng Tây', imgKey: 'tl_npc_linhgac_s', x: 2640, y: 6250, action: 'spar', dialog: 'Phía sau cổng này chính là Tuyết Sơn băng giá — cần đi thì bấm [M]!' },
+			// Đồng Dung Nham (2)
+			{ id: 'mv_add_04', name: 'Trinh sát dung nham', imgKey: 'ts_npc_thosan_s', x: 7980, y: 9660, action: 'spar', patrol: [{ x: 7860, y: 9660 }, { x: 8140, y: 9660 }], dialog: 'Thác dung nham phía Bắc đổ xuống như mưa lửa, đừng lại quá gần mép khe!' },
+			{ id: 'mv_add_05', name: 'Học giả hỏa thạch', imgKey: 'tk_npc_hocgia_s', x: 8840, y: 9670, action: 'sit_read', dialog: 'Đá hắc diện thạch tại đây chứa tro của những cuộn kinh cổ từng bị thiêu.' },
+			// Làng Cháy (3)
+			{ id: 'mv_add_06', name: 'Dân làng sống sót', imgKey: 'tl_npc_lukhach_s', x: 5100, y: 2820, action: 'idle', dialog: 'Xin đạo hữu giải cứu những linh hồn còn mắc kẹt quanh Miếu Hồn!' },
+			{ id: 'mv_add_07', name: 'Oan hồn tìm chữ', imgKey: 'mv_npc_hontre_s', x: 4340, y: 3080, action: 'meditate', dialog: 'Chữ… chữ tên làng ta là gì… nếu trả lời đúng, sương khói sẽ tan!' },
+			{ id: 'mv_add_08', name: 'Bà giữ miếu tro', imgKey: 'tk_npc_baquet_s', x: 4840, y: 3260, action: 'sweep', dialog: 'Mỗi sáng ta vẫn quét tro trước Miếu Hồn chờ người mang ánh sáng trở về.' },
+			// Lò Đảo Nghĩa (2)
+			{ id: 'mv_add_09', name: 'Học giả giải nghĩa', imgKey: 'tg_npc_suquan_s', x: 8080, y: 6320, action: 'sit_read', dialog: 'Lò Đảo Nghĩa là khu an toàn duy nhất giữa lòng Ma Vực — nghỉ chân đi!' },
+			{ id: 'mv_add_10', name: 'Thợ rèn hắc thạch', imgKey: 'sm_disc_forge1', x: 7140, y: 6340, action: 'forge_hammer', dialog: 'Ta đang tôi thanh kiếm khắc chế Ma Long — nhớ vào Túi đồ [I] kiểm tra!' },
+			// Tuần tra dọc đường nối giữa 5 phân khu (3)
+			{ id: 'mv_add_11', name: 'Lính trinh sát (Cổng ↔ Làng)', imgKey: 'mv_npc_khai_s', x: 3560, y: 4520, action: 'spar', patrol: [{ x: 2800, y: 5500 }, { x: 3560, y: 4520 }, { x: 4220, y: 3260 }], speed: 72, pauseSec: 1.5, dialog: 'Dọc lối nối lên Làng Cháy có nhiều Hỏa Liên Thảo mọc giữa kẽ đá.' },
+			{ id: 'mv_add_12', name: 'Thương nhân tro tàn (Đường Giữa)', imgKey: 'mv_npc_laibuon_s', x: 5200, y: 6200, action: 'idle', patrol: [{ x: 3400, y: 6200 }, { x: 5200, y: 6200 }, { x: 6600, y: 6200 }], speed: 68, pauseSec: 1.6, dialog: 'Cả hai đầu tuyến đường này đều được canh phòng rất kỹ!' },
+			{ id: 'mv_add_13', name: 'Chiến sĩ (Lò ↔ Điện Ma Long)', imgKey: 'sm_disc_sword2', x: 10800, y: 5000, action: 'spar', patrol: [{ x: 10120, y: 5180 }, { x: 11200, y: 4680 }, { x: 12100, y: 4120 }], speed: 74, pauseSec: 1.4, dialog: 'Qua Cổng Huyết Ngọc là Điện Ma Long — hạ nó để mở lối lên Thiên Giới!' },
+		],
+		corridorHerbs: [
+			{ id: 'mv_ch_1', x: 3420, y: 4860, label: 'Hỏa Liên Thảo' },
+			{ id: 'mv_ch_2', x: 5080, y: 5860, label: 'Xích Diệm Diệp' },
+			{ id: 'mv_ch_3', x: 6220, y: 4480, label: 'Hắc Thạch Chi' },
+			{ id: 'mv_ch_4', x: 8140, y: 8280, label: 'Nham Tủy Thảo' },
+			{ id: 'mv_ch_5', x: 10880, y: 5560, label: 'Huyết Long Thảo' },
+			{ id: 'mv_ch_6', x: 11640, y: 4620, label: 'U Minh Diệp' },
+		],
+		patrolSpots: [
+			{ x: 4920, y: 2880, patrolDx: 85 },
+			{ x: 5220, y: 3920, patrolDx: 80 },
+			{ x: 8300, y: 9600, patrolDx: -80 },
+			{ x: 10940, y: 5840, patrolDx: 75 },
+			{ x: 12860, y: 3920, patrolDx: 80, bossOnly: true },
+		],
+	},
 }

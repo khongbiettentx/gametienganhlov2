@@ -5,8 +5,12 @@ import {
 	attachMapPerformanceAndSprint,
 	attachSubzoneSystem,
 	addLivingWaterfall,
+	addGrandPortal,
 	addWarmGlow,
+	createAnimatedProp,
+	registerWindFlora,
 	populateZoneNpcsAndSecrets,
+	spawnZoneBuildingsAndExpansion,
 	addContactShadow,
 	spawnPatrolMonsters,
 	preloadHeroSpritesheets,
@@ -16,6 +20,7 @@ import {
 } from './MapNavigation.js';
 import ChunkManager, { OW_WORLD_W, OW_WORLD_H } from './ChunkManager.js';
 import { ZONE_SUBZONES, getZoneRoads } from '../data/subzones.js';
+import { WORLD_EXPANSION } from '../data/worldExpansion.js';
 import { playZoneIntroCutscene } from '../ui/cutscenes.js';
 import { isAnyDomModalOpen, wasModalClosedRecently } from '../ui/modalManager.js';
 import audio from '../audio.js';
@@ -49,6 +54,7 @@ export default class MaVucScene extends Phaser.Scene {
 			'mv_flora_lava_crystal', 'mv_flora_pillar', 'mv_flora_lava_crack',
 			'mv_flora_bones', 'mv_flora_banner',
 			'lm_wf_lava', 'lm_bonfire', 'lm_statue_lion', 'lm_bridge_stone', 'lm_crystal_boulder', 'lm_stele_lore',
+			'spirit_herb',
 		]) {
 			if (SAMPLE_ASSETS.obstacles[k]) this.load.image(k, SAMPLE_ASSETS.obstacles[k]);
 		}
@@ -68,15 +74,17 @@ export default class MaVucScene extends Phaser.Scene {
 		this.embersNear = [];
 		this.isTransitioning = false;
 
+		// Lấy phân khu đúng theo ID (sửa lỗi lệch index cũ!)
 		const sz = ZONE_SUBZONES.ma_vuc;
-		const h0 = sz[0].teleport; // Cổng Đổ Nát
-		const h1 = sz[1].teleport; // Làng Nguyền / Đồng Dung Nham
-		const h2 = sz[2].teleport; // Lò Đảo Nghĩa
-		const h3 = sz[3].teleport; // Đồng Dung Nham
-		const h4 = sz[4].teleport; // Điện Ma Long (Boss)
+		const byId = (id) => sz.find((s) => s.id === id) || sz[0];
+		const hGate = byId('mv_gate').teleport;       // (2400, 6200) Cổng Đổ Nát (safe)
+		const hLava = byId('mv_lava').teleport;       // (8400, 9500) Đồng Dung Nham
+		const hVillage = byId('mv_village').teleport; // (4800, 2800) Làng Cháy
+		const hFurnace = byId('mv_furnace').teleport; // (7600, 6200) Lò Đảo Nghĩa (safe)
+		const hHall = byId('mv_hall').teleport;       // (12800, 3800) Điện Ma Long (Boss)
 
-		const sx = this.spawnPos?.x ?? (this.spawnFrom === 'thien_gioi' ? h4.x + 120 : h0.x);
-		const sy = this.spawnPos?.y ?? (this.spawnFrom === 'thien_gioi' ? h4.y + 80 : h0.y + 120);
+		const sx = this.spawnPos?.x ?? (this.spawnFrom === 'thien_gioi' ? hHall.x + 120 : hGate.x);
+		const sy = this.spawnPos?.y ?? (this.spawnFrom === 'thien_gioi' ? hHall.y + 80 : hGate.y + 120);
 
 		this.cameras.main.setBounds(0, 0, WORLD_W, WORLD_H);
 		this.cameras.main.fadeIn(260, 20, 8, 12);
@@ -103,10 +111,10 @@ export default class MaVucScene extends Phaser.Scene {
 		});
 
 		this.ensureAnimations();
-		this.createAreasAndProps(h0, h1, h2, h3, h4);
+		this.createAreasAndProps(hGate, hLava, hVillage, hFurnace, hHall);
 		this.createPlayer(sx, sy);
 		this.createEmberParticles();
-		this.createHud(sz, h0, h4);
+		this.createHud(sz, hGate, hLava, hVillage, hFurnace, hHall);
 
 		this.cameras.main.startFollow(this.player, true, 0.1, 0.1);
 		this.cursors = this.input.keyboard.createCursorKeys();
@@ -142,8 +150,10 @@ export default class MaVucScene extends Phaser.Scene {
 	addProp(x, y, key, scale = 1, cw = 0, ch = 0, shRx = 42) {
 		if (!this.textures.exists(key)) return null;
 		const sh = addContactShadow(this, x, y, shRx * 2.2, Math.max(12, Math.round(shRx * 0.6)), Math.max(4, y - 4));
-		const spr = this.add.image(x, y, key).setOrigin(0.5, 0.9).setScale(scale).setDepth(y);
-		this.cullables.push(sh, spr);
+		const spr = createAnimatedProp(this, x, y, key, { originX: 0.5, originY: 0.9, scale, depth: y });
+		this.cullables.push(sh);
+		if (spr && /banner|co_rach/i.test(key)) registerWindFlora(this, spr, { mode: 'banner', amp: 0.06 });
+		if (spr && /dead_tree|thorn_bush/i.test(key)) registerWindFlora(this, spr, { amp: 0.025 });
 		if (cw > 0 && ch > 0) this.colliders.push({ x: x - cw / 2, y: y - ch, w: cw, h: ch });
 		return spr;
 	}
@@ -160,63 +170,55 @@ export default class MaVucScene extends Phaser.Scene {
 		if (this.anims.exists('ma_vuc_halo')) this.add.sprite(x, y - 24, 'vfx_halo').setScale(scale * 0.85).setTint(tint).setAlpha(0.5).setDepth(y + 2).play('ma_vuc_halo');
 	}
 
-	createAreasAndProps(h0, h1, h2, h3, h4) {
-		// h0: Cổng Đổ Nát + cổng về Tuyết Sơn
-		const backPos = { x: h0.x - 310, y: h0.y + 40 };
-		this.addPortalVfx(backPos.x, backPos.y, 0x38bdf8, 0.95);
-		const backPortal = this.addProp(backPos.x, backPos.y, 'portal_gate', 0.92, 74, 34, 48);
-		this.add.text(backPos.x, backPos.y - 125, '❄️ Về Tuyết Sơn', { fontSize: '14px', fontStyle: 'bold', color: '#e0f2fe', backgroundColor: 'rgba(24,12,18,0.82)', padding: { x: 8, y: 4 } }).setOrigin(0.5).setDepth(backPos.y + 20);
-		if (backPortal) this.registerInteractable(backPortal, backPos.x, backPos.y, 115, '[E] Quay lại Tuyết Sơn', () => this.goToTuyetSon());
-		this.addProp(h0.x - 140, h0.y - 90, 'mv_str_camp', 1.15, 108, 42, 62);
-		this.addProp(h0.x + 20, h0.y - 20, 'lm_bonfire', 1.05, 48, 22, 34);
-		this.addBrazierWithFire(h0.x - 180, h0.y + 70, 0.95);
-		this.addBrazierWithFire(h0.x + 190, h0.y + 70, 0.95);
-		this.addProp(h0.x + 150, h0.y - 90, 'mv_str_fence_bone', 0.95, 80, 18, 48);
+	createAreasAndProps(hGate, hLava, hVillage, hFurnace, hHall) {
+		// mv_gate: Cổng Đổ Nát + cổng lớn 4 khung về Tuyết Sơn
+		const backPos = { x: hGate.x - 310, y: hGate.y + 40 };
+		addGrandPortal(this, { x: backPos.x, y: backPos.y, texKey: 'portal_grand_jade', tint: 0x38bdf8, scale: 0.94, label: '❄️ Về Tuyết Sơn', prompt: '[E] Quay lại Tuyết Sơn', colliderMode: 'topleft', onTrigger: () => this.goToTuyetSon() });
+		this.addProp(hGate.x - 140, hGate.y - 90, 'mv_str_camp', 1.15, 108, 42, 62);
+		this.addProp(hGate.x + 20, hGate.y - 20, 'lm_bonfire', 1.05, 48, 22, 34);
+		this.addBrazierWithFire(hGate.x - 180, hGate.y + 70, 0.95);
+		this.addBrazierWithFire(hGate.x + 190, hGate.y + 70, 0.95);
+		this.addProp(hGate.x + 150, hGate.y - 90, 'mv_str_fence_bone', 0.95, 80, 18, 48);
 
-		// h1: Đồng Dung Nham / Làng Nguyền (North-West)
-		this.addProp(h1.x - 180, h1.y + 90, 'mv_str_gate_monster', 1.08, 0, 0, 56);
-		this.addProp(h1.x - 120, h1.y - 110, 'mv_prop_nha_chay', 1.15, 92, 38, 60);
-		this.addProp(h1.x + 150, h1.y - 90, 'broken_pillar', 1.02, 56, 28, 44);
-		this.addProp(h1.x + 40, h1.y + 60, 'demon_barrier', 0.95, 92, 30, 48);
+		// mv_village: Làng Cháy (Tây Bắc)
+		this.addProp(hVillage.x - 180, hVillage.y + 90, 'mv_str_gate_monster', 1.08, 0, 0, 56);
+		this.addProp(hVillage.x - 120, hVillage.y - 110, 'mv_prop_nha_chay', 1.15, 92, 38, 60);
+		this.addProp(hVillage.x + 150, hVillage.y - 90, 'broken_pillar', 1.02, 56, 28, 44);
+		this.addProp(hVillage.x + 40, hVillage.y + 60, 'demon_barrier', 0.95, 92, 30, 48);
 
-		// h2: Lò Đảo Nghĩa (Center)
-		this.addProp(h2.x, h2.y - 95, 'mv_str_forge', 1.15, 76, 34, 52);
-		this.addBrazierWithFire(h2.x - 170, h2.y - 60, 1.0);
-		this.addBrazierWithFire(h2.x + 170, h2.y - 60, 1.0);
-		this.addProp(h2.x - 140, h2.y + 110, 'mv_flora_banner', 1.05, 24, 14, 24);
-		this.addProp(h2.x + 140, h2.y + 110, 'mv_flora_banner', 1.05, 24, 14, 24);
+		// mv_furnace: Lò Đảo Nghĩa (Trung tâm — safe)
+		this.addProp(hFurnace.x, hFurnace.y - 95, 'mv_str_forge', 1.15, 76, 34, 52);
+		this.addBrazierWithFire(hFurnace.x - 170, hFurnace.y - 60, 1.0);
+		this.addBrazierWithFire(hFurnace.x + 170, hFurnace.y - 60, 1.0);
+		this.addProp(hFurnace.x - 140, hFurnace.y + 110, 'mv_flora_banner', 1.05, 24, 14, 24);
+		this.addProp(hFurnace.x + 140, hFurnace.y + 110, 'mv_flora_banner', 1.05, 24, 14, 24);
 
-		// h3: Thác Dung Nham dài rộng & vết nứt lửa (South)
-		addLivingWaterfall(this, { x: h3.x, y: h3.y - 125, texKey: 'lm_wf_lava', scale: 1.65, foamColor: 0xf97316, mistColor: 0xfef08a, wide: true });
-		addWarmGlow(this, h0.x + 20, h0.y - 45, 92, 0xff6b33, 0.28);
-		addWarmGlow(this, h2.x, h2.y - 120, 108, 0xff5a22, 0.3);
+		// mv_lava: Đồng Dung Nham & Thác Dung Nham 4 khung Flow (Nam)
+		addLivingWaterfall(this, { x: hLava.x, y: hLava.y - 125, texKey: 'lm_wf_lava', scale: 1.65, foamColor: 0xf97316, mistColor: 0xfef08a, wide: true });
+		addWarmGlow(this, hGate.x + 20, hGate.y - 45, 92, 0xff6b33, 0.28);
+		addWarmGlow(this, hFurnace.x, hFurnace.y - 120, 108, 0xff5a22, 0.3);
 		if (this.anims.exists('ma_vuc_fire_tornado')) {
-			this.add.sprite(h3.x - 170, h3.y + 20, 'vfx_fire_tornado').setScale(0.65).setAlpha(0.72).setDepth(h3.y + 25).play('ma_vuc_fire_tornado');
-			this.add.sprite(h3.x + 170, h3.y + 40, 'vfx_fire_tornado').setScale(0.65).setAlpha(0.72).setDepth(h3.y + 45).play('ma_vuc_fire_tornado');
+			const ft1 = this.add.sprite(hLava.x - 170, hLava.y + 20, 'vfx_fire_tornado').setScale(0.65).setAlpha(0.72).setDepth(hLava.y + 25).play('ma_vuc_fire_tornado');
+			const ft2 = this.add.sprite(hLava.x + 170, hLava.y + 40, 'vfx_fire_tornado').setScale(0.65).setAlpha(0.72).setDepth(hLava.y + 45).play('ma_vuc_fire_tornado');
+			this.cullableAnims?.push?.(ft1, ft2);
 		}
-		this.addProp(h3.x, h3.y + 145, 'lm_bridge_stone', 1.1, 0, 0, 48);
-		this.addProp(h3.x - 110, h3.y + 95, 'mv_flora_lava_crack', 1.0, 0, 0, 34);
-		this.addProp(h3.x + 110, h3.y + 95, 'mv_flora_lava_crack', 1.0, 0, 0, 34);
+		this.addProp(hLava.x, hLava.y + 145, 'lm_bridge_stone', 1.1, 0, 0, 48);
+		this.addProp(hLava.x - 110, hLava.y + 95, 'mv_flora_lava_crack', 1.0, 0, 0, 34);
+		this.addProp(hLava.x + 110, hLava.y + 95, 'mv_flora_lava_crack', 1.0, 0, 0, 34);
 
-		// h4: Điện Ma Long (Boss) + Cổng Thiên Giới
-		this.addProp(h4.x - 240, h4.y + 30, 'mv_str_gate_boss', 1.14, 0, 0, 64);
-		this.addPortalVfx(h4.x, h4.y - 90, 0xef4444, 1.2);
-		const bossAltar = this.addProp(h4.x, h4.y - 90, 'demon_altar', 1.08, 92, 42, 60);
-		this.add.text(h4.x, h4.y - 225, '👹 Đài Boss Ma Long', { fontSize: '15px', fontStyle: 'bold', color: '#fecaca', backgroundColor: 'rgba(69,10,10,0.88)', padding: { x: 10, y: 5 } }).setOrigin(0.5).setDepth(h4.y + 30);
-		if (bossAltar) this.registerInteractable(bossAltar, h4.x, h4.y - 90, 130, '[E] Khiêu Chiến Huyết Ma Hộ Pháp', () => this.openBossChallenge());
-		this.addBrazierWithFire(h4.x - 180, h4.y - 120, 1.0);
-		this.addBrazierWithFire(h4.x + 180, h4.y - 120, 1.0);
-		const l1 = this.addProp(h4.x - 170, h4.y + 100, 'lm_statue_lion', 1.05, 32, 16, 34); if (l1) l1.setTint(0xa8929b);
-		const l2 = this.addProp(h4.x + 170, h4.y + 100, 'lm_statue_lion', 1.05, 32, 16, 34); if (l2) l2.setFlipX(true).setTint(0xa8929b);
+		// mv_hall: Điện Ma Long (Boss) + cổng lớn 4 khung lên Thiên Giới
+		this.addProp(hHall.x - 340, hHall.y + 30, 'mv_str_gate_boss', 1.14, 0, 0, 64);
+		this.addPortalVfx(hHall.x, hHall.y - 90, 0xef4444, 1.2);
+		const bossAltar = this.addProp(hHall.x, hHall.y - 90, 'demon_altar', 1.08, 92, 42, 60);
+		this.add.text(hHall.x, hHall.y - 225, '👹 Đài Boss Ma Long', { fontSize: '15px', fontStyle: 'bold', color: '#fecaca', backgroundColor: 'rgba(69,10,10,0.88)', padding: { x: 10, y: 5 } }).setOrigin(0.5).setDepth(hHall.y + 30);
+		if (bossAltar) this.registerInteractable(bossAltar, hHall.x, hHall.y - 90, 130, '[E] Khiêu Chiến Huyết Ma Hộ Pháp', () => this.openBossChallenge());
+		this.addBrazierWithFire(hHall.x - 180, hHall.y - 120, 1.0);
+		this.addBrazierWithFire(hHall.x + 180, hHall.y - 120, 1.0);
+		const l1 = this.addProp(hHall.x - 170, hHall.y + 100, 'lm_statue_lion', 1.05, 32, 16, 34); if (l1) l1.setTint(0xa8929b);
+		const l2 = this.addProp(hHall.x + 170, hHall.y + 100, 'lm_statue_lion', 1.05, 32, 16, 34); if (l2) l2.setFlipX(true).setTint(0xa8929b);
 
-		const tgPos = { x: h4.x + 340, y: h4.y + 40 };
-		this.addPortalVfx(tgPos.x, tgPos.y, 0xfbbf24, 0.95);
-		const thienGioiPortal = this.addProp(tgPos.x, tgPos.y, 'portal_gate', 0.95, 74, 34, 48);
-		if (thienGioiPortal) {
-			thienGioiPortal.setTint(0xfde68a);
-			this.registerInteractable(thienGioiPortal, tgPos.x, tgPos.y, 115, '[E] Phi thăng Thiên Giới', () => this.goToThienGioi());
-		}
-		this.add.text(tgPos.x, tgPos.y - 125, '✨ Cổng Thiên Giới', { fontSize: '14px', fontStyle: 'bold', color: '#fef3c7', backgroundColor: 'rgba(24,12,18,0.84)', padding: { x: 8, y: 4 } }).setOrigin(0.5).setDepth(tgPos.y + 20);
+		const tgPos = { x: hHall.x + 340, y: hHall.y + 40 };
+		addGrandPortal(this, { x: tgPos.x, y: tgPos.y, texKey: 'portal_grand_gold', tint: 0xfbbf24, scale: 0.94, label: '✨ Cổng Thiên Giới', prompt: '[E] Phi thăng Thiên Giới', colliderMode: 'topleft', onTrigger: () => this.goToThienGioi() });
 
 		this.backPos = backPos;
 		this.tgPos = tgPos;
@@ -248,8 +250,7 @@ export default class MaVucScene extends Phaser.Scene {
 		}
 	}
 
-	createHud(sz, h0, h4) {
-		const h1 = sz[1].teleport, h2 = sz[2].teleport, h3 = sz[3].teleport;
+	createHud(sz, hGate, hLava, hVillage, hFurnace, hHall) {
 		this.zoneHud = attachZoneHudAndQuestCard(this, { zoneKey: 'ma_vuc', zoneName: '🔥 Ma Vực' });
 		this.promptText = this.add.text(640, 650, '', { fontSize: '15px', fontStyle: 'bold', color: '#fef08a', backgroundColor: 'rgba(24,12,18,0.88)', padding: { x: 14, y: 7 } }).setOrigin(0.5).setScrollFactor(0).setDepth(9100).setVisible(false);
 		const exitBtn = this.add.text(1260, 12, '⛩ Về Sảnh', { fontFamily: '"Noto Serif", Georgia, serif', fontSize: '13px', fontStyle: 'bold', color: '#fef3c7', backgroundColor: 'rgba(27,30,43,0.94)', padding: { x: 10, y: 6 } }).setOrigin(1, 0).setScrollFactor(0).setDepth(9200).setInteractive({ useHandCursor: true });
@@ -261,34 +262,32 @@ export default class MaVucScene extends Phaser.Scene {
 			worldW: WORLD_W, worldH: WORLD_H, currentKey: 'MaVucScene',
 			features: sz.map((s, idx) => ({
 				x: s.teleport.x - 360, y: s.teleport.y - 300, w: 720, h: 600,
-				color: [0x94a3b8, 0xf97316, 0x991b1b, 0xea580c, 0xef4444][idx] || 0xef4444, alpha: 0.45,
+				color: [0x94a3b8, 0xea580c, 0xf97316, 0x991b1b, 0xef4444][idx] || 0xef4444, alpha: 0.45,
 			})),
 			portals: [
 				{ x: this.backPos.x, y: this.backPos.y, color: 0x38bdf8 },
-				{ x: h4.x, y: h4.y - 90, color: 0xef4444 },
+				{ x: hHall.x, y: hHall.y - 90, color: 0xef4444 },
 				{ x: this.tgPos.x, y: this.tgPos.y, color: 0xfbbf24 },
 			],
 		});
 
-		spawnPatrolMonsters(this, 'ma_vuc', [
-			{ x: h1.x + 120, y: h1.y + 80, patrolDx: 85 },
-			{ x: h3.x - 140, y: h3.y + 110, patrolDx: -80 },
-			{ x: h3.x + 180, y: h3.y + 80, patrolDx: 75 },
-			{ x: h4.x, y: h4.y + 110, patrolDx: 80, bossOnly: true },
-		]);
+		// Mở rộng Ma Vực: 15 công trình (>=300px), 13 NPC mới & Linh Thảo hành lang nối
+		spawnZoneBuildingsAndExpansion(this, 'ma_vuc', { colliderMode: 'topleft' });
+
+		spawnPatrolMonsters(this, 'ma_vuc', WORLD_EXPANSION.ma_vuc.patrolSpots);
 		populateZoneNpcsAndSecrets(this, {
 			zoneKey: 'ma_vuc',
 			npcs: [
-				{ id: 'mv_khai', name: 'Tướng lưu vong Khải', imgKey: 'mv_npc_khai_s', x: h0.x + 120, y: h0.y - 10, action: 'spar', dialog: '⚔ Khải: "Lệnh ‘tiến’ bị đảo thành ‘lùi’… Thế là tan quân! Hãy phá Lò Đảo Nghĩa!"', event: 'mv_flip_done' },
-				{ id: 'mv_thay_dong', name: 'Thầy đồng', imgKey: 'mv_npc_thaydong_s', x: h1.x - 60, y: h1.y + 40, action: 'meditate', dialog: '🔮 Thầy đồng: "Nói đúng thứ tự câu Cổ Ngữ thì oán hồn mới được yên nghỉ…"', event: 'mv_soul_done' },
-				{ id: 'mv_lai_buon', name: 'Lái buôn đen', imgKey: 'mv_npc_laibuon_s', x: h2.x - 120, y: h2.y + 30, flip: true, action: 'idle', dialog: '💰 Lái buôn đen: "Đồ hiếm Ma Vực ở đây đắt nhưng sắc — đừng hỏi nguồn gốc!"' },
-				{ id: 'mv_child', name: 'Hồn đứa trẻ', imgKey: 'mv_npc_hontre_s', x: h3.x - 80, y: h3.y + 40, action: 'meditate', dialog: '👻 Hồn đứa trẻ: "Con từng biết tên mình… Người tạo ra Vô Tự từng khóc trước lò lửa này."', event: 'mv_shadow_done' },
-				{ id: 'mv_smith', name: 'Thợ rèn què', imgKey: 'mv_npc_thoren_s', x: h2.x + 110, y: h2.y - 10, flip: true, action: 'forge_hammer', dialog: '🔥 Thợ rèn què: "Sự thật về Sư phụ Huyền Chân nằm ngay sau khi hạ Ma Long…"', event: 'mv_hunt_done' },
+				{ id: 'mv_khai', name: 'Tướng lưu vong Khải', imgKey: 'mv_npc_khai_s', x: hGate.x + 120, y: hGate.y - 10, action: 'spar', dialog: '⚔ Khải: "Lệnh ‘tiến’ bị đảo thành ‘lùi’… Thế là tan quân! Hãy phá Lò Đảo Nghĩa!"', event: 'mv_flip_done' },
+				{ id: 'mv_thay_dong', name: 'Thầy đồng', imgKey: 'mv_npc_thaydong_s', x: hVillage.x - 60, y: hVillage.y + 40, action: 'meditate', dialog: '🔮 Thầy đồng: "Nói đúng thứ tự câu Cổ Ngữ thì oán hồn mới được yên nghỉ…"', event: 'mv_soul_done' },
+				{ id: 'mv_lai_buon', name: 'Lái buôn đen', imgKey: 'mv_npc_laibuon_s', x: hFurnace.x - 120, y: hFurnace.y + 30, flip: true, action: 'idle', dialog: '💰 Lái buôn đen: "Đồ hiếm Ma Vực ở đây đắt nhưng sắc — đừng hỏi nguồn gốc!"' },
+				{ id: 'mv_child', name: 'Hồn đứa trẻ', imgKey: 'mv_npc_hontre_s', x: hLava.x - 80, y: hLava.y + 40, action: 'meditate', dialog: '👻 Hồn đứa trẻ: "Con từng biết tên mình… Người tạo ra Vô Tự từng khóc trước lò lửa này."', event: 'mv_shadow_done' },
+				{ id: 'mv_smith', name: 'Thợ rèn què', imgKey: 'mv_npc_thoren_s', x: hFurnace.x + 110, y: hFurnace.y - 10, flip: true, action: 'forge_hammer', dialog: '🔥 Thợ rèn què: "Sự thật về Sư phụ Huyền Chân nằm ngay sau khi hạ Ma Long…"', event: 'mv_hunt_done' },
 			],
 			chests: [
-				{ id: 'mv_chest_1', x: h1.x + 200, y: h1.y - 30, imgKey: 'mv_prop_ruong_ma', label: 'Rương Làng nguyền', coins: 150, xp: 85 },
-				{ id: 'mv_chest_2', x: h3.x + 200, y: h3.y + 50, imgKey: 'mv_prop_ruong_ma', label: 'Rương Đồng dung nham', coins: 190, xp: 105 },
-				{ id: 'mv_chest_hidden', x: h1.x - 210, y: h1.y - 160, imgKey: 'mv_prop_ruong_ma', label: 'Ngách ẩn Dung nham', coins: 320, xp: 160, msg: '✨ Phát hiện Ngách ẩn Dung nham! +320 💎 · +160 KN' },
+				{ id: 'mv_chest_1', x: hVillage.x + 200, y: hVillage.y - 30, imgKey: 'mv_prop_ruong_ma', label: 'Rương Làng nguyền', coins: 150, xp: 85 },
+				{ id: 'mv_chest_2', x: hLava.x + 200, y: hLava.y + 50, imgKey: 'mv_prop_ruong_ma', label: 'Rương Đồng dung nham', coins: 190, xp: 105 },
+				{ id: 'mv_chest_hidden', x: hVillage.x - 210, y: hVillage.y - 160, imgKey: 'mv_prop_ruong_ma', label: 'Ngách ẩn Dung nham', coins: 320, xp: 160, msg: '✨ Phát hiện Ngách ẩn Dung nham! +320 💎 · +160 KN' },
 			],
 		});
 

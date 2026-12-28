@@ -1,9 +1,9 @@
 # Tiến độ Phát triển Game: Kiếm Khách Chuyển Sinh – Bí Mật Cổ Ngữ
 
-- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K (`a6ff1e4`, `d45b801`), Polish World (`aa7eeb1`), UI Overhaul 5 màn hình (`ff3b515`), Cleanup (`963ca1d`), Nâng cấp Thế Giới Mở — **4/6 Sơn Môn (`aaa27b8`), Trúc Lâm (`6ab6708`), Tàng Kinh Các (`25dbbbe`), Tuyết Sơn**
-- `DANG_LAM_DO:` Đang nâng cấp lần lượt 6 vùng (**Sơn Môn ✓ → Trúc Lâm ✓ → Tàng Kinh Các ✓ → Tuyết Sơn ✓** → Ma Vực → Thiên Giới)
-- `BUOC_TIEP_THEO:` Hoàn tất Ma Vực (15 công trình, +13 NPC, sửa lệch phân khu) rồi tiếp tục Thiên Giới
-- `ASSET_MOI:` Flow `Nano Banana 2.1` (`0 tín dụng`): `ow_waypoint_pad_anim.png` (4 khung xoay Bát Quái ngọc, `alpha=[0,255]`, `mag=0`, `half=0`) + 94 sheet 4 khung sạch (`build_animated_assets.py`)
+- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K (`a6ff1e4`, `d45b801`), Polish World (`aa7eeb1`), UI Overhaul 5 màn hình (`ff3b515`), Cleanup (`963ca1d`), Nâng cấp Thế Giới Mở — **5/6 Sơn Môn (`aaa27b8`), Trúc Lâm (`6ab6708`), Tàng Kinh Các (`25dbbbe`), Tuyết Sơn (`6582b4a`), Ma Vực**
+- `DANG_LAM_DO:` Đang hoàn tất vùng cuối (**Thiên Giới**)
+- `BUOC_TIEP_THEO:` Hoàn tất Thiên Giới (12 công trình, +13 NPC) → kiểm định tổng thể cả 6 vùng + trình duyệt `[M]`
+- `ASSET_MOI:` Google Flow `Nano Banana 2.1` (`0 tín dụng`, 1.050 tín dụng giữ nguyên): `ow_waypoint_pad_anim`, `lm_wf_mossy_anim`, `lm_wf_lava_anim`, `portal_grand_jade_anim`, `lm_bonfire_anim`, `sm_prop_lu_huong_anim`, `incense_burner_anim`, `tk_prop_lu_huong_anim` (đều `alpha=[0,255]`, `mag=0`, `half=0`) + các sheet 4 khung sạch còn lại (`95/95 BAD=0`)
 - `TON_DONG:` Xem `CAN_VE.md` (`walk_N` của `thon_truong`/`tieu_thuong`, video Flow `24 tín dụng/clip`) và `BUGS.md` (6/6 đã sửa)
 
 > File ghi chú tiến độ chính thức của dự án (`Phaser 3 + Vite + Howler`). Mỗi khi hoàn thành tính năng hoặc giai đoạn mới, cập nhật thêm vào đây.

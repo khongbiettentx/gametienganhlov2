@@ -164,7 +164,7 @@ export default class TuyetSonScene extends Phaser.Scene {
 	createAreasAndProps(h0, h1, h2, h3, h4) {
 		// h0: Trại Chân Núi + cổng lớn 4 khung về Tàng Kinh Các
 		const backPos = { x: h0.x - 310, y: h0.y + 40 };
-		addGrandPortal(this, { x: backPos.x, y: backPos.y, texKey: 'portal_grand_jade', tint: 0x38bdf8, scale: 0.94, label: '📚 Về Tàng Kinh Các', prompt: '[E] Về Tàng Kinh Các', onTrigger: () => this.goToTangKinhCac() });
+		addGrandPortal(this, { x: backPos.x, y: backPos.y, texKey: 'portal_grand_jade', tint: 0x38bdf8, scale: 0.94, label: '📚 Về Tàng Kinh Các', prompt: '[E] Về Tàng Kinh Các', colliderMode: 'topleft', onTrigger: () => this.goToTangKinhCac() });
 		this.addProp(h0.x - 150, h0.y - 80, 'ts_str_tent', 1.15, 108, 42, 62);
 		this.addProp(h0.x + 210, h0.y - 95, 'ts_str_tent', 1.0, 86, 36, 52);
 		this.addProp(h0.x, h0.y - 20, 'lm_bonfire', 1.05, 48, 22, 34);
@@ -201,7 +201,7 @@ export default class TuyetSonScene extends Phaser.Scene {
 		this.addProp(h4.x - 160, h4.y - 120, 'lm_tree_wind_spruce', 1.18, 36, 18, 52);
 		this.addProp(h4.x + 170, h4.y - 130, 'lm_crystal_boulder', 1.22, 56, 26, 48);
 		const mvPos = { x: h4.x + 340, y: h4.y + 40 };
-		addGrandPortal(this, { x: mvPos.x, y: mvPos.y, texKey: 'portal_grand_gold', tint: 0xef4444, scale: 0.94, label: '🔥 Cổng Ma Vực', prompt: '[E] Tiến vào Ma Vực', onTrigger: () => this.goToMaVuc() });
+		addGrandPortal(this, { x: mvPos.x, y: mvPos.y, texKey: 'portal_grand_gold', tint: 0xef4444, scale: 0.94, label: '🔥 Cổng Ma Vực', prompt: '[E] Tiến vào Ma Vực', colliderMode: 'topleft', onTrigger: () => this.goToMaVuc() });
 
 		// 6 Tinh Thể Băng trải khắp các khu
 		const crystalSpots = [
