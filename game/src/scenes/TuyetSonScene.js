@@ -46,6 +46,12 @@ export default class TuyetSonScene extends Phaser.Scene {
 		this.load.image('frost_rock', SAMPLE_ASSETS.obstacles.frost_rock);
 		this.load.image('frozen_bush', SAMPLE_ASSETS.obstacles.frozen_bush);
 		this.load.image('portal_gate', SAMPLE_ASSETS.obstacles.portal_gate);
+		for (const k of [
+			'ts_prop_leu_trai', 'ts_prop_lua_trai', 'ts_prop_tinh_the', 'ts_prop_cay_thong',
+			'ts_prop_cui_kho', 'ts_prop_den_da', 'ts_prop_coc_cau', 'ts_prop_ruong_bang', 'ts_prop_yak',
+		]) {
+			if (SAMPLE_ASSETS.obstacles[k]) this.load.image(k, SAMPLE_ASSETS.obstacles[k]);
+		}
 
 		preloadHeroSpritesheets(this);
 		this.avatarCfg = resolveHeroAvatar(this);
@@ -555,20 +561,31 @@ export default class TuyetSonScene extends Phaser.Scene {
 			{ x: 2560, y: 1260, patrolDx: 65 },
 			{ x: 2240, y: 1180, patrolDx: 55, bossOnly: true },
 		]);
-		// M10: 5 NPC Tuyết Sơn + 3 rương + 1 hang băng ẩn (Mục 4.5)
+		// M10 + Đợt 2: Lều trại, lửa trại, đàn yak, củi khô & 5 NPC riêng vẽ qua Flow
+		[
+			['ts_prop_leu_trai', 390, 1215, 1.15, 108, 42, 62],
+			['ts_prop_lua_trai', 525, 1285, 1.0, 48, 22, 34],
+			['ts_prop_cui_kho', 780, 1495, 1.0, 52, 24, 34],
+			['ts_prop_yak', 1560, 1650, 1.05, 56, 24, 38],
+			['ts_prop_yak', 1690, 1715, 0.95, 50, 22, 34],
+			['ts_prop_coc_cau', 1730, 1520, 0.95, 36, 18, 24],
+			['ts_prop_tinh_the', 1430, 675, 1.05, 44, 20, 32],
+		].forEach(([k, x, y, sc, cw, ch, sh]) => {
+			if (this.textures.exists(k)) this.addProp(x, y, k, sc, cw, ch, sh);
+		});
 		populateZoneNpcsAndSecrets(this, {
 			zoneKey: 'tuyet_son',
 			npcs: [
-				{ id: 'ts_son', name: 'Đội trưởng Sơn', sheetKey: 'thon_truong_sheet', x: 460, y: 1265, dialog: '🛡 Đội trưởng Sơn: "Gọi nhau mà không ra tiếng… hãy thắp lửa trại giữ ấm đường lên đỉnh!"', event: 'ts_fire_done' },
-				{ id: 'ts_tuyet', name: 'Y sĩ Tuyết', sheetKey: 'tieu_thuong_sheet', x: 580, y: 1310, dialog: '🍵 Y sĩ Tuyết: "Uống chén trà nóng đi — nhớ mang giáp chống Băng khi gặp Băng Long!"' },
-				{ id: 'ts_hunter', name: 'Thợ săn câm', sheetKey: 'su_phu_sheet', x: 1220, y: 1080, dialog: '🤫 Thợ săn câm: "(chỉ tay về Hang băng — lắng nghe kỹ tiếng vang dưới lớp tinh thể!)"', event: 'ts_listen_done' },
-				{ id: 'ts_wood', name: 'Tiều phu', sheetKey: 'thon_truong_sheet', x: 840, y: 1520, flip: true, dialog: '🪵 Tiều phu: "Lạnh thì chữ cũng đóng cứng. Ta để sẵn bó củi cạnh cầu treo!"' },
-				{ id: 'ts_yak', name: 'Cô bé chăn yak', sheetKey: 'tieu_thuong_sheet', x: 1620, y: 1680, scale: 1.55, dialog: '❄ Cô bé chăn yak: "Con nghe tiếng hát dưới hang băng phía Bắc… đàn yak cứ đứng nhìn hoài."', event: 'ts_yak_done' },
+				{ id: 'ts_son', name: 'Đội trưởng Sơn', imgKey: 'ts_npc_doitruong_s', x: 460, y: 1265, dialog: '🛡 Đội trưởng Sơn: "Gọi nhau mà không ra tiếng… hãy thắp lửa trại giữ ấm đường lên đỉnh!"', event: 'ts_fire_done' },
+				{ id: 'ts_tuyet', name: 'Y sĩ Tuyết', imgKey: 'ts_npc_ysi_s', x: 580, y: 1310, dialog: '🍵 Y sĩ Tuyết: "Uống chén trà nóng đi — nhớ mang giáp chống Băng khi gặp Băng Long!"' },
+				{ id: 'ts_hunter', name: 'Thợ săn câm', imgKey: 'ts_npc_thosan_s', x: 1220, y: 1080, dialog: '🤫 Thợ săn câm: "(chỉ tay về Hang băng — lắng nghe kỹ tiếng vang dưới lớp tinh thể!)"', event: 'ts_listen_done' },
+				{ id: 'ts_wood', name: 'Tiều phu', imgKey: 'ts_npc_tieuphu_s', x: 840, y: 1520, flip: true, dialog: '🪵 Tiều phu: "Lạnh thì chữ cũng đóng cứng. Ta để sẵn bó củi cạnh cầu treo!"' },
+				{ id: 'ts_yak', name: 'Cô bé chăn yak', imgKey: 'ts_npc_cobeyak_s', x: 1620, y: 1680, dialog: '❄ Cô bé chăn yak: "Con nghe tiếng hát dưới hang băng phía Bắc… đàn yak cứ đứng nhìn hoài."', event: 'ts_yak_done' },
 			],
 			chests: [
-				{ id: 'ts_chest_1', x: 920, y: 920, icon: '📦', label: 'Rương Sườn tuyết', coins: 115, xp: 65 },
-				{ id: 'ts_chest_2', x: 1840, y: 1840, icon: '💎', label: 'Rương Cầu treo', coins: 145, xp: 80, event: 'ts_crystal_done' },
-				{ id: 'ts_chest_hidden', x: 1480, y: 640, icon: '✨', label: 'Hang băng ẩn', coins: 260, xp: 130, msg: '✨ Khám phá Hang băng ẩn! +260 💎 · +130 KN' },
+				{ id: 'ts_chest_1', x: 920, y: 920, imgKey: 'ts_prop_ruong_bang', label: 'Rương Sườn tuyết', coins: 115, xp: 65 },
+				{ id: 'ts_chest_2', x: 1840, y: 1840, imgKey: 'ts_prop_ruong_bang', label: 'Rương Cầu treo', coins: 145, xp: 80, event: 'ts_crystal_done' },
+				{ id: 'ts_chest_hidden', x: 1480, y: 640, imgKey: 'ts_prop_ruong_bang', label: 'Hang băng ẩn', coins: 260, xp: 130, msg: '✨ Khám phá Hang băng ẩn! +260 💎 · +130 KN' },
 			],
 		});
 		audio.playBgm('tuyet_son');

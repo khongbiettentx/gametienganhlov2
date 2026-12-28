@@ -888,13 +888,26 @@ export function spawnPatrolMonsters(scene, zone, spots = []) {
 }
 
 // Helper dùng chung cho M9-M12 (Tàng Kinh Các, Tuyết Sơn, Ma Vực, Thiên Giới):
-// Gắn 5 NPC (ẩn/hiện tên khi đứng gần <= 140px hoặc rê chuột, Y-sorting, bóng đổ, nhịp thở Living Motion),
-// 3 rương kho báu lưu localStorage + 1 ngách ẩn + mũi tên chỉ đường nhiệm vụ.
+// Gắn 5 NPC (hỗ trợ cả sprite đơn `imgKey` vẽ qua Flow lẫn spritesheet cũ, ẩn/hiện tên khi <= 140px hoặc hover),
+// 3 rương kho báu (hỗ trợ ảnh rương đóng/mở `imgKey`/`openKey`, lưu localStorage) + 1 ngách ẩn.
 export function populateZoneNpcsAndSecrets(scene, { zoneKey, npcs = [], chests = [] } = {}) {
 	const spriteKeys = new Set();
+	const imgKeys = new Set();
 	for (const n of npcs) {
+		if (n.imgKey && SAMPLE_ASSETS.npcStand?.[n.imgKey]) {
+			if (!scene.textures.exists(n.imgKey)) imgKeys.add({ key: n.imgKey, path: SAMPLE_ASSETS.npcStand[n.imgKey] });
+			continue;
+		}
 		const k = n.sheetKey || 'su_phu_sheet';
 		if (!scene.textures.exists(k)) spriteKeys.add(k);
+	}
+	for (const c of chests) {
+		if (c.imgKey && SAMPLE_ASSETS.obstacles?.[c.imgKey] && !scene.textures.exists(c.imgKey)) {
+			imgKeys.add({ key: c.imgKey, path: SAMPLE_ASSETS.obstacles[c.imgKey] });
+		}
+		if (c.openKey && SAMPLE_ASSETS.obstacles?.[c.openKey] && !scene.textures.exists(c.openKey)) {
+			imgKeys.add({ key: c.openKey, path: SAMPLE_ASSETS.obstacles[c.openKey] });
+		}
 	}
 	const cfgMap = {
 		su_phu_sheet: SAMPLE_ASSETS.spritesheets.su_phu,
@@ -905,6 +918,12 @@ export function populateZoneNpcsAndSecrets(scene, { zoneKey, npcs = [], chests =
 		const cfg = cfgMap[k];
 		if (cfg) scene.load.spritesheet(cfg.key, cfg.path, { frameWidth: cfg.frameWidth, frameHeight: cfg.frameHeight });
 	}
+	const loadedPaths = new Set();
+	for (const it of imgKeys) {
+		if (loadedPaths.has(it.key)) continue;
+		loadedPaths.add(it.key);
+		scene.load.image(it.key, it.path);
+	}
 
 	const npcEntries = [];
 	const buildAll = () => {
@@ -914,11 +933,14 @@ export function populateZoneNpcsAndSecrets(scene, { zoneKey, npcs = [], chests =
 			else if (scene.showBanner) scene.showBanner(msg);
 		};
 		for (const n of npcs) {
-			const tex = scene.textures.exists(n.sheetKey || 'su_phu_sheet') ? (n.sheetKey || 'su_phu_sheet') : 'su_phu_sheet';
+			const useStandImg = Boolean(n.imgKey && scene.textures.exists(n.imgKey));
+			const tex = useStandImg ? n.imgKey : (scene.textures.exists(n.sheetKey || 'su_phu_sheet') ? (n.sheetKey || 'su_phu_sheet') : 'su_phu_sheet');
 			const frame = tex === 'su_phu_sheet' ? 0 : 2;
-			const baseScale = n.scale || 1.9;
+			const baseScale = useStandImg ? (n.scale || 2) : (n.scale || 1.9);
 			const sh = addContactShadow(scene, n.x, n.y - 2, 46, 14, n.y - 1);
-			const spr = scene.add.sprite(n.x, n.y, tex, frame).setOrigin(0.5, 1).setScale(baseScale).setFlipX(Boolean(n.flip)).setDepth(n.y).setInteractive({ useHandCursor: true });
+			const spr = useStandImg
+				? scene.add.image(n.x, n.y, tex).setOrigin(0.5, 1).setScale(baseScale).setFlipX(Boolean(n.flip)).setDepth(n.y).setInteractive({ useHandCursor: true })
+				: scene.add.sprite(n.x, n.y, tex, frame).setOrigin(0.5, 1).setScale(baseScale).setFlipX(Boolean(n.flip)).setDepth(n.y).setInteractive({ useHandCursor: true });
 			const tag = scene.add
 				.text(n.x, n.y - 118, n.name, {
 					fontFamily: '"Noto Serif", Georgia, serif',
@@ -961,21 +983,33 @@ export function populateZoneNpcsAndSecrets(scene, { zoneKey, npcs = [], chests =
 		}
 
 		for (const c of chests) {
-			if (storyProgress.isChestOpened(c.id)) continue;
-			const icon = scene.add.text(c.x, c.y - 10, c.icon || '📦', { fontSize: '28px' }).setOrigin(0.5, 1).setDepth(c.y).setInteractive({ useHandCursor: true });
-			scene.tweens.add({ targets: icon, y: c.y - 18, duration: 920, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+			const isOpened = storyProgress.isChestOpened(c.id);
+			const useChestImg = Boolean(c.imgKey && scene.textures.exists(c.imgKey));
+			if (isOpened) {
+				if (c.openKey && scene.textures.exists(c.openKey)) {
+					addContactShadow(scene, c.x, c.y - 2, 54, 15, c.y - 3);
+					scene.add.image(c.x, c.y, c.openKey).setOrigin(0.5, 1).setScale(1.0).setDepth(c.y);
+				}
+				continue;
+			}
+			if (useChestImg) addContactShadow(scene, c.x, c.y - 2, 54, 15, c.y - 3);
+			const spr = useChestImg
+				? scene.add.image(c.x, c.y, c.imgKey).setOrigin(0.5, 1).setScale(1.0).setDepth(c.y).setInteractive({ useHandCursor: true })
+				: scene.add.text(c.x, c.y - 10, c.icon || '📦', { fontSize: '28px' }).setOrigin(0.5, 1).setDepth(c.y).setInteractive({ useHandCursor: true });
+			if (!useChestImg) scene.tweens.add({ targets: spr, y: c.y - 18, duration: 920, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
 			let opened = false;
 			const open = () => {
 				if (opened) return;
 				opened = true;
 				storyProgress.markChestOpened(c.id);
-				icon.destroy();
+				if (useChestImg && c.openKey && scene.textures.exists(c.openKey)) spr.setTexture(c.openKey);
+				else spr.destroy();
 				progress.reward(c.xp || 60, c.coins || 90);
 				if (c.event) quests.recordEvent(c.event);
 				scene.zoneHud?.refresh?.();
 				notify(c.msg || `📦 Mở ${c.label}! +${c.coins || 90} 💎 · +${c.xp || 60} KN`);
 			};
-			icon.on('pointerdown', open);
+			spr.on('pointerdown', open);
 			if (scene.interactables) {
 				scene.interactables.push({
 					id: c.id,
@@ -986,7 +1020,7 @@ export function populateZoneNpcsAndSecrets(scene, { zoneKey, npcs = [], chests =
 					prompt: `[E] hoặc Click: ${c.label}`,
 					callback: open,
 					onTrigger: open,
-					target: icon,
+					target: spr,
 				});
 			}
 		}
@@ -1004,6 +1038,6 @@ export function populateZoneNpcsAndSecrets(scene, { zoneKey, npcs = [], chests =
 	scene.events.on('update', onTick);
 	scene.events.once('shutdown', () => scene.events.off('update', onTick));
 
-	if (spriteKeys.size > 0) safeQueueLoad(scene, buildAll);
+	if (spriteKeys.size > 0 || loadedPaths.size > 0) safeQueueLoad(scene, buildAll);
 	else buildAll();
 }

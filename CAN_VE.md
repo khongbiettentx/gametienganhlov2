@@ -26,9 +26,11 @@
 | `npc/thon_truong_walk_N_2x4.png` | ⏳ Chờ kéo-thả | Upload file bị sandbox chặn trên `flow.google.com` — user kéo thả `ref1.png` + `ref2_walk_N_2x4.png` (`NB3`, back view ONLY, ZERO eyes/face/beard) |
 | `npc/tieu_thuong_walk_N_2x4.png` | ⏳ Chờ kéo-thả | Upload file bị sandbox chặn trên `flow.google.com` — user kéo thả `ref1.png` + `ref2_walk_N_2x4.png` (`NB3`, twin buns & jade bow, ZERO eyes/face) |
 
-## Đợt 2 — 4 vùng còn lại & Video Cutscene
-- **Tàng Kinh Các (`Tang_Kinh_Cac`):** 5 NPC (`Thủ thư An`, `Tiểu đồng`, `Lão chép kinh`, `Học giả Vũ`, `Bà quét sân` — `2.1`), 1 sheet nhà/kệ sách (`2.1`), 1 sàn đấu Anime HD (`NB3` + `Image Extract`).
-- **Tuyết Sơn (`Tuyet_Son`):** 5 NPC (`Đội trưởng Sơn`, `Y sĩ Tuyết`, `Thợ săn câm`, `Tiều phu`, `Cô bé chăn yak` — `2.1`), 1 sheet lều/cầu treo/đống lửa (`2.1`), 1 sàn đấu Anime HD (`NB3`).
+## Đợt 2 — Tàng Kinh Các & Tuyết Sơn (HOÀN TẤT qua Google Flow)
+- **Tàng Kinh Các (`TangKinhCacScene`):** ✅ Đã tạo & lắp đủ **5 NPC riêng** (`tk_npc_{thuthu,tieudong,laochep,hocgia,baquet}_s.png`, `2.1`), **9 đạo cụ & rương vàng** (`tk_prop_{ke_sach,ke_xoay,ban_doc,ho_sen,den_go,lu_huong,chong_sach,thang,ruong_vang}.png`, `2.1`), **sàn đấu Anime HD** (`tk_stage_hd.png` `1280×720`, `NB3`).
+- **Tuyết Sơn (`TuyetSonScene`):** ✅ Đã tạo & lắp đủ **5 NPC riêng** (`ts_npc_{doitruong,ysi,thosan,tieuphu,cobeyak}_s.png`, `2.1`), **9 đạo cụ, đàn yak & rương băng** (`ts_prop_{leu_trai,lua_trai,tinh_the,cay_thong,cui_kho,den_da,coc_cau,ruong_bang,yak}.png`, `2.1`), **sàn đấu Anime HD** (`ts_stage_hd.png` `1280×720`, `NB3`).
+
+## Đợt 3 & 4 — Ma Vực, Thiên Giới, Icon, CG & Video Cutscene (Đang thực thi)
 - **Ma Vực (`Ma_Vuc`):** 5 NPC (`Tướng lưu vong Khải`, `Thầy đồng`, `Lái buôn đen`, `Hồn đứa trẻ`, `Thợ rèn què` — `2.1`), 1 sheet lò đảo nghĩa/nhà cháy (`2.1`), 1 sàn đấu Anime HD (`NB3`).
 - **Thiên Giới (`Thien_Gioi`):** 4 NPC mới (`Tiên lại Vân`, `Hạc đồng`, `Người giữ vườn`, `Sử quan` — `2.1`), 1 sheet vườn tiên/thư đài (`2.1`), 1 sàn đấu Anime HD (`NB3`).
 - **Icon vật phẩm & 8 icon ô trống:** 2 sheet `16:9` (`Nano Banana 2.1`, `#FF00FF`) tổng cộng 30–40 icon.

@@ -1,10 +1,10 @@
 # Tiến độ Phát triển Game: Kiếm Khách Chuyển Sinh – Bí Mật Cổ Ngữ
 
-- `MOC_DA_XONG:` M0 (`551cd35`), M1–M2 (`cfa1a05`), M3–M5b (`e32ab25`), M6–M8 (`6dcd17d`), M9–M12 (`8476d2c`), M13 (`0b496cf`), Đợt 1 art (`feat(art-1)`)
-- `DANG_LAM_DO:` Đợt 2 art (Tàng Kinh Các & Tuyết Sơn — subagent đang tạo trên Google Flow)
-- `BUOC_TIEP_THEO:` Nhận 6 PNG Đợt 2 từ Google Flow → cắt bằng `slice_flow_sheets.py dot2` → lắp vào `TangKinhCacScene` / `TuyetSonScene` / `BattleStageLayers` → tiếp tục Đợt 3 & Đợt 4
-- `ASSET_MOI:` Đợt 1: 26 asset thật từ Google Flow (`sm_prop_*` ×4, `sm_npc_thoren_s`, `tl_prop_*` ×12, `tl_critter_*` ×2, `tl_npc_*_s` ×6, `tl_stage_hd.png` 1280×720) + raw `tl_tileset_v2.png`
-- `TON_DONG:` Xem `CAN_VE.md` (còn `walk_N` của `thon_truong`/`tieu_thuong` chờ kéo-thả, Đợt 2–4 đang thực thi) and `BUGS.md` (6/6 đã sửa)
+- `MOC_DA_XONG:` M0 (`551cd35`), M1–M2 (`cfa1a05`), M3–M5b (`e32ab25`), M6–M8 (`6dcd17d`), M9–M12 (`8476d2c`), M13 (`0b496cf`), Đợt 1 (`4a59433`), Đợt 2 (`feat(art-2)`)
+- `DANG_LAM_DO:` Đợt 3 art (Ma Vực & Thiên Giới — subagent đang tạo trên Google Flow)
+- `BUOC_TIEP_THEO:` Nhận 6 PNG Đợt 3 từ Google Flow → cắt bằng `slice_flow_sheets.py dot3` → lắp vào `MaVucScene` / `ThienGioiScene` / `BattleStageLayers` → triển khai Đợt 4 (Icon, CG Intro/Ending, Video)
+- `ASSET_MOI:` Đợt 1 (26 asset) + Đợt 2 (30 asset: `tk_prop_*` ×9, `tk_npc_*_s` ×5, `tk_stage_hd`, `ts_prop_*` ×9, `ts_npc_*_s` ×5, `ts_stage_hd`) — 53/53 sprite pixel đạt alpha `0/255`, `magenta_px=0`
+- `TON_DONG:` Xem `CAN_VE.md` (Đợt 3–4 đang chạy; còn `walk_N` của `thon_truong`/`tieu_thuong` chờ kéo-thả) và `BUGS.md` (6/6 đã sửa)
 
 > File ghi chú tiến độ chính thức của dự án (`Phaser 3 + Vite + Howler`). Mỗi khi hoàn thành tính năng hoặc giai đoạn mới, cập nhật thêm vào đây.
 
