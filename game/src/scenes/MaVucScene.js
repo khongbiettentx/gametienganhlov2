@@ -47,6 +47,12 @@ export default class MaVucScene extends Phaser.Scene {
 		this.load.image('broken_crate', SAMPLE_ASSETS.obstacles.broken_crate);
 		this.load.image('lava_rock', SAMPLE_ASSETS.obstacles.lava_rock);
 		this.load.image('portal_gate', SAMPLE_ASSETS.obstacles.portal_gate);
+		for (const k of [
+			'mv_prop_nha_chay', 'mv_prop_lo_dao_nghia', 'mv_prop_cot_vo', 'mv_prop_lo_lua',
+			'mv_prop_bia_ma', 'mv_prop_co_rach', 'mv_prop_ruong_ma',
+		]) {
+			if (SAMPLE_ASSETS.obstacles[k]) this.load.image(k, SAMPLE_ASSETS.obstacles[k]);
+		}
 
 		preloadHeroSpritesheets(this);
 		this.avatarCfg = resolveHeroAvatar(this);
@@ -547,20 +553,30 @@ export default class MaVucScene extends Phaser.Scene {
 			{ x: 2660, y: 1260, patrolDx: 65 },
 			{ x: 2360, y: 1240, patrolDx: 55, bossOnly: true },
 		]);
-		// M11: 5 NPC Ma Vực + Sự thật về Huyền Chân + 3 rương + 1 ngách dung nham ẩn (Mục 4.6)
+		// M11 + Đợt 3: Nhà cháy, Lò Đảo Nghĩa, cột vỡ, bia ma, cờ rách & 5 NPC riêng vẽ qua Flow
+		[
+			['mv_prop_nha_chay', 1480, 1590, 1.18, 92, 38, 60],
+			['mv_prop_lo_dao_nghia', 1935, 1205, 1.12, 76, 34, 52],
+			['mv_prop_cot_vo', 1240, 1165, 1.05, 44, 22, 30],
+			['mv_prop_lo_lua', 1080, 1345, 1.05, 36, 18, 24],
+			['mv_prop_bia_ma', 820, 1445, 1.05, 48, 22, 32],
+			['mv_prop_co_rach', 540, 1185, 1.05, 28, 16, 24],
+		].forEach(([k, x, y, sc, cw, ch, sh]) => {
+			if (this.textures.exists(k)) this.addProp(x, y, k, sc, cw, ch, sh);
+		});
 		populateZoneNpcsAndSecrets(this, {
 			zoneKey: 'ma_vuc',
 			npcs: [
-				{ id: 'mv_khai', name: 'Tướng lưu vong Khải', sheetKey: 'thon_truong_sheet', x: 480, y: 1265, dialog: '⚔ Khải: "Lệnh ‘tiến’ bị đảo thành ‘lùi’… Thế là tan quân! Hãy phá Lò Đảo Nghĩa!"', event: 'mv_flip_done' },
-				{ id: 'mv_thay_dong', name: 'Thầy đồng', sheetKey: 'su_phu_sheet', x: 880, y: 1460, dialog: '🔮 Thầy đồng: "Nói đúng thứ tự câu Cổ Ngữ thì oán hồn mới được yên nghỉ…"', event: 'mv_soul_done' },
-				{ id: 'mv_lai_buon', name: 'Lái buôn đen', sheetKey: 'thon_truong_sheet', x: 1180, y: 1320, flip: true, dialog: '💰 Lái buôn đen: "Đồ hiếm Ma Vực ở đây đắt nhưng sắc — đừng hỏi nguồn gốc!"' },
-				{ id: 'mv_child', name: 'Hồn đứa trẻ', sheetKey: 'tieu_thuong_sheet', x: 1580, y: 1620, scale: 1.55, dialog: '👻 Hồn đứa trẻ: "Con từng biết tên mình… Người tạo ra Vô Tự từng khóc trước lò lửa này."', event: 'mv_shadow_done' },
-				{ id: 'mv_smith', name: 'Thợ rèn què', sheetKey: 'su_phu_sheet', x: 1860, y: 1180, flip: true, dialog: '🔥 Thợ rèn què: "Sự thật về Sư phụ Huyền Chân nằm ngay sau khi hạ Ma Long…"', event: 'mv_hunt_done' },
+				{ id: 'mv_khai', name: 'Tướng lưu vong Khải', imgKey: 'mv_npc_khai_s', x: 480, y: 1265, dialog: '⚔ Khải: "Lệnh ‘tiến’ bị đảo thành ‘lùi’… Thế là tan quân! Hãy phá Lò Đảo Nghĩa!"', event: 'mv_flip_done' },
+				{ id: 'mv_thay_dong', name: 'Thầy đồng', imgKey: 'mv_npc_thaydong_s', x: 880, y: 1460, dialog: '🔮 Thầy đồng: "Nói đúng thứ tự câu Cổ Ngữ thì oán hồn mới được yên nghỉ…"', event: 'mv_soul_done' },
+				{ id: 'mv_lai_buon', name: 'Lái buôn đen', imgKey: 'mv_npc_laibuon_s', x: 1180, y: 1320, flip: true, dialog: '💰 Lái buôn đen: "Đồ hiếm Ma Vực ở đây đắt nhưng sắc — đừng hỏi nguồn gốc!"' },
+				{ id: 'mv_child', name: 'Hồn đứa trẻ', imgKey: 'mv_npc_hontre_s', x: 1580, y: 1620, dialog: '👻 Hồn đứa trẻ: "Con từng biết tên mình… Người tạo ra Vô Tự từng khóc trước lò lửa này."', event: 'mv_shadow_done' },
+				{ id: 'mv_smith', name: 'Thợ rèn què', imgKey: 'mv_npc_thoren_s', x: 1860, y: 1180, flip: true, dialog: '🔥 Thợ rèn què: "Sự thật về Sư phụ Huyền Chân nằm ngay sau khi hạ Ma Long…"', event: 'mv_hunt_done' },
 			],
 			chests: [
-				{ id: 'mv_chest_1', x: 760, y: 820, icon: '📦', label: 'Rương Cổng đổ nát', coins: 150, xp: 85 },
-				{ id: 'mv_chest_2', x: 1820, y: 1820, icon: '💎', label: 'Rương Làng nguyền', coins: 190, xp: 105 },
-				{ id: 'mv_chest_hidden', x: 1380, y: 610, icon: '✨', label: 'Ngách ẩn Dung nham', coins: 320, xp: 160, msg: '✨ Phát hiện Ngách ẩn Dung nham! +320 💎 · +160 KN' },
+				{ id: 'mv_chest_1', x: 760, y: 820, imgKey: 'mv_prop_ruong_ma', label: 'Rương Cổng đổ nát', coins: 150, xp: 85 },
+				{ id: 'mv_chest_2', x: 1820, y: 1820, imgKey: 'mv_prop_ruong_ma', label: 'Rương Làng nguyền', coins: 190, xp: 105 },
+				{ id: 'mv_chest_hidden', x: 1380, y: 610, imgKey: 'mv_prop_ruong_ma', label: 'Ngách ẩn Dung nham', coins: 320, xp: 160, msg: '✨ Phát hiện Ngách ẩn Dung nham! +320 💎 · +160 KN' },
 			],
 		});
 		audio.playBgm('ma_vuc');

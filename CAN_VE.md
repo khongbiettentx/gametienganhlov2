@@ -30,9 +30,11 @@
 - **Tàng Kinh Các (`TangKinhCacScene`):** ✅ Đã tạo & lắp đủ **5 NPC riêng** (`tk_npc_{thuthu,tieudong,laochep,hocgia,baquet}_s.png`, `2.1`), **9 đạo cụ & rương vàng** (`tk_prop_{ke_sach,ke_xoay,ban_doc,ho_sen,den_go,lu_huong,chong_sach,thang,ruong_vang}.png`, `2.1`), **sàn đấu Anime HD** (`tk_stage_hd.png` `1280×720`, `NB3`).
 - **Tuyết Sơn (`TuyetSonScene`):** ✅ Đã tạo & lắp đủ **5 NPC riêng** (`ts_npc_{doitruong,ysi,thosan,tieuphu,cobeyak}_s.png`, `2.1`), **9 đạo cụ, đàn yak & rương băng** (`ts_prop_{leu_trai,lua_trai,tinh_the,cay_thong,cui_kho,den_da,coc_cau,ruong_bang,yak}.png`, `2.1`), **sàn đấu Anime HD** (`ts_stage_hd.png` `1280×720`, `NB3`).
 
-## Đợt 3 & 4 — Ma Vực, Thiên Giới, Icon, CG & Video Cutscene (Đang thực thi)
-- **Ma Vực (`Ma_Vuc`):** 5 NPC (`Tướng lưu vong Khải`, `Thầy đồng`, `Lái buôn đen`, `Hồn đứa trẻ`, `Thợ rèn què` — `2.1`), 1 sheet lò đảo nghĩa/nhà cháy (`2.1`), 1 sàn đấu Anime HD (`NB3`).
-- **Thiên Giới (`Thien_Gioi`):** 4 NPC mới (`Tiên lại Vân`, `Hạc đồng`, `Người giữ vườn`, `Sử quan` — `2.1`), 1 sheet vườn tiên/thư đài (`2.1`), 1 sàn đấu Anime HD (`NB3`).
+## Đợt 3 — Ma Vực & Thiên Giới (HOÀN TẤT qua Google Flow)
+- **Ma Vực (`MaVucScene`):** ✅ Đã tạo & lắp đủ **5 NPC riêng** (`mv_npc_{khai,thaydong,laibuon,hontre,thoren}_s.png`, `2.1`), **7 đạo cụ & rương ma** (`mv_prop_{nha_chay,lo_dao_nghia,cot_vo,lo_lua,bia_ma,co_rach,ruong_ma}.png`, `2.1`), **sàn đấu Anime HD** (`mv_stage_hd.png` `1280×720`, `NB3`).
+- **Thiên Giới (`ThienGioiScene`):** ✅ Đã tạo & lắp đủ **4 NPC mới** (`tg_npc_{van,hacdong,giuvuon,suquan}_s.png`, `2.1`, + dùng lại Huyền Chân Sơn Môn), **7 đạo cụ & rương tiên** (`tg_prop_{thu_dai,sen_vang,cot_ngoc,cay_dao,den_cung,lu_ngoc,ruong_tien}.png`, `2.1`), **sàn đấu Anime HD** (`tg_stage_hd.png` `1280×720`, `NB3`).
+
+## Đợt 4 — Icon, Trang bị & CG/Video Cutscene (Đang thực thi qua Google Flow)
 - **Icon vật phẩm & 8 icon ô trống:** 2 sheet `16:9` (`Nano Banana 2.1`, `#FF00FF`) tổng cộng 30–40 icon.
 - **CG Intro/Ending (`NB3` `16:9` Anime HD):** `cg_intro_study.png` (phòng học đêm sách phát sáng), `cg_intro_votu.png` (Vô Tự xóa chữ 5 vùng), `cg_ending_sotroi.png` (Sổ Trời sáng chữ trở lại trên Thiên Giới).
 - **Video Google Flow / Vids (`public/assets/video/`, `.webm`/`.mp4` `< 5MB`):**

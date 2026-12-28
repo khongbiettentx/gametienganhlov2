@@ -48,6 +48,12 @@ export default class ThienGioiScene extends Phaser.Scene {
 		this.load.image('jade_burner', SAMPLE_ASSETS.obstacles.jade_burner);
 		this.load.image('cloud_cluster', SAMPLE_ASSETS.obstacles.cloud_cluster);
 		this.load.image('portal_gate', SAMPLE_ASSETS.obstacles.portal_gate);
+		for (const k of [
+			'tg_prop_thu_dai', 'tg_prop_sen_vang', 'tg_prop_cot_ngoc', 'tg_prop_cay_dao',
+			'tg_prop_den_cung', 'tg_prop_lu_ngoc', 'tg_prop_ruong_tien',
+		]) {
+			if (SAMPLE_ASSETS.obstacles[k]) this.load.image(k, SAMPLE_ASSETS.obstacles[k]);
+		}
 
 		preloadHeroSpritesheets(this);
 		this.avatarCfg = resolveHeroAvatar(this);
@@ -493,15 +499,25 @@ export default class ThienGioiScene extends Phaser.Scene {
 			{ x: 2680, y: 1260, patrolDx: 65 },
 			{ x: 2360, y: 1260, patrolDx: 55, bossOnly: true },
 		]);
-		// M12: 4 NPC mới Thiên Giới + Huyền Chân (Mục 4.7) + 3 rương + 1 ngách ẩn mây
+		// M12 + Đợt 3: Thư đài, sen vàng, cột ngọc, cây đào, đèn cung, lư ngọc & 4 NPC mới (giữ lại Huyền Chân)
+		[
+			['tg_prop_thu_dai', 1620, 1215, 1.15, 88, 36, 56],
+			['tg_prop_sen_vang', 1290, 1795, 1.1, 68, 28, 44],
+			['tg_prop_cot_ngoc', 590, 1185, 1.05, 32, 18, 24],
+			['tg_prop_cay_dao', 1150, 1525, 1.1, 62, 26, 48],
+			['tg_prop_den_cung', 720, 1265, 1.0, 30, 16, 22],
+			['tg_prop_lu_ngoc', 1765, 1345, 1.0, 40, 18, 28],
+		].forEach(([k, x, y, sc, cw, ch, sh]) => {
+			if (this.textures.exists(k)) this.addProp(x, y, k, sc, cw, ch, sh);
+		});
 		populateZoneNpcsAndSecrets(this, {
 			zoneKey: 'thien_gioi',
 			npcs: [
-				{ id: 'tg_van', name: 'Tiên lại Vân', sheetKey: 'tieu_thuong_sheet', x: 520, y: 1240, dialog: '☁ Tiên lại Vân: "Sổ Trời chỉ còn đúng một trang… Vượt 3 ấn Nghe–Đọc–Cổ Ngữ nhé!"', event: 'tg_seals_done' },
+				{ id: 'tg_van', name: 'Tiên lại Vân', imgKey: 'tg_npc_van_s', x: 520, y: 1240, dialog: '☁ Tiên lại Vân: "Sổ Trời chỉ còn đúng một trang… Vượt 3 ấn Nghe–Đọc–Cổ Ngữ nhé!"', event: 'tg_seals_done' },
 				{
 					id: 'tg_hac',
 					name: 'Hạc đồng (Dịch chuyển)',
-					sheetKey: 'thon_truong_sheet',
+					imgKey: 'tg_npc_hacdong_s',
 					x: 780,
 					y: 1180,
 					onInteract: (notify) => {
@@ -509,11 +525,11 @@ export default class ThienGioiScene extends Phaser.Scene {
 						notify('🕊 Hạc đồng đưa ngươi thẳng lên Đỉnh Trang Cuối!');
 					},
 				},
-				{ id: 'tg_vuon', name: 'Người giữ vườn', sheetKey: 'tieu_thuong_sheet', x: 1240, y: 1580, flip: true, dialog: '🌸 Người giữ vườn: "Hoa tiên nở khi nghe đúng tên. Đây là chúc phúc hồi lực!"', event: 'tg_garden_done' },
+				{ id: 'tg_vuon', name: 'Người giữ vườn', imgKey: 'tg_npc_giuvuon_s', x: 1240, y: 1580, flip: true, dialog: '🌸 Người giữ vườn: "Hoa tiên nở khi nghe đúng tên. Đây là chúc phúc hồi lực!"', event: 'tg_garden_done' },
 				{
 					id: 'tg_su_quan',
 					name: 'Sử quan',
-					sheetKey: 'thon_truong_sheet',
+					imgKey: 'tg_npc_suquan_s',
 					x: 1680,
 					y: 1320,
 					onInteract: (notify) => {
@@ -525,9 +541,9 @@ export default class ThienGioiScene extends Phaser.Scene {
 				{ id: 'tg_huyen_chan', name: 'Huyền Chân', sheetKey: 'su_phu_sheet', x: 2060, y: 1210, dialog: '🙏 Huyền Chân: "Ta đã sai khi muốn xóa lời đau lòng… Nay mọi hy vọng trao lại cho ngươi!"', event: 'tg_bond_done' },
 			],
 			chests: [
-				{ id: 'tg_chest_1', x: 960, y: 880, icon: '📦', label: 'Rương Vườn tiên', coins: 220, xp: 120 },
-				{ id: 'tg_chest_2', x: 1780, y: 1760, icon: '💎', label: 'Rương Thư đài', coins: 280, xp: 150 },
-				{ id: 'tg_chest_hidden', x: 1420, y: 580, icon: '✨', label: 'Ngách ẩn Bậc mây', coins: 420, xp: 200, msg: '✨ Khám phá Ngách ẩn Thiên Giới! +420 💎 · +200 KN' },
+				{ id: 'tg_chest_1', x: 960, y: 880, imgKey: 'tg_prop_ruong_tien', label: 'Rương Vườn tiên', coins: 220, xp: 120 },
+				{ id: 'tg_chest_2', x: 1780, y: 1760, imgKey: 'tg_prop_ruong_tien', label: 'Rương Thư đài', coins: 280, xp: 150 },
+				{ id: 'tg_chest_hidden', x: 1420, y: 580, imgKey: 'tg_prop_ruong_tien', label: 'Ngách ẩn Bậc mây', coins: 420, xp: 200, msg: '✨ Khám phá Ngách ẩn Thiên Giới! +420 💎 · +200 KN' },
 			],
 		});
 		audio.playBgm('thien_gioi');
