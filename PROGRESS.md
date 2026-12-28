@@ -1,8 +1,8 @@
 # Tiến độ Phát triển Game: Kiếm Khách Chuyển Sinh – Bí Mật Cổ Ngữ
 
-- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K Chunk Streaming (`feat(open-world)`)
-- `DANG_LAM_DO:` Kiểm định hình ảnh thực tế trên trình duyệt (`http://localhost:8000/`)
-- `BUOC_TIEP_THEO:` Kiểm tra trực tiếp FPS/Chunk (`F3`) + Ngự Kiếm (`F`) ở Tuyết Sơn & Thiên Giới, Cây kỹ năng Đạo Sĩ, đổi ngoại hình thật khi mặc/tháo trang bị và Bản đồ `M`
+- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K Chunk Streaming (`a6ff1e4`, `d45b801`)
+- `DANG_LAM_DO:` Không
+- `BUOC_TIEP_THEO:` Sẵn sàng chơi thử trên `http://localhost:8000/` hoặc tiếp tục bổ sung `walk_N`/video trong `CAN_VE.md`
 - `ASSET_MOI:` Open World 16K: 8 sprite `ow_*.png` (`ow_cliff_rock`, `ow_cliff_ice`, `ow_cliff_lava`, `ow_cliff_jade`, `ow_wall_ruin`, `ow_waypoint_pad`, `ow_signpost`, `ow_bridge_grand`) — `8/8` đạt `alpha=[0,255]`, `mag=0`, `half=0`
 - `TON_DONG:` Xem `CAN_VE.md` (`walk_N` của `thon_truong`/`tieu_thuong`, video Flow `24 tín dụng/clip`) và `BUGS.md` (6/6 đã sửa)
 
