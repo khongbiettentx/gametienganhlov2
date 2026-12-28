@@ -139,9 +139,11 @@ export default class BattleStageLayers {
 		this.scene = scene
 		this.visible = false
 		this.zone = 'truc_lam'
+		this.usingHdStage = false
 		this.dynamicObjs = []
 		this.propEntries = []
 		this.emitter = null
+		this.hdStageImg = scene.add.image(GAME_W / 2, GAME_H / 2, '__DEFAULT').setScrollFactor(0).setDepth(7.4).setVisible(false)
 		this.sunHalo = scene.add.circle(640, 175, 110, 0xffe49e, 0.24).setScrollFactor(0).setDepth(1.2).setBlendMode(Phaser.BlendModes.ADD).setVisible(false)
 		// Layer 4: Mặt sàn đấu 2.5D tách rời hoàn toàn khỏi lớp trời & trung cảnh
 		this.floorBase = scene.add.rectangle(GAME_W / 2, 480, GAME_W + 120, 480, 0x3b5a3a, 1).setScrollFactor(0).setDepth(7.6).setVisible(false)
@@ -160,10 +162,21 @@ export default class BattleStageLayers {
 		this.zone = ZONE_STAGE_CFG[zoneKey] ? zoneKey : 'truc_lam'
 		const cfg = ZONE_STAGE_CFG[this.zone]
 		const scene = this.scene
+		const hdKey = `stage_hd_${this.zone}`
+		this.usingHdStage = scene.textures.exists(hdKey)
+		if (this.usingHdStage) {
+			this.hdStageImg.setTexture(hdKey).setDisplaySize(GAME_W * 1.05, GAME_H * 1.05).setPosition(GAME_W / 2, GAME_H / 2).setVisible(this.visible)
+		} else {
+			this.hdStageImg.setVisible(false)
+		}
 
 		// Đổi tint 5 layer parallax gốc có sẵn trong BattleScene
 		for (const ts of scene.layers || []) {
 			const name = ts.layer?.name
+			if (this.usingHdStage) {
+				ts.setVisible(false)
+				continue
+			}
 			if (name === 'sky') ts.setTint(cfg.skyTint)
 			else if (name === 'clouds') ts.setTint(cfg.cloudTint)
 			else if (name === 'far') ts.setTint(cfg.farTint)
@@ -173,36 +186,33 @@ export default class BattleStageLayers {
 			else if (name === 'fg1' || name === 'fg2') ts.setTint(cfg.fgTint).setDepth(24)
 		}
 
-		this.sunHalo.setFillStyle(cfg.sunColor, 0.22)
-		this.floorBase.setFillStyle(cfg.floorColor, 1)
+		this.sunHalo.setFillStyle(cfg.sunColor, 0.22).setVisible(this.visible && !this.usingHdStage)
+		this.floorBase.setFillStyle(cfg.floorColor, 1).setVisible(this.visible && !this.usingHdStage)
 		this.floorBandG.clear()
-		// L5: Vẽ phối cảnh mặt đất thật (lưới đá/đất hội tụ về điểm tụ chân trời + viền sáng mặt sân, KHÔNG dải màu phẳng)
+		this.floorBandG.setVisible(this.visible && !this.usingHdStage)
+		// L5: Vẽ phối cảnh mặt đất thật (khi chưa có ảnh HD stage)
 		const hy = 296
 		const by = GAME_H
 		const vpX = GAME_W / 2
-		// Nền chuyển sắc chân trời (gradient bands mềm)
 		for (let i = 0; i < 6; i++) {
 			const y0 = hy + i * 72
 			this.floorBandG.fillStyle(i % 2 === 0 ? cfg.floorColor : cfg.floorStripe, 0.14 + i * 0.03)
 			this.floorBandG.fillRect(0, y0, GAME_W, 72)
 		}
-		// Đường đá hội tụ phối cảnh (11 tia hướng về điểm tụ giữa chân trời)
 		this.floorBandG.lineStyle(2, cfg.floorStripe, 0.34)
 		for (let k = -5; k <= 5; k++) {
 			const topX = vpX + k * 78
 			const botX = vpX + k * 235
 			this.floorBandG.lineBetween(topX, hy, botX, by)
 		}
-		// Đường ngang tăng dần khoảng cách theo phối cảnh
 		const perspRows = [308, 326, 352, 386, 430, 488, 560, 650]
 		perspRows.forEach((ry, idx) => {
 			this.floorBandG.lineStyle(idx > 4 ? 2.5 : 1.5, cfg.floorStripe, 0.22 + idx * 0.04)
 			this.floorBandG.lineBetween(0, ry, GAME_W, ry)
 		})
-		// Sân đấu oval nổi nhẹ giữa màn hình để tách rõ đội hình 4v5
 		this.floorBandG.fillStyle(0xffffff, 0.05)
 		this.floorBandG.fillEllipse(GAME_W / 2, 430, 980, 210)
-		this.waterBand.setVisible(this.visible && Boolean(cfg.waterStrip))
+		this.waterBand.setVisible(this.visible && !this.usingHdStage && Boolean(cfg.waterStrip))
 
 		// L7: Tiền cảnh 2 góc mép (strictly x < 110 / x > 1170 — KHÔNG bao giờ che quái hoặc nhân vật)
 		this.clearDynamic()
@@ -231,8 +241,8 @@ export default class BattleStageLayers {
 			this.dynamicObjs.push(lava)
 		}
 
-		// Layer 3: Các đạo cụ / công trình rời của đúng vùng đặt ở trung cảnh
-		for (const p of cfg.props) {
+		// Layer 3: Các đạo cụ / công trình rời của đúng vùng đặt ở trung cảnh (bỏ khi dùng HD Stage đã có sẵn kiến trúc)
+		if (!this.usingHdStage) for (const p of cfg.props) {
 			if (!scene.textures.exists(p.key)) continue
 			const img = scene.add
 				.image(p.x, p.y, p.key)
@@ -252,6 +262,14 @@ export default class BattleStageLayers {
 			}
 		}
 
+		// L7: Khi dùng HD stage, thêm tia nắng động lên trên tranh nền (tránh trùng nếu cfg.sunbeams đã bật)
+		if (this.usingHdStage && !cfg.sunbeams) {
+			for (const bx of [260, 620, 960]) {
+				const beam = scene.add.polygon(bx, 180, [0, 0, 88, 0, 230, 420, 75, 420], cfg.sunColor, 0.07).setScrollFactor(0).setDepth(7.9).setBlendMode(Phaser.BlendModes.ADD).setVisible(this.visible)
+				scene.tweens.add({ targets: beam, alpha: 0.13, duration: 2900, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
+				this.dynamicObjs.push(beam)
+			}
+		}
 		// Layer 5: Hạt chuyển động tiền cảnh riêng cho từng vùng
 		if (!scene.textures.exists('stage_pt_dot')) {
 			const g = scene.make.graphics({ add: false })
@@ -283,15 +301,20 @@ export default class BattleStageLayers {
 	setVisible(vis) {
 		this.visible = Boolean(vis)
 		const cfg = ZONE_STAGE_CFG[this.zone] || ZONE_STAGE_CFG.truc_lam
+		this.hdStageImg.setVisible(this.visible && this.usingHdStage)
 		for (const ts of this.scene.layers || []) {
+			if (this.usingHdStage) {
+				ts.setVisible(false)
+				continue
+			}
 			const name = ts.layer?.name
 			if (name === 'bamboo') ts.setVisible(this.visible && (this.zone === 'truc_lam' || this.zone === 'son_mon'))
 			else ts.setVisible(this.visible)
 		}
-		this.sunHalo.setVisible(this.visible)
-		this.floorBase.setVisible(this.visible)
-		this.floorBandG.setVisible(this.visible)
-		this.waterBand.setVisible(this.visible && Boolean(cfg.waterStrip))
+		this.sunHalo.setVisible(this.visible && !this.usingHdStage)
+		this.floorBase.setVisible(this.visible && !this.usingHdStage)
+		this.floorBandG.setVisible(this.visible && !this.usingHdStage)
+		this.waterBand.setVisible(this.visible && !this.usingHdStage && Boolean(cfg.waterStrip))
 		this.dynamicObjs.forEach((o) => o && o.setVisible && o.setVisible(this.visible))
 	}
 
@@ -299,6 +322,10 @@ export default class BattleStageLayers {
 		if (!this.visible) return
 		const swayCam = Math.sin(time * 0.00055) * 14
 		const effCam = camX + swayCam
+		if (this.usingHdStage && this.hdStageImg.visible) {
+			this.hdStageImg.x = GAME_W / 2 - effCam * 0.08
+			this.hdStageImg.y = GAME_H / 2 + Math.sin(time * 0.0007) * 3
+		}
 		for (const pe of this.propEntries) {
 			if (!pe.img?.active) continue
 			pe.img.x = pe.baseX - effCam * pe.scroll

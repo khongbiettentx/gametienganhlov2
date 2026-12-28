@@ -43,8 +43,12 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 			'stone_lantern', 'peach_tree', 'ancient_stele', 'scroll_stand',
 			'incense_burner', 'bamboo_pavilion', 'training_dummy', 'demon_altar',
 			'celestial_altar', 'portal_gate', 'demon_brazier', 'lantern_wood',
+			'sm_prop_lo_ren', 'sm_prop_gia_kiem', 'sm_prop_bia_hoc_vien', 'sm_prop_lu_huong',
 		]) {
 			if (SAMPLE_ASSETS.obstacles[key]) this.load.image(key, SAMPLE_ASSETS.obstacles[key])
+		}
+		if (SAMPLE_ASSETS.npcStand?.sm_npc_thoren_s) {
+			this.load.image('sm_npc_thoren_s', SAMPLE_ASSETS.npcStand.sm_npc_thoren_s)
 		}
 		for (const cfg of Object.values(SAMPLE_ASSETS.spritesheets)) {
 			this.load.spritesheet(cfg.key, cfg.path, {
@@ -133,6 +137,11 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 			// Cụm Nam: Tế Đàn Phục Thù & Đài Vô Tận
 			{ key: 'demon_altar', x: 540, y: 890, scale: 0.88, hw: 44, hh: 16, shW: 128 },
 			{ key: 'celestial_altar', x: 770, y: 890, scale: 0.84, hw: 44, hh: 16, shW: 126 },
+			// Đợt 1 — Đạo cụ Sơn Môn vẽ qua Flow (Lò rèn, Giá kiếm, Bia Học Viện, Lư hương)
+			{ key: 'sm_prop_lo_ren', x: 255, y: 868, scale: 1.55, hw: 42, hh: 18, shW: 118 },
+			{ key: 'sm_prop_gia_kiem', x: 245, y: 928, scale: 1.35, hw: 34, hh: 14, shW: 96 },
+			{ key: 'sm_prop_bia_hoc_vien', x: 412, y: 618, scale: 1.35, hw: 28, hh: 14, shW: 84 },
+			{ key: 'sm_prop_lu_huong', x: 640, y: 548, scale: 1.3, hw: 26, hh: 12, shW: 78 },
 		]
 		for (const p of placements) {
 			addContactShadow(this, p.x, p.y - 2, p.shW || 84, 24, p.y - 2)
@@ -216,10 +225,16 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 			.setDepth(2250)
 			.setVisible(false)
 
-		// M3: NPC Thợ rèn Sơn Môn tại góc rèn (cạnh Đài Rèn & Cửa Hàng)
-		const forgeNpc = this.add.sprite(312, 878, sp.key, 0).setOrigin(0.5, 1).setScale(1.9).setDepth(878)
+		// M3 + Đợt 1: NPC Thợ rèn Sơn Môn (sprite riêng vẽ qua Flow, nhịp thở nhẹ)
+		const forgeKey = this.textures.exists('sm_npc_thoren_s') ? 'sm_npc_thoren_s' : sp.key
+		const forgeNpc = forgeKey === 'sm_npc_thoren_s'
+			? this.add.image(312, 878, forgeKey).setOrigin(0.5, 1).setScale(2).setDepth(878)
+			: this.add.sprite(312, 878, forgeKey, 0).setOrigin(0.5, 1).setScale(1.9).setDepth(878)
 		addContactShadow(this, 312, 880, 52, 15, 876)
 		forgeNpc.setFlipX(false).setInteractive({ useHandCursor: true })
+		if (forgeKey === 'sm_npc_thoren_s') {
+			this.tweens.add({ targets: forgeNpc, scaleY: 2.04, duration: 1450, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
+		}
 		this.forgeNpc = forgeNpc
 		this.forgeLabel = this.add
 			.text(312, 760, 'Thợ rèn Sơn Môn', {

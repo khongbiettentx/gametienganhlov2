@@ -13,15 +13,18 @@
 
 ---
 
-## Đợt 1 — Sơn Môn & Trúc Lâm (Ưu tiên cao nhất)
-| File đích (`public/assets/...`) | Model Flow | Tỉ lệ / Nền | Ghi chú / Prompt ngắn |
-|---|---|---|---|
-| `npc/thon_truong_walk_N_2x4.png` | `Nano Banana 3` | `4:3`, `#FF00FF` | `Image 1=ref1.png`, `Image 2=ref2_walk_N_2x4.png`. **BACK VIEW ONLY — ZERO eyes/face/beard!** |
-| `npc/tieu_thuong_walk_N_2x4.png` | `Nano Banana 3` | `4:3`, `#FF00FF` | `Image 1=ref1.png`, `Image 2=ref2_walk_N_2x4.png`. **BACK VIEW ONLY — twin buns & jade bow, ZERO eyes/face!** |
-| `maps/areas/tl_sheet_houses_props.png` | `Nano Banana 2.1` | `16:9`, `#FF00FF` | 2 nhà mới (xưởng làm giấy Mộc, chòi câu cá rêu) + rào tre, biển đèn gỗ, chum vại/bao gạo, xe đẩy tre, luống rau, rương đóng, rương mở. Tham chiếu `@ref_nha_truc_1`. |
-| `npc/tl_sheet_npcs_stand_S.png` | `Nano Banana 2.1` | `16:9`, `#FF00FF` | Hàng 7 NPC đứng hướng Nam `studio_64` (`55–59px`): Thợ giấy Mộc, Ông câu cá, Bé Na, Bé Tí, Lính gác, Lữ khách, Thợ rèn Sơn Môn. Tham chiếu `@ref_thon_truong @ref_tieu_thuong`. |
-| `maps/tilesets/tl_tileset_v2.png` | `Nano Banana 2.1` | `16:9`, `#FF00FF` | Bộ tile `32×32` có bo viền bờ suối/đường đất tự nhiên, cỏ trúc, đá rêu, cầu gỗ khớp bờ. |
-| `battle/tl_stage_hd.png` (+ `Image Extract`) | `Nano Banana 3` | `16:9`, HD | Sàn đấu rừng trúc Anime HD 2D có phối cảnh mặt đất thật, sương mờ, ánh nắng xuyên kẽ lá. Tách tối đa 6 layer bằng `Image Extract`. |
+## Đợt 1 — Sơn Môn & Trúc Lâm (HOÀN TẤT PHẦN CHÍNH qua Google Flow)
+| File đích (`public/assets/...`) | Trạng thái | Nguồn / Ghi chú |
+|---|---|---|
+| `maps/areas/sm_prop_{lo_ren,gia_kiem,bia_hoc_vien,lu_huong}.png` | ✅ ĐÃ TẠO & LẮP | `Nano Banana 2.1`, hậu kỳ alpha `0/255` (`slice_flow_sheets.py dot1`) |
+| `npc/sm_npc_thoren_s.png` | ✅ ĐÃ TẠO & LẮP | `Nano Banana 2.1`, `64×64` neo `foot_y=60` |
+| `maps/areas/tl_prop_{xuong_giay,choi_cau,rao_tre,bien_den,chum_vai,xe_day,ruong_rau,ruong_dong,ruong_mo,bia_vo,lau_say,dieu}.png` | ✅ ĐÃ TẠO & LẮP | `Nano Banana 2.1`, hậu kỳ alpha `0/255` |
+| `maps/areas/tl_critter_{ga,buom}.png` | ✅ ĐÃ TẠO & LẮP | `Nano Banana 2.1`, sinh vật động trong Làng Trúc |
+| `npc/tl_npc_{thogiay,ongcauca,bena,beti,linhgac,lukhach}_s.png` | ✅ ĐÃ TẠO & LẮP | `Nano Banana 2.1`, đủ 8/8 NPC Làng Trúc không trùng sprite |
+| `maps/arenas/tl_stage_hd.png` | ✅ ĐÃ TẠO & LẮP | `Nano Banana 3` (`1280×720` Anime HD, chạy dưới nắng/lá rơi động trong `BattleStageLayers`) |
+| `maps/tilesets/tl_tileset_v2.png` (raw ở `pixel_flow_raw/dot1/`) | 🟡 Đã tải raw | Chưa cắt thành dải tile strip chuẩn `32×32` (hiện vẫn dùng `truc_lam_tiles.png` chạy ổn) |
+| `npc/thon_truong_walk_N_2x4.png` | ⏳ Chờ kéo-thả | Upload file bị sandbox chặn trên `flow.google.com` — user kéo thả `ref1.png` + `ref2_walk_N_2x4.png` (`NB3`, back view ONLY, ZERO eyes/face/beard) |
+| `npc/tieu_thuong_walk_N_2x4.png` | ⏳ Chờ kéo-thả | Upload file bị sandbox chặn trên `flow.google.com` — user kéo thả `ref1.png` + `ref2_walk_N_2x4.png` (`NB3`, twin buns & jade bow, ZERO eyes/face) |
 
 ## Đợt 2 — 4 vùng còn lại & Video Cutscene
 - **Tàng Kinh Các (`Tang_Kinh_Cac`):** 5 NPC (`Thủ thư An`, `Tiểu đồng`, `Lão chép kinh`, `Học giả Vũ`, `Bà quét sân` — `2.1`), 1 sheet nhà/kệ sách (`2.1`), 1 sàn đấu Anime HD (`NB3` + `Image Extract`).

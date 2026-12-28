@@ -59,6 +59,9 @@ export default class BattleScene extends Phaser.Scene {
 		for (const [zKey, aPath] of Object.entries(SAMPLE_ASSETS.arenas)) {
 			this.load.image(`arena_${zKey}`, aPath)
 		}
+		for (const [zKey, hPath] of Object.entries(SAMPLE_ASSETS.stageHd || {})) {
+			this.load.image(`stage_hd_${zKey}`, hPath)
+		}
 		// Preload đạo cụ PNG rời cho trung cảnh 5 layer của cả 6 vùng (không dùng 1 background dính liền)
 		for (const key of [
 			'son_mon_gate', 'peach_tree', 'stone_lantern',
