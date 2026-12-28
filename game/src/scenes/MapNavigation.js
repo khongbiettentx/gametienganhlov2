@@ -537,12 +537,12 @@ export function resolveHeroAvatar(scene) {
 }
 
 export const WORLD_MAPS = [
-	{ key: 'SonMonPreviewScene', zone: 'son_mon', name: '⛩ Sơn Môn', teaser: 'Điểm khởi hành của mọi kiếm khách.', unlockText: 'Đã mở sẵn', x: 255, y: 270, color: 0xfbbf24 },
-	{ key: 'TrucLamScene', zone: 'truc_lam', name: '🎋 Trúc Lâm', teaser: 'Tre ngả trong sương mờ.', unlockText: 'Hoàn tất mở đầu Sơn Môn', x: 375, y: 445, color: 0x34d399 },
-	{ key: 'TangKinhCacScene', zone: 'tang_kinh_cac', name: '📚 Tàng Kinh Các', teaser: 'Một cửa sổ còn sáng đèn.', unlockText: 'Hạ Boss Trúc Yêu Vương', x: 525, y: 315, color: 0xf59e0b },
-	{ key: 'TuyetSonScene', zone: 'tuyet_son', name: '❄️ Tuyết Sơn', teaser: 'Đỉnh núi trắng sau mây.', unlockText: 'Hạ Boss Tàng Kinh Hộ Pháp', x: 675, y: 235, color: 0x38bdf8 },
-	{ key: 'MaVucScene', zone: 'ma_vuc', name: '🔥 Ma Vực', teaser: 'Ánh lửa đỏ cuối chân trời.', unlockText: 'Hạ Boss Băng Long', x: 825, y: 405, color: 0xef4444 },
-	{ key: 'ThienGioiScene', zone: 'thien_gioi', name: '✨ Thiên Giới', teaser: 'Một bóng rồng giữa mây.', unlockText: 'Hạ Boss Ma Long', x: 995, y: 225, color: 0xfef08a },
+	{ key: 'SonMonPreviewScene', zone: 'son_mon', name: '⛩ Sơn Môn', teaser: 'Điểm khởi hành của mọi kiếm khách.', unlockText: 'Đã mở sẵn', x: 145, y: 245, color: 0xfbbf24 },
+	{ key: 'TrucLamScene', zone: 'truc_lam', name: '🎋 Trúc Lâm', teaser: 'Tre ngả trong sương mờ.', unlockText: 'Hoàn tất mở đầu Sơn Môn', x: 270, y: 465, color: 0x34d399 },
+	{ key: 'TangKinhCacScene', zone: 'tang_kinh_cac', name: '📚 Tàng Kinh Các', teaser: 'Một cửa sổ còn sáng đèn.', unlockText: 'Hạ Boss Trúc Yêu Vương', x: 465, y: 255, color: 0xf59e0b },
+	{ key: 'TuyetSonScene', zone: 'tuyet_son', name: '❄️ Tuyết Sơn', teaser: 'Đỉnh núi trắng sau mây.', unlockText: 'Hạ Boss Tàng Kinh Hộ Pháp', x: 655, y: 465, color: 0x38bdf8 },
+	{ key: 'MaVucScene', zone: 'ma_vuc', name: '🔥 Ma Vực', teaser: 'Ánh lửa đỏ cuối chân trời.', unlockText: 'Hạ Boss Băng Long', x: 875, y: 255, color: 0xef4444 },
+	{ key: 'ThienGioiScene', zone: 'thien_gioi', name: '✨ Thiên Giới', teaser: 'Một bóng rồng giữa mây.', unlockText: 'Hạ Boss Ma Long', x: 1095, y: 430, color: 0xfef08a },
 ];
 
 export function isZoneUnlocked(zoneKey) {
@@ -784,9 +784,10 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 			tpBtn.onmouseleave = () => { tpBtn.style.background = '#262c40'; tpBtn.style.color = '#fde68a'; };
 			tpBtn.onclick = () => {
 				closeDomWorldMap();
-				if (scene.player && sz.teleport) {
+				if (scene.player && (sz.spawn || sz.teleport)) {
+					const dest = sz.spawn || sz.teleport;
 					storyProgress.markSubzoneVisited(sz.id);
-					scene.player.setPosition(sz.teleport.x, sz.teleport.y);
+					scene.player.setPosition(dest.x, dest.y);
 					scene.cameras?.main?.flash?.(180, 255, 244, 214);
 					scene.__forceSubzoneCheck?.();
 				}
@@ -798,6 +799,7 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 		// SVG đường nối 6 vùng
 		const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
 		svg.setAttribute('viewBox', '0 0 1280 720');
+		svg.setAttribute('preserveAspectRatio', 'none');
 		svg.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;';
 		for (let i = 0; i < WORLD_MAPS.length - 1; i++) {
 			const ln = document.createElementNS('http://www.w3.org/2000/svg', 'line');
@@ -821,11 +823,11 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 			const pctX = (m.x / 1280) * 100;
 			const pctY = (m.y / 720) * 100;
 			const hex = '#' + m.color.toString(16).padStart(6, '0');
-			btn.style.cssText = `position:absolute;left:${pctX}%;top:${pctY}%;transform:translate(-50%,-50%);min-width:128px;min-height:54px;padding:7px 10px;border-radius:12px;border:2px solid ${isCurrent ? '#ffffff' : unlocked ? hex : '#64748b'};background:${unlocked ? 'rgba(27,30,43,0.94)' : 'rgba(15,23,42,0.90)'};color:${unlocked ? '#F6EFD9' : '#cbd5e1'};cursor:${unlocked ? 'pointer' : 'not-allowed'};z-index:2;box-shadow:0 8px 24px rgba(0,0,0,0.45);text-align:center;font-family:inherit;`;
+			btn.style.cssText = `position:absolute;left:${pctX}%;top:${pctY}%;transform:translate(-50%,-50%);min-width:112px;max-width:148px;min-height:52px;padding:6px 8px;border-radius:11px;border:2px solid ${isCurrent ? '#ffffff' : unlocked ? hex : '#64748b'};background:${unlocked ? 'rgba(27,30,43,0.94)' : 'rgba(15,23,42,0.90)'};color:${unlocked ? '#F6EFD9' : '#cbd5e1'};cursor:${unlocked ? 'pointer' : 'not-allowed'};z-index:2;box-shadow:0 8px 24px rgba(0,0,0,0.45);text-align:center;font-family:inherit;white-space:nowrap;`;
 			if (!unlocked) {
-				btn.innerHTML = `<div style="font-size:14px;font-weight:700;">☁ ???</div><div style="font-size:11px;color:#94a3b8;margin-top:2px;">${m.teaser}</div><div style="font-size:10.5px;color:#fbbf24;margin-top:2px;">Mở: ${m.unlockText}</div>`;
+				btn.innerHTML = `<div style="font-size:12.5px;font-weight:700;">☁ ???</div><div style="font-size:10.5px;color:#94a3b8;margin-top:2px;white-space:normal;">${m.teaser}</div><div style="font-size:10px;color:#fbbf24;margin-top:2px;white-space:normal;">Mở: ${m.unlockText}</div>`;
 			} else {
-				btn.innerHTML = `<div style="font-size:14px;font-weight:700;color:${isCurrent ? '#fef08a' : '#F6EFD9'};">${m.name}</div><div style="font-size:11px;color:${isCurrent ? '#86efac' : '#C9A24B'};margin-top:2px;">${isCurrent ? 'Đang ở đây' : 'Nhấn để tới'}</div>`;
+				btn.innerHTML = `<div style="font-size:12.5px;font-weight:700;color:${isCurrent ? '#fef08a' : '#F6EFD9'};">${m.name}</div><div style="font-size:10.5px;color:${isCurrent ? '#86efac' : '#C9A24B'};margin-top:2px;">${isCurrent ? 'Đang ở đây' : 'Nhấn để tới'}</div>`;
 				btn.onclick = () => {
 					closeDomWorldMap();
 					if (isCurrent) return;
@@ -840,8 +842,8 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 		});
 
 		const foot = document.createElement('div');
-		foot.style.cssText = 'position:absolute;bottom:12px;left:50%;transform:translateX(-50%);background:rgba(27,30,43,0.9);border:1px solid #C9A24B;border-radius:8px;padding:5px 14px;color:#e2e8f0;font-size:12.5px;z-index:3;white-space:nowrap;';
-		foot.textContent = 'Chọn phân khu bên phải để xem mô tả chi tiết & dịch chuyển nhanh!';
+		foot.style.cssText = 'position:absolute;bottom:12px;left:50%;transform:translateX(-50%);background:rgba(27,30,43,0.92);border:1px solid #C9A24B;border-radius:8px;padding:5px 12px;color:#e2e8f0;font-size:12px;z-index:3;max-width:92%;text-align:center;white-space:normal;';
+		foot.textContent = 'Chọn phân khu bên phải để dịch chuyển nhanh!';
 		mapPane.appendChild(foot);
 		box.append(mapPane, sidePane);
 

@@ -180,7 +180,7 @@ export const ZONE_SUBZONES = {
 			safe: false,
 			bounds: { x0: 2400, y0: 600, x1: 7400, y1: 4400 },
 			teleport: { x: 4800, y: 2800 },
-			stele: { x: 4620, y: 2740, title: 'Bia Đường Dốc Tuyết', lines: ['Cẩn thận những con Bạch Lang tuần tra — tốc độ TU rất nhanh!', 'Tìm kỹ góc Bắc rừng thông để thấy Hang Băng ẩn.'] },
+			stele: { x: 4490, y: 2680, title: 'Bia Đường Dốc Tuyết', lines: ['Cẩn thận những con Bạch Lang tuần tra — tốc độ TU rất nhanh!', 'Tìm kỹ góc Bắc rừng thông để thấy Hang Băng ẩn.'] },
 		},
 		{
 			id: 'ts_cave',
@@ -294,6 +294,7 @@ export const ZONE_SUBZONES = {
 			safe: false,
 			bounds: { x0: 6000, y0: 8000, x1: 11200, y1: 12000 },
 			teleport: { x: 8400, y: 9500 },
+			spawn: { x: 8640, y: 9360 },
 			stele: { x: 8220, y: 9420, title: 'Bia Thác Ngân Hà', lines: ['Thác đổ từ tầng mây xuống hồ sen vàng nuôi dưỡng linh khí Thiên Giới.', 'Chuẩn bị đan dược cao cấp trước trận quyết chiến cuối.'] },
 		},
 		{
