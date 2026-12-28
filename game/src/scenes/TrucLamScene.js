@@ -12,6 +12,8 @@ import {
 	registerCullableEmitter,
 	populateZoneNpcsAndSecrets,
 	spawnZoneBuildingsAndExpansion,
+	preloadGrandAssets,
+	buildZoneExclusions,
 	addContactShadow,
 	spawnPatrolMonsters,
 	preloadHeroSpritesheets,
@@ -61,9 +63,11 @@ export default class TrucLamScene extends Phaser.Scene {
 			'tl_flora_mushrooms', 'tl_flora_reeds', 'tl_flora_grass', 'tl_flora_rock_lg', 'tl_flora_rock_md', 'tl_flora_pebbles',
 			'lm_wf_mossy', 'lm_pond_koi', 'lm_bridge_stone',
 			'lm_tree_willow', 'lm_tree_cliff_pine', 'lm_gazebo', 'lm_stele_lore', 'lm_flower_garden',
+			'mv_flora_banner',
 		]) {
 			if (SAMPLE_ASSETS.obstacles[key]) this.load.image(key, SAMPLE_ASSETS.obstacles[key])
 		}
+		preloadGrandAssets(this, ['grand_tl_shrine', 'grand_tl_teahouse', 'grand_tl_stilt_house', 'grand_tl_bridge'])
 		for (const npcKey of [
 			'tl_npc_thogiay_s', 'tl_npc_ongcauca_s', 'tl_npc_bena_s',
 			'tl_npc_beti_s', 'tl_npc_linhgac_s', 'tl_npc_lukhach_s',
@@ -125,11 +129,15 @@ export default class TrucLamScene extends Phaser.Scene {
 			roads: getZoneRoads('truc_lam'),
 			riverX: 9800,
 			bridgeYs: [3425, 5185, 7871],
+			bridgeKey: 'grand_tl_bridge',
+			bridgeScale: 1.38,
+			bridgeLanternKey: 'lantern_wood',
+			exclusions: buildZoneExclusions('truc_lam'),
 			ridgeLines: [
 				[3600, 4400, 5800, 4400],
 				[6400, 7600, 9200, 7600],
 			],
-			density: 16,
+			density: 11,
 		})
 
 		// 2. VFX pixelfx
@@ -154,34 +162,30 @@ export default class TrucLamScene extends Phaser.Scene {
 		this.buildLangTrucCorner(h0, h2)
 		this.buildChestsAndSecrets(h1, h2, h3, h4)
 
-		// Đình Nghỉ Chân ở Miếu Cổ h4
-		addContactShadow(this, h4.x, h4.y - 110, 224, 48, h4.y - 112)
-		const pav = this.add.image(h4.x, h4.y - 110, 'bamboo_pavilion').setOrigin(0.5, 1).setScale(1.05).setDepth(h4.y - 110)
+		// Miếu Cổ Trúc Yêu Vương nguy nga phủ rêu ở h4 (12800, 3560)
+		const shrineKey = this.textures.exists('grand_tl_shrine') ? 'grand_tl_shrine' : 'bamboo_pavilion'
+		addContactShadow(this, h4.x, h4.y - 240, 290, 54, h4.y - 242)
+		const pav = this.add.image(h4.x, h4.y - 240, shrineKey).setOrigin(0.5, 1).setScale(1.12).setDepth(h4.y - 240)
 		this.cullables.push(pav)
-		this.colliders.push({ x: h4.x, y: h4.y - 135, hw: 86, hh: 36 })
+		this.colliders.push({ x: h4.x, y: h4.y - 265, hw: 118, hh: 46 })
 		this.addInteractable({
 			id: 'rest_pavilion',
 			x: h4.x,
-			y: h4.y - 95,
-			radius: 135,
-			label: '🏯 Miếu Cổ Trúc Lâm',
+			y: h4.y - 210,
+			radius: 145,
+			label: '🏯 Miếu Cổ Trúc Yêu Vương',
 			prompt: '[E] hoặc Click: Tĩnh tọa hồi phục tinh thần',
 			ringColor: 0x9ee7ff,
 			sprite: pav,
 			onTrigger: () => this.showNotice('🌿 Gió trúc thổi mát rượi — tinh thần trở nên minh mẫn!'),
 		})
 
-		// Thác nước dài rộng Suối Ngọc & thắng cảnh từng phân khu (4 khung + lắc gió lệch pha Camera-Culled)
-		addLivingWaterfall(this, { x: h2.x - 160, y: h2.y - 125, texKey: this.textures.exists('wf_grand_jade') ? 'wf_grand_jade' : 'lm_wf_mossy', scale: this.textures.exists('wf_grand_jade') ? 1.06 : 1.55, foamColor: 0xe0f2fe, wide: true })
-		this.spawnJumpingKoi(h2.x - 160, h2.y - 15, 500)
-		if (this.textures.exists('lm_pond_koi')) createAnimatedProp(this, h2.x - 140, h2.y + 5, 'lm_pond_koi', { originX: 0.5, originY: 0.5, scale: 1.18, depth: 12 })
-		if (this.textures.exists('lm_tree_willow')) registerWindFlora(this, this.add.image(h2.x + 210, h2.y - 80, 'lm_tree_willow').setOrigin(0.5, 1).setScale(1.08).setDepth(h2.y - 80), { amp: 0.032 })
-		if (this.textures.exists('var_tree_maple_gold')) registerWindFlora(this, this.add.image(h1.x - 240, h1.y - 80, 'var_tree_maple_gold').setOrigin(0.5, 1).setScale(1.05).setDepth(h1.y - 80), { amp: 0.032 })
-		if (this.textures.exists('lm_gazebo')) this.add.image(h3.x + 210, h3.y - 80, 'lm_gazebo').setOrigin(0.5, 1).setScale(1.05).setDepth(h3.y - 80)
-		if (this.textures.exists('var_flower_bed')) registerWindFlora(this, this.add.image(h0.x - 280, h0.y + 240, 'var_flower_bed').setOrigin(0.5, 1).setScale(1.02).setDepth(h0.y + 240), { amp: 0.025 })
-		if (this.textures.exists('var_stone_bench')) this.add.image(h0.x + 260, h0.y + 185, 'var_stone_bench').setOrigin(0.5, 1).setScale(0.95).setDepth(h0.y + 185)
-		if (this.textures.exists('var_drying_rack')) this.add.image(h0.x - 360, h0.y - 60, 'var_drying_rack').setOrigin(0.5, 1).setScale(0.96).setDepth(h0.y - 60)
-		if (this.textures.exists('var_bamboo_arch')) registerWindFlora(this, this.add.image(h1.x - 240, h1.y + 130, 'var_bamboo_arch').setOrigin(0.5, 1).setScale(1.04).setDepth(h1.y + 130), { amp: 0.02 })
+		// Thác nước dài rộng Suối Ngọc (tách rộng không chạm nhà/cây!)
+		addLivingWaterfall(this, { x: h2.x - 420, y: h2.y - 220, texKey: this.textures.exists('wf_grand_jade') ? 'wf_grand_jade' : 'lm_wf_mossy', scale: this.textures.exists('wf_grand_jade') ? 1.0 : 1.45, foamColor: 0xe0f2fe, wide: true })
+		this.spawnJumpingKoi(h2.x - 420, h2.y - 95, 500)
+		if (this.textures.exists('lm_pond_koi')) createAnimatedProp(this, h2.x - 420, h2.y - 75, 'lm_pond_koi', { originX: 0.5, originY: 0.5, scale: 1.2, depth: 12 })
+		if (this.textures.exists('lm_tree_willow')) registerWindFlora(this, this.add.image(h2.x + 560, h2.y - 260, 'lm_tree_willow').setOrigin(0.5, 1).setScale(1.08).setDepth(h2.y - 260), { amp: 0.032 })
+		if (this.textures.exists('var_tree_maple_gold')) registerWindFlora(this, this.add.image(h1.x - 520, h1.y - 220, 'var_tree_maple_gold').setOrigin(0.5, 1).setScale(1.05).setDepth(h1.y - 220), { amp: 0.032 })
 
 		// 4. Cổng dịch chuyển lớn 2 chiều (về Sơn Môn tại h0, sang Tàng Kinh Các tại h4)
 		const gateSM = { x: h0.x - 490, y: h0.y + 60 }
@@ -315,23 +319,17 @@ export default class TrucLamScene extends Phaser.Scene {
 	}
 
 	buildLangTrucCorner(h0, h2) {
-		// Giãn cách thoáng >= 300px giữa các mái nhà, giếng, xưởng giấy & sạp chợ (có sân vườn ở giữa)
+		// 8 ngôi nhà Làng Trúc xếp vòng tròn rộng thoáng (bán kính 590px, 0 chạm nhau!) quanh giếng & Bệ Truyền Tống
 		const props = [
-			{ key: 'lang_truc_nha_1', x: h0.x - 190, y: h0.y - 230, sw: 296, sh: 44, col: { x: h0.x - 190, y: h0.y - 266, hw: 136, hh: 36 } },
-			{ key: 'lang_truc_nha_2', x: h0.x + 280, y: h0.y - 220, sw: 308, sh: 46, col: { x: h0.x + 280, y: h0.y - 258, hw: 142, hh: 38 } },
-			{ key: 'lang_truc_nha_2', x: h0.x - 420, y: h0.y + 290, flip: true, scale: 1.85, sw: 280, sh: 42, col: { x: h0.x - 420, y: h0.y + 253, hw: 128, hh: 34 } },
-			{ key: 'lang_truc_nha_1', x: h0.x + 410, y: h0.y + 410, flip: true, scale: 1.85, sw: 274, sh: 42, col: { x: h0.x + 410, y: h0.y + 374, hw: 124, hh: 34 } },
-			{ key: 'lang_truc_gieng', x: h0.x - 75, y: h0.y + 35, sw: 132, sh: 32, col: { x: h0.x - 75, y: h0.y + 14, hw: 56, hh: 22 } },
-			{ key: 'lang_truc_sap_cho', x: h0.x + 290, y: h0.y + 85, sw: 178, sh: 34, col: { x: h0.x + 290, y: h0.y + 63, hw: 82, hh: 22 } },
-			{ key: 'lantern_wood', x: h0.x - 320, y: h0.y - 160, scale: 0.9, sw: 48, sh: 16, col: { x: h0.x - 320, y: h0.y - 168, hw: 18, hh: 10 }, glow: true },
-			{ key: 'lantern_wood', x: h0.x + 85, y: h0.y - 140, scale: 0.9, sw: 48, sh: 16, col: { x: h0.x + 85, y: h0.y - 148, hw: 18, hh: 10 }, glow: true },
-			{ key: 'tl_prop_xuong_giay', x: h0.x - 530, y: h0.y - 190, scale: 1.05, sw: 246, sh: 40, col: { x: h0.x - 530, y: h0.y - 224, hw: 112, hh: 30 } },
-			{ key: 'tl_prop_chum_vai', x: h0.x + 125, y: h0.y + 92, scale: 1.08, sw: 86, sh: 20, col: { x: h0.x + 125, y: h0.y + 84, hw: 34, hh: 12 } },
-			{ key: 'tl_prop_xe_day', x: h0.x + 390, y: h0.y + 10, scale: 0.96, sw: 138, sh: 24, col: { x: h0.x + 390, y: h0.y, hw: 58, hh: 14 } },
-			{ key: 'tl_prop_ruong_rau', x: h0.x - 215, y: h0.y + 225, scale: 1.25, sw: 134, sh: 28, col: { x: h0.x - 215, y: h0.y + 212, hw: 58, hh: 18 } },
-			{ key: 'var_low_wood_fence', x: h0.x - 320, y: h0.y + 185, scale: 0.95, sw: 110, sh: 18, col: { x: h0.x - 320, y: h0.y + 178, hw: 44, hh: 10 } },
-			{ key: 'tl_str_gate_village', x: h0.x + 480, y: h0.y - 60, scale: 1.05, sw: 112, sh: 22, col: null },
-			{ key: 'tl_prop_choi_cau', x: h2.x + 120, y: h2.y - 105, scale: 1.15, sw: 172, sh: 34, col: { x: h2.x + 120, y: h2.y - 125, hw: 62, hh: 22 } },
+			{ key: 'lang_truc_nha_1', x: 2990, y: 6200, sw: 296, sh: 44, col: { x: 2990, y: 6164, hw: 136, hh: 36 } },
+			{ key: 'lang_truc_nha_2', x: 2817, y: 5783, sw: 308, sh: 46, col: { x: 2817, y: 5745, hw: 142, hh: 38 } },
+			{ key: 'tl_prop_xuong_giay', x: 2400, y: 5610, scale: 1.05, sw: 246, sh: 40, col: { x: 2400, y: 5576, hw: 112, hh: 30 } },
+			{ key: 'lang_truc_nha_1', x: 1983, y: 5783, flip: true, sw: 296, sh: 44, col: { x: 1983, y: 5747, hw: 136, hh: 36 } },
+			{ key: 'lang_truc_nha_2', x: 1810, y: 6200, flip: true, sw: 308, sh: 46, col: { x: 1810, y: 6162, hw: 142, hh: 38 } },
+			{ key: 'lang_truc_gieng', x: h0.x - 165, y: h0.y - 35, sw: 132, sh: 32, col: { x: h0.x - 165, y: h0.y - 56, hw: 56, hh: 22 } },
+			{ key: 'lantern_wood', x: h0.x - 295, y: h0.y - 160, scale: 0.9, sw: 48, sh: 16, col: { x: h0.x - 295, y: h0.y - 168, hw: 18, hh: 10 }, glow: true },
+			{ key: 'lantern_wood', x: h0.x + 295, y: h0.y - 160, scale: 0.9, sw: 48, sh: 16, col: { x: h0.x + 295, y: h0.y - 168, hw: 18, hh: 10 }, glow: true },
+			{ key: 'tl_prop_choi_cau', x: h2.x, y: h2.y - 380, scale: 1.15, sw: 172, sh: 34, col: { x: h2.x, y: h2.y - 400, hw: 62, hh: 22 } },
 		]
 		for (const p of props) {
 			if (!this.textures.exists(p.key)) continue

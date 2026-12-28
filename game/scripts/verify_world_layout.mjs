@@ -42,20 +42,44 @@ for (const zone of zones) {
 		// 1. Đủ 5 phân khu
 		if (subs.length !== 5) errs.push(`Phải có đúng 5 phân khu, hiện tại: ${subs.length}`)
 
-		// 2. Tổng công trình
+		// 2. Tổng công trình & số công trình từng phân khu
 		const blds = data.buildings || []
 		if (blds.length !== target.buildings) {
 			errs.push(`Số công trình = ${blds.length}, yêu cầu = ${target.buildings}`)
 		}
+		if (Array.isArray(target.perSubzone)) {
+			const counts = subs.map(() => 0)
+			for (const b of blds) {
+				let bestIdx = 0
+				let bestD = Infinity
+				for (let si = 0; si < subs.length; si++) {
+					const t = subs[si].teleport
+					const d = Math.hypot(b.x - t.x, b.y - t.y)
+					if (d < bestD) { bestD = d; bestIdx = si }
+				}
+				counts[bestIdx]++
+			}
+			for (let si = 0; si < subs.length; si++) {
+				if (counts[si] !== target.perSubzone[si]) {
+					errs.push(`Phân khu ${subs[si].id} có ${counts[si]} công trình, sơ đồ yêu cầu ${target.perSubzone[si]}`)
+				}
+			}
+		}
 
-		// 3. Khoảng cách Euclidean >= 300px giữa mọi cặp công trình
+		// 3. Khoảng cách Euclidean >= 420px giữa mọi cặp công trình (0 chạm mái/bóng!)
 		for (let i = 0; i < blds.length; i++) {
 			for (let j = i + 1; j < blds.length; j++) {
 				const a = blds[i]
 				const b = blds[j]
 				const d = Math.hypot(a.x - b.x, a.y - b.y)
-				if (d < 300) {
-					errs.push(`Công trình quá gần (${Math.round(d)}px < 300px): ${a.id} (${a.x},${a.y}) ↔ ${b.id} (${b.x},${b.y})`)
+				if (d < 420) {
+					errs.push(`Công trình quá gần (${Math.round(d)}px < 420px): ${a.id} (${a.x},${a.y}) ↔ ${b.id} (${b.x},${b.y})`)
+				}
+			}
+			if (subs[0]?.teleport) {
+				const dt = Math.hypot(blds[i].x - subs[0].teleport.x, blds[i].y - subs[0].teleport.y)
+				if (dt < 220) {
+					errs.push(`Công trình ${blds[i].id} quá sát Bệ Truyền Tống (${Math.round(dt)}px < 220px)`)
 				}
 			}
 			if (blds[i].key) {

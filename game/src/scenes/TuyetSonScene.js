@@ -11,6 +11,8 @@ import {
 	registerWindFlora,
 	populateZoneNpcsAndSecrets,
 	spawnZoneBuildingsAndExpansion,
+	preloadGrandAssets,
+	buildZoneExclusions,
 	addContactShadow,
 	spawnPatrolMonsters,
 	preloadHeroSpritesheets,
@@ -57,6 +59,7 @@ export default class TuyetSonScene extends Phaser.Scene {
 		]) {
 			if (SAMPLE_ASSETS.obstacles[k]) this.load.image(k, SAMPLE_ASSETS.obstacles[k]);
 		}
+		preloadGrandAssets(this, ['grand_ts_ice_altar', 'grand_ts_lodge', 'grand_ts_guard_post', 'grand_ts_suspension_bridge']);
 		preloadHeroSpritesheets(this);
 		this.avatarCfg = resolveHeroAvatar(this);
 		if (!this.textures.exists('vfx_magic_circle')) this.load.atlas('vfx_magic_circle', 'vfx/magic-circle-cast.png', 'vfx/magic-circle-cast.json');
@@ -102,12 +105,16 @@ export default class TuyetSonScene extends Phaser.Scene {
 			subzones: sz,
 			roads: getZoneRoads('tuyet_son'),
 			riverX: 9800,
-			bridgeYs: [3425, 5185, 7871],
+			bridgeYs: [3425, 5185, 7686],
+			bridgeKey: 'grand_ts_suspension_bridge',
+			bridgeScale: 1.5,
+			bridgeLanternKey: 'snow_lantern',
+			exclusions: buildZoneExclusions('tuyet_son'),
 			ridgeLines: [
 				[3400, 4500, 5900, 4500],
 				[6400, 7800, 9200, 7800],
 			],
-			density: 15,
+			density: 11,
 		});
 
 		this.ensureAnimations();
@@ -162,45 +169,36 @@ export default class TuyetSonScene extends Phaser.Scene {
 	}
 
 	createAreasAndProps(h0, h1, h2, h3, h4) {
-		// h0: Trại Chân Núi + cổng lớn 4 khung về Tàng Kinh Các
-		const backPos = { x: h0.x - 310, y: h0.y + 40 };
+		// h0: Trại Chân Núi (vòng lục giác 6 lều/nhà quanh lửa trại ấm giữa sân!)
+		const backPos = { x: h0.x - 420, y: h0.y - 220 };
 		addGrandPortal(this, { x: backPos.x, y: backPos.y, texKey: 'portal_grand_jade', tint: 0x38bdf8, scale: 0.94, label: '📚 Về Tàng Kinh Các', prompt: '[E] Về Tàng Kinh Các', colliderMode: 'topleft', onTrigger: () => this.goToTangKinhCac() });
-		this.addProp(h0.x - 150, h0.y - 80, 'ts_str_tent', 1.15, 108, 42, 62);
-		this.addProp(h0.x + 210, h0.y - 95, 'ts_str_tent', 1.0, 86, 36, 52);
-		this.addProp(h0.x, h0.y - 20, 'lm_bonfire', 1.05, 48, 22, 34);
-		this.addProp(h0.x - 190, h0.y + 80, 'ts_prop_cui_kho', 1.0, 52, 24, 34);
-		this.addProp(h0.x + 210, h0.y + 60, 'snow_lantern', 0.95, 36, 20, 26);
+		this.addProp(2960, 6200, 'ts_str_tent', 1.08, 100, 38, 56);
+		this.addProp(2120, 5715, 'ts_str_tent', 1.04, 92, 36, 52);
+		this.addProp(h0.x, h0.y - 165, 'lm_bonfire', 1.08, 48, 22, 34);
+		this.addProp(h0.x - 190, h0.y + 120, 'ts_prop_cui_kho', 1.0, 52, 24, 34);
 
-		// h1: Sườn Thông Tuyết (Bạch Lang tuần tra)
-		this.addProp(h1.x - 220, h1.y + 90, 'ts_str_gate_monster', 1.08, 0, 0, 56);
-		this.addProp(h1.x - 190, h1.y - 110, 'lm_tree_wind_spruce', 1.12, 36, 18, 52);
-		this.addProp(h1.x + 210, h1.y - 90, 'pine_snow', 1.08, 52, 24, 52);
-		this.addProp(h1.x + 160, h1.y + 110, 'ts_flora_crystals', 1.08, 36, 18, 36);
+		// h1: Sườn Thông Tuyết (tách xa chòi đốn gỗ)
+		this.addProp(h1.x - 460, h1.y + 120, 'ts_str_gate_monster', 1.08, 0, 0, 56);
+		this.addProp(h1.x - 440, h1.y - 240, 'lm_tree_wind_spruce', 1.12, 36, 18, 52);
+		this.addProp(h1.x + 440, h1.y - 220, 'pine_snow', 1.08, 52, 24, 52);
 
 		// h2: Hang Băng Pha Lê & Thác Băng dài rộng
-		addLivingWaterfall(this, { x: h2.x, y: h2.y - 125, texKey: 'lm_wf_ice', scale: 1.65, foamColor: 0xbae6fd, mistColor: 0xf0f9ff, wide: true });
-		addWarmGlow(this, h0.x, h0.y - 45, 92, 0xff8c3a, 0.28);
-		this.addProp(h2.x - 200, h2.y - 30, 'lm_crystal_boulder', 1.15, 56, 26, 48);
-		this.addProp(h2.x + 200, h2.y - 20, 'lm_crystal_boulder', 1.12, 56, 26, 48);
-		this.addProp(h2.x - 140, h2.y + 120, 'ts_prop_yak', 1.05, 56, 24, 38);
-		this.addProp(h2.x + 120, h2.y + 140, 'ts_prop_yak', 0.96, 50, 22, 34);
-		this.addProp(h2.x, h2.y + 150, 'lm_bridge_stone', 1.1, 0, 0, 48);
+		addLivingWaterfall(this, { x: h2.x - 360, y: h2.y - 180, texKey: 'lm_wf_ice', scale: 1.55, foamColor: 0xbae6fd, mistColor: 0xf0f9ff, wide: true });
+		addWarmGlow(this, h0.x, h0.y - 185, 92, 0xff8c3a, 0.28);
+		this.addProp(h2.x + 420, h2.y - 100, 'lm_crystal_boulder', 1.15, 56, 26, 48);
+		this.addProp(h2.x - 280, h2.y + 180, 'ts_prop_yak', 1.05, 56, 24, 38);
+		this.addProp(h2.x + 280, h2.y + 180, 'ts_prop_yak', 0.96, 50, 22, 34);
 
-		// h3: Cầu Treo Vực Sâu (Đài Nghe Cổ Ngữ — khu an toàn)
-		this.addPortalVfx(h3.x, h3.y - 80, 0x67e8f9, 1.15);
-		const altar = this.addProp(h3.x, h3.y - 80, 'frost_altar', 1.05, 86, 40, 56);
-		this.add.text(h3.x, h3.y - 215, '🎧 Đài Nghe Cổ Ngữ (Listening)', { fontSize: '15px', fontStyle: 'bold', color: '#67e8f9', backgroundColor: 'rgba(15,23,42,0.84)', padding: { x: 10, y: 5 } }).setOrigin(0.5).setDepth(h3.y + 30);
-		if (altar) this.registerInteractable(altar, h3.x, h3.y - 80, 125, '[E] Luyện Listening – Đài Cổ Ngữ', () => this.openListening());
-		for (const [lx, ly] of [[-180, -140], [180, -140], [-180, 60], [180, 60]]) {
-			this.addProp(h3.x + lx, h3.y + ly, 'snow_lantern', 0.95, 36, 20, 26);
-		}
-		this.addProp(h3.x, h3.y + 110, 'ts_str_bridge_rail', 1.0, 0, 0, 48);
+		// h3: Cầu Treo Vực Sâu (Đài Nghe Cổ Ngữ ở giữa sân rộng, 2 trạm gác cách 540px hai bên!)
+		this.addPortalVfx(h3.x, h3.y - 210, 0x67e8f9, 1.15);
+		const altar = this.addProp(h3.x, h3.y - 210, 'frost_altar', 1.05, 86, 40, 56);
+		this.add.text(h3.x, h3.y - 345, '🎧 Đài Nghe Cổ Ngữ (Listening)', { fontSize: '15px', fontStyle: 'bold', color: '#67e8f9', backgroundColor: 'rgba(15,23,42,0.84)', padding: { x: 10, y: 5 } }).setOrigin(0.5).setDepth(h3.y + 30);
+		if (altar) this.registerInteractable(altar, h3.x, h3.y - 210, 125, '[E] Luyện Listening – Đài Cổ Ngữ', () => this.openListening());
 
-		// h4: Đỉnh Long Tuyết (Boss Băng Long + Cổng Ma Vực)
-		this.addProp(h4.x - 240, h4.y + 30, 'ts_str_gate_boss', 1.12, 0, 0, 62);
-		this.addProp(h4.x - 160, h4.y - 120, 'lm_tree_wind_spruce', 1.18, 36, 18, 52);
-		this.addProp(h4.x + 170, h4.y - 130, 'lm_crystal_boulder', 1.22, 56, 26, 48);
-		const mvPos = { x: h4.x + 340, y: h4.y + 40 };
+		// h4: Đỉnh Long Tuyết (Đài Tế Băng 4 cột rồng cực đồ sộ!)
+		const iceBossKey = this.textures.exists('grand_ts_ice_altar') ? 'grand_ts_ice_altar' : 'ts_str_gate_boss';
+		this.addProp(12800, 3640, iceBossKey, 1.12, 120, 48, 86);
+		const mvPos = { x: h4.x + 420, y: h4.y + 180 };
 		addGrandPortal(this, { x: mvPos.x, y: mvPos.y, texKey: 'portal_grand_gold', tint: 0xef4444, scale: 0.94, label: '🔥 Cổng Ma Vực', prompt: '[E] Tiến vào Ma Vực', colliderMode: 'topleft', onTrigger: () => this.goToMaVuc() });
 
 		// 6 Tinh Thể Băng trải khắp các khu

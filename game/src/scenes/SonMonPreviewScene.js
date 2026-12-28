@@ -12,6 +12,8 @@ import {
 	registerWindFlora,
 	spawnZoneBuildingsAndExpansion,
 	populateZoneNpcsAndSecrets,
+	preloadGrandAssets,
+	buildZoneExclusions,
 	addContactShadow,
 	preloadHeroSpritesheets,
 	preloadOpenWorldAssets,
@@ -68,6 +70,7 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 		]) {
 			if (SAMPLE_ASSETS.obstacles[key]) this.load.image(key, SAMPLE_ASSETS.obstacles[key])
 		}
+		preloadGrandAssets(this, ['grand_sm_palace', 'grand_sm_pagoda', 'grand_sm_bell', 'grand_sm_bridge', 'grand_tl_teahouse'])
 		if (SAMPLE_ASSETS.npcStand?.sm_npc_thoren_s) {
 			this.load.image('sm_npc_thoren_s', SAMPLE_ASSETS.npcStand.sm_npc_thoren_s)
 		}
@@ -134,11 +137,12 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 			cliffKeys: ['ow_cliff_rock', 'var_cliff_moss_a', 'var_cliff_moss_b', 'var_cliff_bamboo_rock', 'var_cliff_flower_rock'],
 			subzones: sz,
 			roads: getZoneRoads('son_mon'),
+			exclusions: buildZoneExclusions('son_mon'),
 			ridgeLines: [
 				[3500, 4400, 5600, 4400],
 				[9900, 2600, 10200, 8200],
 			],
-			density: 15,
+			density: 11,
 		})
 
 		// 2. Phân khu 1 (h0): Cổng Sơn Môn HD + Lư hương + Đèn đá
@@ -147,25 +151,20 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 		this.cullables.push(gate)
 		this.colliders.push({ x: h0.x - 80, y: h0.y - 136, hw: 34, hh: 14 }, { x: h0.x + 80, y: h0.y - 136, hw: 34, hh: 14 })
 
-		// 3. 4 Tòa nhà lớn + đạo cụ nhấn trải rộng ra đúng 5 phân khu
+		// 3. 4 Công trình trụ cột + đạo cụ nhấn không chồng nhau (phần còn lại do worldExpansion đặt đủ 18 công trình!)
 		const placements = [
 			// Phân khu 2: Học Viện Cổ Ngữ (h1)
 			{ key: 'sm_bld_hoc_vien', x: h1.x, y: h1.y - 110, scale: 1.08, hw: 122, hh: 44, shW: 296 },
-			{ key: 'sm_flora_water_jar', x: h1.x + 195, y: h1.y - 80, scale: 0.9, hw: 18, hh: 10, shW: 44 },
 			// Phân khu 3: Rèn Phường & Chợ Sơn Môn (h2)
-			{ key: 'sm_bld_ren_phuong', x: h2.x, y: h2.y - 110, scale: 1.08, hw: 120, hh: 42, shW: 288 },
-			{ key: 'sm_prop_gia_kiem', x: h2.x + 185, y: h2.y - 75, scale: 0.95, hw: 24, hh: 12, shW: 72 },
+			{ key: 'sm_bld_ren_phuong', x: h2.x, y: h2.y - 440, scale: 1.08, hw: 120, hh: 42, shW: 288 },
 			// Phân khu 4: Võ Đường Luyện Công (h3)
-			{ key: 'sm_bld_vo_duong', x: h3.x, y: h3.y - 110, scale: 1.08, hw: 132, hh: 46, shW: 310 },
-			{ key: 'sm_flora_water_jar', x: h3.x - 190, y: h3.y - 75, scale: 0.9, hw: 18, hh: 10, shW: 44 },
-			// Phân khu 5: Điện Thử Thách (h4)
-			{ key: 'sm_bld_dien_thu_thach', x: h4.x, y: h4.y - 120, scale: 1.12, hw: 80, hh: 38, shW: 208 },
-			// Lư hương & đèn đá quanh Quảng Trường Chính Điện (h0)
-			{ key: 'sm_prop_lu_huong', x: h0.x, y: h0.y - 25, scale: 1.0, hw: 22, hh: 10, shW: 68 },
-			{ key: 'sm_flora_lantern', x: h0.x - 200, y: h0.y - 95, scale: 0.95, hw: 18, hh: 10, shW: 44 },
-			{ key: 'sm_flora_lantern', x: h0.x + 200, y: h0.y - 95, scale: 0.95, hw: 18, hh: 10, shW: 44 },
-			{ key: 'sm_flora_lantern', x: h4.x - 140, y: h4.y - 95, scale: 0.92, hw: 16, hh: 10, shW: 40 },
-			{ key: 'sm_flora_lantern', x: h4.x + 140, y: h4.y - 95, scale: 0.92, hw: 16, hh: 10, shW: 40 },
+			{ key: 'sm_bld_vo_duong', x: h3.x, y: h3.y - 320, scale: 1.08, hw: 132, hh: 46, shW: 310 },
+			// Phân khu 5: Tháp Thử Thách 5 Tầng nguy nga (h4)
+			{ key: this.textures.exists('grand_sm_pagoda') ? 'grand_sm_pagoda' : 'sm_bld_dien_thu_thach', x: h4.x, y: h4.y - 240, scale: 1.15, hw: 86, hh: 42, shW: 240 },
+			// Lư hương & đèn đá tách xa cổng và Bệ Truyền Tống (h0)
+			{ key: 'sm_prop_lu_huong', x: h0.x, y: h0.y - 135, scale: 1.0, hw: 22, hh: 10, shW: 68 },
+			{ key: 'sm_flora_lantern', x: h0.x - 245, y: h0.y - 105, scale: 0.95, hw: 18, hh: 10, shW: 44 },
+			{ key: 'sm_flora_lantern', x: h0.x + 245, y: h0.y - 105, scale: 0.95, hw: 18, hh: 10, shW: 44 },
 		]
 		for (const p of placements) {
 			if (!this.textures.exists(p.key)) continue
@@ -177,11 +176,11 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 			if (p.key === 'sm_bld_hoc_vien') this.steleSprite = spr
 			if (p.key === 'sm_bld_ren_phuong') this.shopSprite = spr
 			if (p.key === 'sm_bld_vo_duong') this.dummySprite = spr
-			if (p.key === 'sm_bld_dien_thu_thach') this.revengeAltarSprite = spr
+			if (p.key === 'grand_sm_pagoda' || p.key === 'sm_bld_dien_thu_thach') this.revengeAltarSprite = spr
 		}
-		// Lò rèn 4 khung cạnh Rèn Phường
-		const forgeFire = createAnimatedProp(this, h2.x - 165, h2.y - 35, 'sm_prop_lo_ren', { scale: 1.05, depth: h2.y - 35 })
-		if (forgeFire) this.colliders.push({ x: h2.x - 165, y: h2.y - 45, hw: 28, hh: 14 })
+		// Lò rèn 4 khung cạnh Rèn Phường (không chạm tường nhà!)
+		const forgeFire = createAnimatedProp(this, h2.x + 190, h2.y - 430, 'sm_prop_lo_ren', { scale: 1.05, depth: h2.y - 430 })
+		if (forgeFire) this.colliders.push({ x: h2.x + 190, y: h2.y - 440, hw: 28, hh: 14 })
 		this.librarySprite = this.steleSprite
 		this.arenaDummySprite = this.dummySprite
 		this.endlessAltarSprite = this.revengeAltarSprite
@@ -420,9 +419,9 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 			},
 		})
 
-		// Cổng dịch chuyển lớn tách xa nhau (>500px) — KHÔNG đặt 2 cổng sát cạnh nhau
-		const tlGatePos = { x: h0.x + 360, y: h0.y + 230 }
-		const tkGatePos = { x: h0.x + 440, y: h0.y - 260 }
+		// Cổng dịch chuyển lớn tách xa nhau (>600px) & không chạm công trình mới
+		const tlGatePos = { x: h0.x + 560, y: h0.y + 380 }
+		const tkGatePos = { x: h0.x + 560, y: h0.y - 380 }
 		this.trucLamGate = addGrandPortal(this, {
 			x: tlGatePos.x, y: tlGatePos.y,
 			texKey: 'portal_grand_jade', tint: 0x34d399, scale: 0.96,
@@ -473,23 +472,19 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 			.setDepth(sy + 10)
 		this.cameras.main.setBounds(0, 0, WORLD_W, WORLD_H).startFollow(this.player, true, 0.1, 0.1)
 
-		// 8. Thác 3 tầng hùng vĩ & tiểu cảnh sân vườn (ghế đá, bồn hoa, giá phơi, rào gỗ thấp) + quầng sáng ấm
-		addThreeTierWaterfall(this, { x: h4.x + 280, y: h4.y - 110, texKey: this.textures.exists('wf_grand_jade') ? 'wf_grand_jade' : 'lm_wf_mossy', scale: this.textures.exists('wf_grand_jade') ? 0.96 : 1.4 })
-		if (this.textures.exists('lm_pond_koi')) createAnimatedProp(this, h4.x + 275, h4.y + 8, 'lm_pond_koi', { originX: 0.5, originY: 0.5, scale: 1.32, depth: 12 })
-		addWarmGlow(this, h0.x - 200, h0.y - 140, 72, 0xffc86b, 0.24)
-		addWarmGlow(this, h0.x + 200, h0.y - 140, 72, 0xffc86b, 0.24)
-		addWarmGlow(this, h2.x - 35, h2.y - 110, 96, 0xff7a33, 0.28) // ánh lửa lò Rèn Phường
+		// 8. Thác 3 tầng hùng vĩ & tiểu cảnh cách xa công trình (>= 320px, không chạm nhau!)
+		addThreeTierWaterfall(this, { x: h4.x + 520, y: h4.y - 20, texKey: this.textures.exists('wf_grand_jade') ? 'wf_grand_jade' : 'lm_wf_mossy', scale: this.textures.exists('wf_grand_jade') ? 0.96 : 1.4 })
+		if (this.textures.exists('lm_pond_koi')) createAnimatedProp(this, h4.x + 505, h4.y + 85, 'lm_pond_koi', { originX: 0.5, originY: 0.5, scale: 1.32, depth: 12 })
+		addWarmGlow(this, h0.x - 245, h0.y - 140, 72, 0xffc86b, 0.24)
+		addWarmGlow(this, h0.x + 245, h0.y - 140, 72, 0xffc86b, 0.24)
+		addWarmGlow(this, h2.x + 190, h2.y - 450, 96, 0xff7a33, 0.28)
 		const scenicSpreads = [
-			['var_stone_bench', h0.x - 255, h0.y + 10, 0.96], ['var_flower_bed', h0.x - 290, h0.y + 205, 0.98],
-			['var_flower_bed', h0.x + 225, h0.y + 185, 0.98], ['var_low_wood_fence', h0.x - 320, h0.y - 30, 0.96],
-			['var_tree_ancient_pine', h0.x - 340, h0.y - 120, 1.08], ['var_tree_maple_gold', h0.x + 330, h0.y - 105, 1.04],
-			['lm_pergola_flower', h1.x - 260, h1.y + 60, 1.05], ['lm_tree_willow', h1.x + 290, h1.y + 50, 1.05],
-			['var_stone_bench', h1.x - 140, h1.y + 42, 0.9], ['var_flower_bed', h1.x + 155, h1.y + 145, 1.02],
-			['var_drying_rack', h2.x + 255, h2.y + 120, 0.98], ['lm_lantern_arch', h2.x, h2.y + 155, 1.05],
-			['lm_statue_lion', h2.x - 165, h2.y + 75, 0.96], ['lm_statue_lion', h2.x + 165, h2.y + 75, 0.96],
-			['var_tree_ancient_pine', h3.x - 280, h3.y - 80, 1.1], ['lm_pergola_flower', h3.x + 280, h3.y - 60, 1.05],
-			['var_flower_bed', h3.x, h3.y + 155, 1.0], ['lm_gazebo', h4.x - 260, h4.y + 155, 1.08],
-			['lm_tree_willow', h4.x + 360, h4.y + 115, 1.08], ['lm_rockery', h4.x - 75, h4.y + 155, 1.05],
+			['var_tree_ancient_pine', h0.x - 560, h0.y - 380, 1.08], ['var_tree_maple_gold', h0.x + 560, h0.y - 380, 1.04],
+			['var_stone_bench', h0.x - 320, h0.y + 20, 0.96], ['var_flower_bed', h0.x + 320, h0.y + 20, 0.98],
+			['lm_tree_willow', h1.x + 520, h1.y - 320, 1.05], ['var_tree_ancient_pine', h1.x - 520, h1.y - 320, 1.08],
+			['lm_statue_lion', h2.x - 240, h2.y - 400, 0.96], ['lm_statue_lion', h2.x + 240, h2.y - 400, 0.96],
+			['var_tree_ancient_pine', h3.x - 540, h3.y - 300, 1.1], ['var_tree_maple_gold', h3.x + 540, h3.y - 300, 1.05],
+			['lm_tree_willow', h4.x + 680, h4.y + 180, 1.08], ['lm_rockery', h4.x - 420, h4.y + 140, 1.05],
 		]
 		for (const [k, x, y, sc] of scenicSpreads) {
 			if (!this.textures.exists(k)) continue
@@ -498,7 +493,7 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 			this.cullables.push(sh, spr)
 			if (/tree|flower|willow|pine|maple|bamboo|bush/i.test(k)) registerWindFlora(this, spr, { amp: 0.032 })
 		}
-		// Mở rộng Sơn Môn: 18 công trình (>=300px), 21 NPC mới (di chuyển 4 hướng + sinh hoạt) & Linh Thảo dọc đường nối
+		// Mở rộng Sơn Môn: 18 công trình (3+4+6+3+2, >=420px), 21 NPC mới & Linh Thảo dọc đường nối
 		spawnZoneBuildingsAndExpansion(this, 'son_mon', { colliderMode: 'center' })
 
 		// 9. Điều khiển + HUD + Minimap + Chạy nhanh / Ngự Kiếm [F]

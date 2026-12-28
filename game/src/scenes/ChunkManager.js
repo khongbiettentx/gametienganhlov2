@@ -68,6 +68,10 @@ export default class ChunkManager {
 		this.riverX = cfg.riverX ?? null // Optional wide vertical river dividing West/East
 		this.riverHalfW = cfg.riverHalfW ?? 140
 		this.bridgeYs = cfg.bridgeYs || []
+		this.bridgeKey = (cfg.bridgeKey && scene.textures.exists(cfg.bridgeKey)) ? cfg.bridgeKey : 'ow_bridge_grand'
+		this.bridgeScale = cfg.bridgeScale ?? (this.bridgeKey.startsWith('grand_') ? 1.48 : 2.1)
+		this.bridgeLanternKey = (cfg.bridgeLanternKey && scene.textures.exists(cfg.bridgeLanternKey)) ? cfg.bridgeLanternKey : null
+		this.exclusions = Array.isArray(cfg.exclusions) ? cfg.exclusions : []
 		this.ridgeLines = cfg.ridgeLines || [] // [[x1, y1, x2, y2], ...] mountain cliff walls
 		this.density = cfg.density ?? 12 // objects per chunk
 		this.activeChunks = new Map()
@@ -115,8 +119,28 @@ export default class ChunkManager {
 		return false
 	}
 
+	isNearBridge(wx, wy, pad = 280) {
+		if (this.riverX == null) return false
+		for (const by of this.bridgeYs) {
+			const rx = this.riverX + Math.sin(by * 0.0012) * 180
+			if (Math.abs(wx - rx) <= this.riverHalfW + pad && Math.abs(wy - by) <= 220) return true
+		}
+		return false
+	}
+
+	isExcluded(wx, wy, extra = 135) {
+		for (let i = 0; i < this.exclusions.length; i++) {
+			const ex = this.exclusions[i]
+			const r = (ex.r || 120) + extra
+			const dx = wx - ex.x
+			const dy = wy - ex.y
+			if (dx * dx + dy * dy < r * r) return true
+		}
+		return false
+	}
+
 	isOnRidge(wx, wy, pad = 95) {
-		if (this.isOnRoad(wx, wy, 200) || this.isInPlaza(wx, wy, 480)) return false
+		if (this.isOnRoad(wx, wy, 230) || this.isInPlaza(wx, wy, 640) || this.isNearBridge(wx, wy, 320) || this.isExcluded(wx, wy, 175)) return false
 		for (const rg of this.ridgeLines) {
 			if (distToSegment(wx, wy, rg[0], rg[1], rg[2], rg[3]) <= pad) return true
 		}
@@ -201,42 +225,48 @@ export default class ChunkManager {
 		const layer = map.createLayer(0, ts, originX, originY).setDepth(2)
 		objects.push(layer)
 
-		// 2. Organic mountain cliff ridges separating subzones (varied cliffKeys, scale, flipX & companion foliage)
+		// 2. Organic mountain cliff ridges separating subzones (strict spacing — NO overlapping cliffs/flora!)
+		const placed = []
+		const canPlaceLocal = (wx, wy, r) => {
+			for (let i = 0; i < placed.length; i++) {
+				const p = placed[i]
+				const minD = r + p.r
+				const dx = wx - p.x
+				const dy = wy - p.y
+				if (dx * dx + dy * dy < minD * minD) return false
+			}
+			return true
+		}
 		const rng = mulberry32(hashSeed(this.seed, cx, cy))
 		if (this.cliffKeys.length) {
 			for (let gy = 0; gy < 4; gy++) {
 				for (let gx = 0; gx < 4; gx++) {
-					const wx = originX + gx * 256 + 128 + (rng() - 0.5) * 115
-					const wy = originY + gy * 256 + 128 + (rng() - 0.5) * 105
+					const wx = originX + gx * 256 + 128 + (rng() - 0.5) * 60
+					const wy = originY + gy * 256 + 128 + (rng() - 0.5) * 56
+					if (wx < originX + 100 || wx > originX + CHUNK_SIZE - 100 || wy < originY + 115 || wy > originY + CHUNK_SIZE - 95) continue
 					if (!this.isOnRidge(wx, wy, 95)) continue
-					if (this.isInRiver(wx, wy)) continue
+					if (this.isInRiver(wx, wy) || !canPlaceLocal(wx, wy, 108)) continue
 					const ck = this.cliffKeys[Math.floor(rng() * this.cliffKeys.length)]
-					const sc = 0.88 + rng() * 0.42
+					const sc = 0.88 + rng() * 0.28
 					const sh = addContactShadow(this.scene, wx, wy - 4, 168 * sc, 34 * sc, wy - 6)
 					const sp = this.scene.add.image(wx, wy, ck).setOrigin(0.5, 1).setScale(sc).setFlipX(rng() > 0.5).setDepth(wy)
 					objects.push(sh, sp)
 					colliders.push({ x: wx, y: wy - 26, hw: 68 * sc, hh: 34 * sc })
-					if (this.floraKeys.length && rng() > 0.48) {
-						const fk = this.floraKeys[Math.floor(rng() * this.floraKeys.length)]
-						const fx = wx + (rng() - 0.5) * 130
-						const fy = wy + 18 + rng() * 44
-						const fsc = 0.8 + rng() * 0.28
-						const fsp = this.scene.add.image(fx, fy, fk).setOrigin(0.5, 1).setScale(fsc).setFlipX(rng() > 0.5).setDepth(fy)
-						objects.push(fsp)
-						if (windRe.test(fk)) trackWind(fsp, fx, fy)
-					}
+					placed.push({ x: wx, y: wy, r: 112 * sc })
 				}
 			}
 		}
 
-		// 3. Varied border cliffs around 16K x 12K perimeter
+		// 3. Varied border cliffs around 16K x 12K perimeter (spaced cleanly >= 220px)
 		if (this.cliffKeys.length && (cx === 0 || cx === CHUNKS_X - 1 || cy === 0 || cy === CHUNKS_Y - 1)) {
 			for (let k = 0; k < 4; k++) {
-				const bx = (cx === 0 ? originX + 80 : cx === CHUNKS_X - 1 ? originX + CHUNK_SIZE - 80 : originX + k * 256 + 128) + (rng() - 0.5) * 40
-				const by = (cy === 0 ? originY + 120 : cy === CHUNKS_Y - 1 ? originY + CHUNK_SIZE - 60 : originY + k * 256 + 128) + (rng() - 0.5) * 32
+				const bx = (cx === 0 ? originX + 110 : cx === CHUNKS_X - 1 ? originX + CHUNK_SIZE - 110 : originX + k * 256 + 128)
+				const by = (cy === 0 ? originY + 140 : cy === CHUNKS_Y - 1 ? originY + CHUNK_SIZE - 95 : originY + k * 256 + 128)
+				if (!canPlaceLocal(bx, by, 105) || this.isExcluded(bx, by, 160)) continue
 				const ck = this.cliffKeys[Math.floor(rng() * this.cliffKeys.length)]
-				const sp = this.scene.add.image(bx, by, ck).setOrigin(0.5, 1).setScale(1.12 + rng() * 0.34).setFlipX(rng() > 0.5).setDepth(by)
+				const sp = this.scene.add.image(bx, by, ck).setOrigin(0.5, 1).setScale(1.12 + rng() * 0.22).setFlipX(rng() > 0.5).setDepth(by)
 				objects.push(sp)
+				placed.push({ x: bx, y: by, r: 110 })
 			}
 		}
 
@@ -253,37 +283,44 @@ export default class ChunkManager {
 			}
 		}
 
-		// 5. Natural clustered biome groves (2-3 varied sprites per cluster, scale 0.85-1.15, flipX)
+		// 5. Spacious non-overlapping biome flora (EVERY tree/bush/rock >= 200px apart, >= 100px from chunk borders!)
 		if (this.floraKeys.length) {
-			const clusters = Math.max(4, Math.round(this.density * 0.52))
-			for (let cl = 0; cl < clusters; cl++) {
-				const cxp = originX + 90 + rng() * (CHUNK_SIZE - 180)
-				const cyp = originY + 110 + rng() * (CHUNK_SIZE - 170)
-				if (this.isOnRoad(cxp, cyp, 165) || this.isInPlaza(cxp, cyp, 500) || this.isInRiver(cxp, cyp) || this.isOnRidge(cxp, cyp, 130)) continue
-				const members = 2 + (rng() > 0.45 ? 1 : 0)
-				for (let m = 0; m < members; m++) {
-					const wx = cxp + (rng() - 0.5) * 145
-					const wy = cyp + (rng() - 0.5) * 95
-					if (this.isOnRoad(wx, wy, 140) || this.isInPlaza(wx, wy, 460) || this.isInRiver(wx, wy)) continue
-					const key = this.floraKeys[Math.floor(rng() * this.floraKeys.length)]
-					const sc = 0.84 + rng() * 0.32
-					const isSolid = /tree|pine|bamboo_tall|banyan|rock_lg|boulder|pillar|crystals|maple/.test(key)
-					const sh = addContactShadow(this.scene, wx, wy - 2, 74 * sc, 18 * sc, wy - 3)
-					const sp = this.scene.add.image(wx, wy, key).setOrigin(0.5, 1).setScale(sc).setFlipX(rng() > 0.5).setDepth(wy)
-					objects.push(sh, sp)
-					if (windRe.test(key)) trackWind(sp, wx, wy)
-					if (isSolid) colliders.push({ x: wx, y: wy - 12, hw: 24 * sc, hh: 12 })
-				}
+			const attempts = Math.max(14, Math.round(this.density * 1.4))
+			const target = Math.max(5, Math.min(10, Math.round(this.density * 0.65)))
+			let count = 0
+			for (let a = 0; a < attempts && count < target; a++) {
+				const wx = originX + 108 + rng() * (CHUNK_SIZE - 216)
+				const wy = originY + 128 + rng() * (CHUNK_SIZE - 224)
+				if (this.isOnRoad(wx, wy, 195) || this.isInPlaza(wx, wy, 680) || this.isInRiver(wx, wy) || this.isNearBridge(wx, wy, 290) || this.isOnRidge(wx, wy, 145) || this.isExcluded(wx, wy, 140)) continue
+				if (!canPlaceLocal(wx, wy, 102)) continue
+				const key = this.floraKeys[Math.floor(rng() * this.floraKeys.length)]
+				const sc = 0.86 + rng() * 0.24
+				const isSolid = /tree|pine|bamboo_tall|banyan|rock_lg|boulder|pillar|crystals|maple/.test(key)
+				const sh = addContactShadow(this.scene, wx, wy - 2, 74 * sc, 18 * sc, wy - 3)
+				const sp = this.scene.add.image(wx, wy, key).setOrigin(0.5, 1).setScale(sc).setFlipX(rng() > 0.5).setDepth(wy)
+				objects.push(sh, sp)
+				if (windRe.test(key)) trackWind(sp, wx, wy)
+				if (isSolid) colliders.push({ x: wx, y: wy - 12, hw: 24 * sc, hh: 12 })
+				placed.push({ x: wx, y: wy, r: 102 })
+				count++
 			}
 		}
 
-		// 6. Grand bridges placed cleanly at exact river crossings inside chunk
-		if (this.riverX != null && this.scene.textures.exists('ow_bridge_grand')) {
+		// 6. Grand regional bridge placed cleanly at exact river crossings inside chunk
+		if (this.riverX != null && this.scene.textures.exists(this.bridgeKey)) {
 			for (const by of this.bridgeYs) {
 				const rx = this.riverX + Math.sin(by * 0.0012) * 180
 				if (rx >= originX - 80 && rx <= originX + CHUNK_SIZE + 80 && by >= originY - 80 && by <= originY + CHUNK_SIZE + 80) {
-					const br = this.scene.add.image(rx, by, 'ow_bridge_grand').setOrigin(0.5, 0.5).setScale(2.1).setDepth(6)
+					const br = this.scene.add.image(rx, by, this.bridgeKey).setOrigin(0.5, 0.5).setScale(this.bridgeScale).setDepth(8)
 					objects.push(br)
+					if (this.bridgeLanternKey) {
+						for (const lx of [rx - 220, rx + 220]) {
+							for (const ly of [by - 120, by + 120]) {
+								const ln = this.scene.add.image(lx, ly, this.bridgeLanternKey).setOrigin(0.5, 1).setScale(0.88).setDepth(ly)
+								objects.push(ln)
+							}
+						}
+					}
 				}
 			}
 		}

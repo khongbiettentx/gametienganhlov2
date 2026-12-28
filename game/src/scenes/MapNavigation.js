@@ -4,6 +4,7 @@ import { MONSTERS_BY_ZONE } from '../data/monsters.js';
 import { ZONE_BANNERS } from '../storyData.js';
 import { ZONE_SUBZONES, findSubzoneAt } from '../data/subzones.js';
 import { WORLD_EXPANSION } from '../data/worldExpansion.js';
+import SpatialGuard from '../utils/SpatialGuard.js';
 import quests from '../quests.js';
 import progress from '../progress.js';
 import equipment from '../equipment.js';
@@ -827,6 +828,33 @@ export function preloadPolishAssets(scene) {
 			scene.load.spritesheet(cfg.key, cfg.path, { frameWidth: cfg.frameWidth, frameHeight: cfg.frameHeight });
 		}
 	}
+}
+
+export function preloadGrandAssets(scene, keys = []) {
+	for (const k of keys) {
+		if (SAMPLE_ASSETS.obstacles?.[k] && !scene.textures.exists(k)) {
+			scene.load.image(k, SAMPLE_ASSETS.obstacles[k]);
+		}
+	}
+}
+
+export function buildZoneExclusions(zoneKey, extra = []) {
+	const out = [...extra];
+	const subs = ZONE_SUBZONES[zoneKey] || [];
+	for (const s of subs) {
+		if (s.teleport) out.push({ x: s.teleport.x, y: s.teleport.y, r: 420 });
+		if (s.stele) out.push({ x: s.stele.x, y: s.stele.y, r: 160 });
+	}
+	const data = WORLD_EXPANSION[zoneKey];
+	if (data) {
+		for (const b of data.buildings || []) {
+			out.push({ x: b.x, y: b.y, r: Math.max(220, (b.hw || 110) * 1.9) });
+		}
+		for (const br of data.bridges || []) {
+			out.push({ x: br.x, y: br.y, r: br.r || 240 });
+		}
+	}
+	return out;
 }
 
 export function registerWindFlora(scene, spr, opts = {}) {
@@ -1699,6 +1727,7 @@ export function populateZoneNpcsAndSecrets(scene, { zoneKey, npcs = [], chests =
 				if (scene.player && Phaser.Math.Distance.Between(scene.player.x, scene.player.y, spr.x, spr.y) > 150) tag.setVisible(false);
 			});
 			const trigger = () => {
+				if (isAnyDomModalOpen()) return;
 				if (n.event) {
 					quests.recordEvent(n.event);
 					scene.zoneHud?.refresh?.();
@@ -2222,16 +2251,31 @@ export function attachSubzoneSystem(scene, zoneKey) {
 	scene.time.delayedCall(600, () => checkSubzone(false));
 }
 
-// Gắn trọn bộ công trình mới, chi tiết sống trên mái, Linh Thảo giữa các phân khu và NPC mới của 1 vùng
+// Gắn trọn bộ công trình mới, cầu nội khu, chi tiết sống trên mái, Linh Thảo giữa các phân khu và NPC mới của 1 vùng
 export function spawnZoneBuildingsAndExpansion(scene, zoneKey, { colliderMode = 'center', onHerbCollect = null } = {}) {
 	const data = WORLD_EXPANSION[zoneKey];
 	if (!data) return;
+	if (!scene.spatialGuard) scene.spatialGuard = new SpatialGuard();
+
+	// Đặt trước vùng an toàn cho Bệ Truyền Tống & bia đá để không vật thể nào chạm vào
+	for (const s of ZONE_SUBZONES[zoneKey] || []) {
+		if (s.teleport) scene.spatialGuard.reserve(s.teleport.x, s.teleport.y, 120, `tp_${s.id}`);
+		if (s.stele) scene.spatialGuard.reserve(s.stele.x, s.stele.y, 65, `st_${s.id}`);
+	}
 
 	const notify = (msg) => {
 		if (scene.showNotice) scene.showNotice(msg);
 		else if (scene.showBanner) scene.showBanner(msg);
 		else if (scene.showToastBanner) scene.showToastBanner(msg);
 	};
+
+	// Cầu nội khu (cầu đá vòm Sơn Môn, cầu hành lang hồ sen Tàng Kinh Các, cầu mây Thiên Giới...)
+	for (const br of data.bridges || []) {
+		if (!scene.textures.exists(br.key)) continue;
+		const spr = scene.add.image(br.x, br.y, br.key).setOrigin(0.5, 0.5).setScale(br.scale || 1.15).setDepth(br.depth ?? 9);
+		if (scene.cullables) scene.cullables.push(spr);
+		scene.spatialGuard.reserve(br.x, br.y, br.r || 175, br.id || 'bridge');
+	}
 
 	const blds = data.buildings || [];
 	for (const b of blds) {

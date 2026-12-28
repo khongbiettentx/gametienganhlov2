@@ -1,9 +1,9 @@
 # Tiến độ Phát triển Game: Kiếm Khách Chuyển Sinh – Bí Mật Cổ Ngữ
 
-- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K (`a6ff1e4`, `d45b801`), Polish World (`aa7eeb1`), UI Overhaul 5 màn hình (`ff3b515`), Cleanup (`963ca1d`), Nâng cấp trọn bộ 6/6 vùng Thế Giới Mở (**Sơn Môn `aaa27b8`, Trúc Lâm `6ab6708`, Tàng Kinh Các `25dbbbe`, Tuyết Sơn `6582b4a`, Ma Vực `a2bb34b`, Thiên Giới**)
-- `DANG_LAM_DO:` Kiểm thử trình duyệt cuối cùng trên `http://localhost:8000/` (`[M]` 6 vùng × 5 phân khu, Bệ Truyền Tống, `0 console error`)
+- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K (`a6ff1e4`, `d45b801`), Polish World (`aa7eeb1`), UI Overhaul 5 màn hình (`ff3b515`), Cleanup (`963ca1d`), Nâng cấp 6/6 vùng (`aaa27b8`..`2625696`), **Grand Architecture & Zero-Overlap Layout (24 công trình/cầu đồ sộ Flow NB 2.1, `SpatialGuard`, khớp 7 ảnh mẫu)**
+- `DANG_LAM_DO:` Không
 - `BUOC_TIEP_THEO:` Chơi thử & duyệt danh sách Veo 3 (nếu muốn sinh video cutscene) trong `CAN_VE.md`
-- `ASSET_MOI:` Google Flow `Nano Banana 2.1` (`0 tín dụng`, 1.050 tín dụng giữ nguyên): `ow_waypoint_pad_anim`, `lm_wf_mossy_anim`, `lm_wf_lava_anim`, `portal_grand_jade_anim`, `lm_bonfire_anim`, `sm_prop_lu_huong_anim`, `incense_burner_anim`, `tk_prop_lu_huong_anim` (đều `alpha=[0,255]`, `mag=0`, `half=0`) + tổng 95 sheet 4 khung sạch (`BAD=0`)
+- `ASSET_MOI:` Google Flow `Nano Banana 2.1` (`0 tín dụng`, 1.050 tín dụng giữ nguyên): **24 công trình & cầu đồ sộ nguy nga** (`game/public/assets/maps/grand/grand_*.png`, `24/24 alpha=[0,255]`, `mag=0`, `half=0`) + 8 sheet anim 4 khung trước đó
 - `TON_DONG:` Xem `CAN_VE.md` (`walk_N` của `thon_truong`/`tieu_thuong`, video Flow `24 tín dụng/clip`) và `BUGS.md` (6/6 đã sửa)
 
 > File ghi chú tiến độ chính thức của dự án (`Phaser 3 + Vite + Howler`). Mỗi khi hoàn thành tính năng hoặc giai đoạn mới, cập nhật thêm vào đây.
@@ -260,5 +260,22 @@
   - **Thiên Giới:** 5 phân khu · **12 công trình** (`7 cũ + 5 mới`, min `340px`) · **+13 NPC** · 6 Linh Thảo · 5 điểm quái.
 - **Tổng cộng:** **84 công trình** (`34 cũ + 50 mới`), **+82 NPC mới** (tổng >110 NPC toàn lục địa), **39 Linh Thảo đường nối**, **25 điểm quái tuần tra ngoài khu an toàn**, **6/6 Bệ Truyền Tống**.
 - **Build & Test:** `npm.cmd run build` (`60 modules`, `0 lỗi`), `node --test scripts/test_battle_rules.mjs` (**8/8 PASS**).
+
+---
+
+## 11. Kiến trúc Đồ Sộ Nguy Nga & Bố cục Không Chạm Nhau (Khớp 7 Ảnh Mẫu)
+- **24 Công trình & Cầu đồ sộ (`game/public/assets/maps/grand/grand_*.png`):** 6 sheet `2×2` từ Google Flow (`Nano Banana 2.1`, tắt `Agent`, `0 tín dụng`, giữ nguyên `1.050` tín dụng), hậu kỳ qua [slice_grand_architecture.py](file:///d:/Downloads/project%20vibe%20code/game/game%20tu%20tien%20tieng%20anh/game/scripts/slice_grand_architecture.py) (**`24/24` `alpha=[0,255]`, `half=0`, `mag=0`, `TOTAL_BAD=0`**).
+- **Chống chạm nhau tuyệt đối ([SpatialGuard.js](file:///d:/Downloads/project%20vibe%20code/game/game%20tu%20tien%20tieng%20anh/game/src/utils/SpatialGuard.js), [ChunkManager.js](file:///d:/Downloads/project%20vibe%20code/game/game%20tu%20tien%20tieng%20anh/game/src/scenes/ChunkManager.js), [MapNavigation.js](file:///d:/Downloads/project%20vibe%20code/game/game%20tu%20tien%20tieng%20anh/game/src/scenes/MapNavigation.js)):**
+  - `buildZoneExclusions` tự động đăng ký mọi công trình/cầu/Bệ Truyền Tống/bia đá tránh cây & vách đá mọc đè.
+  - `ChunkManager` giãn mọi cây/đá `>= 200 px`, thêm sông/vực dung nham/ngân hà với **3 cầu đồ sộ đặc trưng** đặt đúng giao lộ ở Trúc Lâm (`grand_tl_bridge`), Tuyết Sơn (`grand_ts_suspension_bridge`), Ma Vực (`grand_mv_lava_bridge`), Thiên Giới (`grand_tg_cloud_bridge`); cộng cầu nội khu Sơn Môn (`grand_sm_bridge`) và Tàng Kinh Các (`grand_tk_bridge`).
+  - Bảo vệ click NPC bằng `isAnyDomModalOpen()` (không lọt click khi đang mở `[M]`).
+- **Kiểm định `verify_world_layout.mjs all` (`6/6 PASS`, `minDist 451–680 px`, khớp chính xác số công trình từng phân khu trong 6 ảnh sơ đồ):**
+  - **Sơn Môn:** `[3,4,6,3,2]` = 18 · `minDist=540px` · +21 NPC
+  - **Trúc Lâm:** `[8,1,3,1,2]` = 15 (vòng tròn 8 nhà!) · `minDist=451px` · +12 NPC
+  - **Tàng Kinh Các:** `[3,4,3,2,1]` = 13 · `minDist=680px` · +11 NPC
+  - **Tuyết Sơn:** `[6,1,1,2,1]` = 11 (lục giác 6 lều/nhà!) · `minDist=560px` · +12 NPC
+  - **Ma Vực:** `[4,1,6,3,1]` = 15 (vòng tròn 6 điểm Làng Cháy!) · `minDist=560px` · +13 NPC
+  - **Thiên Giới:** `[3,2,1,4,2]` = 12 · `minDist=640px` · +13 NPC
+- **QA:** `npm.cmd run build` (`61 modules`, `0` lỗi), `8/8` unit tests **PASS**, trình duyệt thực tế (`http://localhost:8000/`) **`0` console error**, **`0` HTTP 404/500** (`50/50`).
 
 
