@@ -2,6 +2,7 @@ import Phaser from 'phaser'
 import {
 	attachMinimapAndWorldMap,
 	attachZoneHudAndQuestCard,
+	attachMapPerformanceAndSprint,
 	addContactShadow,
 	spawnPatrolMonsters,
 	preloadHeroSpritesheets,
@@ -147,8 +148,9 @@ export default class TangKinhCacScene extends Phaser.Scene {
 				y: { min: 80, max: GAME_H - 60 },
 				speedX: { min: 6, max: 18 },
 				speedY: { min: -14, max: -4 },
-				lifespan: 6500,
-				frequency: 180,
+				lifespan: 6000,
+				frequency: 260,
+				maxParticles: 28,
 				scale: { min: 0.5, max: 1.1 },
 				alpha: { start: 0.55, end: 0 },
 			})
@@ -406,6 +408,7 @@ export default class TangKinhCacScene extends Phaser.Scene {
 			.setDepth(1000)
 			.setInteractive({ useHandCursor: true })
 		backBtn.on('pointerdown', () => this.exitToLobby())
+		attachMapPerformanceAndSprint(this, { baseSpeed: 260, sprintMult: 1.75 })
 		attachMinimapAndWorldMap(this, {
 			worldW: 2560,
 			worldH: 1200,
@@ -556,7 +559,7 @@ export default class TangKinhCacScene extends Phaser.Scene {
 
 		if (moving) {
 			const len = Math.hypot(vx, vy)
-			const speed = 260
+			const speed = this.getMoveSpeed ? this.getMoveSpeed() : 260
 			this.moveWithCollision((vx / len) * speed * dt, (vy / len) * speed * dt)
 			if (vx !== 0) this.player.setFlipX(vx < 0)
 		}

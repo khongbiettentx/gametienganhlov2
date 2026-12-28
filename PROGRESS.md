@@ -1,10 +1,10 @@
 # Tiến độ Phát triển Game: Kiếm Khách Chuyển Sinh – Bí Mật Cổ Ngữ
 
-- `MOC_DA_XONG:` M0 (Git init + sửa BUG-01..BUG-06)
-- `DANG_LAM_DO:` Chuyển sang M1 (Camera Culling, giới hạn hạt < 150, chạy nhanh Shift)
-- `BUOC_TIEP_THEO:` Gắn `attachMapPerformanceAndSprint` vào cả 6 map scene và dọn timer/listener khi rời scene
+- `MOC_DA_XONG:` M0 (`551cd35`), M1 (Camera Culling + bỏ nạp 80 sheet pixel trong trận + chạy nhanh Shift + F3 FPS), M2 (`PHONG_CACH.md` + kiểm duyệt `pixel_lang_truc/`)
+- `DANG_LAM_DO:` M3 (Sơn Môn 2 NPC + Làng Trúc 8 NPC & cụm đạo cụ)
+- `BUOC_TIEP_THEO:` Mở phiên Gemini kiểm tra quyền sinh ảnh (hoặc ghi prompt vào `CAN_VE.md`), hoàn thiện Sơn Môn (`SonMonPreviewScene.js`) và Làng Trúc 8 NPC (`TrucLamScene.js`)
 - `ASSET_MOI:` Kế thừa 4 props + 2 NPC (`thon_truong`, `tieu_thuong`) từ `pixel_lang_truc/`
-- `TON_DONG:` Xem `CAN_VE.md` (thiếu 2 ảnh `walk_N` do quota 429) và `BUGS.md` (6/6 đã sửa)
+- `TON_DONG:` Xem `CAN_VE.md` và `BUGS.md` (6/6 đã sửa)
 
 > File ghi chú tiến độ chính thức của dự án (`Phaser 3 + Vite + Howler`). Mỗi khi hoàn thành tính năng hoặc giai đoạn mới, cập nhật thêm vào đây.
 

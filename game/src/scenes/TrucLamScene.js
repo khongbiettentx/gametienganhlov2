@@ -2,6 +2,7 @@ import Phaser from 'phaser'
 import {
 	attachMinimapAndWorldMap,
 	attachZoneHudAndQuestCard,
+	attachMapPerformanceAndSprint,
 	addContactShadow,
 	spawnPatrolMonsters,
 	preloadHeroSpritesheets,
@@ -116,6 +117,7 @@ export default class TrucLamScene extends Phaser.Scene {
 		this.colliders = []
 		this.interactables = []
 		this.villageNpcs = []
+		this.cullables = []
 		this.herbsCollected = 0
 		this.totalHerbs = 9
 
@@ -217,8 +219,9 @@ export default class TrucLamScene extends Phaser.Scene {
 			{ x: 2860, y: 640, scale: 0.94, flip: false },
 		]
 		for (const b of bamboos) {
-			addContactShadow(this, b.x, b.y - 2, 118, 28, b.y - 2)
-			this.add.image(b.x, b.y, 'bamboo_dense').setOrigin(0.5, 1).setScale(b.scale).setFlipX(b.flip).setDepth(b.y)
+			const sh = addContactShadow(this, b.x, b.y - 2, 118, 28, b.y - 2)
+			const spr = this.add.image(b.x, b.y, 'bamboo_dense').setOrigin(0.5, 1).setScale(b.scale).setFlipX(b.flip).setDepth(b.y)
+			this.cullables.push(sh, spr)
 			this.colliders.push({ x: b.x, y: b.y - 10, hw: 34, hh: 14 })
 		}
 
@@ -242,8 +245,9 @@ export default class TrucLamScene extends Phaser.Scene {
 				speedX: { min: -55, max: -20 },
 				speedY: { min: 28, max: 62 },
 				rotate: { start: 0, end: 240 },
-				lifespan: 12000,
-				frequency: 240,
+				lifespan: 9500,
+				frequency: 360,
+				maxParticles: 34,
 				scale: { min: 0.65, max: 1.05 },
 				alpha: { start: 0.72, end: 0.15 },
 				tint: [0x6ca058, 0x86b86e, 0xa8ad68],
@@ -410,6 +414,7 @@ export default class TrucLamScene extends Phaser.Scene {
 			.setDepth(2400)
 			.setInteractive({ useHandCursor: true })
 		backBtn.on('pointerdown', () => this.exitToLobby())
+		attachMapPerformanceAndSprint(this, { baseSpeed: 260, sprintMult: 1.75 })
 		attachMinimapAndWorldMap(this, {
 			worldW: WORLD_W,
 			worldH: WORLD_H,
@@ -436,6 +441,7 @@ export default class TrucLamScene extends Phaser.Scene {
 
 		this.events.once('shutdown', () => {
 			if (this.noticeTimer) this.noticeTimer.remove()
+			this.time?.removeAllEvents?.()
 		})
 	}
 
@@ -728,7 +734,7 @@ export default class TrucLamScene extends Phaser.Scene {
 
 		if (moving) {
 			const len = Math.hypot(vx, vy)
-			const speed = 260
+			const speed = this.getMoveSpeed ? this.getMoveSpeed() : 260
 			this.moveWithCollision((vx / len) * speed * dt, (vy / len) * speed * dt)
 			if (vx !== 0) this.player.setFlipX(vx < 0)
 		}

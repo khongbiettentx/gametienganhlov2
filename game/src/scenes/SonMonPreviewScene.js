@@ -2,6 +2,7 @@ import Phaser from 'phaser'
 import {
 	attachMinimapAndWorldMap,
 	attachZoneHudAndQuestCard,
+	attachMapPerformanceAndSprint,
 	addContactShadow,
 	preloadHeroSpritesheets,
 	resolveHeroAvatar,
@@ -35,8 +36,14 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 		this.load.image('son_mon_bg', SAMPLE_ASSETS.backgrounds.son_mon_bg)
 		const tlTiles = SAMPLE_ASSETS.tilesets.truc_lam_tiles
 		this.load.image(tlTiles.key, tlTiles.path)
-		for (const [key, relPath] of Object.entries(SAMPLE_ASSETS.obstacles)) {
-			this.load.image(key, relPath)
+		// M1: Chỉ nạp obstacle của Sơn Môn (không nạp thừa cả 40+ ảnh vùng khác)
+		for (const key of [
+			'son_mon_gate', 'bamboo_dense', 'bamboo_cluster', 'stone_pillar',
+			'stone_lantern', 'peach_tree', 'ancient_stele', 'scroll_stand',
+			'incense_burner', 'bamboo_pavilion', 'training_dummy', 'demon_altar',
+			'celestial_altar', 'portal_gate', 'demon_brazier', 'lantern_wood',
+		]) {
+			if (SAMPLE_ASSETS.obstacles[key]) this.load.image(key, SAMPLE_ASSETS.obstacles[key])
 		}
 		for (const cfg of Object.values(SAMPLE_ASSETS.spritesheets)) {
 			this.load.spritesheet(cfg.key, cfg.path, {
@@ -457,6 +464,7 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 			this.openDomModal((ui) => ui.showBestiary100?.())
 		})
 
+		attachMapPerformanceAndSprint(this, { baseSpeed: 230, sprintMult: 1.75 })
 		attachMinimapAndWorldMap(this, {
 			worldW: WORLD_W,
 			worldH: WORLD_H,
@@ -824,7 +832,7 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 
 		if (moving) {
 			const len = Math.hypot(vx, vy)
-			const speed = 220
+			const speed = this.getMoveSpeed ? this.getMoveSpeed() : 220
 			this.moveWithCollision((vx / len) * speed * dt, (vy / len) * speed * dt)
 			if (vx !== 0) this.player.setFlipX(vx < 0)
 		}

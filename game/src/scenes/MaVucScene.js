@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { attachMinimapAndWorldMap, attachZoneHudAndQuestCard, addContactShadow, spawnPatrolMonsters, preloadHeroSpritesheets, resolveHeroAvatar, applyHeroVisualEquipment } from './MapNavigation.js';
+import { attachMinimapAndWorldMap, attachZoneHudAndQuestCard, attachMapPerformanceAndSprint, addContactShadow, spawnPatrolMonsters, preloadHeroSpritesheets, resolveHeroAvatar, applyHeroVisualEquipment } from './MapNavigation.js';
 import { SAMPLE_ASSETS } from '../assetsManifest.js';
 
 const WORLD_W = 3200;
@@ -528,6 +528,7 @@ export default class MaVucScene extends Phaser.Scene {
 			.setDepth(9100)
 			.setInteractive({ useHandCursor: true });
 		exitBtn.on('pointerdown', () => this.exitToLobby());
+		attachMapPerformanceAndSprint(this, { baseSpeed: 255, sprintMult: 1.75 });
 		attachMinimapAndWorldMap(this, {
 			worldW: WORLD_W,
 			worldH: WORLD_H,
@@ -694,7 +695,7 @@ export default class MaVucScene extends Phaser.Scene {
 
 		if (vx !== 0 || vy !== 0) {
 			const len = Math.hypot(vx, vy);
-			const speed = 255;
+			const speed = this.getMoveSpeed ? this.getMoveSpeed() : 255;
 			this.moveWithCollision((vx / len) * speed * dt, (vy / len) * speed * dt);
 			if (vx < 0) this.player.setFlipX(true);
 			else if (vx > 0) this.player.setFlipX(false);
