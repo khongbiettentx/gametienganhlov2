@@ -1,5 +1,0 @@
-Mỗi file động là dải khung xếp ngang. Số khung, cỡ ô, fps, có lặp: xem hoat_anh.json.
-Luồng trạng thái: dung_yen <-> di <-> chay; từ ba trạng thái này -> danh_thuong / chieu -> dung_yen;
-bị đánh -> trung_don -> dung_yen; hết máu -> chet (dừng ở khung cuối).
-Chiêu: chạy chieuN_..._tu_the trên nhân vật, đến khung 4 thì hiện hiệu ứng cùng tên trong bo4_hieu_ung/chieu.
-Chuyển tiếp địa hình: số thứ tự ô = Trên 1 + Phải 2 + Dưới 4 + Trái 8 (cạnh nào giáp nền kia).
