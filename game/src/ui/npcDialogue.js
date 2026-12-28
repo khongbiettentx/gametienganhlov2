@@ -11,6 +11,9 @@ const PLACE_WORDS = [
 	'Sườn Thông Tuyết', 'Đỉnh Long', 'Ma Vực', 'Lò Đảo Nghĩa', 'Điện Ma Long',
 	'Thiên Giới', 'Vườn Đào Tiên', 'Hồ Linh Khí', 'Học Viện Cổ Ngữ', 'Võ Đường',
 	'Rèn Phường', 'Diễn Võ Trường', 'Chính Điện', 'Đường rừng',
+	'Tháp & Thác 3 Tầng', 'Tháp Thử Thách', 'Chợ Sơn Môn', 'Sân Hồ Sen',
+	'Hang Băng', 'Cầu Treo', 'Đồng Dung Nham', 'Làng Cháy', 'Bậc Mây Đăng Tiên',
+	'Thác Ngân Hà', 'Thư Đài', 'Đỉnh Trang Cuối', 'Bệ Truyền Tống',
 ]
 
 const ITEM_WORDS = [
@@ -121,7 +124,11 @@ export function formatDialogueHtml(rawText) {
 }
 
 export function resolvePortraitForSpeaker(speaker = '', explicit = null) {
-	if (explicit && explicit.src) return explicit
+	if (explicit && explicit.src) {
+		if (explicit.mode === 'strip4') return { src: explicit.src, isSheet: true, cols: 4, rows: 1, fx: explicit.fx ?? 0, fy: 0 }
+		if (explicit.mode === 'walk4') return { src: explicit.src, isSheet: true, cols: 4, rows: 4, fx: explicit.fx ?? 0, fy: 0 }
+		return explicit
+	}
 	const lower = String(speaker || '').toLowerCase()
 	for (const hero of HEROES) {
 		if (lower.includes(hero.name.toLowerCase())) {

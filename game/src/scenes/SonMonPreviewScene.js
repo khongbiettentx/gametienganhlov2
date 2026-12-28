@@ -5,8 +5,12 @@ import {
 	attachMapPerformanceAndSprint,
 	attachSubzoneSystem,
 	addLivingWaterfall,
+	addThreeTierWaterfall,
 	addGrandPortal,
 	addWarmGlow,
+	createAnimatedProp,
+	registerWindFlora,
+	spawnZoneBuildingsAndExpansion,
 	populateZoneNpcsAndSecrets,
 	addContactShadow,
 	preloadHeroSpritesheets,
@@ -60,6 +64,7 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 			'lm_wf_mossy', 'lm_pond_koi', 'lm_rockery', 'lm_bridge_stone',
 			'lm_tree_cliff_pine', 'lm_tree_willow', 'lm_pergola_flower', 'lm_statue_lion',
 			'lm_gazebo', 'lm_stele_lore', 'lm_lantern_arch', 'lm_flower_garden',
+			'lang_truc_sap_cho', 'mv_flora_banner', 'spirit_herb',
 		]) {
 			if (SAMPLE_ASSETS.obstacles[key]) this.load.image(key, SAMPLE_ASSETS.obstacles[key])
 		}
@@ -161,14 +166,18 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 		for (const p of placements) {
 			if (!this.textures.exists(p.key)) continue
 			const sh = addContactShadow(this, p.x, p.y - 2, p.shW || 84, 24, p.y - 2)
-			const spr = this.add.image(p.x, p.y, p.key).setOrigin(0.5, 1).setScale(p.scale).setDepth(p.y)
-			this.cullables.push(sh, spr)
+			const spr = createAnimatedProp(this, p.x, p.y, p.key, { scale: p.scale, depth: p.y })
+			if (p.key === 'sm_flora_lantern') registerWindFlora(this, spr, { mode: 'lantern', amp: 0.045 })
+			this.cullables.push(sh)
 			this.colliders.push({ x: p.x, y: p.y - 12, hw: p.hw, hh: p.hh })
 			if (p.key === 'sm_bld_hoc_vien') this.steleSprite = spr
 			if (p.key === 'sm_bld_ren_phuong') this.shopSprite = spr
 			if (p.key === 'sm_bld_vo_duong') this.dummySprite = spr
 			if (p.key === 'sm_bld_dien_thu_thach') this.revengeAltarSprite = spr
 		}
+		// Lò rèn 4 khung cạnh Rèn Phường
+		const forgeFire = createAnimatedProp(this, h2.x - 165, h2.y - 35, 'sm_prop_lo_ren', { scale: 1.05, depth: h2.y - 35 })
+		if (forgeFire) this.colliders.push({ x: h2.x - 165, y: h2.y - 45, hw: 28, hh: 14 })
 		this.librarySprite = this.steleSprite
 		this.arenaDummySprite = this.dummySprite
 		this.endlessAltarSprite = this.revengeAltarSprite
@@ -446,9 +455,9 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 			.setDepth(sy + 10)
 		this.cameras.main.setBounds(0, 0, WORLD_W, WORLD_H).startFollow(this.player, true, 0.1, 0.1)
 
-		// 8. Thác nước dài rộng & tiểu cảnh sân vườn (ghế đá, bồn hoa, giá phơi, rào gỗ thấp) + quầng sáng ấm
-		addLivingWaterfall(this, { x: h4.x + 260, y: h4.y - 125, texKey: this.textures.exists('wf_grand_jade') ? 'wf_grand_jade' : 'lm_wf_mossy', scale: this.textures.exists('wf_grand_jade') ? 1.08 : 1.55, foamColor: 0xe0f2fe, wide: true })
-		if (this.textures.exists('lm_pond_koi')) this.add.image(h4.x + 250, h4.y - 5, 'lm_pond_koi').setOrigin(0.5, 0.5).setScale(1.25).setDepth(12)
+		// 8. Thác 3 tầng hùng vĩ & tiểu cảnh sân vườn (ghế đá, bồn hoa, giá phơi, rào gỗ thấp) + quầng sáng ấm
+		addThreeTierWaterfall(this, { x: h4.x + 280, y: h4.y - 110, texKey: this.textures.exists('wf_grand_jade') ? 'wf_grand_jade' : 'lm_wf_mossy', scale: this.textures.exists('wf_grand_jade') ? 0.96 : 1.4 })
+		if (this.textures.exists('lm_pond_koi')) createAnimatedProp(this, h4.x + 275, h4.y + 8, 'lm_pond_koi', { originX: 0.5, originY: 0.5, scale: 1.32, depth: 12 })
 		addWarmGlow(this, h0.x - 200, h0.y - 140, 72, 0xffc86b, 0.24)
 		addWarmGlow(this, h0.x + 200, h0.y - 140, 72, 0xffc86b, 0.24)
 		addWarmGlow(this, h2.x - 35, h2.y - 110, 96, 0xff7a33, 0.28) // ánh lửa lò Rèn Phường
@@ -461,15 +470,18 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 			['var_drying_rack', h2.x + 255, h2.y + 120, 0.98], ['lm_lantern_arch', h2.x, h2.y + 155, 1.05],
 			['lm_statue_lion', h2.x - 165, h2.y + 75, 0.96], ['lm_statue_lion', h2.x + 165, h2.y + 75, 0.96],
 			['var_tree_ancient_pine', h3.x - 280, h3.y - 80, 1.1], ['lm_pergola_flower', h3.x + 280, h3.y - 60, 1.05],
-			['var_flower_bed', h3.x, h3.y + 155, 1.0], ['lm_gazebo', h4.x - 260, h4.y + 110, 1.15],
-			['lm_tree_willow', h4.x + 340, h4.y + 115, 1.08], ['lm_rockery', h4.x - 75, h4.y + 155, 1.05],
+			['var_flower_bed', h3.x, h3.y + 155, 1.0], ['lm_gazebo', h4.x - 260, h4.y + 155, 1.08],
+			['lm_tree_willow', h4.x + 360, h4.y + 115, 1.08], ['lm_rockery', h4.x - 75, h4.y + 155, 1.05],
 		]
 		for (const [k, x, y, sc] of scenicSpreads) {
 			if (!this.textures.exists(k)) continue
 			const sh = addContactShadow(this, x, y - 2, 110 * sc, 24 * sc, y - 3)
 			const spr = this.add.image(x, y, k).setOrigin(0.5, 1).setScale(sc).setDepth(y)
 			this.cullables.push(sh, spr)
+			if (/tree|flower|willow|pine|maple|bamboo|bush/i.test(k)) registerWindFlora(this, spr, { amp: 0.032 })
 		}
+		// Mở rộng Sơn Môn: 18 công trình (>=300px), 21 NPC mới (di chuyển 4 hướng + sinh hoạt) & Linh Thảo dọc đường nối
+		spawnZoneBuildingsAndExpansion(this, 'son_mon', { colliderMode: 'center' })
 
 		// 9. Điều khiển + HUD + Minimap + Chạy nhanh / Ngự Kiếm [F]
 		this.cursors = this.input.keyboard.createCursorKeys()

@@ -1,9 +1,9 @@
 # Tiến độ Phát triển Game: Kiếm Khách Chuyển Sinh – Bí Mật Cổ Ngữ
 
-- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K (`a6ff1e4`, `d45b801`), Polish World (`aa7eeb1`), UI Overhaul 5 màn hình (Moonlighter / Blasphemous / Wargroove / Stardew / Celeste)
-- `DANG_LAM_DO:` Không
-- `BUOC_TIEP_THEO:` Chơi thử bản UI Overhaul trên `http://localhost:8000/` (`0 console error`, `8/8` unit test PASS)
-- `ASSET_MOI:` Polish World: 6 sheet Google Flow (`0 tín dụng`, `Nano Banana 2.1`) → 28 asset (`wf_grand_jade/celestial 520px`, `portal_grand_jade/gold`, 8 `sm_disc_*`, 12 `var_*`, 4 dải `pet_*_walk` 4 khung) — `28/28` đạt `alpha=[0,255]`, `mag=0`, `half=0`
+- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K (`a6ff1e4`, `d45b801`), Polish World (`aa7eeb1`), UI Overhaul 5 màn hình (`ff3b515`), Cleanup (`963ca1d`), Nâng cấp Thế Giới Mở — **1/6 Sơn Môn** (18 công trình, +21 NPC, Thác 3 tầng, 95 spritesheet 4 khung)
+- `DANG_LAM_DO:` Đang nâng cấp lần lượt 6 vùng thế giới mở (**Sơn Môn ✓** → Trúc Lâm → Tàng Kinh Các → Tuyết Sơn → Ma Vực → Thiên Giới)
+- `BUOC_TIEP_THEO:` Hoàn tất Trúc Lâm (15 công trình, +12 NPC) rồi tiếp tục Tàng Kinh Các, Tuyết Sơn, Ma Vực, Thiên Giới
+- `ASSET_MOI:` `build_animated_assets.py` → 58 NPC sheet (`strip4` + `walk4`) + 37 prop sheet 4 khung (`95/95` đạt `alpha=[0,255]`, `mag=0`, `half=0`)
 - `TON_DONG:` Xem `CAN_VE.md` (`walk_N` của `thon_truong`/`tieu_thuong`, video Flow `24 tín dụng/clip`) và `BUGS.md` (6/6 đã sửa)
 
 > File ghi chú tiến độ chính thức của dự án (`Phaser 3 + Vite + Howler`). Mỗi khi hoàn thành tính năng hoặc giai đoạn mới, cập nhật thêm vào đây.

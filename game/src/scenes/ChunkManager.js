@@ -172,6 +172,25 @@ export default class ChunkManager {
 		const originY = cy * CHUNK_SIZE
 		const objects = []
 		const colliders = []
+		const windItems = []
+		if (!this.scene.windFlora) this.scene.windFlora = []
+		const windRe = /pine|peach|bamboo|bush|flower|grass|fern|shrub|reeds|willow|maple|banner/i
+		const trackWind = (spr, wx, wy) => {
+			const item = {
+				spr,
+				x: wx,
+				y: wy,
+				baseRot: spr.rotation || 0,
+				baseSx: spr.scaleX || 1,
+				baseSy: spr.scaleY || 1,
+				amp: 0.025 + ((Math.abs(Math.round(wx + wy)) % 5) * 0.006),
+				freq: 1.35 + ((Math.abs(Math.round(wx * 3)) % 6) * 0.17),
+				phase: wx * 0.013 + wy * 0.007,
+				mode: 'sway',
+			}
+			windItems.push(item)
+			this.scene.windFlora.push(item)
+		}
 
 		// 1. Tilemap layer 32x32
 		const grid = Array.from({ length: CHUNK_TILES }, (_, r) =>
@@ -204,6 +223,7 @@ export default class ChunkManager {
 						const fsc = 0.8 + rng() * 0.28
 						const fsp = this.scene.add.image(fx, fy, fk).setOrigin(0.5, 1).setScale(fsc).setFlipX(rng() > 0.5).setDepth(fy)
 						objects.push(fsp)
+						if (windRe.test(fk)) trackWind(fsp, fx, fy)
 					}
 				}
 			}
@@ -251,6 +271,7 @@ export default class ChunkManager {
 					const sh = addContactShadow(this.scene, wx, wy - 2, 74 * sc, 18 * sc, wy - 3)
 					const sp = this.scene.add.image(wx, wy, key).setOrigin(0.5, 1).setScale(sc).setFlipX(rng() > 0.5).setDepth(wy)
 					objects.push(sh, sp)
+					if (windRe.test(key)) trackWind(sp, wx, wy)
 					if (isSolid) colliders.push({ x: wx, y: wy - 12, hw: 24 * sc, hh: 12 })
 				}
 			}
@@ -280,12 +301,16 @@ export default class ChunkManager {
 			}
 		}
 
-		this.activeChunks.set(key, { cx, cy, map, objects, colliders })
+		this.activeChunks.set(key, { cx, cy, map, objects, colliders, windItems })
 	}
 
 	unloadChunk(key) {
 		const ch = this.activeChunks.get(key)
 		if (!ch) return
+		if (ch.windItems?.length && this.scene.windFlora?.length) {
+			const drop = new Set(ch.windItems)
+			this.scene.windFlora = this.scene.windFlora.filter((it) => !drop.has(it))
+		}
 		for (const o of ch.objects) {
 			if (o && o.active && o.destroy) o.destroy()
 		}

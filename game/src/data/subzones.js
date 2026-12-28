@@ -48,13 +48,13 @@ export const ZONE_SUBZONES = {
 		},
 		{
 			id: 'sm_tower',
-			name: 'Tháp Thử Thách & Vọng Lâu',
-			desc: 'Đỉnh núi phía Đông bên thác nước đổ và lầu vọng cảnh, dẫn tới Đài Phục Thù & Vô Tận.',
+			name: 'Tháp Thử Thách & Thác 3 Tầng',
+			desc: 'Đỉnh núi phía Đông bên Tháp Quan Sơn và Thác 3 Tầng hùng vĩ, dẫn tới Điện Thử Thách.',
 			recLevel: 'Thử thách',
 			safe: true,
 			bounds: { x0: 10600, y0: 1800, x1: 16200, y1: 7200 },
 			teleport: { x: 12800, y: 4200 },
-			stele: { x: 12620, y: 4120, title: 'Bia Vọng Lâu Sơn Hải', lines: ['Tiếng thác nước ngân vang như lời nhắc về năm vùng đất bị mất chữ.', 'Bước vào Điện Thử Thách để khiêu chiến Phục Thù hoặc Vô Tận.'] },
+			stele: { x: 12620, y: 4120, title: 'Bia Tháp & Thác 3 Tầng', lines: ['Tiếng Thác 3 Tầng ngân vang như lời nhắc về năm vùng đất bị mất chữ.', 'Bước vào Điện Thử Thách để khiêu chiến Phục Thù hoặc Vô Tận.'] },
 		},
 	],
 	truc_lam: [
