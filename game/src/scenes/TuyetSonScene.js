@@ -5,6 +5,8 @@ import {
 	attachMapPerformanceAndSprint,
 	attachSubzoneSystem,
 	attachGroundQuestTrail,
+	attachLivingWaterEffects,
+	updateHeroDirectionalState,
 	getBuildingDef,
 	ZONE_FRAMING_KIT,
 	addLivingWaterfall,
@@ -106,7 +108,7 @@ export default class TuyetSonScene extends Phaser.Scene {
 			floraKeys: [
 				'ts_flora_pine_tall', 'ts_flora_pine_med', 'ts_flora_pine_sm', 'ts_flora_stump',
 				'ts_flora_shrub', 'ts_flora_berry', 'ts_flora_snow_lg', 'ts_flora_snow_md',
-				'ts_flora_rock_lg', 'ts_flora_rock_md', 'ts_flora_crystals', 'lm_tree_wind_spruce',
+				'lm_tree_wind_spruce',
 			],
 			cliffKeys: ['ow_cliff_ice', 'var_cliff_moss_a', 'var_cliff_flower_rock'],
 			subzones: sz,
@@ -270,6 +272,7 @@ export default class TuyetSonScene extends Phaser.Scene {
 		exitBtn.on('pointerdown', () => this.exitToLobby());
 
 		attachSubzoneSystem(this, 'tuyet_son');
+		attachLivingWaterEffects(this, 'tuyet_son');
 		attachMapPerformanceAndSprint(this, { baseSpeed: 255, sprintMult: 1.75, swordMult: 3.5 });
 		attachMinimapAndWorldMap(this, {
 			worldW: WORLD_W, worldH: WORLD_H, currentKey: 'TuyetSonScene',
@@ -395,14 +398,12 @@ export default class TuyetSonScene extends Phaser.Scene {
 			const len = Math.hypot(vx, vy);
 			const speed = this.getMoveSpeed ? this.getMoveSpeed() : 255;
 			this.moveWithCollision((vx / len) * speed * dt, (vy / len) * speed * dt);
-			if (vx < 0) this.player.setFlipX(true); else if (vx > 0) this.player.setFlipX(false);
 			if (this.player.anims.currentAnim?.key !== this.avatarCfg.anims.walk.key) this.player.play(this.avatarCfg.anims.walk.key);
 		} else if (this.player.anims.currentAnim?.key !== this.avatarCfg.anims.idle.key) {
 			this.player.play(this.avatarCfg.anims.idle.key);
 		}
 
-		this.player.setDepth(this.player.y);
-		this.playerShadow.setPosition(this.player.x, this.player.y + 2).setDepth(this.player.y - 2);
+		updateHeroDirectionalState(this, vx, vy, performance.now());
 
 		let nearest = null, minD = Infinity;
 		for (const it of this.interactables) {

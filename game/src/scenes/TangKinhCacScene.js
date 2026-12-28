@@ -5,6 +5,8 @@ import {
 	attachMapPerformanceAndSprint,
 	attachSubzoneSystem,
 	attachGroundQuestTrail,
+	attachLivingWaterEffects,
+	updateHeroDirectionalState,
 	getBuildingDef,
 	ZONE_FRAMING_KIT,
 	addLivingWaterfall,
@@ -178,6 +180,27 @@ export default class TangKinhCacScene extends Phaser.Scene {
 			this.addInteractable({ id: `desk_${dk.x}`, x: dk.x, y: dk.y, radius: 115, label: '📜 Bàn Đọc Cổ Ngữ', prompt: '[E] hoặc Click: Luyện Đọc Cổ Ngữ (Reading)', ringColor: 0xffd24a, sprite: spr, onTrigger: () => this.openReading() })
 		}
 
+		// 6b. Kênh Hồ Sen THẬT dưới chân Cầu Hành Lang Hồ Sen (6464, 7440) — đảm bảo 100% cầu đều có nước bên dưới!
+		const brX = 6464, brY = 7440
+		const canal = this.add.graphics().setDepth(4)
+		canal.fillStyle(0x5b5245, 0.94)
+		canal.fillRoundedRect(brX - 224, brY - 96, 448, 192, 24)
+		canal.fillStyle(0x1d6870, 0.98)
+		canal.fillRoundedRect(brX - 210, brY - 82, 420, 164, 18)
+		canal.fillStyle(0x359191, 0.88)
+		canal.fillRoundedRect(brX - 188, brY - 64, 376, 128, 14)
+		this.cullables.push(canal)
+		if (this.textures.exists('lotus_pad')) {
+			for (const [lx, ly] of [[brX - 150, brY - 46], [brX + 152, brY + 42], [brX - 140, brY + 44], [brX + 148, brY - 44]]) {
+				const p = this.add.image(lx, ly, 'lotus_pad').setOrigin(0.5, 0.5).setScale(0.76).setDepth(5)
+				registerWindFlora(this, p, { mode: 'bob', baseY: ly, amp: 2.5, freq: 1.6 })
+			}
+		}
+		this.spawnJumpingKoi(brX - 145, brY, 900)
+		this.spawnJumpingKoi(brX + 145, brY, 2100)
+		// Va chạm mặt nước 2 bên thân cầu (giữ lối đi trên cầu thông thoáng!)
+		this.colliders.push({ x: brX - 155, y: brY, hw: 55, hh: 78, isWater: true }, { x: brX + 155, y: brY, hw: 55, hh: 78, isWater: true })
+
 		// 6. Thác Non Bộ & Hồ Sen tự nhiên đặt NGOÀI mép Nam sân South (kèm va chạm nước isWater!)
 		const wfX = 6920
 		const wfY = sz[3].courtyard.y1 + 170
@@ -239,6 +262,7 @@ export default class TangKinhCacScene extends Phaser.Scene {
 		backBtn.on('pointerdown', () => this.exitToLobby())
 
 		attachSubzoneSystem(this, 'tang_kinh_cac')
+		attachLivingWaterEffects(this, 'tang_kinh_cac')
 		attachMapPerformanceAndSprint(this, { baseSpeed: 260, sprintMult: 1.75, swordMult: 3.5 })
 		attachMinimapAndWorldMap(this, {
 			worldW: WORLD_W, worldH: WORLD_H, currentKey: 'TangKinhCacScene',
@@ -387,12 +411,9 @@ export default class TangKinhCacScene extends Phaser.Scene {
 			const len = Math.hypot(vx, vy)
 			const speed = this.getMoveSpeed ? this.getMoveSpeed() : 260
 			this.moveWithCollision((vx / len) * speed * dt, (vy / len) * speed * dt)
-			if (vx !== 0) this.player.setFlipX(vx < 0)
 		}
 
-		this.player.setDepth(this.player.y)
-		this.playerShadow.setPosition(this.player.x, this.player.y - 2).setDepth(this.player.y - 1)
-		this.playerLabel.setPosition(this.player.x, this.player.y + 8).setDepth(this.player.y + 10)
+		updateHeroDirectionalState(this, vx, vy, performance.now())
 
 		let nearest = null
 		let bestDist = Infinity

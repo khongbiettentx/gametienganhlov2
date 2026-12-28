@@ -43,32 +43,32 @@ export const WORLD_EXPANSION = {
 			{ id: 'sm_outlook', key: 'grand_sm_bell', x: 8384, y: 6112, scale: 1.06, hw: 94, hh: 36, shW: 224, symFrame: true, label: 'Vọng Lâu Ngắm Thác', dialog: 'Đứng trên Vọng Lâu ngắm trọn Thác 3 Tầng và Cầu Đá Vòm cổ kính.' },
 		],
 		addedNpcs: [
-			// 1. Quảng Trường (4 NPC — 100% Sơn Môn biome, bám cửa nhà & trục Bệ Truyền Tống)
-			{ id: 'sm_add_01', name: 'Chấp sự ghi danh', imgKey: 'sm_disc_read', x: 4352, y: 6164, action: 'sit_read', dialog: 'Ghi tên vào sổ rồi bắt đầu hành trình khôi phục Cổ Ngữ tại Sơn Môn nhé!' },
-			{ id: 'sm_add_02', name: 'Đệ tử quét sân Đông', imgKey: 'sm_disc_sweep', x: 4920, y: 5824, action: 'sweep', patrol: [{ x: 4848, y: 5824 }, { x: 5040, y: 5824 }], dialog: 'Quét sạch lá đào mỗi sáng, tâm sáng thì chữ tự nhớ lâu!' },
-			{ id: 'sm_add_03', name: 'Đệ tử quét sân Tây', imgKey: 'sm_disc_sweep', x: 4464, y: 5940, action: 'sweep', flip: true, dialog: 'Bệ Truyền Tống giữa quảng trường luôn sạch bóng linh quang.' },
-			{ id: 'sm_add_04', name: 'Lính gác cổng', imgKey: 'sm_disc_sword1', x: 4704, y: 6260, action: 'spar', dialog: 'Chào mừng tới Chính Điện Sơn Môn! Đủ cả 6 vùng đất đã kết nối trên Bản đồ [M].' },
-			// 2. Học Viện (4 NPC — 100% Sơn Môn biome)
-			{ id: 'sm_add_05', name: 'Giảng sư Cổ Ngữ', sheetKey: 'su_phu_sheet', x: 6048, y: 4296, action: 'sit_read', dialog: 'Học đều mỗi ngày tốt hơn nhồi nhét một lần — giữ chuỗi Streak nhé!' },
-			{ id: 'sm_add_06', name: 'Đệ tử đọc sách 1', imgKey: 'sm_disc_read', x: 6752, y: 4296, action: 'sit_read', dialog: 'Đọc thành tiếng giúp tai quen âm điệu nhanh hơn nhiều!' },
-			{ id: 'sm_add_07', name: 'Đệ tử đọc sách 2', imgKey: 'sm_disc_meditate1', x: 6048, y: 4760, action: 'meditate', dialog: 'Từ nào sai sẽ vào hộp Leitner để ôn lại trong Tế Đàn Phục Thù.' },
-			{ id: 'sm_add_08', name: 'Đệ tử đọc sách 3', imgKey: 'sm_disc_read', x: 6752, y: 4760, action: 'sit_read', flip: true, dialog: 'Nghe đồn Tàng Kinh Các có Mật Thất Kinh Văn cực kỳ nguy nga!' },
-			// 3. Rèn Phường & Chợ (4 NPC — 100% Sơn Môn biome, bán hàng & rèn)
-			{ id: 'sm_add_09', name: 'Bà bán đan', imgKey: 'sm_disc_meditate2', x: 5968, y: 5592, action: 'sell', dialog: 'Mua sẵn Đan Hồi Xuân trước khi sang Trúc Lâm hay Ma Vực nhé!' },
-			{ id: 'sm_add_10', name: 'Thợ may Sơn Môn', imgKey: 'sm_disc_forge2', x: 7024, y: 5592, action: 'sell', dialog: 'Đủ bộ 8 ô trang bị trong Túi đồ [I] tăng Lực chiến cực nhanh!' },
-			{ id: 'sm_add_11', name: 'Khách mua 1', imgKey: 'sm_disc_forge1', x: 5968, y: 6188, action: 'sell', patrol: [{ x: 5900, y: 6188 }, { x: 6220, y: 6188 }], dialog: 'Chợ Sơn Môn xếp gọn trên sân đá, đi lại mua bán rõ ràng lắm!' },
-			{ id: 'sm_add_12', name: 'Khách mua 2', imgKey: 'sm_npc_thoren_s', x: 7024, y: 6188, action: 'forge_hammer', dialog: 'Ta đang rèn lại đá mài kiếm quý cho khách phương xa.' },
-			// 4. Võ Đường (6 NPC — 100% Sơn Môn biome)
-			{ id: 'sm_add_13', name: 'Giáo đầu Võ Đường', imgKey: 'sm_disc_sword1', x: 6464, y: 7032, action: 'spar', dialog: 'Khắc hệ Hỏa > Băng > Lôi > Độc (+30%). Nắm rõ nhịp TU để chiếm tiên cơ!' },
-			{ id: 'sm_add_14', name: 'Đệ tử đối luyện 1', imgKey: 'sm_disc_sword1', x: 6016, y: 7480, action: 'spar', patrol: [{ x: 5952, y: 7480 }, { x: 6144, y: 7480 }], dialog: 'Chiêu thức gọn gàng, ra đòn dứt khoát!' },
-			{ id: 'sm_add_15', name: 'Đệ tử đối luyện 2', imgKey: 'sm_disc_sword2', x: 6160, y: 7480, action: 'spar', flip: true, dialog: 'Phòng thủ đúng lúc giảm 50% sát thương!' },
-			{ id: 'sm_add_16', name: 'Đệ tử đối luyện 3', imgKey: 'sm_disc_sword1', x: 6740, y: 7480, action: 'spar', dialog: 'Đúng 3 câu tiếng Anh liên tiếp thưởng ngay +2 Linh Khí!' },
-			{ id: 'sm_add_17', name: 'Đệ tử đối luyện 4', imgKey: 'sm_disc_sword2', x: 6752, y: 7480, action: 'spar', flip: true, dialog: 'Tập luyện đều tay mới không ngán Boss Ma Long!' },
-			{ id: 'sm_add_18', name: 'Y sư Võ Đường', imgKey: 'sm_disc_meditate2', x: 6912, y: 7480, action: 'meditate', dialog: 'Mệt rồi thì ngồi nghỉ một chút, tĩnh tâm điều khí nào.' },
-			// 5. Tháp Thử Thách & Vọng Lâu (3 NPC — 100% Sơn Môn biome)
+			// 1. Quảng Trường (4 NPC — 2 cặp tương tác trước nhà, 100% Sơn Môn biome)
+			{ id: 'sm_add_01', name: 'Chấp sự ghi danh', imgKey: 'sm_disc_read', x: 4308, y: 6164, action: 'sit_read', dialog: 'Ghi tên vào sổ rồi bắt đầu hành trình khôi phục Cổ Ngữ tại Sơn Môn nhé!' },
+			{ id: 'sm_add_03', name: 'Đệ tử quét sân Tây', imgKey: 'sm_disc_sweep', x: 4396, y: 6164, action: 'sweep', flip: true, dialog: 'Bệ Truyền Tống giữa quảng trường luôn sạch bóng linh quang.' },
+			{ id: 'sm_add_02', name: 'Đệ tử quét sân Đông', imgKey: 'sm_disc_sweep', x: 5012, y: 6164, action: 'sweep', patrol: [{ x: 4980, y: 6164 }, { x: 5032, y: 6164 }], dialog: 'Quét sạch lá đào mỗi sáng, tâm sáng thì chữ tự nhớ lâu!' },
+			{ id: 'sm_add_04', name: 'Lính gác cổng', imgKey: 'sm_disc_sword1', x: 5100, y: 6164, action: 'spar', flip: true, dialog: 'Chào mừng tới Chính Điện Sơn Môn! Đủ cả 6 vùng đất đã kết nối trên Bản đồ [M].' },
+			// 2. Học Viện (4 NPC — 2 cặp đọc sách đối thoại, 100% Sơn Môn biome)
+			{ id: 'sm_add_05', name: 'Giảng sư Cổ Ngữ', sheetKey: 'su_phu_sheet', x: 6004, y: 4296, action: 'sit_read', dialog: 'Học đều mỗi ngày tốt hơn nhồi nhét một lần — giữ chuỗi Streak nhé!' },
+			{ id: 'sm_add_07', name: 'Đệ tử đọc sách 2', imgKey: 'sm_disc_meditate1', x: 6092, y: 4296, action: 'meditate', flip: true, dialog: 'Từ nào sai sẽ vào hộp Leitner để ôn lại trong Tế Đàn Phục Thù.' },
+			{ id: 'sm_add_06', name: 'Đệ tử đọc sách 1', imgKey: 'sm_disc_read', x: 6708, y: 4296, action: 'sit_read', dialog: 'Đọc thành tiếng giúp tai quen âm điệu nhanh hơn nhiều!' },
+			{ id: 'sm_add_08', name: 'Đệ tử đọc sách 3', imgKey: 'sm_disc_read', x: 6796, y: 4296, action: 'sit_read', flip: true, dialog: 'Nghe đồn Tàng Kinh Các có Mật Thất Kinh Văn cực kỳ nguy nga!' },
+			// 3. Rèn Phường & Chợ (4 NPC — 2 cặp mua bán/trả giá, 100% Sơn Môn biome)
+			{ id: 'sm_add_09', name: 'Bà bán đan', imgKey: 'sm_disc_meditate2', x: 5928, y: 5592, action: 'sell', dialog: 'Mua sẵn Đan Hồi Xuân trước khi sang Trúc Lâm hay Ma Vực nhé!' },
+			{ id: 'sm_add_11', name: 'Khách mua 1', imgKey: 'sm_disc_forge1', x: 6020, y: 5592, action: 'sell', flip: true, patrol: [{ x: 6020, y: 5592 }, { x: 6080, y: 5592 }], dialog: 'Chợ Sơn Môn xếp gọn trên sân đá, đi lại mua bán rõ ràng lắm!' },
+			{ id: 'sm_add_10', name: 'Thợ may Sơn Môn', imgKey: 'sm_disc_forge2', x: 6980, y: 5592, action: 'sell', dialog: 'Đủ bộ 8 ô trang bị trong Túi đồ [I] tăng Lực chiến cực nhanh!' },
+			{ id: 'sm_add_12', name: 'Khách mua 2', imgKey: 'sm_npc_thoren_s', x: 7072, y: 5592, action: 'forge_hammer', flip: true, dialog: 'Ta đang rèn lại đá mài kiếm quý cho khách phương xa.' },
+			// 4. Võ Đường (6 NPC — 3 cặp tỷ thí/y sư đối diện, 100% Sơn Môn biome)
+			{ id: 'sm_add_13', name: 'Giáo đầu Võ Đường', imgKey: 'sm_disc_sword1', x: 6420, y: 7032, action: 'spar', dialog: 'Khắc hệ Hỏa > Băng > Lôi > Độc (+30%). Nắm rõ nhịp TU để chiếm tiên cơ!' },
+			{ id: 'sm_add_18', name: 'Y sư Võ Đường', imgKey: 'sm_disc_meditate2', x: 6508, y: 7032, action: 'meditate', flip: true, dialog: 'Mệt rồi thì ngồi nghỉ một chút, tĩnh tâm điều khí nào.' },
+			{ id: 'sm_add_14', name: 'Đệ tử đối luyện 1', imgKey: 'sm_disc_sword1', x: 5972, y: 7480, action: 'spar', patrol: [{ x: 5952, y: 7480 }, { x: 6012, y: 7480 }], dialog: 'Chiêu thức gọn gàng, ra đòn dứt khoát!' },
+			{ id: 'sm_add_15', name: 'Đệ tử đối luyện 2', imgKey: 'sm_disc_sword2', x: 6072, y: 7480, action: 'spar', flip: true, dialog: 'Phòng thủ đúng lúc giảm 50% sát thương!' },
+			{ id: 'sm_add_16', name: 'Đệ tử đối luyện 3', imgKey: 'sm_disc_sword1', x: 6860, y: 7480, action: 'spar', dialog: 'Đúng 3 câu tiếng Anh liên tiếp thưởng ngay +2 Linh Khí!' },
+			{ id: 'sm_add_17', name: 'Đệ tử đối luyện 4', imgKey: 'sm_disc_sword2', x: 6964, y: 7480, action: 'spar', flip: true, dialog: 'Tập luyện đều tay mới không ngán Boss Ma Long!' },
+			// 5. Tháp Thử Thách & Vọng Lâu (3 NPC — người giữ tháp + cặp khiêu chiến, 100% Sơn Môn biome)
 			{ id: 'sm_add_19', name: 'Người giữ tháp', sheetKey: 'su_phu_sheet', x: 8384, y: 5584, action: 'meditate', dialog: 'Tháp Thử Thách 5 Tầng chứng kiến biết bao cao thủ vượt Đài Vô Tận!' },
-			{ id: 'sm_add_20', name: 'Người khiêu chiến 1', imgKey: 'sm_disc_forge2', x: 8224, y: 6196, action: 'spar', dialog: 'Hôm nay ta quyết chinh phục thêm 3 tầng nữa!' },
-			{ id: 'sm_add_21', name: 'Người khiêu chiến 2', imgKey: 'sm_disc_read', x: 8544, y: 6196, action: 'sit_read', dialog: 'Ngắm Thác 3 Tầng và Cầu Đá Vòm ở đây thật hùng vĩ.' },
+			{ id: 'sm_add_20', name: 'Người khiêu chiến 1', imgKey: 'sm_disc_forge2', x: 8332, y: 6196, action: 'spar', dialog: 'Hôm nay ta quyết chinh phục thêm 3 tầng nữa!' },
+			{ id: 'sm_add_21', name: 'Người khiêu chiến 2', imgKey: 'sm_disc_read', x: 8436, y: 6196, action: 'sit_read', flip: true, dialog: 'Ngắm Thác 3 Tầng và Cầu Đá Vòm ở đây thật hùng vĩ.' },
 		],
 		corridorHerbs: [
 			{ id: 'sm_herb_1', x: 4812, y: 4920, label: 'Thanh Thảo Sơn Môn' },
@@ -106,23 +106,23 @@ export const WORLD_EXPANSION = {
 			{ id: 'tl_keeper_house', key: 'bamboo_pavilion', x: 8384, y: 6112, scale: 1.02, hw: 84, hh: 34, shW: 208, symFrame: true, label: 'Nhà Thủ Từ', dialog: 'Thủ từ canh giữ hương khói Miếu Cổ và cảnh báo khách hành hương về Trúc Yêu Vương.' },
 		],
 		addedNpcs: [
-			// 1. Làng Trúc (4 NPC — 100% Trúc Lâm biome, KHÔNG có NPC áo mùa đông!)
-			{ id: 'tl_add_01', name: 'Bà đồ Làng Trúc', imgKey: 'tl_npc_thogiay_s', x: 4512, y: 6448, action: 'sit_read', dialog: 'Bà dạy chữ cho trẻ trong làng nhưng dạo này tên giếng cổ bỗng mờ dần…' },
-			{ id: 'tl_add_02', name: 'Nông dân Làng Trúc', imgKey: 'tl_npc_lukhach_s', x: 4102, y: 6280, action: 'sell', dialog: 'Cả 8 mái nhà xếp gọn quanh sân giếng rộng rãi lắm!' },
-			{ id: 'tl_add_03', name: 'Trẻ chơi diều 1', imgKey: 'tl_npc_bena_s', x: 4720, y: 5824, action: 'sweep', patrol: [{ x: 4656, y: 5824 }, { x: 4848, y: 5824 }], dialog: 'Sân làng rộng tha hồ chạy thả diều không vướng cây nào!' },
-			{ id: 'tl_add_04', name: 'Trẻ chơi diều 2', imgKey: 'tl_npc_beti_s', x: 4512, y: 5940, action: 'sweep', dialog: 'Suỵt! Sau bụi tre Rừng Sâu phía Bắc có rương báu đấy!' },
-			// 2. Rừng Trúc Sâu (2 NPC — 100% Trúc Lâm biome)
-			{ id: 'tl_add_05', name: 'Thợ săn rừng tre', imgKey: 'tl_npc_linhgac_s', x: 6400, y: 4376, action: 'spar', dialog: 'Phía Đông là Cầu Gỗ Tre bắc qua sông sang Miếu Boss!' },
-			{ id: 'tl_add_06', name: 'Người lạc đường', imgKey: 'tl_npc_lukhach_s', x: 6240, y: 4416, action: 'sit_read', dialog: 'May quá gặp đạo hữu! Ta đi theo vệt sáng vàng là tới ngay sân này!' },
-			// 3. Suối Ngọc (2 NPC — 100% Trúc Lâm biome)
-			{ id: 'tl_add_07', name: 'Cô bán trà', imgKey: 'tl_npc_bena_s', x: 6048, y: 6196, action: 'sell', dialog: 'Mời đạo hữu ghé quán trà tre nghỉ chân ngắm sông Suối Ngọc!' },
-			{ id: 'tl_add_08', name: 'Người chèo bè', imgKey: 'tl_npc_ongcauca_s', x: 6944, y: 6196, action: 'fish', dialog: 'Qua Cầu Gỗ Tre rộng phía Đông là bờ Miếu Cổ an toàn hơn đi bè.' },
+			// 1. Làng Trúc (4 NPC — 2 cặp trò chuyện/chơi diều, 100% Trúc Lâm biome)
+			{ id: 'tl_add_01', name: 'Bà đồ Làng Trúc', imgKey: 'tl_npc_thogiay_s', x: 4468, y: 6448, action: 'sit_read', dialog: 'Bà dạy chữ cho trẻ trong làng nhưng dạo này tên giếng cổ bỗng mờ dần…' },
+			{ id: 'tl_add_02', name: 'Nông dân Làng Trúc', imgKey: 'tl_npc_lukhach_s', x: 4556, y: 6448, action: 'sell', flip: true, dialog: 'Cả 8 mái nhà xếp gọn quanh sân giếng rộng rãi lắm!' },
+			{ id: 'tl_add_03', name: 'Trẻ chơi diều 1', imgKey: 'tl_npc_bena_s', x: 4656, y: 5880, action: 'sweep', patrol: [{ x: 4640, y: 5880 }, { x: 4728, y: 5880 }], dialog: 'Sân làng rộng tha hồ chạy thả diều không vướng cây nào!' },
+			{ id: 'tl_add_04', name: 'Trẻ chơi diều 2', imgKey: 'tl_npc_beti_s', x: 4568, y: 5880, action: 'sweep', flip: true, dialog: 'Suỵt! Sau bụi tre Rừng Sâu phía Bắc có rương báu đấy!' },
+			// 2. Rừng Trúc Sâu (2 NPC — cặp hội ngộ trước chòi, 100% Trúc Lâm biome)
+			{ id: 'tl_add_05', name: 'Thợ săn rừng tre', imgKey: 'tl_npc_linhgac_s', x: 6356, y: 4376, action: 'spar', dialog: 'Phía Đông là Cầu Gỗ Tre bắc qua sông sang Miếu Boss!' },
+			{ id: 'tl_add_06', name: 'Người lạc đường', imgKey: 'tl_npc_lukhach_s', x: 6444, y: 4376, action: 'sit_read', flip: true, dialog: 'May quá gặp đạo hữu! Ta đi theo vệt sáng vàng là tới ngay sân này!' },
+			// 3. Suối Ngọc (2 NPC — cặp trò chuyện bên quán trà suối, 100% Trúc Lâm biome)
+			{ id: 'tl_add_07', name: 'Cô bán trà', imgKey: 'tl_npc_bena_s', x: 6008, y: 6196, action: 'sell', dialog: 'Mời đạo hữu ghé quán trà tre nghỉ chân ngắm sông Suối Ngọc!' },
+			{ id: 'tl_add_08', name: 'Người chèo bè', imgKey: 'tl_npc_ongcauca_s', x: 6096, y: 6196, action: 'fish', flip: true, dialog: 'Qua Cầu Gỗ Tre rộng phía Đông là bờ Miếu Cổ an toàn hơn đi bè.' },
 			// 4. Đầm Sương (1 NPC — 100% Trúc Lâm biome)
 			{ id: 'tl_add_09', name: 'Thầy thuốc giải độc', imgKey: 'tl_npc_thogiay_s', x: 6464, y: 7112, action: 'meditate', dialog: 'Quái hệ Độc sợ chiêu Lôi (+30%) — giữ vững tinh thần nhé!' },
-			// 5. Miếu Cổ Boss (3 NPC — 100% Trúc Lâm biome)
+			// 5. Miếu Cổ Boss (3 NPC — nhóm 3 hành hương trước Nhà Thủ Từ, 100% Trúc Lâm biome)
 			{ id: 'tl_add_10', name: 'Thủ từ Miếu Cổ', imgKey: 'tl_npc_ongcauca_s', x: 8384, y: 6196, action: 'meditate', dialog: 'Trúc Yêu Vương ngự tại đại miếu phủ rêu phía Bắc — dùng Nghe để phá khiên!' },
-			{ id: 'tl_add_11', name: 'Khách hành hương 1', imgKey: 'tl_npc_lukhach_s', x: 8224, y: 6196, action: 'sweep', dialog: 'Miếu Cổ sau đợt trùng tu nhìn uy nghi đồ sộ quá!' },
-			{ id: 'tl_add_12', name: 'Khách hành hương 2', imgKey: 'tl_npc_linhgac_s', x: 8544, y: 6196, action: 'spar', dialog: 'Cầu Gỗ Tre bắc qua sông Trúc nhìn từ xa như tranh thủy mặc!' },
+			{ id: 'tl_add_11', name: 'Khách hành hương 1', imgKey: 'tl_npc_lukhach_s', x: 8296, y: 6196, action: 'sweep', dialog: 'Miếu Cổ sau đợt trùng tu nhìn uy nghi đồ sộ quá!' },
+			{ id: 'tl_add_12', name: 'Khách hành hương 2', imgKey: 'tl_npc_linhgac_s', x: 8472, y: 6196, action: 'spar', flip: true, dialog: 'Cầu Gỗ Tre bắc qua sông Trúc nhìn từ xa như tranh thủy mặc!' },
 		],
 		corridorHerbs: [
 			{ id: 'tl_ch_1', x: 4620, y: 4840, label: 'Măng Linh Khí' },
@@ -134,12 +134,12 @@ export const WORLD_EXPANSION = {
 			{ id: 'tl_ch_7', x: 7860, y: 7092, label: 'Cổ Diệp Miếu Trúc' },
 		],
 		patrolSpots: [
-			{ x: 6960, y: 4544, patrolDx: 80, monsterIds: ['truc_lam_m4', 'truc_lam_m7', 'truc_lam_m4'] },
-			{ x: 5900, y: 4544, patrolDx: 80, monsterIds: ['truc_lam_m7', 'truc_lam_m4', 'truc_lam_m7'] },
-			{ x: 6048, y: 7420, patrolDx: 80, monsterIds: ['truc_lam_m4', 'truc_lam_m7', 'truc_lam_m4'] },
-			{ x: 6912, y: 7420, patrolDx: -80, monsterIds: ['truc_lam_m7', 'truc_lam_m4', 'truc_lam_m7'] },
-			{ x: 8000, y: 5824, patrolDx: 70, monsterIds: ['truc_lam_m4', 'truc_lam_m7', 'truc_lam_m4'] },
-			{ x: 8384, y: 5760, patrolDx: 75, bossOnly: true },
+			{ x: 6040, y: 3760, patrolDx: 70, monsterIds: ['truc_lam_m4', 'truc_lam_m7', 'truc_lam_m4'] },
+			{ x: 6760, y: 3760, patrolDx: 70, monsterIds: ['truc_lam_m7', 'truc_lam_m4', 'truc_lam_m7'] },
+			{ x: 6000, y: 7820, patrolDx: 70, monsterIds: ['truc_lam_m4', 'truc_lam_m7', 'truc_lam_m4'] },
+			{ x: 6900, y: 7820, patrolDx: -70, monsterIds: ['truc_lam_m7', 'truc_lam_m4', 'truc_lam_m7'] },
+			{ x: 8740, y: 5400, patrolDx: 60, monsterIds: ['truc_lam_m4', 'truc_lam_m7', 'truc_lam_m4'] },
+			{ x: 8420, y: 5240, patrolDx: 65, bossOnly: true },
 		],
 	},
 	tang_kinh_cac: {
@@ -165,20 +165,20 @@ export const WORLD_EXPANSION = {
 			{ id: 'tk_secret_vault', existing: true, key: 'grand_tk_secret_vault', x: 8384, y: 5568, hw: 132, hh: 48, symFrame: true, label: 'Mật Thất Kinh Văn', banner: { ox: -148, oy: -48, key: 'mv_flora_banner' } },
 		],
 		addedNpcs: [
-			// 1. Tiền Sảnh (3 NPC — 100% Tàng Kinh Các biome)
-			{ id: 'tk_add_01', name: 'Độc giả 1', imgKey: 'tk_npc_hocgia_s', x: 4352, y: 6168, action: 'sit_read', dialog: 'Đại Điện Thủ Thư mới nhìn uy nghi như cung điện cổ vậy!' },
-			{ id: 'tk_add_02', name: 'Độc giả 2', imgKey: 'tk_npc_tieudong_s', x: 5056, y: 6168, action: 'sweep', patrol: [{ x: 4992, y: 6168 }, { x: 5120, y: 6168 }], dialog: 'Nhớ gửi đồ gọn trước khi đi qua Gian Đông nhé!' },
+			// 1. Tiền Sảnh (3 NPC — cặp độc giả + gác cửa, 100% Tàng Kinh Các biome)
+			{ id: 'tk_add_01', name: 'Độc giả 1', imgKey: 'tk_npc_hocgia_s', x: 4308, y: 6168, action: 'sit_read', dialog: 'Đại Điện Thủ Thư mới nhìn uy nghi như cung điện cổ vậy!' },
+			{ id: 'tk_add_02', name: 'Độc giả 2', imgKey: 'tk_npc_tieudong_s', x: 4396, y: 6168, action: 'sweep', flip: true, patrol: [{ x: 4396, y: 6168 }, { x: 4464, y: 6168 }], dialog: 'Nhớ gửi đồ gọn trước khi đi qua Gian Đông nhé!' },
 			{ id: 'tk_add_03', name: 'Người gác cửa', imgKey: 'tk_npc_thuthu_s', x: 4704, y: 5584, action: 'sit_read', dialog: 'Tất cả 4 khu Tiền Sảnh, Gian Đông, Gian Tây, Hồ Sen đều an toàn tuyệt đối.' },
-			// 2. Gian Đông (2 NPC — 100% Tàng Kinh Các biome)
-			{ id: 'tk_add_04', name: 'Người tìm sách', imgKey: 'tk_npc_hocgia_s', x: 6048, y: 4760, action: 'sit_read', patrol: [{ x: 6048, y: 4760 }, { x: 6464, y: 4760 }], dialog: 'Giữa 4 dãy kệ cao có lối đi rộng thênh thang, không bị che khuất chút nào!' },
-			{ id: 'tk_add_05', name: 'Thợ đóng sách', imgKey: 'tk_npc_laochep_s', x: 6752, y: 4760, action: 'forge_hammer', dialog: 'Ta đang khâu lại gáy các cuộn kinh cũ vừa thu hồi từ Rừng Trúc Sâu.' },
-			// 3. Gian Tây (3 NPC — 100% Tàng Kinh Các biome)
-			{ id: 'tk_add_06', name: 'Thợ mài mực', imgKey: 'tk_npc_baquet_s', x: 6944, y: 6196, action: 'forge_hammer', dialog: 'Mực đen từ thông tuyết viết ra từng chữ Cổ Ngữ sáng rõ trăm năm!' },
-			{ id: 'tk_add_07', name: 'Người chép kinh 1', imgKey: 'tk_npc_laochep_s', x: 6048, y: 6196, action: 'sit_read', dialog: 'Reading luyện kỹ giúp phá khiên chữ cực nhanh!' },
+			// 2. Gian Đông (2 NPC — cặp tìm/đóng sách trước dãy kệ, 100% Tàng Kinh Các biome)
+			{ id: 'tk_add_04', name: 'Người tìm sách', imgKey: 'tk_npc_hocgia_s', x: 6004, y: 4760, action: 'sit_read', patrol: [{ x: 5980, y: 4760 }, { x: 6036, y: 4760 }], dialog: 'Giữa 4 dãy kệ cao có lối đi rộng thênh thang, không bị che khuất chút nào!' },
+			{ id: 'tk_add_05', name: 'Thợ đóng sách', imgKey: 'tk_npc_laochep_s', x: 6092, y: 4760, action: 'forge_hammer', flip: true, dialog: 'Ta đang khâu lại gáy các cuộn kinh cũ vừa thu hồi từ Rừng Trúc Sâu.' },
+			// 3. Gian Tây (3 NPC — cặp xưởng mực + người chép, 100% Tàng Kinh Các biome)
+			{ id: 'tk_add_06', name: 'Thợ mài mực', imgKey: 'tk_npc_baquet_s', x: 6988, y: 6196, action: 'forge_hammer', flip: true, dialog: 'Mực đen từ thông tuyết viết ra từng chữ Cổ Ngữ sáng rõ trăm năm!' },
+			{ id: 'tk_add_07', name: 'Người chép kinh 1', imgKey: 'tk_npc_laochep_s', x: 6900, y: 6196, action: 'sit_read', dialog: 'Reading luyện kỹ giúp phá khiên chữ cực nhanh!' },
 			{ id: 'tk_add_08', name: 'Người chép kinh 2', imgKey: 'tk_npc_thuthu_s', x: 6496, y: 5584, action: 'sit_read', dialog: 'Mỗi từ mới đều được lưu lại trong Sổ Từ Vựng.' },
-			// 4. Sân Hồ Sen (2 NPC — 100% Tàng Kinh Các biome)
-			{ id: 'tk_add_09', name: 'Người cho cá ăn', imgKey: 'tk_npc_tieudong_s', x: 6464, y: 7048, action: 'fish', dialog: 'Cá chép koi dưới Thuỷ Đình Hồ Sen thích nhảy đón ánh trăng lắm!' },
-			{ id: 'tk_add_10', name: 'Cụ đánh cờ', imgKey: 'tk_npc_hocgia_s', x: 6260, y: 7440, action: 'meditate', dialog: 'Đứng giữa Cầu Hành Lang ngắm sen nở thật thanh tịnh.' },
+			// 4. Sân Hồ Sen (2 NPC — cặp ngắm cá & đánh cờ bên Thuỷ Đình, 100% Tàng Kinh Các biome)
+			{ id: 'tk_add_09', name: 'Người cho cá ăn', imgKey: 'tk_npc_tieudong_s', x: 6420, y: 7048, action: 'fish', dialog: 'Cá chép koi dưới Thuỷ Đình Hồ Sen thích nhảy đón ánh trăng lắm!' },
+			{ id: 'tk_add_10', name: 'Cụ đánh cờ', imgKey: 'tk_npc_hocgia_s', x: 6508, y: 7048, action: 'meditate', flip: true, dialog: 'Đứng giữa Thuỷ Đình ngắm sen nở thật thanh tịnh.' },
 			// 5. Tầng Mật (1 NPC — 100% Tàng Kinh Các biome)
 			{ id: 'tk_add_11', name: 'Linh hồn giữ sách', imgKey: 'tk_npc_baquet_s', x: 8384, y: 5664, action: 'meditate', dialog: 'Tàng Kinh Hộ Pháp mang hệ Lôi — chiêu hệ Băng khắc chế mạnh (+30%)!' },
 		],
@@ -191,10 +191,10 @@ export const WORLD_EXPANSION = {
 			{ id: 'tk_ch_6', x: 7860, y: 7092, label: 'Huyền Quyển Thảo' },
 		],
 		patrolSpots: [
-			{ x: 7980, y: 5824, patrolDx: 70 },
-			{ x: 8740, y: 5824, patrolDx: -70 },
-			{ x: 8384, y: 6180, patrolDx: 75 },
-			{ x: 8384, y: 5760, patrolDx: 75, bossOnly: true },
+			{ x: 8820, y: 5420, patrolDx: 65 },
+			{ x: 8860, y: 5960, patrolDx: -65 },
+			{ x: 8680, y: 5180, patrolDx: 65 },
+			{ x: 8420, y: 5160, patrolDx: 65, bossOnly: true },
 		],
 	},
 	tuyet_son: {
@@ -217,21 +217,21 @@ export const WORLD_EXPANSION = {
 			{ id: 'ts_ice_altar_boss', existing: true, key: 'grand_ts_ice_altar', x: 8384, y: 5568, hw: 120, hh: 48, symFrame: true, label: 'Đài Tế Băng Đỉnh Long' },
 		],
 		addedNpcs: [
-			// 1. Trại Chân Núi (4 NPC — 100% Tuyết Sơn biome)
-			{ id: 'ts_add_01', name: 'Đầu bếp trại tuyết', imgKey: 'ts_npc_tieuphu_s', x: 4479, y: 6292, action: 'forge_hammer', dialog: 'Ăn bát canh nóng rồi hẵng lên Sườn Thông Tuyết nhé!' },
-			{ id: 'ts_add_02', name: 'Thợ may áo lông', imgKey: 'ts_npc_ysi_s', x: 4929, y: 5522, action: 'sell', dialog: 'Áo lông yak may khít giữ ấm ngay cả trước gió rét Đỉnh Long!' },
-			{ id: 'ts_add_03', name: 'Dân trại 1', imgKey: 'ts_npc_cobeyak_s', x: 4929, y: 6292, action: 'sweep', patrol: [{ x: 4860, y: 6292 }, { x: 5000, y: 6292 }], dialog: '6 mái lều & nhà gỗ xếp vòng quanh lửa trại ấm cúng lắm!' },
-			{ id: 'ts_add_04', name: 'Dân trại 2', imgKey: 'ts_npc_cobeyak_s', x: 4254, y: 5912, action: 'sell', dialog: 'Đàn yak ngoan lắm, nghe tiếng chuông là tự về chuồng.' },
-			// 2. Sườn Thông Tuyết (2 NPC — 100% Tuyết Sơn biome)
-			{ id: 'ts_add_05', name: 'Tiều phu 1', imgKey: 'ts_npc_tieuphu_s', x: 6260, y: 4380, action: 'forge_hammer', dialog: 'Củi thông khô cháy đượm lắm — nhưng cẩn thận Bạch Lang quanh đây!' },
-			{ id: 'ts_add_06', name: 'Tiều phu 2', imgKey: 'ts_npc_thosan_s', x: 6540, y: 4380, action: 'spar', dialog: 'Đi về phía Đông là tới Cầu Treo nối sang Đỉnh Long Tuyết.' },
-			// 3. Hang Băng (2 NPC — 100% Tuyết Sơn biome)
-			{ id: 'ts_add_07', name: 'Thợ đào pha lê', imgKey: 'ts_npc_tieuphu_s', x: 6320, y: 7116, action: 'forge_hammer', dialog: 'Tinh thể băng xanh ở đây sáng rực và cứng hơn thép!' },
-			{ id: 'ts_add_08', name: 'Người bị thương', imgKey: 'ts_npc_ysi_s', x: 6608, y: 7116, action: 'meditate', dialog: 'Ta trượt chân khi vượt qua Thác Băng… may có trà ấm cầm hơi!' },
-			// 4. Cầu Treo (3 NPC — 100% Tuyết Sơn biome)
-			{ id: 'ts_add_09', name: 'Lính cầu Tây', imgKey: 'ts_npc_doitruong_s', x: 6048, y: 5912, action: 'spar', dialog: 'Cầu Treo đung đưa trong gió nhưng dây thừng rất chắc chắn!' },
+			// 1. Trại Chân Núi (4 NPC — 2 cặp sinh hoạt trại ấm, 100% Tuyết Sơn biome)
+			{ id: 'ts_add_01', name: 'Đầu bếp trại tuyết', imgKey: 'ts_npc_tieuphu_s', x: 4436, y: 6292, action: 'forge_hammer', dialog: 'Ăn bát canh nóng rồi hẵng lên Sườn Thông Tuyết nhé!' },
+			{ id: 'ts_add_03', name: 'Dân trại 1', imgKey: 'ts_npc_cobeyak_s', x: 4524, y: 6292, action: 'sweep', flip: true, patrol: [{ x: 4524, y: 6292 }, { x: 4584, y: 6292 }], dialog: '6 mái lều & nhà gỗ xếp vòng quanh lửa trại ấm cúng lắm!' },
+			{ id: 'ts_add_02', name: 'Thợ may áo lông', imgKey: 'ts_npc_ysi_s', x: 4885, y: 5522, action: 'sell', dialog: 'Áo lông yak may khít giữ ấm ngay cả trước gió rét Đỉnh Long!' },
+			{ id: 'ts_add_04', name: 'Dân trại 2', imgKey: 'ts_npc_cobeyak_s', x: 4973, y: 5522, action: 'sell', flip: true, dialog: 'Đàn yak ngoan lắm, nghe tiếng chuông là tự về chuồng.' },
+			// 2. Sườn Thông Tuyết (2 NPC — cặp tiều phu trước chòi, 100% Tuyết Sơn biome)
+			{ id: 'ts_add_05', name: 'Tiều phu 1', imgKey: 'ts_npc_tieuphu_s', x: 6356, y: 4380, action: 'forge_hammer', dialog: 'Củi thông khô cháy đượm lắm — nhưng cẩn thận Bạch Lang quanh đây!' },
+			{ id: 'ts_add_06', name: 'Tiều phu 2', imgKey: 'ts_npc_thosan_s', x: 6444, y: 4380, action: 'spar', flip: true, dialog: 'Đi về phía Đông là tới Cầu Treo nối sang Đỉnh Long Tuyết.' },
+			// 3. Hang Băng (2 NPC — cặp thợ mỏ & người bị thương, 100% Tuyết Sơn biome)
+			{ id: 'ts_add_07', name: 'Thợ đào pha lê', imgKey: 'ts_npc_tieuphu_s', x: 6420, y: 7116, action: 'forge_hammer', dialog: 'Tinh thể băng xanh ở đây sáng rực và cứng hơn thép!' },
+			{ id: 'ts_add_08', name: 'Người bị thương', imgKey: 'ts_npc_ysi_s', x: 6508, y: 7116, action: 'meditate', flip: true, dialog: 'Ta trượt chân khi vượt qua Thác Băng… may có trà ấm cầm hơi!' },
+			// 4. Cầu Treo (3 NPC — cặp gác cầu Tây + lính cầu Đông, 100% Tuyết Sơn biome)
+			{ id: 'ts_add_09', name: 'Lính cầu Tây', imgKey: 'ts_npc_doitruong_s', x: 6004, y: 5912, action: 'spar', dialog: 'Cầu Treo đung đưa trong gió nhưng dây thừng rất chắc chắn!' },
+			{ id: 'ts_add_11', name: 'Phu khuân vác', imgKey: 'ts_npc_thosan_s', x: 6092, y: 5912, action: 'sweep', flip: true, patrol: [{ x: 6092, y: 5912 }, { x: 6156, y: 5912 }], dialog: 'Ta đang chuyển củi thông từ Sườn Tuyết sang Trạm Gác!' },
 			{ id: 'ts_add_10', name: 'Lính cầu Đông', imgKey: 'ts_npc_doitruong_s', x: 6944, y: 5912, action: 'spar', flip: true, dialog: 'Phía sau cầu là lãnh địa Băng Long — chiêu Hỏa khắc chế cực mạnh!' },
-			{ id: 'ts_add_11', name: 'Phu khuân vác', imgKey: 'ts_npc_thosan_s', x: 6496, y: 5920, action: 'sweep', patrol: [{ x: 6240, y: 5920 }, { x: 6752, y: 5920 }], dialog: 'Ta đang chuyển củi thông từ Sườn Tuyết sang Trạm Gác!' },
 			// 5. Đỉnh Long Tuyết (1 NPC — 100% Tuyết Sơn biome)
 			{ id: 'ts_add_12', name: 'Ẩn sĩ Tuyết Sơn', imgKey: 'ts_npc_ysi_s', x: 8384, y: 5664, action: 'meditate', dialog: 'Đài Tế Băng 4 cột rồng canh giữ bí mật Listening. Lắng nghe kỹ để phá khiên Băng Long!' },
 		],
@@ -244,11 +244,11 @@ export const WORLD_EXPANSION = {
 			{ id: 'ts_ch_6', x: 7860, y: 7092, label: 'Tinh Thể Thảo' },
 		],
 		patrolSpots: [
-			{ x: 6920, y: 4544, patrolDx: 80 },
-			{ x: 5900, y: 4544, patrolDx: 80 },
-			{ x: 6048, y: 7420, patrolDx: 80 },
-			{ x: 7980, y: 5824, patrolDx: 70 },
-			{ x: 8384, y: 5760, patrolDx: 75, bossOnly: true },
+			{ x: 6820, y: 3760, patrolDx: 70 },
+			{ x: 5980, y: 3760, patrolDx: 70 },
+			{ x: 6048, y: 7820, patrolDx: 70 },
+			{ x: 8840, y: 5520, patrolDx: 60 },
+			{ x: 8420, y: 5180, patrolDx: 65, bossOnly: true },
 		],
 	},
 	ma_vuc: {
@@ -275,22 +275,22 @@ export const WORLD_EXPANSION = {
 			{ id: 'mv_citadel_boss', existing: true, key: 'grand_mv_citadel', x: 8384, y: 5568, hw: 138, hh: 52, symFrame: true, label: 'Điện Ma Long' },
 		],
 		addedNpcs: [
-			// 1. Cổng Đổ Nát (4 NPC — 100% Ma Vực biome)
-			{ id: 'mv_add_01', name: 'Lính lưu vong 1', imgKey: 'mv_npc_khai_s', x: 4704, y: 5472, action: 'spar', dialog: 'Cả 4 trại quanh Cổng Đổ Nát luôn sẵn sàng tiếp ứng!' },
-			{ id: 'mv_add_02', name: 'Lính lưu vong 2', imgKey: 'mv_npc_khai_s', x: 4704, y: 6296, action: 'spar', patrol: [{ x: 4580, y: 6296 }, { x: 4828, y: 6296 }], dialog: 'Phía Đông là Cầu Đá Hắc Diện bắc qua sông dung nham!' },
+			// 1. Cổng Đổ Nát (4 NPC — 2 cặp đối luyện & cứu thương, 100% Ma Vực biome)
+			{ id: 'mv_add_01', name: 'Lính lưu vong 1', imgKey: 'mv_npc_khai_s', x: 4660, y: 5472, action: 'spar', dialog: 'Cả 4 trại quanh Cổng Đổ Nát luôn sẵn sàng tiếp ứng!' },
+			{ id: 'mv_add_02', name: 'Lính lưu vong 2', imgKey: 'mv_npc_khai_s', x: 4748, y: 5472, action: 'spar', flip: true, patrol: [{ x: 4748, y: 5472 }, { x: 4820, y: 5472 }], dialog: 'Phía Đông là Cầu Đá Hắc Diện bắc qua sông dung nham!' },
 			{ id: 'mv_add_03', name: 'Người tị nạn', imgKey: 'mv_npc_hontre_s', x: 4240, y: 5912, action: 'meditate', dialog: 'Xin đạo hữu giải thoát cho Làng Nguyền phía Bắc!' },
-			{ id: 'mv_add_04', name: 'Quân y Ma Vực', imgKey: 'mv_npc_thaydong_s', x: 5168, y: 5912, action: 'sell', dialog: 'Dùng Bùa Miễn Ngã đúng lúc khi đối đầu Ma Long!' },
-			// 2. Đồng Dung Nham (2 NPC — 100% Ma Vực biome)
-			{ id: 'mv_add_05', name: 'Phu mỏ nham thạch', imgKey: 'mv_npc_thoren_s', x: 6320, y: 7116, action: 'forge_hammer', dialog: 'Hắc diện thạch ở đây nóng rực nhưng rèn kiếm cực kỳ sắc bén!' },
-			{ id: 'mv_add_06', name: 'Người canh cầu đá', imgKey: 'mv_npc_khai_s', x: 6608, y: 7116, action: 'spar', dialog: 'Qua cầu đá phía Đông là đường thẳng lên Điện Ma Long!' },
-			// 3. Làng Nguyền Cháy Rụi (4 NPC — 100% Ma Vực biome)
-			{ id: 'mv_add_07', name: 'Dân bị nguyền 1', imgKey: 'mv_npc_hontre_s', x: 6400, y: 4296, action: 'meditate', dialog: 'Chữ… chữ gốc của làng ta bị bẻ ngược mất rồi…' },
-			{ id: 'mv_add_08', name: 'Dân bị nguyền 2', imgKey: 'mv_npc_laibuon_s', x: 6880, y: 4296, action: 'sell', dialog: 'Đừng nhầm lẫn từ trái nghĩa khi đối mặt Ma Vực!' },
-			{ id: 'mv_add_09', name: 'Dân bị nguyền 3', imgKey: 'mv_npc_thaydong_s', x: 5920, y: 4744, action: 'sit_read', dialog: '“Light” là sáng, “Dark” là tối — phải giữ vững nghĩa gốc!' },
-			{ id: 'mv_add_10', name: 'Bà lão bên giếng', imgKey: 'mv_npc_hontre_s', x: 6880, y: 4744, action: 'sweep', dialog: 'Cả 5 mái nhà cháy quanh chiếc giếng cạn này đều in dấu nước mắt năm xưa…' },
-			// 4. Lò Đảo Nghĩa (2 NPC — 100% Ma Vực biome)
-			{ id: 'mv_add_11', name: 'Thợ phụ lò rèn', imgKey: 'mv_npc_thoren_s', x: 6048, y: 6196, action: 'forge_hammer', dialog: 'Đại Lò Đảo Nghĩa khổng lồ kia đang rực lửa tím-cam!' },
-			{ id: 'mv_add_12', name: 'Kẻ đổi đồ', imgKey: 'mv_npc_laibuon_s', x: 6944, y: 6196, action: 'sell', patrol: [{ x: 6860, y: 6196 }, { x: 7020, y: 6196 }], dialog: 'Có đồ hiếm thì cứ ghé Quán Đen trao đổi!' },
+			{ id: 'mv_add_04', name: 'Quân y Ma Vực', imgKey: 'mv_npc_thaydong_s', x: 4328, y: 5912, action: 'sell', flip: true, dialog: 'Dùng Bùa Miễn Ngã đúng lúc khi đối đầu Ma Long!' },
+			// 2. Đồng Dung Nham (2 NPC — cặp phu mỏ & lính canh, 100% Ma Vực biome)
+			{ id: 'mv_add_05', name: 'Phu mỏ nham thạch', imgKey: 'mv_npc_thoren_s', x: 6420, y: 7116, action: 'forge_hammer', dialog: 'Hắc diện thạch ở đây nóng rực nhưng rèn kiếm cực kỳ sắc bén!' },
+			{ id: 'mv_add_06', name: 'Người canh cầu đá', imgKey: 'mv_npc_khai_s', x: 6508, y: 7116, action: 'spar', flip: true, dialog: 'Qua cầu đá phía Đông là đường thẳng lên Điện Ma Long!' },
+			// 3. Làng Nguyền Cháy Rụi (4 NPC — 2 cặp bị nguyền & bên giếng, 100% Ma Vực biome)
+			{ id: 'mv_add_07', name: 'Dân bị nguyền 1', imgKey: 'mv_npc_hontre_s', x: 6356, y: 4296, action: 'meditate', dialog: 'Chữ… chữ gốc của làng ta bị bẻ ngược mất rồi…' },
+			{ id: 'mv_add_08', name: 'Dân bị nguyền 2', imgKey: 'mv_npc_laibuon_s', x: 6444, y: 4296, action: 'sell', flip: true, dialog: 'Đừng nhầm lẫn từ trái nghĩa khi đối mặt Ma Vực!' },
+			{ id: 'mv_add_09', name: 'Dân bị nguyền 3', imgKey: 'mv_npc_thaydong_s', x: 6836, y: 4744, action: 'sit_read', dialog: '“Light” là sáng, “Dark” là tối — phải giữ vững nghĩa gốc!' },
+			{ id: 'mv_add_10', name: 'Bà lão bên giếng', imgKey: 'mv_npc_hontre_s', x: 6924, y: 4744, action: 'sweep', flip: true, dialog: 'Cả 5 mái nhà cháy quanh chiếc giếng cạn này đều in dấu nước mắt năm xưa…' },
+			// 4. Lò Đảo Nghĩa (2 NPC — cặp lò rèn & trao đổi, 100% Ma Vực biome)
+			{ id: 'mv_add_11', name: 'Thợ phụ lò rèn', imgKey: 'mv_npc_thoren_s', x: 6004, y: 6196, action: 'forge_hammer', dialog: 'Đại Lò Đảo Nghĩa khổng lồ kia đang rực lửa tím-cam!' },
+			{ id: 'mv_add_12', name: 'Kẻ đổi đồ', imgKey: 'mv_npc_laibuon_s', x: 6092, y: 6196, action: 'sell', flip: true, patrol: [{ x: 6092, y: 6196 }, { x: 6156, y: 6196 }], dialog: 'Có đồ hiếm thì cứ ghé Quán Đen trao đổi!' },
 			// 5. Điện Ma Long (1 NPC — 100% Ma Vực biome)
 			{ id: 'mv_add_13', name: 'Tù nhân cầu cứu', imgKey: 'mv_npc_hontre_s', x: 8384, y: 5664, action: 'meditate', dialog: 'Cứu ta với! Hạ Ma Long ở Điện Hắc Diện Thạch để mở cổng lên Thiên Giới!' },
 		],
@@ -303,11 +303,11 @@ export const WORLD_EXPANSION = {
 			{ id: 'mv_ch_6', x: 7860, y: 7092, label: 'U Minh Diệp' },
 		],
 		patrolSpots: [
-			{ x: 6160, y: 4544, patrolDx: 75 },
-			{ x: 6640, y: 4544, patrolDx: 75 },
-			{ x: 6048, y: 7420, patrolDx: 75 },
-			{ x: 7980, y: 5824, patrolDx: 70 },
-			{ x: 8384, y: 5760, patrolDx: 75, bossOnly: true },
+			{ x: 6020, y: 3760, patrolDx: 70 },
+			{ x: 6780, y: 3760, patrolDx: 70 },
+			{ x: 6048, y: 7820, patrolDx: 70 },
+			{ x: 8840, y: 5520, patrolDx: 60 },
+			{ x: 8420, y: 5180, patrolDx: 65, bossOnly: true },
 		],
 	},
 	thien_gioi: {
@@ -331,24 +331,24 @@ export const WORLD_EXPANSION = {
 			{ id: 'tg_boss_gate', existing: true, key: 'tg_str_gate_boss', x: 8384, y: 6112, hw: 64, hh: 24, label: 'Bia & Cổng Trang Cuối' },
 		],
 		addedNpcs: [
-			// 1. Bậc Mây Đăng Tiên (3 NPC — 100% Thiên Giới biome)
-			{ id: 'tg_add_01', name: 'Tiên đồng 1', imgKey: 'tg_npc_hacdong_s', x: 4704, y: 5584, action: 'meditate', dialog: 'Chào mừng đạo hữu phi thăng lên biển mây Thiên Giới!' },
-			{ id: 'tg_add_02', name: 'Tiên đồng 2', imgKey: 'tg_npc_hacdong_s', x: 4352, y: 6168, action: 'sweep', patrol: [{ x: 4288, y: 6168 }, { x: 4420, y: 6168 }], dialog: 'Bệ Truyền Tống ở trung tâm sân đá — bước lên nhấn [E] nhé!' },
+			// 1. Bậc Mây Đăng Tiên (3 NPC — cặp tiên đồng + khách phi thăng, 100% Thiên Giới biome)
+			{ id: 'tg_add_01', name: 'Tiên đồng 1', imgKey: 'tg_npc_hacdong_s', x: 4660, y: 5584, action: 'meditate', dialog: 'Chào mừng đạo hữu phi thăng lên biển mây Thiên Giới!' },
+			{ id: 'tg_add_02', name: 'Tiên đồng 2', imgKey: 'tg_npc_hacdong_s', x: 4748, y: 5584, action: 'sweep', flip: true, patrol: [{ x: 4748, y: 5584 }, { x: 4812, y: 5584 }], dialog: 'Bệ Truyền Tống ở trung tâm sân đá — bước lên nhấn [E] nhé!' },
 			{ id: 'tg_add_03', name: 'Người mới phi thăng', imgKey: 'tg_npc_van_s', x: 5056, y: 6168, action: 'sell', dialog: 'Cầu Bạch Ngọc viền vàng phía Đông đẹp như trong giấc mộng!' },
-			// 2. Vườn Đào Tiên (3 NPC — 100% Thiên Giới biome)
-			{ id: 'tg_add_04', name: 'Tiên nữ hái đào', imgKey: 'tg_npc_giuvuon_s', x: 6720, y: 4416, action: 'sweep', patrol: [{ x: 6640, y: 4416 }, { x: 6800, y: 4416 }], dialog: 'Đào tiên năm nay chín đỏ nhờ cánh hoa nghe đúng giọng đọc Cổ Ngữ!' },
-			{ id: 'tg_add_05', name: 'Tiểu tiên 1', imgKey: 'tg_npc_van_s', x: 6080, y: 4416, action: 'sell', dialog: 'Gió nhẹ thoảng qua làm cánh đào rơi trên biển mây.' },
-			{ id: 'tg_add_06', name: 'Tiểu tiên 2', imgKey: 'tg_npc_hacdong_s', x: 6400, y: 4544, action: 'meditate', dialog: 'Thử đi dọc Cầu Bạch Ngọc sang Đỉnh Trang Cuối ngắm đại điện nhé!' },
+			// 2. Vườn Đào Tiên (3 NPC — cặp hái đào + tiểu tiên, 100% Thiên Giới biome)
+			{ id: 'tg_add_04', name: 'Tiên nữ hái đào', imgKey: 'tg_npc_giuvuon_s', x: 6676, y: 4416, action: 'sweep', patrol: [{ x: 6640, y: 4416 }, { x: 6700, y: 4416 }], dialog: 'Đào tiên năm nay chín đỏ nhờ cánh hoa nghe đúng giọng đọc Cổ Ngữ!' },
+			{ id: 'tg_add_05', name: 'Tiểu tiên 1', imgKey: 'tg_npc_van_s', x: 6764, y: 4416, action: 'sell', flip: true, dialog: 'Gió nhẹ thoảng qua làm cánh đào rơi trên biển mây.' },
+			{ id: 'tg_add_06', name: 'Tiểu tiên 2', imgKey: 'tg_npc_hacdong_s', x: 6080, y: 4416, action: 'meditate', dialog: 'Thử đi dọc Cầu Bạch Ngọc sang Đỉnh Trang Cuối ngắm đại điện nhé!' },
 			// 3. Hồ Linh Khí & Thác Ngân Hà (1 NPC — 100% Thiên Giới biome)
 			{ id: 'tg_add_07', name: 'Tiên ông câu sao', imgKey: 'tg_npc_suquan_s', x: 6464, y: 7116, action: 'fish', dialog: 'Lão câu ánh sao rơi xuống từ Thác Ngân Hà mỗi đêm.' },
-			// 4. Thư Đài Sổ Trời (4 NPC — 100% Thiên Giới biome)
-			{ id: 'tg_add_08', name: 'Văn lại 1', imgKey: 'tg_npc_suquan_s', x: 6496, y: 5548, action: 'sit_read', dialog: 'Thư Đài Sổ Trời lơ lửng trên mây vàng, cất giữ trọn bộ Cổ Ngữ.' },
-			{ id: 'tg_add_09', name: 'Văn lại 2', imgKey: 'tg_npc_van_s', x: 6016, y: 5912, action: 'sit_read', dialog: 'Mỗi từ ngươi thuộc đều hóa thành ánh sáng vàng kim trên trang trời!' },
-			{ id: 'tg_add_10', name: 'Văn lại 3', imgKey: 'tg_npc_suquan_s', x: 6976, y: 5912, action: 'sit_read', dialog: 'Đừng quên tổng ôn tại Phòng Ấn Thiên Đàn trước khi gặp Thần Long.' },
-			{ id: 'tg_add_11', name: 'Người đưa thư tiên', imgKey: 'tg_npc_hacdong_s', x: 6496, y: 6280, action: 'sweep', patrol: [{ x: 6360, y: 6280 }, { x: 6632, y: 6280 }], dialog: 'Ta chuyển tin thắng trận của đạo hữu về khắp 5 vùng hạ giới!' },
-			// 5. Đỉnh Trang Cuối (2 NPC — 100% Thiên Giới biome)
-			{ id: 'tg_add_12', name: 'Thiên binh 1', imgKey: 'tg_npc_suquan_s', x: 8224, y: 6196, action: 'spar', dialog: 'Đại Điện Trang Cuối tỏa hào quang vàng rực — Cổ Ngữ Thần Long đang chờ!' },
-			{ id: 'tg_add_13', name: 'Thiên binh 2', imgKey: 'tg_npc_giuvuon_s', x: 8544, y: 6196, action: 'spar', flip: true, dialog: 'Vượt qua 3 pha Nghe · Đọc · Cổ Ngữ để hoàn thành sứ mệnh chuyển sinh!' },
+			// 4. Thư Đài Sổ Trời (4 NPC — 2 cặp văn lại & đưa thư, 100% Thiên Giới biome)
+			{ id: 'tg_add_08', name: 'Văn lại 1', imgKey: 'tg_npc_suquan_s', x: 6452, y: 5548, action: 'sit_read', dialog: 'Thư Đài Sổ Trời lơ lửng trên mây vàng, cất giữ trọn bộ Cổ Ngữ.' },
+			{ id: 'tg_add_09', name: 'Văn lại 2', imgKey: 'tg_npc_van_s', x: 6540, y: 5548, action: 'sit_read', flip: true, dialog: 'Mỗi từ ngươi thuộc đều hóa thành ánh sáng vàng kim trên trang trời!' },
+			{ id: 'tg_add_10', name: 'Văn lại 3', imgKey: 'tg_npc_suquan_s', x: 6452, y: 6280, action: 'sit_read', dialog: 'Đừng quên tổng ôn tại Phòng Ấn Thiên Đàn trước khi gặp Thần Long.' },
+			{ id: 'tg_add_11', name: 'Người đưa thư tiên', imgKey: 'tg_npc_hacdong_s', x: 6540, y: 6280, action: 'sweep', flip: true, patrol: [{ x: 6540, y: 6280 }, { x: 6620, y: 6280 }], dialog: 'Ta chuyển tin thắng trận của đạo hữu về khắp 5 vùng hạ giới!' },
+			// 5. Đỉnh Trang Cuối (2 NPC — cặp thiên binh đối luyện, 100% Thiên Giới biome)
+			{ id: 'tg_add_12', name: 'Thiên binh 1', imgKey: 'tg_npc_suquan_s', x: 8336, y: 6196, action: 'spar', dialog: 'Đại Điện Trang Cuối tỏa hào quang vàng rực — Cổ Ngữ Thần Long đang chờ!' },
+			{ id: 'tg_add_13', name: 'Thiên binh 2', imgKey: 'tg_npc_giuvuon_s', x: 8432, y: 6196, action: 'spar', flip: true, dialog: 'Vượt qua 3 pha Nghe · Đọc · Cổ Ngữ để hoàn thành sứ mệnh chuyển sinh!' },
 		],
 		corridorHerbs: [
 			{ id: 'tg_ch_1', x: 4812, y: 4840, label: 'Tiên Đào Thảo' },
@@ -359,10 +359,10 @@ export const WORLD_EXPANSION = {
 			{ id: 'tg_ch_6', x: 7860, y: 7092, label: 'Kim Quang Thảo' },
 		],
 		patrolSpots: [
-			{ x: 6400, y: 4680, patrolDx: 75 },
-			{ x: 6048, y: 7420, patrolDx: 75 },
-			{ x: 7980, y: 5824, patrolDx: 70 },
-			{ x: 8384, y: 5760, patrolDx: 75, bossOnly: true },
+			{ x: 6400, y: 3760, patrolDx: 70 },
+			{ x: 6048, y: 7820, patrolDx: 70 },
+			{ x: 8840, y: 5440, patrolDx: 60 },
+			{ x: 8420, y: 5180, patrolDx: 65, bossOnly: true },
 		],
 	},
 }

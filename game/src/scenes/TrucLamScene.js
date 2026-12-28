@@ -5,6 +5,8 @@ import {
 	attachMapPerformanceAndSprint,
 	attachSubzoneSystem,
 	attachGroundQuestTrail,
+	attachLivingWaterEffects,
+	updateHeroDirectionalState,
 	getBuildingDef,
 	ZONE_FRAMING_KIT,
 	addLivingWaterfall,
@@ -129,7 +131,7 @@ export default class TrucLamScene extends Phaser.Scene {
 			floraKeys: [
 				'tl_flora_bamboo_tall', 'tl_flora_bamboo_med', 'tl_flora_banyan', 'tl_flora_fern',
 				'tl_flora_shrub', 'tl_flora_flowers', 'tl_flora_mushrooms', 'tl_flora_grass',
-				'tl_flora_rock_lg', 'tl_flora_rock_md', 'bamboo_dense', 'bamboo_cluster',
+				'bamboo_dense', 'bamboo_cluster',
 				'var_tree_ancient_pine', 'var_tree_maple_gold', 'var_bamboo_arch', 'var_bush_blossom',
 			],
 			cliffKeys: ['ow_cliff_rock', 'var_cliff_moss_a', 'var_cliff_moss_b', 'var_cliff_bamboo_rock', 'var_cliff_flower_rock'],
@@ -286,6 +288,7 @@ export default class TrucLamScene extends Phaser.Scene {
 		backBtn.on('pointerdown', () => this.exitToLobby())
 
 		attachSubzoneSystem(this, 'truc_lam')
+		attachLivingWaterEffects(this, 'truc_lam')
 		attachMapPerformanceAndSprint(this, { baseSpeed: 260, sprintMult: 1.75, swordMult: 3.5 })
 		attachMinimapAndWorldMap(this, {
 			worldW: WORLD_W,
@@ -677,12 +680,9 @@ export default class TrucLamScene extends Phaser.Scene {
 			const len = Math.hypot(vx, vy)
 			const speed = this.getMoveSpeed ? this.getMoveSpeed() : 260
 			this.moveWithCollision((vx / len) * speed * dt, (vy / len) * speed * dt)
-			if (vx !== 0) this.player.setFlipX(vx < 0)
 		}
 
-		this.player.setDepth(this.player.y)
-		this.playerShadow.setPosition(this.player.x, this.player.y + 2).setDepth(this.player.y - 1)
-		this.playerLabel.setPosition(this.player.x, this.player.y + 8).setDepth(this.player.y + 10)
+		updateHeroDirectionalState(this, vx, vy, performance.now())
 		this.updateVillageNpcs(dt)
 
 		if (this.questArrow) this.questArrow.setVisible(false)

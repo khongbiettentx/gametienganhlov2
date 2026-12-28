@@ -5,6 +5,8 @@ import {
 	attachMapPerformanceAndSprint,
 	attachSubzoneSystem,
 	attachGroundQuestTrail,
+	attachLivingWaterEffects,
+	updateHeroDirectionalState,
 	getBuildingDef,
 	ZONE_FRAMING_KIT,
 	addLivingWaterfall,
@@ -247,6 +249,7 @@ export default class ThienGioiScene extends Phaser.Scene {
 		exitBtn.on('pointerdown', () => this.exitToLobby());
 
 		attachSubzoneSystem(this, 'thien_gioi');
+		attachLivingWaterEffects(this, 'thien_gioi');
 		attachMapPerformanceAndSprint(this, { baseSpeed: 255, sprintMult: 1.75, swordMult: 3.5 });
 		attachMinimapAndWorldMap(this, {
 			worldW: WORLD_W, worldH: WORLD_H, currentKey: 'ThienGioiScene',
@@ -379,14 +382,12 @@ export default class ThienGioiScene extends Phaser.Scene {
 			const len = Math.hypot(vx, vy);
 			const speed = this.getMoveSpeed ? this.getMoveSpeed() : 255;
 			this.moveWithCollision((vx / len) * speed * dt, (vy / len) * speed * dt);
-			if (vx < 0) this.player.setFlipX(true); else if (vx > 0) this.player.setFlipX(false);
 			if (this.player.anims.currentAnim?.key !== this.avatarCfg.anims.walk.key) this.player.play(this.avatarCfg.anims.walk.key);
 		} else if (this.player.anims.currentAnim?.key !== this.avatarCfg.anims.idle.key) {
 			this.player.play(this.avatarCfg.anims.idle.key);
 		}
 
-		this.player.setDepth(this.player.y);
-		this.playerShadow.setPosition(this.player.x, this.player.y + 2).setDepth(this.player.y - 2);
+		updateHeroDirectionalState(this, vx, vy, performance.now());
 
 		let nearest = null, minD = Infinity;
 		for (const it of this.interactables) {

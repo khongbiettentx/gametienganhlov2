@@ -5,6 +5,8 @@ import {
 	attachMapPerformanceAndSprint,
 	attachSubzoneSystem,
 	attachGroundQuestTrail,
+	attachLivingWaterEffects,
+	updateHeroDirectionalState,
 	getBuildingDef,
 	ZONE_FRAMING_KIT,
 	addLivingWaterfall,
@@ -138,7 +140,6 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 			floraKeys: [
 				'sm_flora_pine', 'sm_flora_peach', 'sm_flora_bamboo_tall', 'sm_flora_bamboo_low',
 				'sm_flora_bush', 'sm_flora_flower_bush', 'sm_flora_grass',
-				'sm_flora_rock_lg', 'sm_flora_rock_md', 'sm_flora_rock_sm',
 				'lm_tree_cliff_pine', 'lm_tree_willow', 'lm_flower_garden',
 				'var_tree_ancient_pine', 'var_tree_maple_gold', 'var_bush_blossom',
 			],
@@ -567,6 +568,7 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 		bestBtn.on('pointerdown', () => this.openDomModal((ui, done) => ui.showBestiary100?.(done)))
 
 		attachSubzoneSystem(this, 'son_mon')
+		attachLivingWaterEffects(this, 'son_mon')
 		attachMapPerformanceAndSprint(this, { baseSpeed: 245, sprintMult: 1.75, swordMult: 3.5 })
 		attachMinimapAndWorldMap(this, {
 			worldW: WORLD_W,
@@ -838,12 +840,9 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 			const len = Math.hypot(vx, vy)
 			const speed = this.getMoveSpeed ? this.getMoveSpeed() : 245
 			this.moveWithCollision((vx / len) * speed * dt, (vy / len) * speed * dt)
-			if (vx !== 0) this.player.setFlipX(vx < 0)
 		}
 
-		this.player.setDepth(this.player.y)
-		if (this.playerShadow) this.playerShadow.setPosition(this.player.x, this.player.y + 2).setDepth(this.player.y - 1)
-		this.playerLabel.setPosition(this.player.x, this.player.y + 8).setDepth(this.player.y + 10)
+		updateHeroDirectionalState(this, vx, vy, performance.now())
 		if (this.masterLabel && this.masterPos) {
 			this.masterLabel.setVisible(Phaser.Math.Distance.Between(this.player.x, this.player.y, this.masterPos.x, this.masterPos.y) <= 140)
 		}

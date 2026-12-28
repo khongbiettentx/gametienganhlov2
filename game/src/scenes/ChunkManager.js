@@ -49,7 +49,7 @@ export default class ChunkManager {
 		this.seed = cfg.seed || 101
 		this.tilesetKey = cfg.tilesetKey
 		this.tiles = cfg.tiles || { base: 0, alt: 0, road: 1, plaza: 2, water: 4, bank: 5 }
-		this.floraKeys = (cfg.floraKeys || []).filter((k) => scene.textures.exists(k))
+		this.floraKeys = (cfg.floraKeys || []).filter((k) => scene.textures.exists(k) && !/rock|pillar|crystal|pebble|boulder|bones/i.test(k))
 		const rawCliffs = Array.isArray(cfg.cliffKeys) && cfg.cliffKeys.length ? cfg.cliffKeys : (cfg.cliffKey ? [cfg.cliffKey] : [])
 		this.cliffKeys = rawCliffs.filter((k) => scene.textures.exists(k))
 		this.cliffKey = this.cliffKeys[0] || null
@@ -212,15 +212,12 @@ export default class ChunkManager {
 	}
 
 	getTileIdAt(wx, wy) {
-		// 1. Sông dọc thẳng gọn có bờ (ngắt sạch tại vị trí cầu)
+		// 1. Sông dọc thẳng gọn có bờ — LUÔN chảy liên tục NGAY DƯỚI mọi cây cầu (không ngắt nước dưới cầu!)
 		for (const river of this.rivers) {
 			const rx = this.riverCenterX(river, wy)
 			const distR = Math.abs(wx - rx)
-			const onBridgeSpan = river.bridgeYs.some((by) => Math.abs(wy - by) <= 96)
-			if (!onBridgeSpan) {
-				if (distR <= river.halfW) return this.tiles.water
-				if (distR <= river.halfW + 32) return this.tiles.bank
-			}
+			if (distR <= river.halfW) return this.tiles.water
+			if (distR <= river.halfW + 32) return this.tiles.bank
 		}
 
 		// 2. Sân gạch/đá hình chữ nhật bo viền sắc nét (chừa ô trống tại giao điểm đường trục)
@@ -424,7 +421,7 @@ export default class ChunkManager {
 			}
 		}
 
-		// 3. Framing cliffs & outer border (keep away from courtyards, roads, and rivers)
+		// 3. Vách núi CHỈ đặt ở mép biên map 16K×12K (CẤM rải mỏm đá lổn nhổn giữa bãi đất!)
 		const placed = []
 		const canPlaceLocal = (wx, wy, r) => {
 			for (let i = 0; i < placed.length; i++) {
@@ -437,49 +434,46 @@ export default class ChunkManager {
 			return true
 		}
 		const rng = mulberry32(hashSeed(this.seed, cx, cy))
-		const eb = this.estateBounds
-		if (this.cliffKeys.length) {
+		const isBorderChunk = (cx === 0 || cx === CHUNKS_X - 1 || cy === 0 || cy === CHUNKS_Y - 1)
+		if (this.cliffKeys.length && isBorderChunk) {
 			for (let gy = 0; gy < 4; gy++) {
 				for (let gx = 0; gx < 4; gx++) {
 					const wx = originX + gx * 256 + 128 + (rng() - 0.5) * 44
 					const wy = originY + gy * 256 + 128 + (rng() - 0.5) * 40
 					if (wx < originX + 84 || wx > originX + CHUNK_SIZE - 84 || wy < originY + 100 || wy > originY + CHUNK_SIZE - 84) continue
-					const onOuterEstateRim = (wx < eb.x0 + 180 || wx > eb.x1 - 180 || wy < eb.y0 + 180 || wy > eb.y1 - 180)
-					if (!onOuterEstateRim && !this.isOnRidge(wx, wy, 90)) continue
-					if (this.isInCourtyard(wx, wy, 120) || this.isOnRoad(wx, wy, 145) || this.isInRiver(wx, wy, 72) || this.isNearBridge(wx, wy, 180) || this.isExcluded(wx, wy, 80)) continue
-					if (!canPlaceLocal(wx, wy, 108)) continue
+					if (!canPlaceLocal(wx, wy, 118)) continue
 					const ck = this.cliffKeys[Math.floor(rng() * this.cliffKeys.length)]
-					const sc = 0.88 + rng() * 0.22
+					const sc = 0.92 + rng() * 0.22
 					const sh = addContactShadow(this.scene, wx, wy - 4, 152 * sc, 30 * sc, wy - 6)
 					const sp = this.scene.add.image(wx, wy, ck).setOrigin(0.5, 1).setScale(sc).setFlipX(rng() > 0.5).setDepth(wy)
 					objects.push(sh, sp)
 					colliders.push({ x: wx, y: wy - 24, hw: 62 * sc, hh: 30 * sc })
-					placed.push({ x: wx, y: wy, r: 108 * sc })
+					placed.push({ x: wx, y: wy, r: 118 * sc })
 				}
 			}
 		}
 
-		// 4. Tight framing flora hugging the outer rim of courtyards & roads (zero bald grass!)
+		// 4. Hàng cây/hoa đóng khung sạch quanh mép ngoài các sân & đường (0 mỏm đá rác giữa bãi trống!)
 		if (this.floraKeys.length) {
-			const attempts = Math.max(24, Math.round(this.density * 2.6))
-			const target = Math.max(10, Math.min(18, Math.round(this.density * 1.35)))
+			const attempts = Math.max(20, Math.round(this.density * 2.2))
+			const target = Math.max(8, Math.min(14, Math.round(this.density * 1.1)))
 			let count = 0
 			for (let a = 0; a < attempts && count < target; a++) {
 				const wx = originX + 80 + rng() * (CHUNK_SIZE - 160)
 				const wy = originY + 100 + rng() * (CHUNK_SIZE - 180)
-				if (this.isInCourtyard(wx, wy, 48) || this.isOnRoad(wx, wy, this.roadHalfW + 32) || this.isInRiver(wx, wy, 44) || this.isNearBridge(wx, wy, 130) || this.isExcluded(wx, wy, 48)) continue
-				const nearCourtyard = this.distToNearestCourtyardEdge(wx, wy) <= 380
-				if (!nearCourtyard && rng() > 0.55) continue
-				if (!canPlaceLocal(wx, wy, 76)) continue
+				if (this.isInCourtyard(wx, wy, 56) || this.isOnRoad(wx, wy, this.roadHalfW + 38) || this.isInRiver(wx, wy, 52) || this.isNearBridge(wx, wy, 140) || this.isExcluded(wx, wy, 64)) continue
+				const nearCourtyard = this.distToNearestCourtyardEdge(wx, wy) <= 280
+				if (!nearCourtyard) continue
+				if (!canPlaceLocal(wx, wy, 88)) continue
 				const key = this.floraKeys[Math.floor(rng() * this.floraKeys.length)]
-				const sc = 0.84 + rng() * 0.24
-				const isSolid = /tree|pine|bamboo_tall|banyan|rock_lg|boulder|pillar|crystals|maple/.test(key)
+				const sc = 0.86 + rng() * 0.2
+				const isSolid = /tree|pine|bamboo_tall|banyan|maple/.test(key)
 				const sh = addContactShadow(this.scene, wx, wy - 2, 66 * sc, 16 * sc, wy - 3)
 				const sp = this.scene.add.image(wx, wy, key).setOrigin(0.5, 1).setScale(sc).setFlipX(rng() > 0.5).setDepth(wy)
 				objects.push(sh, sp)
 				if (windRe.test(key)) trackWind(sp, wx, wy)
 				if (isSolid) colliders.push({ x: wx, y: wy - 12, hw: 20 * sc, hh: 10 })
-				placed.push({ x: wx, y: wy, r: 78 })
+				placed.push({ x: wx, y: wy, r: 88 })
 				count++
 			}
 		}

@@ -152,6 +152,11 @@ for (const zone of zones) {
 				if (forbid.some((p) => blds[i].key === p || blds[i].key.startsWith(p))) {
 					errs.push(`Kiến trúc lẫn vùng ${blds[i].id}: key=${blds[i].key} không hợp biome ${zone}`)
 				}
+				if (blds[i].id === 'tk_corridor_pav' || /bridge/i.test(blds[i].key)) {
+					if (blds[i].solid !== false || !(blds[i].depth < 20)) {
+						errs.push(`Cầu ${blds[i].id} phải có solid:false và depth < 20 (hiện solid=${blds[i].solid}, depth=${blds[i].depth})`)
+					}
+				}
 			}
 		}
 
@@ -184,8 +189,24 @@ for (const zone of zones) {
 		if (actionsSeen.size < 3) {
 			errs.push(`Vùng ${zone} chỉ có ${actionsSeen.size} loại hành động NPC (cần >= 3)`)
 		}
+		// 4b. Cấm NPC đè chồng (< 48px) & thống kê cặp tương tác xã hội (<= 165px)
+		let socialPairs = 0
+		for (let i = 0; i < npcs.length; i++) {
+			for (let j = i + 1; j < npcs.length; j++) {
+				const d = Math.hypot(npcs[i].x - npcs[j].x, npcs[i].y - npcs[j].y)
+				if (d < 48) {
+					errs.push(`NPC chồng lên nhau (${Math.round(d)}px < 48px): ${npcs[i].id} ↔ ${npcs[j].id}`)
+				} else if (d <= 165) {
+					socialPairs++
+				}
+			}
+		}
+		if (socialPairs < 3) {
+			errs.push(`Vùng ${zone} chỉ có ${socialPairs} cặp NPC tương tác <= 165px (cần >= 3)`)
+		}
 
-		// 5. Không đặt quái trong khu an toàn (bounds safe:true & cách teleport safe >= 450px)
+		// 5. Không đặt quái trong khu an toàn (bounds safe:true & cách teleport safe >= 450px & SAFE_ZONE_RADIUS=420 quanh mọi NPC)
+		const SAFE_ZONE_RADIUS = 420
 		const safeSubs = subs.filter((s) => s.safe)
 		for (const p of data.patrolSpots || []) {
 			for (const ss of safeSubs) {
@@ -195,6 +216,12 @@ for (const zone of zones) {
 				const dt = Math.hypot(p.x - ss.teleport.x, p.y - ss.teleport.y)
 				if (dt < 450) {
 					errs.push(`Quái (${p.x},${p.y}) quá gần điểm an toàn ${ss.id} (${Math.round(dt)}px < 450px)`)
+				}
+			}
+			for (const n of npcs) {
+				const dn = Math.hypot(p.x - n.x, p.y - n.y)
+				if (dn < SAFE_ZONE_RADIUS) {
+					errs.push(`Quái (${p.x},${p.y}) xâm phạm SAFE_ZONE_RADIUS quanh NPC ${n.id} (${Math.round(dn)}px < ${SAFE_ZONE_RADIUS}px)`)
 				}
 			}
 		}
@@ -226,7 +253,14 @@ for (const zone of zones) {
 			}
 			return Number.isFinite(md) ? Math.round(md) : 0
 		})()
-		console.log(`✅ [${zone}] PASS — subzones=5, courtyards=5 (gap 320–384px), buildings=${blds} (${existing} cũ + ${addedB} mới, minDist=${minDist}px), addedNpcs=${data.addedNpcs.length} (anchored), corridorHerbs=${(data.corridorHerbs || []).length}, patrols=${(data.patrolSpots || []).length}`)
+		let socialPairs = 0
+		const ns = data.addedNpcs
+		for (let i = 0; i < ns.length; i++) {
+			for (let j = i + 1; j < ns.length; j++) {
+				if (Math.hypot(ns[i].x - ns[j].x, ns[i].y - ns[j].y) <= 165) socialPairs++
+			}
+		}
+		console.log(`✅ [${zone}] PASS — subzones=5, courtyards=5 (gap 320–384px), buildings=${blds} (${existing} cũ + ${addedB} mới, minDist=${minDist}px), addedNpcs=${ns.length} (pairs=${socialPairs}), corridorHerbs=${(data.corridorHerbs || []).length}, patrols=${(data.patrolSpots || []).length}`)
 	}
 }
 

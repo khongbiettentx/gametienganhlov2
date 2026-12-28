@@ -1,8 +1,8 @@
 # Tiến độ Phát triển Game: Kiếm Khách Chuyển Sinh – Bí Mật Cổ Ngữ
 
-- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K (`a6ff1e4`, `d45b801`), Polish World (`aa7eeb1`), UI Overhaul 5 màn hình (`ff3b515`), Cleanup (`963ca1d`), Nâng cấp 6/6 vùng (`aaa27b8`..`2625696`), Grand Architecture (`06665e3`), 4 Quy luật Bố cục Khế Linh Đạo (`3a23975`), **Sửa dứt điểm 6 lỗi hiển thị & va chạm (khóa biome NPC/kiến trúc 6 vùng, chuẩn hóa scale `HERO=2.15`/`NPC=1.85`, bỏ icon trang bị lơ lửng, cầu depth=8 + va chạm nước cứng + bay `Ngự Kiếm [F]`, thác nước vách đá + hồ nước rêu ngoài nền gạch, đủ 7 hành động NPC)**
+- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K (`a6ff1e4`, `d45b801`), Polish World (`aa7eeb1`), UI Overhaul 5 màn hình (`ff3b515`), Cleanup (`963ca1d`), Nâng cấp 6/6 vùng (`aaa27b8`..`2625696`), Grand Architecture (`06665e3`), 4 Quy luật Bố cục Khế Linh Đạo (`3a23975`), Sửa 6 lỗi hiển thị & va chạm (`a93ee02`), **7 nâng cấp gameplay & thế giới sống (fix cắt nhân vật & hướng đi, kiếm bay thật `kiem.png` khi `Ngự Kiếm [F]`, nước động gợn/lấp lánh/bọt bờ, xóa đá/cột rác & dựng 3 tiểu khu `Dược Viên / Bãi Tu Luyện / Báu Vật Cổ Ngữ` cả 6 vùng, cầu hồ sen Tàng Kinh Các trên nước thật, `SAFE_ZONE_RADIUS >= 420px`, cụm NPC tương tác + thoại nền tiếng Anh + tia lửa giao kiếm + phản ứng `<= 96px`)**
 - `DANG_LAM_DO:` Không
-- `BUOC_TIEP_THEO:` Chơi thử & đánh giá thực tế 6 vùng thế giới mở mới
+- `BUOC_TIEP_THEO:` Tải lại (`F5`) trên `http://localhost:8000/` để kiểm tra trực quan 7 nâng cấp mới trên cả 6 vùng
 - `ASSET_MOI:` Giữ nguyên toàn bộ asset hiện có (không sinh sprite mới); đã kiểm toán thành phần rời trên toàn bộ 24 `grand_*.png` và giữ nguyên đèn lồng/ghế/tia lửa gốc sau khi dọn 7 ảnh lỗi cắt ở `3a23975`
 - `TON_DONG:` Xem `CAN_VE.md` (`walk_N` của `thon_truong`/`tieu_thuong`, video Flow `24 tín dụng/clip`) và `BUGS.md` (6/6 đã sửa)
 
@@ -277,5 +277,17 @@
   - **Ma Vực:** `[4,1,6,3,1]` = 15 (vòng tròn 6 điểm Làng Cháy!) · `minDist=560px` · +13 NPC
   - **Thiên Giới:** `[3,2,1,4,2]` = 12 · `minDist=640px` · +13 NPC
 - **QA:** `npm.cmd run build` (`61 modules`, `0` lỗi), `8/8` unit tests **PASS**, trình duyệt thực tế (`http://localhost:8000/`) **`0` console error**, **`0` HTTP 404/500** (`50/50`).
+
+---
+
+## 12. Hoàn thiện 7 Nâng cấp Nhân vật, Kiếm Bay, Nước Động, 3 Tiểu Khu & Cư Dân Sống
+1. **Nhân vật chính không cắt người & đổi hướng mượt (`MapNavigation.js`):** Thêm `updateHeroDirectionalState(scene, vx, vy, time)` xóa crop mỗi frame, cập nhật `heroDirAngle`/`heroFacing`/`flipX`/độ nghiêng dọc, đồng bộ `depth` (`y + 450` khi bay, `y + 4` khi đi bộ), bóng đổ & nhãn tên trên cả 6 scene.
+2. **Thanh kiếm thật khi `Ngự Kiếm [F]` (`MapNavigation.js`):** Tải `assets/items/kiem.png` (`fly_sword_jade`) xoay theo 8 hướng (`ang - 3π/4`), nâng `origin` tạo độ lơ lửng (`flyLift`) kèm bóng mờ dưới mặt đất, `sword.depth < player.depth`, vệt linh khí ở đuôi kiếm (tắt khi hạ cánh) và gợn sóng khi bay lướt qua mặt nước.
+3. **Hiệu ứng nước sống động (Camera-Culled):** `attachLivingWaterEffects(scene, zoneKey)` chạy pool cố định 20 vệt chảy + 14 điểm lấp lánh trên sông/suối theo màu từng biome (`WATER_FX_PALETTE`), kèm gợn sóng nhỏ khi đi bộ sát mép nước (`<= 28px`).
+4. **Dọn đá/cột rác & dựng 3 tiểu khu có công năng (`ChunkManager.js`, `CourtyardLayout.js`):** Loại bỏ `/rock|pillar|crystal|pebble|boulder|bones/i` khỏi `floraKeys` (vách đá chỉ ở rìa ngoài map), tạo 3 tiểu khu có biển tên ở mọi vùng (`Dược Viên` 4 `spirit_herb` hái được, `Bãi Tu Luyện` thiền nhận linh khí, `Báu Vật Cổ Ngữ` rương + bia cổ).
+5. **Khóa luật cầu trên nước (`ChunkManager.js`, `TangKinhCacScene.js`):** Sông luôn vẽ liên tục bên dưới mọi cầu; bổ sung kênh Hồ Sen thật (`420×164 px`, `depth = 4`, lá sen, cá chép koi, va chạm `isWater: true` hai bên) dưới `tk_corridor_pav` (`solid: false, depth: 8`).
+6. **`SAFE_ZONE_RADIUS = 420px` (`worldExpansion.js`, `verify_world_layout.mjs`):** Dời toàn bộ `patrolSpots` ở cả 5 vùng chiến đấu ra ngoài khu an toàn và cách mọi NPC (kể cả NPC inline trong scene) tối thiểu `478 px`.
+7. **NPC cộng đồng sống (`MapNavigation.js`, `worldExpansion.js`):** Sửa lỗi chồng `sm_add_16`/`sm_add_17` (`12px` → `104px`), gom cặp/nhóm NPC đối diện `88–104 px` trước công trình cả 6 vùng (`pairs`: `10 / 6 / 4 / 5 / 6 / 5`), bật bong bóng thoại nền 6–12s kèm từ vựng tiếng Anh + icon (`!`, `?`, `...`, `♪`, `⚔`), tia lửa giao kiếm giữa cặp `spar` (`<= 155px`) và phản ứng dừng quay mặt + chào khi người chơi lại gần (`<= 96px`).
+- **Kiểm định CLI:** `npm.cmd run build` (`62 modules`, `0` lỗi), `node --test scripts/test_battle_rules.mjs` (**8/8 PASS**), `node scripts/verify_world_layout.mjs all` (**6/6 PASS**, kiểm tra thêm `tk_corridor_pav`, chống chồng NPC `< 48px`, cặp xã hội `<= 165px`, và `SAFE_ZONE_RADIUS = 420px`). Chưa chạy lại kiểm tra trình duyệt cho đợt commit này (tab trước người dùng đang nắm quyền điều khiển).
 
 

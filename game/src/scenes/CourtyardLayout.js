@@ -4,6 +4,9 @@ import Phaser from 'phaser'
 import { ZONE_SUBZONES, getZoneRoads, getZoneRivers } from '../data/subzones.js'
 import { WORLD_EXPANSION } from '../data/worldExpansion.js'
 import SpatialGuard, { distToSegment } from '../utils/SpatialGuard.js'
+import progress from '../progress.js'
+import { storyProgress } from '../ui/cutscenes.js'
+import { isAnyDomModalOpen, wasModalClosedRecently } from '../ui/modalManager.js'
 import { addContactShadow, addWarmGlow, createAnimatedProp, registerWindFlora } from './MapNavigation.js'
 
 export const ZONE_FRAMING_KIT = {
@@ -285,6 +288,151 @@ export function decorateCourtyardFramework(scene, zoneKey) {
 				}
 			}
 		}
+	}
+
+	// 4. Biến khoảng đất trống thừa thành 3 tiểu khu CÓ CÔNG NĂNG thật (Dược Viên, Bãi Tu Luyện, Rương Báu & Bia Cổ)
+	spawnRegionalMicroZones(scene, zoneKey, guard)
+}
+
+function addMicroSign(scene, x, y, label) {
+	const tag = scene.add
+		.text(x, y, label, {
+			fontFamily: '"Noto Serif", Georgia, serif',
+			fontSize: '11.5px',
+			fontStyle: 'bold',
+			color: '#fef3c7',
+			backgroundColor: 'rgba(27, 30, 43, 0.90)',
+			padding: { x: 8, y: 3 },
+		})
+		.setOrigin(0.5, 1)
+		.setDepth(Math.max(12, y))
+	if (scene.cullables) scene.cullables.push(tag)
+	return tag
+}
+
+export function spawnRegionalMicroZones(scene, zoneKey, guard) {
+	const kit = ZONE_FRAMING_KIT[zoneKey] || ZONE_FRAMING_KIT.son_mon
+	const hasTex = (k) => Boolean(k && scene.textures.exists(k))
+	const notify = (msg) => {
+		if (scene.showNotice) scene.showNotice(msg)
+		else if (scene.showBanner) scene.showBanner(msg)
+		else if (scene.showToastBanner) scene.showToastBanner(msg)
+	}
+
+	// A. 🌿 Dược Viên (cụm 4 Linh Thảo hái được dọc bờ Tây → Bắc)
+	const gx = zoneKey === 'truc_lam' ? 4160 : 4192
+	const gy = zoneKey === 'truc_lam' ? 4700 : 4820
+	if (!guard || guard.canPlace(gx, gy, 110, 10)) {
+		const gBg = scene.add.graphics().setDepth(4)
+		gBg.fillStyle(kit.curbOuterColor, 0.85)
+		gBg.fillRoundedRect(gx - 122, gy - 72, 244, 144, 12)
+		gBg.fillStyle(kit.medallionOuter, 0.34)
+		gBg.fillRoundedRect(gx - 114, gy - 64, 228, 128, 10)
+		gBg.lineStyle(2, kit.medallionGold, 0.72)
+		gBg.strokeRoundedRect(gx - 114, gy - 64, 228, 128, 10)
+		if (scene.cullables) scene.cullables.push(gBg)
+		addMicroSign(scene, gx, gy - 78, '🌿 Dược Viên')
+		if (hasTex('spirit_herb')) {
+			[[-62, -20], [62, -20], [-62, 34], [62, 34]].forEach(([ox, oy], idx) => {
+				const hx = gx + ox
+				const hy = gy + oy
+				const spr = scene.add.image(hx, hy, 'spirit_herb').setOrigin(0.5, 1).setScale(1.04).setDepth(hy).setInteractive({ useHandCursor: true })
+				registerWindFlora(scene, spr, { mode: 'bob', baseY: hy, amp: 3.5, freq: 2.0 + idx * 0.2 })
+				if (scene.cullables) scene.cullables.push(spr)
+				let picked = false
+				const pick = () => {
+					if (picked || isAnyDomModalOpen() || wasModalClosedRecently()) return
+					picked = true
+					spr.destroy()
+					progress.reward(12, 12)
+					scene.zoneHud?.refresh?.()
+					notify('🌿 Thu hoạch Dược Viên! +12 KN · +12 💎')
+				}
+				spr.on('pointerdown', pick)
+				scene.interactables?.push?.({ id: `mz_herb_${zoneKey}_${idx}`, x: hx, y: hy, radius: 74, label: '[E] Hái Linh Thảo', prompt: '[E] hoặc Click: Thu hoạch Linh Thảo Dược Viên', callback: pick, onTrigger: pick, target: spr })
+			})
+		}
+		guard?.reserve?.(gx, gy, 128, 'mz_herb_garden')
+	}
+
+	// B. 🧘 Bãi Tu Luyện (vòng tĩnh tọa linh khí bên bờ Đông Nam)
+	const mx = 8040
+	const my = 7200
+	if (!guard || guard.canPlace(mx, my, 96, 10)) {
+		const mBg = scene.add.graphics().setDepth(5)
+		mBg.fillStyle(kit.medallionGold, 0.85)
+		mBg.fillEllipse(mx, my, 152, 92)
+		mBg.fillStyle(kit.medallionOuter, 0.92)
+		mBg.fillEllipse(mx, my, 136, 78)
+		mBg.lineStyle(2, kit.medallionInner, 0.72)
+		mBg.strokeEllipse(mx, my, 96, 54)
+		if (scene.cullables) scene.cullables.push(mBg)
+		addMicroSign(scene, mx, my - 58, '🧘 Bãi Tu Luyện')
+		if (hasTex(kit.lanternKey)) {
+			for (const side of [-1, 1]) {
+				const lx = mx + side * 88
+				const ly = my - 12
+				const lSpr = createAnimatedProp(scene, lx, ly, kit.lanternKey, { scale: 0.78, depth: ly })
+				if (lSpr && /lantern|den/i.test(kit.lanternKey)) registerWindFlora(scene, lSpr, { mode: 'lantern', amp: 0.035 })
+				addWarmGlow(scene, lx, ly - 26, 44, kit.glowColor, 0.2)
+			}
+		}
+		let lastMed = 0
+		const meditate = () => {
+			if (isAnyDomModalOpen() || wasModalClosedRecently()) return
+			const now = Date.now()
+			if (now - lastMed < 15000) {
+				notify('🧘 Tâm thần đang thư thái — chờ chút nữa để tĩnh tọa tiếp nhé!')
+				return
+			}
+			lastMed = now
+			progress.reward(15, 8)
+			scene.zoneHud?.refresh?.()
+			notify('🧘 Tĩnh tọa tại Bãi Tu Luyện! +15 KN · +8 💎')
+		}
+		const padZone = scene.add.ellipse(mx, my, 120, 68, 0x7dd3fc, 0.06).setDepth(6).setInteractive({ useHandCursor: true })
+		padZone.on('pointerdown', meditate)
+		scene.interactables?.push?.({ id: `mz_med_${zoneKey}`, x: mx, y: my, radius: 98, label: '[E] Tĩnh tọa Tu Luyện', prompt: '[E] hoặc Click: Tĩnh tọa tại Bãi Tu Luyện (+15 KN)', callback: meditate, onTrigger: meditate, target: padZone })
+		guard?.reserve?.(mx, my, 108, 'mz_meditate')
+	}
+
+	// C. 📦 Rương Báu & Bia Cổ (bờ Đông Bắc sau cầu Bắc)
+	const cx = 8040
+	const cy = 4544
+	const chestId = `mz_secret_${zoneKey}`
+	if (!guard || guard.canPlace(cx, cy, 88, 10)) {
+		const cBg = scene.add.graphics().setDepth(4)
+		cBg.fillStyle(kit.curbColor, 0.88)
+		cBg.fillRoundedRect(cx - 92, cy - 52, 184, 104, 10)
+		cBg.fillStyle(kit.medallionInner, 0.22)
+		cBg.fillRoundedRect(cx - 84, cy - 44, 168, 88, 8)
+		if (scene.cullables) scene.cullables.push(cBg)
+		addMicroSign(scene, cx, cy - 62, '📦 Báu Vật Cổ Ngữ')
+		if (!storyProgress.isChestOpened(chestId)) {
+			const cKey = zoneKey === 'tuyet_son' ? 'ts_prop_ruong_bang' : zoneKey === 'ma_vuc' ? 'mv_prop_ruong_ma' : zoneKey === 'thien_gioi' ? 'tg_prop_ruong_tien' : zoneKey === 'tang_kinh_cac' ? 'tk_prop_ruong_vang' : 'tl_prop_ruong_dong'
+			const spr = hasTex(cKey)
+				? createAnimatedProp(scene, cx - 28, cy + 12, cKey, { scale: 1.0, depth: cy + 12 })
+				: scene.add.text(cx - 28, cy + 12, '📦', { fontSize: '28px' }).setOrigin(0.5, 1).setDepth(cy + 12)
+			spr?.setInteractive?.({ useHandCursor: true })
+			let opened = false
+			const open = () => {
+				if (opened || isAnyDomModalOpen() || wasModalClosedRecently()) return
+				opened = true
+				storyProgress.markChestOpened(chestId)
+				spr?.destroy?.()
+				progress.reward(55, 95)
+				scene.zoneHud?.refresh?.()
+				notify('📦 Mở Rương Báu Cổ Ngữ! +95 💎 · +55 KN')
+			}
+			spr?.on?.('pointerdown', open)
+			scene.interactables?.push?.({ id: chestId, x: cx - 28, y: cy + 12, radius: 82, label: '[E] Mở Rương Báu', prompt: '[E] hoặc Click: Mở Rương Báu Cổ Ngữ', callback: open, onTrigger: open, target: spr })
+		}
+		if (hasTex('lm_stele_lore')) {
+			const st = scene.add.image(cx + 42, cy + 10, 'lm_stele_lore').setOrigin(0.5, 1).setScale(0.76).setDepth(cy + 10).setInteractive({ useHandCursor: true })
+			st.on('pointerdown', () => notify('📜 Bia Cổ: “Mỗi khu đất trống đều ẩn chứa cơ duyên cho kẻ biết khám phá!”'))
+			if (scene.cullables) scene.cullables.push(st)
+		}
+		guard?.reserve?.(cx, cy, 96, 'mz_treasure')
 	}
 }
 

@@ -98,9 +98,38 @@ export function attachMapPerformanceAndSprint(scene, { baseSpeed = 260, sprintMu
 		scene.cameras.main.setZoom(1);
 	}
 
-	// Kiếm quang + mây dưới chân khi Ngự Kiếm Phi Hành
-	const swordBlade = scene.add.rectangle(0, 0, 56, 7, 0x7dd3fc, 0.92).setStrokeStyle(1.5, 0xfef08a, 1).setDepth(5).setVisible(false);
-	const swordCloud = scene.add.ellipse(0, 0, 68, 22, 0xe0f2fe, 0.55).setDepth(4).setVisible(false);
+	// Phi kiếm thật (assets/items/kiem.png) + hào quang kiếm + mây dưới chân khi Ngự Kiếm [F]
+	const ensureSwordTex = () => scene.textures.exists('fly_sword_jade');
+	const swordCloud = scene.add.ellipse(0, 0, 74, 24, 0xe0f2fe, 0.5).setDepth(4).setVisible(false);
+	const swordGlow = scene.add.ellipse(0, 0, 68, 18, 0x38bdf8, 0.38).setBlendMode(Phaser.BlendModes.ADD).setDepth(5).setVisible(false);
+	let swordSprite = ensureSwordTex()
+		? scene.add.image(0, 0, 'fly_sword_jade').setOrigin(0.5, 0.5).setScale(1.36).setDepth(6).setVisible(false)
+		: scene.add.rectangle(0, 0, 66, 8, 0x7dd3fc, 0.94).setStrokeStyle(1.5, 0xfef08a, 1).setDepth(6).setVisible(false);
+	if (!ensureSwordTex() && SAMPLE_ASSETS.items?.kiem) {
+		scene.load.image('fly_sword_jade', SAMPLE_ASSETS.items.kiem);
+		safeQueueLoad(scene, () => {
+			if (!scene.sys || !scene.textures.exists('fly_sword_jade')) return;
+			swordSprite?.destroy?.();
+			swordSprite = scene.add.image(0, 0, 'fly_sword_jade').setOrigin(0.5, 0.5).setScale(1.36).setDepth(6).setVisible(Boolean(scene.isFlyingSword));
+		});
+	}
+	scene.heroDirAngle = 0;
+	scene.heroFacing = 'E';
+	scene.__flyLift = 0;
+
+	const resetLandingVisuals = () => {
+		scene.__flyLift = 0;
+		swordSprite?.setVisible?.(false);
+		swordGlow.setVisible(false);
+		swordCloud.setVisible(false);
+		if (scene.player?.active) {
+			scene.player.setOrigin(0.5, 1);
+			scene.player.setCrop?.();
+		}
+		if (scene.playerShadow?.active) {
+			scene.playerShadow.setAlpha(0.92).setScale(1);
+		}
+	};
 	const nudgeOffWaterIfNeeded = () => {
 		if (!scene.player || !scene.overlapsCollider) return;
 		if (!scene.overlapsCollider(scene.player.x, scene.player.y)) return;
@@ -121,14 +150,16 @@ export function attachMapPerformanceAndSprint(scene, { baseSpeed = 260, sprintMu
 	const toggleFlyingSword = () => {
 		const next = !scene.isFlyingSword;
 		scene.isFlyingSword = next;
-		if (!next) nudgeOffWaterIfNeeded();
+		if (!next) {
+			nudgeOffWaterIfNeeded();
+			resetLandingVisuals();
+		}
 		syncButtons();
 	};
 	scene.__disableFlyingSword = () => {
 		scene.isFlyingSword = false;
 		nudgeOffWaterIfNeeded();
-		swordBlade.setVisible(false);
-		swordCloud.setVisible(false);
+		resetLandingVisuals();
 		syncButtons();
 	};
 
@@ -197,31 +228,45 @@ export function attachMapPerformanceAndSprint(scene, { baseSpeed = 260, sprintMu
 		.setDepth(9250)
 		.setVisible(false);
 
-	// Bụi chạy / vệt kiếm quang nhẹ (pool giới hạn <= 14 hạt)
+	// Bụi chạy / vệt kiếm quang đuôi kiếm + gợn sóng nước khi lướt qua mặt nước
 	ensureSprintDustTexture(scene);
 	let dustTimer = 0;
+	let wakeTimer = 0;
 	const dustPool = [];
-	const spawnDust = (x, y, flying = false) => {
-		if (dustPool.length > 14) return;
+	const spawnDust = (x, y, flying = false, angle = 0) => {
+		if (dustPool.length > 18) return;
 		const puff = scene.add
 			.image(x, y - (flying ? 4 : 2), 'sprint_dust_puff')
-			.setDepth(Math.max(5, y - 4))
-			.setTint(flying ? 0x7dd3fc : 0xffffff)
-			.setAlpha(flying ? 0.85 : 0.65)
-			.setScale(flying ? 1.15 : 0.75);
+			.setDepth(flying ? Math.max(8, (scene.player?.depth || y) - 2) : Math.max(5, y - 4))
+			.setTint(flying ? (Math.random() > 0.35 ? 0x7dd3fc : 0xfef08a) : 0xffffff)
+			.setAlpha(flying ? 0.88 : 0.65)
+			.setScale(flying ? 1.1 : 0.72);
 		dustPool.push(puff);
 		scene.tweens.add({
 			targets: puff,
-			y: y - (flying ? 12 : 10),
-			scale: flying ? 1.85 : 1.45,
+			x: x - (flying ? Math.cos(angle) * 24 : 0),
+			y: y - (flying ? Math.sin(angle) * 18 + 4 : 10),
+			scale: flying ? 1.65 : 1.4,
 			alpha: 0,
-			duration: flying ? 360 : 320,
+			duration: flying ? 340 : 300,
 			ease: 'Cubic.out',
 			onComplete: () => {
 				puff.destroy();
 				const idx = dustPool.indexOf(puff);
 				if (idx >= 0) dustPool.splice(idx, 1);
 			},
+		});
+	};
+	const spawnWaterWake = (x, y) => {
+		const ring = scene.add.ellipse(x, y + 4, 24, 9, 0xe0f2fe, 0.14).setStrokeStyle(1.8, 0xe0f2fe, 0.78).setDepth(5);
+		scene.tweens.add({
+			targets: ring,
+			scaleX: 2.6,
+			scaleY: 2.1,
+			alpha: 0,
+			duration: 620,
+			ease: 'Sine.out',
+			onComplete: () => ring.destroy(),
 		});
 	};
 
@@ -261,22 +306,53 @@ export function attachMapPerformanceAndSprint(scene, { baseSpeed = 260, sprintMu
 		}
 		if (scene.player) {
 			const fw = Boolean(scene.isFlyingSword);
-			swordBlade.setVisible(fw);
+			swordSprite?.setVisible?.(fw);
+			swordGlow.setVisible(fw);
 			swordCloud.setVisible(fw);
 			if (fw) {
-				const hover = Math.sin((time || 0) * 0.008) * 3;
-				swordBlade.setPosition(scene.player.x, scene.player.y + 2 + hover).setDepth(Math.max(4, scene.player.y - 1));
-				swordCloud.setPosition(scene.player.x, scene.player.y + 6 + hover).setDepth(Math.max(3, scene.player.y - 2));
-				dustTimer += dt;
-				if (dustTimer >= 60) {
-					dustTimer = 0;
-					spawnDust(scene.player.x, scene.player.y + 4, true);
+				const flyLift = 26 + Math.sin((time || 0) * 0.007) * 4;
+				const ang = scene.heroDirAngle ?? 0;
+				scene.__flyLift = flyLift;
+				const baseDepth = scene.player.y + 450;
+				const frameH = (scene.player.height || 64) * (scene.player.scaleY || HERO_MAP_SCALE);
+				// Nâng toàn thân nhân vật lơ lửng bằng originY (giữ tọa độ player.x, player.y chính xác trên mặt đất!)
+				scene.player.setOrigin(0.5, 1 + flyLift / Math.max(64, frameH));
+				scene.player.setDepth(baseDepth);
+				const sy = scene.player.y - flyLift + 8;
+				swordSprite?.setPosition?.(scene.player.x, sy);
+				swordSprite?.setDepth?.(baseDepth - 1);
+				// kiem.png mũi kiếm hướng Tây-Nam (3π/4) → xoay đúng hướng bay 8 hướng!
+				if (swordSprite?.texture?.key === 'fly_sword_jade') {
+					swordSprite.setRotation(ang - (3 * Math.PI) / 4);
+				} else {
+					swordSprite?.setRotation?.(ang);
 				}
-			} else if (sprinting) {
+				swordGlow.setPosition(scene.player.x, sy + 2).setRotation(ang).setDepth(baseDepth - 2);
+				swordCloud.setPosition(scene.player.x, sy + 7).setDepth(baseDepth - 3);
+				if (scene.playerShadow?.active) {
+					scene.playerShadow.setPosition(scene.player.x, scene.player.y + 4).setAlpha(0.52).setScale(1.18).setDepth(Math.max(4, scene.player.y - 2));
+				}
+				if (scene.playerLabel?.active) {
+					scene.playerLabel.setPosition(scene.player.x, scene.player.y + 12).setDepth(baseDepth + 12);
+				}
 				dustTimer += dt;
-				if (dustTimer >= 95 && scene.player.anims?.currentAnim?.key?.includes('walk')) {
+				if (dustTimer >= 55) {
 					dustTimer = 0;
-					spawnDust(scene.player.x, scene.player.y, false);
+					spawnDust(scene.player.x - Math.cos(ang) * 32, sy - Math.sin(ang) * 26, true, ang);
+				}
+				wakeTimer += dt;
+				if (wakeTimer >= 150 && scene.chunkManager?.isInRiver?.(scene.player.x, scene.player.y, 6)) {
+					wakeTimer = 0;
+					spawnWaterWake(scene.player.x, scene.player.y);
+				}
+			} else {
+				if (scene.__flyLift) resetLandingVisuals();
+				if (sprinting) {
+					dustTimer += dt;
+					if (dustTimer >= 95 && scene.player.anims?.currentAnim?.key?.includes('walk')) {
+						dustTimer = 0;
+						spawnDust(scene.player.x, scene.player.y, false, 0);
+					}
 				}
 			}
 		}
@@ -363,12 +439,125 @@ export function attachMapPerformanceAndSprint(scene, { baseSpeed = 260, sprintMu
 	scene.events.on('update', onPerfUpdate);
 	scene.events.once('shutdown', () => {
 		scene.events.off('update', onPerfUpdate);
-		swordBlade.destroy();
+		swordSprite?.destroy?.();
+		swordGlow.destroy();
 		swordCloud.destroy();
 		dustPool.forEach((p) => p?.destroy());
 		dustPool.length = 0;
 	});
 	return { runBtn, swordBtn, fpsText };
+}
+
+// Cập nhật hướng 4/8 hướng, depth nguyên thân & gợn sóng mép nước cho Nhân vật chính (dùng chung cả 6 scene!)
+export function updateHeroDirectionalState(scene, vx, vy, time = 0) {
+	const pl = scene?.player;
+	if (!pl || !pl.active) return;
+	pl.setCrop?.();
+	const moving = vx !== 0 || vy !== 0;
+	if (moving) {
+		scene.heroDirAngle = Math.atan2(vy, vx);
+		if (Math.abs(vx) >= Math.abs(vy)) scene.heroFacing = vx < 0 ? 'W' : 'E';
+		else scene.heroFacing = vy < 0 ? 'N' : 'S';
+		if (vx !== 0) pl.setFlipX(vx < 0);
+	}
+	const fw = Boolean(scene.isFlyingSword);
+	if (fw) {
+		pl.setDepth(pl.y + 450);
+		pl.setScale(HERO_MAP_SCALE, HERO_MAP_SCALE);
+		pl.setRotation((vx !== 0 ? (vx < 0 ? -0.05 : 0.05) : 0));
+	} else {
+		pl.setOrigin(0.5, 1);
+		pl.setDepth(pl.y + 4);
+		if (moving && vy < 0 && vx === 0) {
+			pl.setScale(HERO_MAP_SCALE * 0.98, HERO_MAP_SCALE * 0.96);
+			pl.setRotation(Math.sin((time || 0) * 0.012) * 0.025);
+		} else if (moving && vy > 0 && vx === 0) {
+			pl.setScale(HERO_MAP_SCALE * 1.01, HERO_MAP_SCALE * 1.02);
+			pl.setRotation(Math.sin((time || 0) * 0.012) * 0.025);
+		} else {
+			pl.setScale(HERO_MAP_SCALE, HERO_MAP_SCALE);
+			pl.setRotation(0);
+		}
+		if (scene.playerShadow?.active) {
+			scene.playerShadow.setPosition(pl.x, pl.y + 2).setDepth(pl.y + 1);
+		}
+		if (scene.playerLabel?.active) {
+			scene.playerLabel.setPosition(pl.x, pl.y + 8).setDepth(pl.y + 14);
+		}
+		// Gợn sóng nhỏ khi bước sát mép sông
+		if (moving && scene.chunkManager?.isInRiver?.(pl.x, pl.y, 28)) {
+			const now = time || performance.now();
+			if (!scene.__lastShoreRip || now - scene.__lastShoreRip > 360) {
+				scene.__lastShoreRip = now;
+				const rip = scene.add.ellipse(pl.x, pl.y + 2, 18, 7, 0xe0f2fe, 0.14).setStrokeStyle(1.4, 0xffffff, 0.65).setDepth(5);
+				scene.tweens.add({ targets: rip, scaleX: 2.2, scaleY: 1.8, alpha: 0, duration: 540, onComplete: () => rip.destroy() });
+			}
+		}
+	}
+}
+
+const WATER_FX_PALETTE = {
+	son_mon: { wave: 0xbae6fd, glint: 0xffffff },
+	truc_lam: { wave: 0xa7f3d0, glint: 0xecfdf5 },
+	tang_kinh_cac: { wave: 0x99f6e4, glint: 0xfef3c7 },
+	tuyet_son: { wave: 0xe0f2fe, glint: 0xffffff },
+	ma_vuc: { wave: 0xfdba74, glint: 0xfef08a },
+	thien_gioi: { wave: 0xbae6fd, glint: 0xfef9c3 },
+};
+
+// Hiệu ứng nước sống động (dải sóng chảy liên tục + lấp lánh phản sáng) — Camera Culling, pool cố định 0 GC!
+export function attachLivingWaterEffects(scene, zoneKey) {
+	const rivers = getZoneRivers(zoneKey);
+	if (!rivers.length) return;
+	const pal = WATER_FX_PALETTE[zoneKey] || WATER_FX_PALETTE.son_mon;
+	const bars = [];
+	const glints = [];
+	for (let i = 0; i < 20; i++) {
+		const bar = scene.add.rectangle(0, 0, 34 + (i % 3) * 14, 4, pal.wave, 0.42).setDepth(4).setVisible(false);
+		bars.push({ spr: bar, rIdx: i % rivers.length, offX: ((i * 47) % 100) / 100 - 0.5, offY: (i * 97) % 720, spd: 28 + (i % 4) * 9, ph: i * 0.9 });
+	}
+	for (let i = 0; i < 14; i++) {
+		const g = scene.add.circle(0, 0, 2.4 + (i % 2) * 1.1, pal.glint, 0.72).setBlendMode(Phaser.BlendModes.ADD).setDepth(4).setVisible(false);
+		glints.push({ spr: g, rIdx: i % rivers.length, offX: ((i * 61) % 100) / 100 - 0.5, offY: (i * 113) % 720, ph: i * 1.3 });
+	}
+
+	const onTick = (time) => {
+		const cam = scene.cameras?.main;
+		if (!cam) return;
+		const v = cam.worldView;
+		const t = (time || 0) * 0.001;
+		for (let i = 0; i < bars.length; i++) {
+			const b = bars[i];
+			const rv = rivers[b.rIdx];
+			if (rv.x + rv.halfW < v.x - 40 || rv.x - rv.halfW > v.x + v.width + 40) {
+				b.spr.setVisible(false);
+				continue;
+			}
+			const y = v.y + ((b.offY + t * b.spd) % (v.height + 64)) - 32;
+			const sway = Math.sin(y * 0.0022) * 10;
+			const x = rv.x + sway + b.offX * (rv.halfW * 1.25);
+			b.spr.setPosition(x, y).setAlpha(0.28 + Math.sin(t * 2.4 + b.ph) * 0.16).setVisible(true);
+		}
+		for (let i = 0; i < glints.length; i++) {
+			const gl = glints[i];
+			const rv = rivers[gl.rIdx];
+			if (rv.x + rv.halfW < v.x - 40 || rv.x - rv.halfW > v.x + v.width + 40) {
+				gl.spr.setVisible(false);
+				continue;
+			}
+			const y = v.y + ((gl.offY + t * 14) % (v.height + 40)) - 20;
+			const sway = Math.sin(y * 0.0022) * 10;
+			const x = rv.x + sway + gl.offX * (rv.halfW * 1.15);
+			const pulse = Math.max(0, Math.sin(t * 3.8 + gl.ph));
+			gl.spr.setPosition(x, y).setAlpha(pulse * 0.78).setScale(0.6 + pulse * 0.7).setVisible(pulse > 0.15);
+		}
+	};
+	scene.events.on('update', onTick);
+	scene.events.once('shutdown', () => {
+		scene.events.off('update', onTick);
+		bars.forEach((b) => b.spr.destroy());
+		glints.forEach((g) => g.spr.destroy());
+	});
 }
 
 export function getActiveHeroId(scene) {
@@ -591,9 +780,10 @@ export function applyHeroVisualEquipment(scene, sprite) {
 			}
 			if (!scene.__heroEqLayers) return;
 			const fl = sprite.flipX ? -1 : 1;
+			const lift = scene.__flyLift || 0;
 			for (const l of scene.__heroEqLayers) {
 				if (!l.sp?.active) continue;
-				l.sp.setPosition(sprite.x + l.dx * fl, sprite.y + l.dy)
+				l.sp.setPosition(sprite.x + l.dx * fl, sprite.y + l.dy - lift)
 					.setFlipX(Boolean(sprite.flipX))
 					.setAngle((l.angle || 0) * fl)
 					.setDepth(sprite.depth + l.depthOff);
@@ -856,6 +1046,9 @@ export function preloadOpenWorldAssets(scene) {
 		if (SAMPLE_ASSETS.obstacles?.[k] && !scene.textures.exists(k)) {
 			scene.load.image(k, SAMPLE_ASSETS.obstacles[k]);
 		}
+	}
+	if (SAMPLE_ASSETS.items?.kiem && !scene.textures.exists('fly_sword_jade')) {
+		scene.load.image('fly_sword_jade', SAMPLE_ASSETS.items.kiem);
 	}
 	preloadPolishAssets(scene);
 }
@@ -1839,6 +2032,9 @@ export function populateZoneNpcsAndSecrets(scene, { zoneKey, npcs = [], chests =
 			};
 			if (scene.interactables) scene.interactables.push(inter);
 			npcEntries.push({
+				id: n.id,
+				name: n.name,
+				group: n.group || null,
 				x: startX,
 				y: startY,
 				spr,
@@ -1859,6 +2055,8 @@ export function populateZoneNpcsAndSecrets(scene, { zoneKey, npcs = [], chests =
 				speed: n.speed ?? 52,
 				facing: 'S',
 				baseFlip: Boolean(n.flip),
+				greetCd: 0,
+				greetText: n.greet || `[E] Chào đạo hữu!`,
 			});
 		}
 
@@ -1911,6 +2109,76 @@ export function populateZoneNpcsAndSecrets(scene, { zoneKey, npcs = [], chests =
 		}
 	};
 
+	const ZONE_AMBIENT_CHATS = {
+		son_mon: [
+			['Hôm nay luyện sword nhé!', 'Sẵn sàng đối chiêu! ⚔'],
+			['Đọc rõ scroll này chưa?', 'Ta nhớ rồi! ♪'],
+			['Sân sạch, spirit sáng!', 'Quét tiếp nào! ...'],
+			['Thử rèn iron blade mới?', 'Lửa đang đẹp lắm! !'],
+		],
+		truc_lam: [
+			['Nhìn bamboo cao chưa kìa!', 'Gió thổi mát quá! ♪'],
+			['Giữ kỹ herb tươi nhé!', 'Ta phơi nắng rồi! ...'],
+			['Hôm nay câu được fish chưa?', 'Cắn câu rồi nè! !'],
+			['Nghe đồn temple có bảo vật!', 'Cẩn thận quái độc! ?'],
+		],
+		tang_kinh_cac: [
+			['Đọc kỹ scroll này nào!', 'Nghĩa rõ lắm rồi! ♪'],
+			['Cẩn thận ngọn candle nhé.', 'Để ta canh lửa! ...'],
+			['Chép xong chapter 3 chưa?', 'Sắp xong rồi! !'],
+			['Có nghe whisper quanh kệ?', 'Chắc gió qua cửa! ?'],
+		],
+		tuyet_son: [
+			['Nghe tiếng frost gió thổi!', 'Giữ ấm bên fire nhé! ...'],
+			['Đàn yak về chuồng chưa?', 'Đủ cả đàn rồi! ♪'],
+			['Nhớ mài sword trước đỉnh!', 'Chặn băng cực tốt! ⚔'],
+			['Pha lê ice sáng rực kia!', 'Đẹp thật đấy! !'],
+		],
+		ma_vuc: [
+			['Giữ vững truth trước flame!', 'Đừng để bị đảo nghĩa! ⚔'],
+			['Thắp thêm torch giữ cổng!', 'Đang châm lửa rồi! !'],
+			['Lò rèn forge nóng rực quá.', 'Rèn giáp kháng lửa! ...'],
+			['Có thấy shadow di chuyển?', 'Cảnh giác cao độ! ?'],
+		],
+		thien_gioi: [
+			['Mây cloud trắng quá!', 'Linh khí tràn đầy! ♪'],
+			['Đào peach năm nay thơm!', 'Sắp chín rộ rồi! !'],
+			['Ghi tên vào star scroll nhé.', 'Đã khắc vàng kim! ...'],
+			['Thần dragon sắp tỉnh giấc!', 'Chuẩn bị ứng chiến! ⚔'],
+		],
+	};
+	const chatPairs = ZONE_AMBIENT_CHATS[zoneKey] || ZONE_AMBIENT_CHATS.son_mon;
+	let activeBubbles = 0;
+	let nextChatCd = 4.2 + Math.random() * 2.5;
+	let clashTimer = 0;
+	const showBubble = (entry, text, dur = 2500) => {
+		if (!entry?.spr?.active || activeBubbles >= 2) return;
+		activeBubbles++;
+		const b = scene.add
+			.text(entry.spr.x, entry.spr.y - 118, text, {
+				fontFamily: '"Segoe UI", sans-serif',
+				fontSize: '11px',
+				fontStyle: 'bold',
+				color: '#1b1e2b',
+				backgroundColor: 'rgba(254, 249, 195, 0.96)',
+				padding: { x: 7, y: 3 },
+			})
+			.setOrigin(0.5, 1)
+			.setDepth(entry.spr.y + 42)
+			.setAlpha(0);
+		scene.tweens.add({ targets: b, alpha: 1, y: entry.spr.y - 126, duration: 220, ease: 'Cubic.out' });
+		scene.time.delayedCall(dur, () => {
+			if (!b.active) { activeBubbles = Math.max(0, activeBubbles - 1); return; }
+			scene.tweens.add({
+				targets: b,
+				alpha: 0,
+				y: b.y - 10,
+				duration: 280,
+				onComplete: () => { b.destroy(); activeBubbles = Math.max(0, activeBubbles - 1); },
+			});
+		});
+	};
+
 	const onTick = (_t, delta) => {
 		if (!scene.player) return;
 		const cam = scene.cameras?.main;
@@ -1918,6 +2186,47 @@ export function populateZoneNpcsAndSecrets(scene, { zoneKey, npcs = [], chests =
 		const pad = 280;
 		const now = performance.now();
 		const dt = Math.min(delta || 16, 60) / 1000;
+
+		// Phản hồi trò chuyện tự động giữa các cặp NPC gần nhau (6–12s, chỉ trong camera!)
+		nextChatCd -= dt;
+		if (nextChatCd <= 0 && activeBubbles === 0 && npcEntries.length >= 2) {
+			nextChatCd = 6 + Math.random() * 6;
+			const vis = npcEntries.filter((e) => e.spr?.active && e.spr.visible);
+			let pair = null;
+			for (let i = 0; i < vis.length && !pair; i++) {
+				for (let j = i + 1; j < vis.length; j++) {
+					const dist = Math.hypot(vis[i].spr.x - vis[j].spr.x, vis[i].spr.y - vis[j].spr.y);
+					if (dist <= 165) { pair = [vis[i], vis[j]]; break; }
+				}
+			}
+			if (pair) {
+				const lines = chatPairs[Math.floor(Math.random() * chatPairs.length)];
+				showBubble(pair[0], lines[0], 2500);
+				scene.time.delayedCall(1450, () => {
+					if (pair[1]?.spr?.active && pair[1].spr.visible) showBubble(pair[1], lines[1], 2300);
+				});
+			}
+		}
+
+		// Tia lửa giao kiếm giữa các cặp đối luyện (spar) đứng đối diện nhau!
+		clashTimer -= dt;
+		if (clashTimer <= 0) {
+			clashTimer = 1.7;
+			const sparrers = npcEntries.filter((e) => e.spr?.active && e.spr.visible && e.action === 'spar');
+			for (let i = 0; i < sparrers.length; i++) {
+				for (let j = i + 1; j < sparrers.length; j++) {
+					const a = sparrers[i], b = sparrers[j];
+					const dist = Math.hypot(a.spr.x - b.spr.x, a.spr.y - b.spr.y);
+					if (dist <= 155) {
+						const mx = (a.spr.x + b.spr.x) * 0.5;
+						const my = (a.spr.y + b.spr.y) * 0.5 - 42;
+						const flash = scene.add.star(mx, my, 4, 4, 12, 0xfef08a, 0.95).setBlendMode(Phaser.BlendModes.ADD).setDepth(my + 50);
+						scene.tweens.add({ targets: flash, scale: 1.5, angle: 45, alpha: 0, duration: 240, onComplete: () => flash.destroy() });
+					}
+				}
+			}
+		}
+
 		for (const e of npcEntries) {
 			if (!e.spr?.active) continue;
 			const inside = !v || (e.spr.x >= v.x - pad && e.spr.x <= v.x + v.width + pad && e.spr.y >= v.y - pad && e.spr.y <= v.y + v.height + pad);
@@ -1938,12 +2247,23 @@ export function populateZoneNpcsAndSecrets(scene, { zoneKey, npcs = [], chests =
 			}
 
 			const d = Phaser.Math.Distance.Between(scene.player.x, scene.player.y, e.spr.x, e.spr.y);
+			if (e.greetCd > 0) e.greetCd -= dt;
+			// Phản ứng khi Kiếm Khách lại gần (<= 96px): tạm dừng & quay mặt về phía người chơi + chào ngắn!
+			const playerNear = d <= 96;
+			if (playerNear && !e.patrol) {
+				e.spr.setFlipX(scene.player.x < e.spr.x);
+			}
+			if (playerNear && e.greetCd <= 0 && e.spr.visible && activeBubbles < 2) {
+				e.greetCd = 9.5;
+				showBubble(e, e.greetText, 1900);
+			}
 			let moving = false;
 			if (e.patrol) {
-				if (d <= 95) {
+				if (playerNear) {
 					const pdx = scene.player.x - e.spr.x;
 					const pdy = scene.player.y - e.spr.y;
 					e.facing = Math.abs(pdx) > Math.abs(pdy) * 1.1 ? (pdx >= 0 ? 'E' : 'W') : (pdy >= 0 ? 'S' : 'N');
+					e.spr.setFlipX(pdx < 0);
 				} else if (e.waitT > 0) {
 					e.waitT -= dt;
 					e.facing = 'S';
@@ -1986,7 +2306,7 @@ export function populateZoneNpcsAndSecrets(scene, { zoneKey, npcs = [], chests =
 					e.spr.setFlipX(false);
 					if (e.spr.anims.currentAnim?.key !== wk || !e.spr.anims.isPlaying) e.spr.play(wk);
 				} else if (e.idleAnimKey) {
-					e.spr.setFlipX(e.baseFlip);
+					if (!playerNear) e.spr.setFlipX(e.baseFlip);
 					if (e.spr.anims.currentAnim?.key !== e.idleAnimKey || !e.spr.anims.isPlaying) e.spr.play(e.idleAnimKey);
 				}
 			}
