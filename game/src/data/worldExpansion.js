@@ -78,4 +78,64 @@ export const WORLD_EXPANSION = {
 		],
 		patrolSpots: [], // Sơn Môn là khu an toàn 100%
 	},
+	truc_lam: {
+		buildings: [
+			// Làng Trúc (7)
+			{ id: 'tl_house_1', existing: true, key: 'lang_truc_nha_1', x: 2210, y: 5970, label: 'Nhà Trúc Tây Bắc', smoke: { ox: -42, oy: -135, color: 0xe6efe2 } },
+			{ id: 'tl_house_2', existing: true, key: 'lang_truc_nha_2', x: 2680, y: 5980, label: 'Nhà Trúc Đông Bắc', lantern: { ox: -72, oy: -18, key: 'lantern_wood' } },
+			{ id: 'tl_house_3', existing: true, key: 'lang_truc_nha_2', x: 1980, y: 6490, label: 'Nhà Trúc Tây Nam', smoke: { ox: 36, oy: -125, color: 0xe6efe2 } },
+			{ id: 'tl_house_4', existing: true, key: 'lang_truc_nha_1', x: 2810, y: 6610, label: 'Nhà Trúc Đông Nam', lantern: { ox: 68, oy: -18, key: 'lantern_wood' } },
+			{ id: 'tl_paper_shop', existing: true, key: 'tl_prop_xuong_giay', x: 1870, y: 6010, label: 'Xưởng Giấy Mộc', smoke: { ox: 0, oy: -95, color: 0xf1ece0 } },
+			{ id: 'tl_market_stall', existing: true, key: 'lang_truc_sap_cho', x: 2690, y: 6285, label: 'Sạp Chợ Làng Trúc', lantern: { ox: -52, oy: -14, key: 'lantern_wood' } },
+			{ id: 'tl_village_hall', key: 'bamboo_pavilion', x: 2400, y: 6680, scale: 1.05, hw: 86, hh: 36, shW: 214, label: 'Đình Làng Trúc', dialog: 'Nơi họp làng mỗi mùa trăng tròn. Nay bia gỗ trong đình cũng mất hết chữ cổ…', lantern: { ox: 60, oy: -22, key: 'lantern_wood' } },
+			// Rừng Sâu (2)
+			{ id: 'tl_forest_watch', key: 'tl_prop_choi_cau', x: 4520, y: 2720, scale: 1.12, hw: 62, hh: 22, shW: 168, label: 'Chòi Canh Rừng Trúc', dialog: 'Tuần đinh dùng chòi này theo dõi Xà Yêu và Hoa Ăn Thịt trong Rừng Trúc Sâu.' },
+			{ id: 'tl_bamboo_dryer', key: 'tl_prop_lau_say', x: 5120, y: 2760, scale: 1.1, hw: 68, hh: 24, shW: 176, label: 'Nhà Sấy Măng', dialog: 'Mùi măng khô thơm lừng lan khắp bìa rừng, nhưng cẩn thận quái vật kéo đến!', smoke: { ox: 0, oy: -102, color: 0xe6e0cf } },
+			// Suối Ngọc (2)
+			{ id: 'tl_fishing_hut', existing: true, key: 'tl_prop_choi_cau', x: 7720, y: 6095, label: 'Chòi Câu Cá Suối Ngọc' },
+			{ id: 'tl_stream_teahouse', key: 'lm_gazebo', x: 8160, y: 6160, scale: 1.14, hw: 64, hh: 28, shW: 168, label: 'Quán Trà Bên Suối', dialog: 'Nước pha trà lấy từ dòng Suối Ngọc ngay dưới chân thác, ngọt thanh mát lành.' },
+			// Đầm Sương (2)
+			{ id: 'tl_swamp_post', key: 'tl_prop_choi_cau', x: 8320, y: 9440, scale: 1.12, hw: 62, hh: 22, shW: 168, label: 'Trạm Quan Sát Đầm Sương', dialog: 'Chướng khí Đầm Sương dày đặc — chiêu hệ Lôi khắc chế quái hệ Độc cực tốt!' },
+			{ id: 'tl_moss_shrine', key: 'bamboo_pavilion', x: 8900, y: 9460, scale: 1.0, hw: 82, hh: 34, shW: 204, label: 'Đền Cổ Rêu Phong', dialog: 'Ngôi đền bị bỏ hoang từ khi Trúc Yêu Vương thức tỉnh dưới tán tre.' },
+			// Miếu Boss (2)
+			{ id: 'tl_boss_shrine', existing: true, key: 'bamboo_pavilion', x: 12800, y: 3690, label: 'Miếu Cổ Trúc Lâm', banner: { ox: -68, oy: -66, key: 'mv_flora_banner' } },
+			{ id: 'tl_boss_gate_bld', key: 'tl_str_gate_boss', x: 12360, y: 3820, scale: 1.14, hw: 34, hh: 18, shW: 150, solid: false, label: 'Cổng Đá Miếu Trúc', dialog: 'Cổng đá phong ấn lối vào lãnh địa Trúc Yêu Vương. Hãy kiểm tra Đan Hồi Xuân trước khi tiến vào!' },
+		],
+		addedNpcs: [
+			// Làng Trúc (3)
+			{ id: 'tl_add_01', name: 'Nông dân gánh tre', imgKey: 'ts_npc_tieuphu_s', x: 2250, y: 6560, action: 'forge_hammer', patrol: [{ x: 2140, y: 6580 }, { x: 2560, y: 6580 }], dialog: 'Hôm nay tre tốt quá, nhưng ra ngoài cổng làng nhớ coi chừng Xà Yêu!' },
+			{ id: 'tl_add_02', name: 'Thầy thuốc Làng Trúc', imgKey: 'ts_npc_ysi_s', x: 2400, y: 6760, action: 'idle', dialog: 'Mỗi bụi Linh Thảo hái dọc đường đều tăng kinh nghiệm và linh thạch.' },
+			{ id: 'tl_add_03', name: 'Thợ dệt nón lá', imgKey: 'tl_npc_thogiay_s', x: 1960, y: 6150, action: 'sit_read', dialog: 'Làng ta giữ nghề làm giấy và đan nón bao đời, mong đạo hữu sớm tìm lại chữ trên giếng!' },
+			// Rừng Sâu (2)
+			{ id: 'tl_add_04', name: 'Người hái linh thảo', imgKey: 'tl_npc_lukhach_s', x: 4520, y: 2850, action: 'idle', patrol: [{ x: 4440, y: 2880 }, { x: 4720, y: 2880 }], dialog: 'Góc Tây Bắc Rừng Sâu có rương báu giấu sau hàng tre cổ!' },
+			{ id: 'tl_add_05', name: 'Lính canh rừng tre', imgKey: 'tl_npc_linhgac_s', x: 5120, y: 2890, action: 'spar', dialog: 'Nhà sấy măng này vừa bị Hoa Ăn Thịt quấy phá tối qua — cảm ơn ngươi đi ngang!' },
+			// Suối Ngọc (2)
+			{ id: 'tl_add_06', name: 'Trà nương Suối Ngọc', imgKey: 'tl_npc_bena_s', x: 8160, y: 6280, action: 'idle', dialog: 'Chào đạo hữu! Ngồi nghỉ ngắm thác Suối Ngọc và cá chép koi nhảy nhé!' },
+			{ id: 'tl_add_07', name: 'Học giả khảo cổ', imgKey: 'tk_npc_hocgia_s', x: 7860, y: 6350, action: 'sit_read', patrol: [{ x: 7740, y: 6350 }, { x: 8040, y: 6350 }], dialog: 'Bia Suối Ngọc đặt bên bờ Đông Nam hồ để không chắn tầm nhìn dòng thác.' },
+			// Đầm Sương (2)
+			{ id: 'tl_add_08', name: 'Đạo sĩ giải độc', imgKey: 'mv_npc_thaydong_s', x: 8320, y: 9560, action: 'meditate', dialog: 'Khí độc quanh đầm làm chậm nhịp thở — nhớ ưu tiên đánh chiêu Lôi!' },
+			{ id: 'tl_add_09', name: 'Trinh sát Đầm Sương', imgKey: 'ts_npc_thosan_s', x: 8900, y: 9580, action: 'spar', dialog: 'Đền Cổ Rêu Phong có lưu lại dấu vết về Trúc Yêu Vương.' },
+			// Đường nối giữa các phân khu (3)
+			{ id: 'tl_add_10', name: 'Tuần đinh (Làng ↔ Rừng)', imgKey: 'tl_npc_linhgac_s', x: 3560, y: 4520, action: 'spar', patrol: [{ x: 2900, y: 5500 }, { x: 3560, y: 4520 }, { x: 4320, y: 3250 }], speed: 70, pauseSec: 1.5, dialog: 'Giữa Làng Trúc và Rừng Sâu có nhiều bụi Linh Thảo quý lắm đấy!' },
+			{ id: 'tl_add_11', name: 'Thương nhân tre (Làng ↔ Suối)', imgKey: 'mv_npc_laibuon_s', x: 5200, y: 6200, action: 'idle', patrol: [{ x: 3400, y: 6200 }, { x: 5200, y: 6200 }, { x: 6600, y: 6200 }], speed: 68, pauseSec: 1.6, dialog: 'Đi qua cầu đá lớn phía Đông Suối Ngọc là sang bờ Miếu Boss!' },
+			{ id: 'tl_add_12', name: 'Kiếm khách trinh sát (Suối ↔ Miếu)', imgKey: 'sm_disc_sword1', x: 10800, y: 5000, action: 'spar', patrol: [{ x: 10100, y: 5185 }, { x: 11200, y: 4720 }, { x: 12100, y: 4100 }], speed: 74, pauseSec: 1.4, dialog: 'Ta vừa trinh sát Miếu Cổ — Trúc Yêu Vương canh giữ Cổ Ấn đầu tiên ở đó!' },
+		],
+		corridorHerbs: [
+			{ id: 'tl_ch_1', x: 3320, y: 4920, label: 'Măng Linh Khí' },
+			{ id: 'tl_ch_2', x: 4180, y: 3720, label: 'Lá Trúc Ngọc' },
+			{ id: 'tl_ch_3', x: 5450, y: 5980, label: 'Thảo Dược Đường Đông' },
+			{ id: 'tl_ch_4', x: 6320, y: 4520, label: 'Thanh Trúc Thảo' },
+			{ id: 'tl_ch_5', x: 8140, y: 8320, label: 'Sương Lộ Thảo' },
+			{ id: 'tl_ch_6', x: 10940, y: 5620, label: 'Linh Thảo Bờ Đông' },
+			{ id: 'tl_ch_7', x: 11680, y: 4680, label: 'Cổ Diệp Miếu Trúc' },
+		],
+		patrolSpots: [
+			{ x: 5020, y: 2840, patrolDx: 85, monsterIds: ['truc_lam_m4', 'truc_lam_m7', 'truc_lam_m4'] },
+			{ x: 5520, y: 3920, patrolDx: 85, monsterIds: ['truc_lam_m4', 'truc_lam_m7', 'truc_lam_m4'] },
+			{ x: 8440, y: 9590, patrolDx: -85, monsterIds: ['truc_lam_m7', 'truc_lam_m4', 'truc_lam_m7'] },
+			{ x: 8860, y: 9440, patrolDx: 85, monsterIds: ['truc_lam_m4', 'truc_lam_m7', 'truc_lam_m4', 'truc_lam_m7'] },
+			{ x: 10920, y: 6180, patrolDx: 80, monsterIds: ['truc_lam_m7', 'truc_lam_m4', 'truc_lam_m7'] },
+			{ x: 12800, y: 3960, patrolDx: 80, bossOnly: true },
+		],
+	},
 }
