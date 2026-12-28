@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { attachMinimapAndWorldMap, attachZoneHudAndQuestCard, attachMapPerformanceAndSprint, populateZoneNpcsAndSecrets, addContactShadow, spawnPatrolMonsters, preloadHeroSpritesheets, resolveHeroAvatar, applyHeroVisualEquipment } from './MapNavigation.js';
+import { attachMinimapAndWorldMap, attachZoneHudAndQuestCard, attachMapPerformanceAndSprint, attachSubzoneSystem, addLivingWaterfall, populateZoneNpcsAndSecrets, addContactShadow, spawnPatrolMonsters, preloadHeroSpritesheets, resolveHeroAvatar, applyHeroVisualEquipment } from './MapNavigation.js';
 import { playZoneIntroCutscene } from '../ui/cutscenes.js';
 import audio from '../audio.js';
 import { SAMPLE_ASSETS } from '../assetsManifest.js';
@@ -56,6 +56,7 @@ export default class MaVucScene extends Phaser.Scene {
 			'mv_flora_rock_lg', 'mv_flora_rock_md', 'mv_flora_rock_sm',
 			'mv_flora_lava_crystal', 'mv_flora_pillar', 'mv_flora_lava_crack',
 			'mv_flora_bones', 'mv_flora_banner',
+			'lm_wf_lava', 'lm_bonfire', 'lm_statue_lion', 'lm_bridge_stone', 'lm_crystal_boulder', 'lm_stele_lore',
 		]) {
 			if (SAMPLE_ASSETS.obstacles[k]) this.load.image(k, SAMPLE_ASSETS.obstacles[k]);
 		}
@@ -554,13 +555,22 @@ export default class MaVucScene extends Phaser.Scene {
 				{ x: 2980, y: 1240, color: 0xfbbf24 },
 			],
 		});
-		// Tách khu Bãi Quái & Điện Ma Long (Boss) qua cổng sắt ma giáo & cổng huyết ngọc!
+		// Tách khu Bãi Quái & Điện Ma Long (Boss phía Đông Bắc tách biệt hẳn Lò Đảo Nghĩa!)
 		spawnPatrolMonsters(this, 'ma_vuc', [
-			{ x: 1020, y: 740, patrolDx: 75 },
+			{ x: 1140, y: 760, patrolDx: 80 },
 			{ x: 1320, y: 1840, patrolDx: -75 },
-			{ x: 2680, y: 1260, patrolDx: 65 },
-			{ x: 2560, y: 1210, patrolDx: 55, bossOnly: true },
+			{ x: 2680, y: 1560, patrolDx: 65 },
+			{ x: 2700, y: 820, patrolDx: 70, bossOnly: true },
 		]);
+		// Danh lam thắng cảnh Thác Dung Nham chảy, lửa trại & cầu đá
+		addLivingWaterfall(this, { x: 1260, y: 1705, texKey: 'lm_wf_lava', scale: 1.48, foamColor: 0xf97316, mistColor: 0xfef08a });
+		if (this.textures.exists('lm_bonfire')) this.add.image(500, 1300, 'lm_bonfire').setOrigin(0.5, 1).setScale(1.05).setDepth(1300);
+		if (this.textures.exists('lm_bridge_stone')) this.add.image(1260, 2060, 'lm_bridge_stone').setOrigin(0.5, 1).setScale(1.08).setDepth(14);
+		if (this.textures.exists('lm_statue_lion')) {
+			this.add.image(2510, 860, 'lm_statue_lion').setOrigin(0.5, 1).setScale(1.05).setTint(0xa8929b).setDepth(860);
+			this.add.image(2890, 860, 'lm_statue_lion').setOrigin(0.5, 1).setScale(1.05).setFlipX(true).setTint(0xa8929b).setDepth(860);
+		}
+		attachSubzoneSystem(this, 'ma_vuc');
 		// M11 + Refresh C: Trại lưu vong, cổng Bãi Quái, cổng Boss, rào xương & thực vật cháy dày đặc
 		[
 			['mv_str_camp', 390, 1210, 1.15, 108, 42, 62],

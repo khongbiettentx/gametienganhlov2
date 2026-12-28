@@ -3,6 +3,8 @@ import {
 	attachMinimapAndWorldMap,
 	attachZoneHudAndQuestCard,
 	attachMapPerformanceAndSprint,
+	attachSubzoneSystem,
+	addLivingWaterfall,
 	populateZoneNpcsAndSecrets,
 	addContactShadow,
 	spawnPatrolMonsters,
@@ -91,6 +93,7 @@ export default class TangKinhCacScene extends Phaser.Scene {
 			'tk_dec_bonsai_pine', 'tk_dec_bonsai_plum', 'tk_dec_bamboo_pot',
 			'tk_dec_carpet_roll', 'tk_dec_book_pile', 'tk_dec_tea_table',
 			'tk_dec_lantern_tall', 'tk_dec_lantern_hang', 'tk_dec_incense', 'tk_dec_courtyard_bamboo',
+			'lm_wf_mossy', 'lm_rockery', 'lm_pond_koi', 'lm_tree_willow', 'lm_pergola_flower', 'lm_statue_lion', 'lm_stele_lore',
 		]) {
 			if (SAMPLE_ASSETS.obstacles[key]) this.load.image(key, SAMPLE_ASSETS.obstacles[key])
 		}
@@ -492,6 +495,16 @@ export default class TangKinhCacScene extends Phaser.Scene {
 				{ id: 'tk_chest_hidden', x: 1080, y: 470, imgKey: 'tk_prop_ruong_vang', label: 'Ngách ẩn Kệ thứ ba', coins: 220, xp: 110, msg: '✨ Xoay kệ thứ ba! Nhận 220 💎 & bí kíp Cổ Ngữ.' },
 			],
 		})
+		// Sân Trong Hồ Sen & Thác Non Bộ sống động + biến thể cảnh quan
+		addLivingWaterfall(this, { x: 1890, y: 805, texKey: 'lm_wf_mossy', scale: 1.15, foamColor: 0xe0f2fe })
+		if (this.textures.exists('lm_rockery')) this.add.image(1760, 880, 'lm_rockery').setOrigin(0.5, 1).setScale(1.0).setDepth(880)
+		if (this.textures.exists('lm_tree_willow')) this.add.image(2040, 920, 'lm_tree_willow').setOrigin(0.5, 1).setScale(0.95).setDepth(920)
+		if (this.textures.exists('lm_statue_lion')) {
+			this.add.image(490, 740, 'lm_statue_lion').setOrigin(0.5, 1).setScale(0.88).setDepth(740)
+			this.add.image(625, 740, 'lm_statue_lion').setOrigin(0.5, 1).setScale(0.88).setFlipX(true).setDepth(740)
+		}
+		if (this.textures.exists('lm_pergola_flower')) this.add.image(1180, 995, 'lm_pergola_flower').setOrigin(0.5, 1).setScale(0.9).setDepth(995)
+		attachSubzoneSystem(this, 'tang_kinh_cac')
 		audio.playBgm('tang_kinh_cac')
 		playZoneIntroCutscene('tang_kinh_cac')
 	}

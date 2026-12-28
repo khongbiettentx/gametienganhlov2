@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { SAMPLE_ASSETS } from '../assetsManifest.js';
 import { MONSTERS_BY_ZONE } from '../data/monsters.js';
 import { ZONE_BANNERS } from '../storyData.js';
+import { ZONE_SUBZONES, findSubzoneAt } from '../data/subzones.js';
 import quests from '../quests.js';
 import progress from '../progress.js';
 import { storyProgress } from '../ui/cutscenes.js';
@@ -548,6 +549,19 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 		.setScrollFactor(0)
 		.setDepth(9152)
 		.setInteractive({ useHandCursor: true });
+	const quickParty = scene.add
+		.text(mmX + mmW / 2, mmY + mmH + 62, '👥 Đội hình & Nhân vật', {
+			fontFamily: '"Noto Serif", Georgia, serif',
+			fontSize: '11.5px',
+			fontStyle: 'bold',
+			color: '#F6EFD9',
+			backgroundColor: 'rgba(120, 53, 15, 0.92)',
+			padding: { x: 11, y: 4 },
+		})
+		.setOrigin(0.5, 0)
+		.setScrollFactor(0)
+		.setDepth(9152)
+		.setInteractive({ useHandCursor: true });
 
 	const openOverlayModal = (kind) => {
 		const battle = scene.scene.get('BattleScene');
@@ -560,11 +574,12 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 				document.getElementById(id)?.classList.add('hidden');
 			});
 		}
-		if (kind === 'bag') ui.showBag100?.(() => { uiEl.style.display = 'none'; });
+		if (kind === 'bag' || kind === 'party') ui.showBag100?.(() => { uiEl.style.display = 'none'; });
 		if (kind === 'skill') ui.showSkillTree?.(() => { uiEl.style.display = 'none'; });
 	};
 	quickBag.on('pointerdown', () => openOverlayModal('bag'));
 	quickSkill.on('pointerdown', () => openOverlayModal('skill'));
+	quickParty.on('pointerdown', () => openOverlayModal('party'));
 	const onKeyI = () => openOverlayModal('bag');
 	const onKeyK = () => openOverlayModal('skill');
 	scene.input.keyboard.on('keydown-I', onKeyI);
@@ -585,16 +600,48 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 		el.id = 'worldmap-modal';
 		el.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(8,12,22,0.86);display:flex;align-items:center;justify-content:center;font-family:"Noto Serif",Georgia,serif;pointer-events:auto;';
 		const box = document.createElement('div');
-		box.style.cssText = 'position:relative;width:min(1040px,94vw);height:min(590px,86vh);background:linear-gradient(135deg,#1B1E2B 0%,#141824 100%) url("assets/ui/world_map_scroll.png") center/cover no-repeat;border:2px solid #C9A24B;border-radius:14px;box-shadow:0 24px 64px rgba(0,0,0,0.68);overflow:hidden;';
+		box.style.cssText = 'position:relative;width:min(1180px,95vw);height:min(620px,88vh);display:grid;grid-template-columns:1fr 330px;background:#1B1E2B;border:2px solid #C9A24B;border-radius:14px;box-shadow:0 24px 64px rgba(0,0,0,0.72);overflow:hidden;';
+		const mapPane = document.createElement('div');
+		mapPane.style.cssText = 'position:relative;background:linear-gradient(135deg,#1B1E2B 0%,#141824 100%) url("assets/ui/world_map_scroll.png") center/cover no-repeat;overflow:hidden;';
 		const header = document.createElement('div');
-		header.style.cssText = 'position:absolute;top:14px;left:20px;right:20px;display:flex;align-items:center;justify-content:space-between;z-index:3;';
-		header.innerHTML = `<div style="background:rgba(27,30,43,0.92);border:1.5px solid #C9A24B;border-radius:8px;padding:7px 16px;color:#F6EFD9;font-size:17px;font-weight:700;">🗺️ Bản Đồ Thế Giới — 6 Khu Vực</div>`;
+		header.style.cssText = 'position:absolute;top:14px;left:18px;right:18px;display:flex;align-items:center;justify-content:space-between;z-index:3;';
+		header.innerHTML = `<div style="background:rgba(27,30,43,0.92);border:1.5px solid #C9A24B;border-radius:8px;padding:7px 14px;color:#F6EFD9;font-size:16px;font-weight:700;">🗺️ Bản Đồ Thế Giới — 6 Khu Vực</div>`;
+		mapPane.appendChild(header);
+		const sidePane = document.createElement('div');
+		sidePane.style.cssText = 'display:flex;flex-direction:column;gap:8px;padding:14px;background:rgba(15,19,30,0.97);border-left:2px solid #C9A24B;overflow-y:auto;';
+		const sideHead = document.createElement('div');
+		sideHead.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid rgba(201,162,75,0.4);padding-bottom:8px;';
+		const curZoneKey = WORLD_MAPS.find((m) => m.key === currentKey)?.zone || 'son_mon';
+		sideHead.innerHTML = `<div style="color:#fde68a;font-size:15px;font-weight:700;">📍 Phân khu: ${ZONE_MM_TITLE[currentKey] || curZoneKey}</div>`;
 		const closeBtn = document.createElement('button');
-		closeBtn.textContent = '✕ Đóng [Esc / M]';
-		closeBtn.style.cssText = 'min-height:40px;padding:0 16px;background:rgba(127,29,29,0.95);color:#fee2e2;border:1.5px solid #fca5a5;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;';
+		closeBtn.textContent = '✕ [Esc]';
+		closeBtn.style.cssText = 'min-height:32px;padding:0 10px;background:rgba(127,29,29,0.95);color:#fee2e2;border:1.5px solid #fca5a5;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer;';
 		closeBtn.onclick = closeDomWorldMap;
-		header.appendChild(closeBtn);
-		box.appendChild(header);
+		sideHead.appendChild(closeBtn);
+		sidePane.appendChild(sideHead);
+		const subList = ZONE_SUBZONES[curZoneKey] || [];
+		subList.forEach((sz, idx) => {
+			const visited = idx === 0 || storyProgress.isSubzoneVisited(sz.id);
+			const card = document.createElement('div');
+			card.style.cssText = `padding:9px 10px;border-radius:10px;border:1.5px solid ${visited ? '#C9A24B' : '#475569'};background:rgba(27,30,43,0.92);display:flex;flex-direction:column;gap:4px;`;
+			card.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;"><b style="color:${visited ? '#fef08a' : '#cbd5e1'};font-size:13.5px;">${idx + 1}. ${sz.name}</b><span style="font-size:11px;padding:1px 6px;border-radius:6px;background:${sz.safe ? '#14532d' : '#7f1d1d'};color:#F6EFD9;white-space:nowrap;">${sz.recLevel}</span></div><div style="font-size:12px;line-height:1.4;color:#cbd5e1;">${sz.desc}</div>`;
+			const tpBtn = document.createElement('button');
+			tpBtn.textContent = visited ? '⚡ Dịch chuyển nhanh' : '⚡ Tới điểm mốc (chưa khám phá)';
+			tpBtn.style.cssText = 'margin-top:4px;min-height:30px;padding:3px 10px;border-radius:7px;border:1.2px solid #C9A24B;background:#262c40;color:#fde68a;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;text-align:center;';
+			tpBtn.onmouseenter = () => { tpBtn.style.background = '#C9A24B'; tpBtn.style.color = '#1B1E2B'; };
+			tpBtn.onmouseleave = () => { tpBtn.style.background = '#262c40'; tpBtn.style.color = '#fde68a'; };
+			tpBtn.onclick = () => {
+				closeDomWorldMap();
+				if (scene.player && sz.teleport) {
+					storyProgress.markSubzoneVisited(sz.id);
+					scene.player.setPosition(sz.teleport.x, sz.teleport.y);
+					scene.cameras?.main?.flash?.(180, 255, 244, 214);
+					scene.__forceSubzoneCheck?.();
+				}
+			};
+			card.appendChild(tpBtn);
+			sidePane.appendChild(card);
+		});
 
 		// SVG đường nối 6 vùng
 		const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -612,7 +659,7 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 			ln.setAttribute('opacity', '0.85');
 			svg.appendChild(ln);
 		}
-		box.appendChild(svg);
+		mapPane.appendChild(svg);
 
 		// 6 nút vùng (có sương mù khám phá dần nếu khóa)
 		WORLD_MAPS.forEach((m) => {
@@ -622,11 +669,11 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 			const pctX = (m.x / 1280) * 100;
 			const pctY = (m.y / 720) * 100;
 			const hex = '#' + m.color.toString(16).padStart(6, '0');
-			btn.style.cssText = `position:absolute;left:${pctX}%;top:${pctY}%;transform:translate(-50%,-50%);min-width:136px;min-height:56px;padding:8px 12px;border-radius:12px;border:2px solid ${isCurrent ? '#ffffff' : unlocked ? hex : '#64748b'};background:${unlocked ? 'rgba(27,30,43,0.94)' : 'rgba(15,23,42,0.90)'};color:${unlocked ? '#F6EFD9' : '#cbd5e1'};cursor:${unlocked ? 'pointer' : 'not-allowed'};z-index:2;box-shadow:0 8px 24px rgba(0,0,0,0.45);text-align:center;font-family:inherit;`;
+			btn.style.cssText = `position:absolute;left:${pctX}%;top:${pctY}%;transform:translate(-50%,-50%);min-width:128px;min-height:54px;padding:7px 10px;border-radius:12px;border:2px solid ${isCurrent ? '#ffffff' : unlocked ? hex : '#64748b'};background:${unlocked ? 'rgba(27,30,43,0.94)' : 'rgba(15,23,42,0.90)'};color:${unlocked ? '#F6EFD9' : '#cbd5e1'};cursor:${unlocked ? 'pointer' : 'not-allowed'};z-index:2;box-shadow:0 8px 24px rgba(0,0,0,0.45);text-align:center;font-family:inherit;`;
 			if (!unlocked) {
-				btn.innerHTML = `<div style="font-size:15px;font-weight:700;filter:blur(0.2px);">☁ ???</div><div style="font-size:12px;color:#94a3b8;margin-top:2px;">${m.teaser}</div><div style="font-size:11px;color:#fbbf24;margin-top:2px;">Mở: ${m.unlockText}</div>`;
+				btn.innerHTML = `<div style="font-size:14px;font-weight:700;">☁ ???</div><div style="font-size:11px;color:#94a3b8;margin-top:2px;">${m.teaser}</div><div style="font-size:10.5px;color:#fbbf24;margin-top:2px;">Mở: ${m.unlockText}</div>`;
 			} else {
-				btn.innerHTML = `<div style="font-size:15px;font-weight:700;color:${isCurrent ? '#fef08a' : '#F6EFD9'};">${m.name}</div><div style="font-size:12px;color:${isCurrent ? '#86efac' : '#C9A24B'};margin-top:2px;">${isCurrent ? 'Đang ở đây' : 'Nhấn để dịch chuyển'}</div>`;
+				btn.innerHTML = `<div style="font-size:14px;font-weight:700;color:${isCurrent ? '#fef08a' : '#F6EFD9'};">${m.name}</div><div style="font-size:11px;color:${isCurrent ? '#86efac' : '#C9A24B'};margin-top:2px;">${isCurrent ? 'Đang ở đây' : 'Nhấn để tới'}</div>`;
 				btn.onclick = () => {
 					closeDomWorldMap();
 					if (isCurrent) return;
@@ -637,13 +684,14 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 					scene.scene.start(m.key, { from: currentKey });
 				};
 			}
-			box.appendChild(btn);
+			mapPane.appendChild(btn);
 		});
 
 		const foot = document.createElement('div');
-		foot.style.cssText = 'position:absolute;bottom:12px;left:50%;transform:translateX(-50%);background:rgba(27,30,43,0.88);border:1px solid #C9A24B;border-radius:8px;padding:5px 14px;color:#e2e8f0;font-size:13px;z-index:3;';
-		foot.textContent = 'Vùng đã mở chỉ hiện địa hình và tên — rương và ngách ẩn chờ ngươi tự tìm!';
-		box.appendChild(foot);
+		foot.style.cssText = 'position:absolute;bottom:12px;left:50%;transform:translateX(-50%);background:rgba(27,30,43,0.9);border:1px solid #C9A24B;border-radius:8px;padding:5px 14px;color:#e2e8f0;font-size:12.5px;z-index:3;white-space:nowrap;';
+		foot.textContent = 'Chọn phân khu bên phải để xem mô tả chi tiết & dịch chuyển nhanh!';
+		mapPane.appendChild(foot);
+		box.append(mapPane, sidePane);
 
 		el.appendChild(box);
 		el.addEventListener('click', (ev) => {
@@ -771,8 +819,8 @@ export function spawnPatrolMonsters(scene, zone, spots = []) {
 			if (usePixelSheet) {
 				spr = scene.add
 					.sprite(spot.x, spot.y, texKey, 0)
-					.setOrigin(0.5, 0.92)
-					.setScale(isBoss ? 1.15 : 1.35)
+					.setOrigin(0.5, 0.94)
+					.setScale(isBoss ? 1.25 : 1.55)
 					.setDepth(spot.y)
 					.setInteractive({ useHandCursor: true });
 				const animKey = `${texKey}_walk`;
@@ -780,34 +828,44 @@ export function spawnPatrolMonsters(scene, zone, spots = []) {
 					scene.anims.create({
 						key: animKey,
 						frames: scene.anims.generateFrameNumbers(texKey, { start: 0, end: 3 }),
-						frameRate: isBoss ? 6 : 8,
+						frameRate: isBoss ? 6 : 7,
 						repeat: -1,
 					});
 				}
 				spr.play(animKey);
 			} else {
-				// Placeholder sạch cho vùng chưa có pixel sheet riêng (giữ tỉ lệ nhỏ gọn hợp map)
 				spr = scene.add
 					.image(spot.x, spot.y, texKey)
-					.setOrigin(0.5, 0.92)
+					.setOrigin(0.5, 0.94)
 					.setScale(isBoss ? 0.68 : 0.48)
 					.setDepth(spot.y)
 					.setInteractive({ useHandCursor: true });
 			}
 			const labelText = group.length > 1 ? `⚔ ${monster.name} (×${group.length})` : `⚔ ${monster.name}`;
 			const tag = scene.add
-				.text(spot.x, spot.y - (isBoss ? 128 : 90), labelText, {
-					fontSize: '11px',
+				.text(spot.x, spot.y - (isBoss ? 148 : 98), labelText, {
+					fontFamily: '"Noto Serif", Georgia, serif',
+					fontSize: '11.5px',
 					fontStyle: 'bold',
 					color: isBoss ? '#fef08a' : '#fecaca',
-					backgroundColor: 'rgba(15, 23, 42, 0.86)',
+					backgroundColor: 'rgba(27, 30, 43, 0.90)',
 					padding: { x: 6, y: 2 },
 				})
 				.setOrigin(0.5)
 				.setDepth(spot.y + 5)
 				.setInteractive({ useHandCursor: true });
 
-			const entry = { spr, sh, tag, monster, group, patrolId, active: true };
+			const dxSpan = Math.abs(spot.patrolDx || 75);
+			const entry = {
+				spr, sh, tag, monster, group, patrolId, active: true,
+				minX: spot.x - dxSpan,
+				maxX: spot.x + dxSpan,
+				dir: (spot.patrolDx || 75) >= 0 ? 1 : -1,
+				speed: isBoss ? 36 : 48 + (i % 3) * 5,
+				dustT: 0,
+				isBoss,
+			};
+			spr.setFlipX(entry.dir < 0);
 			activeEntries.push(entry);
 
 			const respawnAt = defeatedMap[patrolId] || 0;
@@ -824,15 +882,6 @@ export function spawnPatrolMonsters(scene, zone, spots = []) {
 					tag.setVisible(true);
 				});
 			}
-
-			scene.tweens.add({
-				targets: [spr, sh, tag],
-				x: `+=${spot.patrolDx || 60}`,
-				duration: 2400 + (spot.x % 500),
-				yoyo: true,
-				repeat: -1,
-				ease: 'Sine.easeInOut',
-			});
 
 			const startSoloBattle = () => {
 				if (triggering || !entry.active || scene.isTransitioning || scene.inBattle) return;
@@ -869,14 +918,31 @@ export function spawnPatrolMonsters(scene, zone, spots = []) {
 		});
 	};
 
-	const onTouchUpdate = () => {
-		if (triggering || !scene.player) return;
+	ensureSprintDustTexture(scene);
+	const onTouchUpdate = (_time, delta) => {
+		const dt = Math.min(delta || 16, 50) / 1000;
 		for (const e of activeEntries) {
 			if (!e.active || !e.spr?.active) continue;
-			const d = Phaser.Math.Distance.Between(scene.player.x, scene.player.y, e.spr.x, e.spr.y);
-			if (d < 52) {
-				e.trigger();
-				break;
+			let nx = e.spr.x + e.dir * e.speed * dt;
+			if (nx >= e.maxX) { nx = e.maxX; e.dir = -1; }
+			else if (nx <= e.minX) { nx = e.minX; e.dir = 1; }
+			const rx = Math.round(nx);
+			e.spr.x = rx;
+			e.spr.setFlipX(e.dir < 0);
+			e.sh.x = rx;
+			e.tag.x = rx;
+			e.dustT += dt;
+			if (e.spr.visible && e.dustT >= 0.42) {
+				e.dustT = 0;
+				const puff = scene.add.image(rx - e.dir * 8, e.spr.y - 2, 'sprint_dust_puff').setDepth(Math.max(4, e.spr.y - 3)).setAlpha(0.5).setScale(e.isBoss ? 0.9 : 0.6);
+				scene.tweens.add({ targets: puff, y: e.spr.y - 10, alpha: 0, scale: 1.25, duration: 300, onComplete: () => puff.destroy() });
+			}
+			if (!triggering && scene.player) {
+				const d = Phaser.Math.Distance.Between(scene.player.x, scene.player.y, e.spr.x, e.spr.y);
+				if (d < (e.isBoss ? 64 : 52)) {
+					e.trigger();
+					break;
+				}
 			}
 		}
 	};
@@ -1044,4 +1110,147 @@ export function populateZoneNpcsAndSecrets(scene, { zoneKey, npcs = [], chests =
 
 	if (spriteKeys.size > 0 || loadedPaths.size > 0) safeQueueLoad(scene, buildAll);
 	else buildAll();
+}
+
+// Danh lam thắng cảnh thác nước sống động: bọt nước tung, gợn sóng đồng tâm & Camera Culling
+export function addLivingWaterfall(scene, { x, y, texKey, scale = 1.25, foamColor = 0xe0f2fe, mistColor = 0xffffff } = {}) {
+	if (!scene.textures.exists(texKey)) return null;
+	const sh = addContactShadow(scene, x, y - 2, 160 * scale, 34 * scale, y - 4);
+	const spr = scene.add.image(x, y, texKey).setOrigin(0.5, 1).setScale(scale).setDepth(y);
+	if (!scene.cullables) scene.cullables = [];
+	scene.cullables.push(sh, spr);
+
+	// Gợn sóng ở chân thác
+	const ripple = scene.add.ellipse(x, y - 6, 84 * scale, 22 * scale, foamColor, 0.24).setDepth(y + 1);
+	ripple.setStrokeStyle(2, mistColor, 0.7);
+	scene.tweens.add({ targets: ripple, scaleX: 1.28, scaleY: 1.22, alpha: 0.08, duration: 1450, repeat: -1, ease: 'Sine.out' });
+	scene.cullables.push(ripple);
+
+	// Bọt nước rơi dọc thân thác (giới hạn 8 hạt nhẹ)
+	const texDot = 'wf_foam_dot';
+	if (!scene.textures.exists(texDot)) {
+		const g = scene.make.graphics({ add: false });
+		g.fillStyle(0xffffff, 1);
+		g.fillCircle(4, 4, 4);
+		g.generateTexture(texDot, 8, 8);
+		g.destroy();
+	}
+	const ps = scene.add.particles(texDot).setDepth(y + 2);
+	const em = ps.createEmitter({
+		x: { min: x - 34 * scale, max: x + 34 * scale },
+		y: { min: y - 92 * scale, max: y - 10 },
+		speedY: { min: 48, max: 95 },
+		speedX: { min: -14, max: 14 },
+		lifespan: 700,
+		frequency: 120,
+		maxParticles: 14,
+		scale: { start: 0.75, end: 0.2 },
+		alpha: { start: 0.72, end: 0 },
+		tint: [foamColor, mistColor],
+	});
+	scene.events.once('shutdown', () => {
+		em?.stop?.();
+		ps?.destroy?.();
+	});
+	return spr;
+}
+
+// Hệ thống 5 phân khu cho mỗi vùng: banner tên + mô tả (mờ sau 3s), bia tương tác từng phân khu, lưu visitedSubzones
+export function attachSubzoneSystem(scene, zoneKey) {
+	const list = ZONE_SUBZONES[zoneKey] || [];
+	if (!list.length) return;
+	if (list[0]) storyProgress.markSubzoneVisited(list[0].id);
+
+	// Banner phân khu gọn phía trên (tự mờ sau 3s)
+	const wrap = scene.add.container(640, 128).setScrollFactor(0).setDepth(9380).setAlpha(0);
+	const bg = scene.add.rectangle(0, 0, 560, 60, 0x1B1E2B, 0.92).setStrokeStyle(2, 0xC9A24B, 0.96);
+	const title = scene.add.text(0, -11, '', {
+		fontFamily: '"Noto Serif", Georgia, serif',
+		fontSize: '16.5px',
+		fontStyle: 'bold',
+		color: '#fde68a',
+	}).setOrigin(0.5);
+	const desc = scene.add.text(0, 13, '', {
+		fontFamily: '"Segoe UI", sans-serif',
+		fontSize: '12px',
+		color: '#F6EFD9',
+		wordWrap: { width: 528 },
+		align: 'center',
+	}).setOrigin(0.5);
+	wrap.add([bg, title, desc]);
+
+	let lastId = null;
+	const showSubBanner = (sz) => {
+		title.setText(`📍 ${sz.name} · ${sz.recLevel}`);
+		desc.setText(sz.desc);
+		scene.tweens.killTweensOf(wrap);
+		wrap.setAlpha(0).setY(120);
+		scene.tweens.add({ targets: wrap, alpha: 1, y: 128, duration: 260, ease: 'Cubic.out' });
+		scene.tweens.add({ targets: wrap, alpha: 0, delay: 3000, duration: 500, ease: 'Cubic.in' });
+	};
+
+	const notify = (msg) => {
+		if (scene.showNotice) scene.showNotice(msg);
+		else if (scene.showBanner) scene.showBanner(msg);
+		else if (scene.showToastBanner) scene.showToastBanner(msg);
+	};
+
+	// Đặt bia thông tin / điểm mốc tương tác cho từng phân khu
+	const placeSteles = () => {
+		if (!scene.sys) return;
+		const useSteleImg = scene.textures.exists('lm_stele_lore');
+		for (const sz of list) {
+			if (!sz.stele) continue;
+			const { x, y, title: stTitle, lines } = sz.stele;
+			const sh = addContactShadow(scene, x, y - 2, 54, 15, y - 3);
+			const spr = useSteleImg
+				? scene.add.image(x, y, 'lm_stele_lore').setOrigin(0.5, 1).setScale(0.92).setDepth(y).setInteractive({ useHandCursor: true })
+				: scene.add.text(x, y, '🪨', { fontSize: '26px' }).setOrigin(0.5, 1).setDepth(y).setInteractive({ useHandCursor: true });
+			const trigger = () => notify(`📜 ${stTitle}: ${lines.join(' ')}`);
+			spr.on('pointerdown', trigger);
+			if (scene.cullables) scene.cullables.push(sh, spr);
+			if (scene.interactables) {
+				scene.interactables.push({
+					id: `stele_${sz.id}`,
+					x,
+					y,
+					radius: 92,
+					label: `[E] ${stTitle}`,
+					prompt: `[E] hoặc Click: Đọc ${stTitle}`,
+					callback: trigger,
+					onTrigger: trigger,
+					target: spr,
+				});
+			}
+		}
+	};
+	if (scene.textures.exists('lm_stele_lore')) placeSteles();
+	else if (SAMPLE_ASSETS.obstacles.lm_stele_lore) {
+		scene.load.image('lm_stele_lore', SAMPLE_ASSETS.obstacles.lm_stele_lore);
+		safeQueueLoad(scene, placeSteles);
+	} else {
+		placeSteles();
+	}
+
+	const checkSubzone = (force = false) => {
+		if (!scene.player) return;
+		const cur = findSubzoneAt(zoneKey, scene.player.x, scene.player.y);
+		if (!cur) return;
+		if (force || cur.id !== lastId) {
+			lastId = cur.id;
+			storyProgress.markSubzoneVisited(cur.id);
+			showSubBanner(cur);
+		}
+	};
+	scene.__forceSubzoneCheck = () => checkSubzone(true);
+	let acc = 0;
+	const onTick = (_t, delta) => {
+		acc += delta || 16;
+		if (acc < 260) return;
+		acc = 0;
+		checkSubzone(false);
+	};
+	scene.events.on('update', onTick);
+	scene.events.once('shutdown', () => scene.events.off('update', onTick));
+	scene.time.delayedCall(600, () => checkSubzone(false));
 }

@@ -3,6 +3,8 @@ import {
 	attachMinimapAndWorldMap,
 	attachZoneHudAndQuestCard,
 	attachMapPerformanceAndSprint,
+	attachSubzoneSystem,
+	addLivingWaterfall,
 	addContactShadow,
 	spawnPatrolMonsters,
 	preloadHeroSpritesheets,
@@ -134,6 +136,8 @@ export default class TrucLamScene extends Phaser.Scene {
 			'tl_flora_rock_lg',
 			'tl_flora_rock_md',
 			'tl_flora_pebbles',
+			'lm_wf_mossy', 'lm_pond_koi', 'lm_bridge_stone',
+			'lm_tree_willow', 'lm_tree_cliff_pine', 'lm_gazebo', 'lm_stele_lore', 'lm_flower_garden',
 		]) {
 			if (SAMPLE_ASSETS.obstacles[key]) this.load.image(key, SAMPLE_ASSETS.obstacles[key])
 		}
@@ -547,6 +551,14 @@ export default class TrucLamScene extends Phaser.Scene {
 			if (col) this.colliders.push({ x, y: y - 10, hw: 24 * sc, hh: 12 })
 		}
 
+		// Danh lam thắng cảnh Suối Ngọc & Thác Đổ + biến thể cây chống lặp giữa 5 phân khu Trúc Lâm
+		addLivingWaterfall(this, { x: streamCenterAt(520), y: 540, texKey: 'lm_wf_mossy', scale: 1.5, foamColor: 0xe0f2fe })
+		if (this.textures.exists('lm_tree_willow')) this.add.image(1700, 1215, 'lm_tree_willow').setOrigin(0.5, 1).setScale(1.08).setDepth(1215)
+		if (this.textures.exists('lm_tree_cliff_pine')) this.add.image(1020, 620, 'lm_tree_cliff_pine').setOrigin(0.5, 1).setScale(1.06).setDepth(620)
+		if (this.textures.exists('lm_gazebo')) this.add.image(2520, 1520, 'lm_gazebo').setOrigin(0.5, 1).setScale(1.02).setDepth(1520)
+		if (this.textures.exists('lm_flower_garden')) this.add.image(880, 1650, 'lm_flower_garden').setOrigin(0.5, 1).setScale(1.05).setDepth(1650)
+		if (this.textures.exists('lm_pond_koi')) this.add.image(2440, 1680, 'lm_pond_koi').setOrigin(0.5, 0.5).setScale(1.0).setDepth(12)
+		attachSubzoneSystem(this, 'truc_lam')
 		// Nhóm quái tuần tra TÁCH RIÊNG qua cổng Bãi Quái & Miếu Trúc Yêu Vương (KHÔNG sát làng an toàn!)
 		spawnPatrolMonsters(this, 'truc_lam', [
 			{ x: 1580, y: 1080, patrolDx: 75, monsterIds: ['truc_lam_m4', 'truc_lam_m7', 'truc_lam_m4'] },

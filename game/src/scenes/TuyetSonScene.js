@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { attachMinimapAndWorldMap, attachZoneHudAndQuestCard, attachMapPerformanceAndSprint, populateZoneNpcsAndSecrets, addContactShadow, spawnPatrolMonsters, preloadHeroSpritesheets, resolveHeroAvatar, applyHeroVisualEquipment } from './MapNavigation.js';
+import { attachMinimapAndWorldMap, attachZoneHudAndQuestCard, attachMapPerformanceAndSprint, attachSubzoneSystem, addLivingWaterfall, populateZoneNpcsAndSecrets, addContactShadow, spawnPatrolMonsters, preloadHeroSpritesheets, resolveHeroAvatar, applyHeroVisualEquipment } from './MapNavigation.js';
 import { playZoneIntroCutscene } from '../ui/cutscenes.js';
 import audio from '../audio.js';
 import { SAMPLE_ASSETS } from '../assetsManifest.js';
@@ -54,6 +54,7 @@ export default class TuyetSonScene extends Phaser.Scene {
 			'ts_flora_pine_tall', 'ts_flora_pine_med', 'ts_flora_pine_sm', 'ts_flora_stump',
 			'ts_flora_shrub', 'ts_flora_berry', 'ts_flora_snow_lg', 'ts_flora_snow_md', 'ts_flora_snow_sm',
 			'ts_flora_rock_lg', 'ts_flora_rock_md', 'ts_flora_rock_sm', 'ts_flora_crystals', 'ts_flora_torch',
+			'lm_wf_ice', 'lm_tree_wind_spruce', 'lm_bonfire', 'lm_crystal_boulder', 'lm_bridge_stone', 'lm_stele_lore', 'lm_gazebo',
 		]) {
 			if (SAMPLE_ASSETS.obstacles[k]) this.load.image(k, SAMPLE_ASSETS.obstacles[k]);
 		}
@@ -561,13 +562,26 @@ export default class TuyetSonScene extends Phaser.Scene {
 				{ x: 2980, y: 1240, color: 0xef4444 },
 			],
 		});
-		// Tách khu Bãi Quái & Đỉnh Long (Boss) khỏi trại an toàn & Đài Nghe Cổ Ngữ!
+		// Tách khu Bãi Quái & Đỉnh Long (Boss ở phía Đông Bắc xa Đài Nghe Cổ Ngữ và xa Cổng Ma Vực!)
 		spawnPatrolMonsters(this, 'tuyet_son', [
-			{ x: 1080, y: 740, patrolDx: 75 },
-			{ x: 1460, y: 1960, patrolDx: -70 },
-			{ x: 2560, y: 1260, patrolDx: 65 },
-			{ x: 2740, y: 1180, patrolDx: 55, bossOnly: true },
+			{ x: 1180, y: 740, patrolDx: 80 },
+			{ x: 1460, y: 1960, patrolDx: -75 },
+			{ x: 2660, y: 1580, patrolDx: 70 },
+			{ x: 2760, y: 780, patrolDx: 70, bossOnly: true },
 		]);
+		// Danh lam thắng cảnh Thác Băng pha lê, thông nghiêng gió & lửa trại
+		addLivingWaterfall(this, { x: 1290, y: 1705, texKey: 'lm_wf_ice', scale: 1.48, foamColor: 0xbae6fd, mistColor: 0xf0f9ff });
+		if (this.textures.exists('lm_bonfire')) this.add.image(490, 1295, 'lm_bonfire').setOrigin(0.5, 1).setScale(1.05).setDepth(1295);
+		if (this.textures.exists('lm_tree_wind_spruce')) {
+			this.add.image(760, 740, 'lm_tree_wind_spruce').setOrigin(0.5, 1).setScale(1.12).setDepth(740);
+			this.add.image(2520, 760, 'lm_tree_wind_spruce').setOrigin(0.5, 1).setScale(1.18).setFlipX(true).setDepth(760);
+		}
+		if (this.textures.exists('lm_crystal_boulder')) {
+			this.add.image(1540, 1860, 'lm_crystal_boulder').setOrigin(0.5, 1).setScale(1.15).setDepth(1860);
+			this.add.image(2860, 820, 'lm_crystal_boulder').setOrigin(0.5, 1).setScale(1.22).setDepth(820);
+		}
+		if (this.textures.exists('lm_bridge_stone')) this.add.image(1290, 2060, 'lm_bridge_stone').setOrigin(0.5, 1).setScale(1.08).setDepth(14);
+		attachSubzoneSystem(this, 'tuyet_son');
 		// M10 + Refresh B: Trại lều da lông, cổng Bãi Quái, cổng băng Đỉnh Long, thông tuyết & đống tuyết dày
 		[
 			['ts_str_tent', 390, 1215, 1.15, 108, 42, 62],

@@ -1,10 +1,10 @@
 # Tiến độ Phát triển Game: Kiếm Khách Chuyển Sinh – Bí Mật Cổ Ngữ
 
-- `MOC_DA_XONG:` M0–M13, Đợt 1 (`4a59433`), Đợt 2 (`ef3c81f`), Đợt 3 (`e415e80`), Đợt 4 (`0b15f7b`), Maps Refresh (`feat(maps-refresh)`)
-- `DANG_LAM_DO:` Không — đã hoàn tất 14 sheet đồ họa Flow mới (`Nano Banana 2.1`, 0 tín dụng), lắp lại cả 6 vùng & sửa HUD chồng
-- `BUOC_TIEP_THEO:` Chơi thử thực tế Sơn Môn, Trúc Lâm, Tàng Kinh Các, Tuyết Sơn, Ma Vực, Thiên Giới tại `http://localhost:8000/`
-- `ASSET_MOI:` Maps Refresh: 111 sprite mới (`sm_bld_*` ×4, `sm_flora_*` ×14, `tl_str_*` ×7, `tl_flora_*` ×14, `tk_str_*` ×7, `tk_dec_*` ×10, `ts_str_*` ×6, `ts_flora_*` ×14, `mv_str_*` ×6, `mv_flora_*` ×11, `tg_str_*` ×6, `tg_flora_*` ×12) + `ts_tileset_v2.png` + `sm_tileset_v2.png` — `111/111` đạt `alpha=[0,255]`, `magenta_px=0`
-- `TON_DONG:` Xem `CAN_VE.md` (`walk_N` của `thon_truong`/`tieu_thuong` và video Flow `24 tín dụng/clip`) và `BUGS.md` (6/6 đã sửa)
+- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`feat(world-overhaul)`)
+- `DANG_LAM_DO:` Kiểm định hình ảnh thực tế trên trình duyệt (`http://localhost:8000/`)
+- `BUOC_TIEP_THEO:` Kiểm tra 4 ảnh xác nhận (Túi đồ & Đội hình, Bản đồ M 5 phân khu, Thiên Giới, Tuyết Sơn)
+- `ASSET_MOI:` World Overhaul: 20 danh lam (`lm_*`: 4 thác nước, hồ cá, non bộ, 2 cầu, 4 cây biến thể, giàn hoa, tượng đá, vọng lâu, bia cổ, đèn treo, lửa trại, đá pha lê, vườn hoa) + 8 dải quái pixel 4 khung (`tang_kinh_cac`/`tuyet_son`/`ma_vuc`/`thien_gioi` `01` & `20`) — `28/28` đạt `alpha=[0,255]`, `magenta_px=0`
+- `TON_DONG:` Xem `CAN_VE.md` (`walk_N` của `thon_truong`/`tieu_thuong`, video Flow `24 tín dụng/clip`) và `BUGS.md` (6/6 đã sửa)
 
 > File ghi chú tiến độ chính thức của dự án (`Phaser 3 + Vite + Howler`). Mỗi khi hoàn thành tính năng hoặc giai đoạn mới, cập nhật thêm vào đây.
 

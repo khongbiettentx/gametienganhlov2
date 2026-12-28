@@ -34,8 +34,8 @@ export function renderBagModal(root, onClose = null, onEquipChanged = null) {
 	let selectedItem = null
 
 	const head = h('div', 'baghead')
-	head.append(h('h3', null, '🎒 TÚI ĐỒ & TRANG BỊ (8 Ô · Đổi giữa 5 nhân vật)'))
-	const close = h('button', 'back-sm', '✕ Đóng')
+	head.append(h('h3', null, '👥 ĐỘI HÌNH · NHÂN VẬT & TÚI ĐỒ (8 Ô TRANG BỊ)'))
+	const close = h('button', 'back-sm', '✕ Đóng [Esc]')
 	close.addEventListener('click', () => {
 		modal.remove()
 		onClose?.()
@@ -43,50 +43,69 @@ export function renderBagModal(root, onClose = null, onEquipChanged = null) {
 	head.append(close)
 
 	const body = h('div', 'eq-layout')
-	// Cột điều hướng trái
+	// Cột trái: Thanh chọn Đội hình 5 nhân vật (Đang ra trận / Dự bị + đổi 4 người ra trận)
 	const navCol = h('div', 'eq-navcol')
-	const navBag = h('button', 'eq-navbtn active', 'Túi đồ')
-	const navSkill = h('button', 'eq-navbtn', 'Kỹ năng')
+	const navTitle = h('div', 'eq-col-title', 'Đội hình (4/5)')
+	const partyList = h('div', 'eq-party-list')
+	const navSkill = h('button', 'eq-navbtn', '🌟 Cây Kỹ Năng [K]')
 	navSkill.addEventListener('click', () => {
 		modal.remove()
 		renderSkillTreeModal(root, activeHeroId, onClose)
 	})
-	navCol.append(navBag, navSkill)
+	navCol.append(navTitle, partyList, navSkill)
 
-	// Cột giữa: chọn tướng, 8 ô trang bị, nhân vật, chỉ số
+	// Cột giữa: sân khấu nhân vật lớn + 8 ô trang bị + chỉ số & lực chiến
 	const charCol = h('div', 'eq-charcol')
-	const heroRow = h('div', 'eq-herorow')
 	const equipStage = h('div', 'eq-stage')
 	const statsBox = h('div', 'eq-statsbox')
-	charCol.append(heroRow, equipStage, statsBox)
+	charCol.append(equipStage, statsBox)
 
-	// Cột phải: Ba lô + tab + lưới + khung chi tiết so sánh
+	// Cột phải: Ba lô + 5 tab lọc + lưới + khung chi tiết so sánh
 	const bagCol = h('div', 'eq-bagcol')
 	const tabs = h('div', 'bagtabs')
 	const grid = h('div', 'eq-grid')
 	const detail = h('div', 'eq-detail')
 	bagCol.append(tabs, grid, detail)
 
-	const statLabelMap = { hp: 'HP', atk: 'Công', def: 'Thủ', crit: 'Bạo kích', spd: 'Tốc' }
+	const statLabelMap = { hp: 'HP', atk: 'Công', def: 'Thủ', crit: 'Chí mạng', spd: 'Tốc' }
 
 	const renderAll = () => {
 		const hero = HEROES.find((x) => x.id === activeHeroId) || HEROES[0]
-		const eqMap = equipment.getEquipped(activeHeroId)
 		const eqB = equipment.getHeroEquipBonus(activeHeroId)
 		const skB = skillTree.getHeroBonus(activeHeroId)
 		const pgB = progress.bonus()
 		const vis = equipment.getHeroVisual(activeHeroId)
+		const partyIds = equipment.getActivePartyIds()
+		navTitle.textContent = `Đội hình (${partyIds.length}/4 ra trận)`
 
-		// Chọn 5 nhân vật
-		heroRow.replaceChildren()
+		// Cột trái: 5 thẻ nhân vật (chọn xem đồ riêng hoặc hoán đổi vào đội hình 4 người)
+		partyList.replaceChildren()
 		HEROES.forEach((hr) => {
-			const b = h('button', `eq-hbtn ${hr.id === activeHeroId ? 'active' : ''}`, hr.name)
-			b.addEventListener('click', () => {
+			const inTeam = partyIds.includes(hr.id)
+			const card = h('div', `eq-pcard ${hr.id === activeHeroId ? 'active' : ''}`)
+			const av = document.createElement('img')
+			av.src = hr.image
+			av.alt = hr.name
+			const info = h('div', 'eq-pinfo')
+			info.append(
+				h('div', 'eq-pname', hr.name),
+				h('div', 'eq-pmeta', `Cấp ${progress.level()}`),
+				h('span', `eq-ptag ${inTeam ? 'in' : 'bench'}`, inTeam ? 'Đang ra trận' : 'Dự bị')
+			)
+			const tBtn = h('button', 'eq-ptoggle', inTeam ? 'Cho nghỉ' : 'Ra trận')
+			tBtn.addEventListener('click', (ev) => {
+				ev.stopPropagation()
+				equipment.togglePartyMember(hr.id)
+				onEquipChanged?.()
+				renderAll()
+			})
+			card.addEventListener('click', () => {
 				activeHeroId = hr.id
 				selectedItem = null
 				renderAll()
 			})
-			heroRow.append(b)
+			card.append(av, info, tBtn)
+			partyList.append(card)
 		})
 
 		// 8 ô trang bị xung quanh nhân vật
@@ -147,6 +166,8 @@ export function renderBagModal(root, onClose = null, onEquipChanged = null) {
 			gearLayer.append(ai)
 		}
 		preview.append(
+			h('div', 'eq-preview-hero', `${hero.name} · Cấp ${progress.level()}`),
+			h('div', 'eq-preview-sub', hero.desc || ''),
 			pImg,
 			gearLayer,
 			h('div', 'eq-prev-note', `${vis.armorName || 'Thường phục'} · ${vis.weaponName || 'Chưa cầm vũ khí'}`)
@@ -161,17 +182,17 @@ export function renderBagModal(root, onClose = null, onEquipChanged = null) {
 		const totalSpd = Math.round((hero.speed || 100) + eqB.spd + skB.spd)
 		const power = Math.round(totalHp * 3 + totalAtk * 20 + totalDef * 15 + totalCrit * 30 + totalSpd * 10)
 		statsBox.replaceChildren(
-			h('div', 'eq-power', `Lực chiến ${power.toLocaleString('vi-VN')}`),
-			h('div', 'eq-statline', `HP ${totalHp} · Công ${totalAtk} · Thủ ${totalDef}`),
-			h('div', 'eq-statline', `Bạo kích ${totalCrit}% · Tốc ${totalSpd}`)
+			h('div', 'eq-power', `⚔ Lực chiến ${power.toLocaleString('vi-VN')}`),
+			h('div', 'eq-statline', `HP ${totalHp} · Công ${totalAtk} · Thủ ${totalDef} · Tốc ${totalSpd} · Chí mạng ${totalCrit}%`)
 		)
 
-		// Tabs lọc ba lô
+		// 5 Tabs lọc ba lô (Tất cả, Trang bị, Thuốc, Nguyên liệu, Nhiệm vụ)
 		const filterDefs = [
 			['all', 'Tất cả'],
 			['trang_bi', 'Trang bị'],
-			['nguyen_lieu', 'Nguyên liệu'],
 			['thuoc', 'Thuốc'],
+			['nguyen_lieu', 'Nguyên liệu'],
+			['nhiem_vu', 'Nhiệm vụ'],
 		]
 		tabs.replaceChildren()
 		filterDefs.forEach(([k, lbl]) => {
@@ -260,6 +281,14 @@ export function renderBagModal(root, onClose = null, onEquipChanged = null) {
 	}
 
 	renderAll()
+	const onEsc = (ev) => {
+		if (ev.key === 'Escape' && modal.isConnected) {
+			window.removeEventListener('keydown', onEsc)
+			modal.remove()
+			onClose?.()
+		}
+	}
+	window.addEventListener('keydown', onEsc)
 	body.append(navCol, charCol, bagCol)
 	modal.append(head, body)
 	root.append(modal)

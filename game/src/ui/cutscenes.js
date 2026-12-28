@@ -102,6 +102,7 @@ function loadStoryState() {
 			endlessPlusUnlocked: Boolean(raw.endlessPlusUnlocked),
 			endingSeen: Boolean(raw.endingSeen),
 			unlockedFeatures: raw.unlockedFeatures && typeof raw.unlockedFeatures === 'object' ? raw.unlockedFeatures : {},
+			visitedSubzones: raw.visitedSubzones && typeof raw.visitedSubzones === 'object' ? raw.visitedSubzones : {},
 		}
 	} catch {
 		return {
@@ -112,6 +113,7 @@ function loadStoryState() {
 			endlessPlusUnlocked: false,
 			endingSeen: false,
 			unlockedFeatures: {},
+			visitedSubzones: {},
 		}
 	}
 }
@@ -164,6 +166,14 @@ export const storyProgress = {
 	},
 	unlockFeature(name) {
 		storyState.unlockedFeatures[name] = true
+		saveStoryState()
+	},
+	isSubzoneVisited: (id) => Boolean(storyState.visitedSubzones?.[id]),
+	markSubzoneVisited(id) {
+		if (!id) return
+		if (!storyState.visitedSubzones) storyState.visitedSubzones = {}
+		if (storyState.visitedSubzones[id]) return
+		storyState.visitedSubzones[id] = true
 		saveStoryState()
 	},
 }

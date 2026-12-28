@@ -231,7 +231,9 @@ export default class Game {
 	}
 
 	buildSquads(chosen) {
-		const heroOrder = [chosen, ...HEROES.filter((h) => h.id !== chosen.id)].slice(0, 4)
+		const activeIds = equipment.getActivePartyIds?.() || HEROES.slice(0, 4).map((h) => h.id)
+		const baseList = activeIds.map((id) => HEROES.find((h) => h.id === id)).filter(Boolean)
+		const heroOrder = [chosen, ...baseList.filter((h) => h.id !== chosen.id)].slice(0, 4)
 		const hFighters = this.scene.heroUnits || [this.scene.hero]
 		const eFighters = this.scene.enemyUnits || [this.scene.enemy]
 

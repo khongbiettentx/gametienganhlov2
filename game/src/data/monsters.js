@@ -116,11 +116,11 @@ ZONE_DEFS.forEach((z, zIdx) => {
 		const type = z.types[Math.floor((i - 1) / 4) % z.types.length];
 		const elem = ELEMENTS[(zIdx + i) % ELEMENTS.length];
 		const isTL = z.zone === 'truc_lam';
-		const pixelId = isTL ? String(i).padStart(2, '0') : null;
+		const pixelId = isTL ? String(i).padStart(2, '0') : '01';
 		const hdSprite = isTL
 			? (TRUC_LAM_HD_SPRITES[i] || z.sprites[(i - 1) % z.sprites.length])
 			: z.sprites[(i - 1) % z.sprites.length];
-		const pixelPath = isTL ? `assets/monsters/quai_v2/truc_lam/${pixelId}/di_chuyen.png` : null;
+		const pixelPath = `assets/monsters/quai_v2/${z.zone}/${pixelId}/di_chuyen.png`;
 		MONSTERS.push({
 			id: `${z.zone}_m${i}`,
 			name: isTL ? TRUC_LAM_V2_NAMES[i - 1] : `${prefix} ${type} ${i}`,
@@ -139,12 +139,11 @@ ZONE_DEFS.forEach((z, zIdx) => {
 			hdSprite,
 			pixelId,
 			pixelPath,
-			pixelSize: isTL ? 64 : null,
+			pixelSize: 64,
 		});
 	}
 
-	// 1 Boss cuối mỗi vùng
-	const isTLBoss = z.zone === 'truc_lam';
+	// 1 Boss cuối mỗi vùng (100% có spritesheet bước đi/vỗ cánh 4 khung pixel 128x128 trên map!)
 	MONSTERS.push({
 		id: `${z.zone}_boss`,
 		name: z.bossName,
@@ -162,9 +161,9 @@ ZONE_DEFS.forEach((z, zIdx) => {
 		hasHalfHpShield: true,
 		sprite: z.bossSprite,
 		hdSprite: z.bossSprite,
-		pixelId: isTLBoss ? '20' : null,
-		pixelPath: isTLBoss ? 'assets/monsters/quai_v2/truc_lam/20/di_chuyen.png' : null,
-		pixelSize: isTLBoss ? 128 : null,
+		pixelId: '20',
+		pixelPath: `assets/monsters/quai_v2/${z.zone}/20/di_chuyen.png`,
+		pixelSize: 128,
 	});
 });
 

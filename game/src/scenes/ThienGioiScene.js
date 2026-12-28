@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { attachMinimapAndWorldMap, attachZoneHudAndQuestCard, attachMapPerformanceAndSprint, populateZoneNpcsAndSecrets, addContactShadow, spawnPatrolMonsters, preloadHeroSpritesheets, resolveHeroAvatar, applyHeroVisualEquipment } from './MapNavigation.js';
+import { attachMinimapAndWorldMap, attachZoneHudAndQuestCard, attachMapPerformanceAndSprint, attachSubzoneSystem, addLivingWaterfall, populateZoneNpcsAndSecrets, addContactShadow, spawnPatrolMonsters, preloadHeroSpritesheets, resolveHeroAvatar, applyHeroVisualEquipment } from './MapNavigation.js';
 import { playZoneIntroCutscene } from '../ui/cutscenes.js';
 import audio from '../audio.js';
 import storage from '../storage.js';
@@ -57,6 +57,7 @@ export default class ThienGioiScene extends Phaser.Scene {
 			'tg_flora_lotus_gold', 'tg_flora_lotus_pink',
 			'tg_flora_flowers_1', 'tg_flora_flowers_2', 'tg_flora_flowers_3',
 			'tg_flora_cloud_lg', 'tg_flora_cloud_sm', 'tg_flora_crane_statue', 'tg_flora_lantern',
+			'lm_wf_celestial', 'lm_bridge_jade', 'lm_tree_golden', 'lm_pergola_flower', 'lm_gazebo', 'lm_flower_garden', 'lm_pond_koi', 'lm_stele_lore',
 		]) {
 			if (SAMPLE_ASSETS.obstacles[k]) this.load.image(k, SAMPLE_ASSETS.obstacles[k]);
 		}
@@ -500,13 +501,28 @@ export default class ThienGioiScene extends Phaser.Scene {
 				{ x: 2190, y: 1240, color: 0xfbbf24 },
 			],
 		});
-		// Tách Vườn Tiên khỏi Bãi Quái & Đỉnh Trang Cuối (Boss) bằng cổng bạch ngọc & cổng vàng kim!
+		// Tách Vườn Tiên khỏi Bãi Quái & Đỉnh Trang Cuối (Boss phía Đông Bắc!)
 		spawnPatrolMonsters(this, 'thien_gioi', [
-			{ x: 1080, y: 740, patrolDx: 75 },
-			{ x: 1580, y: 1880, patrolDx: -70 },
-			{ x: 2680, y: 1260, patrolDx: 65 },
-			{ x: 2590, y: 1240, patrolDx: 55, bossOnly: true },
+			{ x: 1180, y: 740, patrolDx: 80 },
+			{ x: 1580, y: 1880, patrolDx: -75 },
+			{ x: 2680, y: 1560, patrolDx: 70 },
+			{ x: 2740, y: 820, patrolDx: 70, bossOnly: true },
 		]);
+		// Danh lam thắng cảnh Thác Ngân Hà 3 tầng, cầu ngọc, cây thần lá vàng & giàn hoa tiên
+		addLivingWaterfall(this, { x: 1290, y: 1695, texKey: 'lm_wf_celestial', scale: 1.56, foamColor: 0xbae6fd, mistColor: 0xffffff });
+		if (this.textures.exists('lm_bridge_jade')) this.add.image(1290, 2060, 'lm_bridge_jade').setOrigin(0.5, 1).setScale(1.18).setDepth(14);
+		if (this.textures.exists('lm_tree_golden')) {
+			this.add.image(1960, 1180, 'lm_tree_golden').setOrigin(0.5, 1).setScale(1.14).setDepth(1180);
+			this.add.image(2520, 740, 'lm_tree_golden').setOrigin(0.5, 1).setScale(1.18).setFlipX(true).setDepth(740);
+		}
+		if (this.textures.exists('lm_pergola_flower')) this.add.image(1020, 1160, 'lm_pergola_flower').setOrigin(0.5, 1).setScale(1.06).setDepth(1160);
+		if (this.textures.exists('lm_gazebo')) this.add.image(2040, 1140, 'lm_gazebo').setOrigin(0.5, 1).setScale(1.08).setDepth(1140);
+		if (this.textures.exists('lm_flower_garden')) {
+			this.add.image(560, 1340, 'lm_flower_garden').setOrigin(0.5, 1).setScale(1.05).setDepth(1340);
+			this.add.image(1260, 880, 'lm_flower_garden').setOrigin(0.5, 1).setScale(1.08).setDepth(880);
+		}
+		if (this.textures.exists('lm_pond_koi')) this.add.image(1180, 1960, 'lm_pond_koi').setOrigin(0.5, 0.5).setScale(1.02).setDepth(12);
+		attachSubzoneSystem(this, 'thien_gioi');
 		// M12 + Refresh C: Vọng lâu bạch ngọc, cổng Vườn Tiên, cổng vàng Boss, lan can & đào tiên/hoa mây dày
 		[
 			['tg_str_pavilion', 1590, 1210, 1.08, 86, 36, 56],

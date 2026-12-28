@@ -261,6 +261,16 @@ export const EQUIP_ITEM_DEFS = {
 		stats: {},
 		desc: 'Tiên dược quý hiếm của Thiên Giới.',
 	},
+	nv_la_thu_son_mon: {
+		id: 'nv_la_thu_son_mon',
+		name: 'Thư Tiến Cử Sơn Môn',
+		slot: null,
+		group: 'nhiem_vu',
+		rarity: 'Hiếm',
+		icon: 'assets/items/flow_icon_scroll_bamboo.png',
+		stats: {},
+		desc: 'Tín vật do Sư phụ Huyền Chân trao — mở lối hành trình qua 5 vùng Cổ Ngữ.',
+	},
 }
 
 const DEFAULT_BAG = {
@@ -277,13 +287,17 @@ const DEFAULT_BAG = {
 	dan_hoi_xuan: 4,
 	nl_truc_linh: 3,
 	nl_huyen_thiet: 2,
+	nv_la_thu_son_mon: 1,
 }
+
+const DEFAULT_PARTY = ['hero_1', 'hero_2', 'hero_3', 'hero_4']
 
 let state = {
 	bag: { ...DEFAULT_BAG },
 	equipped: {
 		hero_1: { ao: 'ao_thanh_truc', vu_khi: 'kiem_thiet' },
 	},
+	partyIds: [...DEFAULT_PARTY],
 }
 
 try {
@@ -292,6 +306,7 @@ try {
 		state = {
 			bag: { ...DEFAULT_BAG, ...(raw.bag || {}) },
 			equipped: raw.equipped && typeof raw.equipped === 'object' ? raw.equipped : state.equipped,
+			partyIds: Array.isArray(raw.partyIds) && raw.partyIds.length ? raw.partyIds.slice(0, 4) : [...DEFAULT_PARTY],
 		}
 	}
 } catch {}
@@ -327,6 +342,38 @@ export function resolveItemDef(itemId) {
 }
 
 export default {
+	getActivePartyIds() {
+		return Array.isArray(state.partyIds) && state.partyIds.length ? [...state.partyIds] : [...DEFAULT_PARTY]
+	},
+	isInParty(heroId) {
+		return this.getActivePartyIds().includes(heroId)
+	},
+	togglePartyMember(heroId) {
+		const list = this.getActivePartyIds()
+		const idx = list.indexOf(heroId)
+		if (idx >= 0) {
+			if (list.length <= 1) return { ok: false, msg: 'Đội hình phải có ít nhất 1 nhân vật!' }
+			list.splice(idx, 1)
+			state.partyIds = list
+			save()
+			return { ok: true, inParty: false, partyIds: [...list] }
+		}
+		if (list.length >= 4) {
+			// Hoán đổi người cuối cùng để luôn giữ tối đa 4 người ra trận mượt mà
+			list[list.length - 1] = heroId
+		} else {
+			list.push(heroId)
+		}
+		state.partyIds = list
+		save()
+		return { ok: true, inParty: true, partyIds: [...list] }
+	},
+	setPartyLeader(heroId) {
+		const list = this.getActivePartyIds().filter((id) => id !== heroId)
+		list.unshift(heroId)
+		state.partyIds = list.slice(0, 4)
+		save()
+	},
 	getBagEntries() {
 		return Object.entries(state.bag)
 			.filter(([, qty]) => qty > 0)
