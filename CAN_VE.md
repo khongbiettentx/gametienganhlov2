@@ -42,4 +42,23 @@
 - **5 Boss Anime HD (`monsters/`):** ✅ Đã có đủ sẵn 5 file (`boss_truc_yeu_vuong.png`, `boss_tang_kinh_ho_phap.png`, `boss_bang_long.png`, `boss_ma_long.png`, `boss_co_ngu_than_long.png`).
 - **Video Google Flow / Vids (`public/assets/video/`, `.webm`/`.mp4` `< 5MB`):**
   - ⏸ *Chưa tạo do tốn tín dụng:* Kiểm tra UI `Tạo ảnh động` trên Flow (`Omni 1.2 Flash`, `720p · 8s`) báo **`24 tín dụng / clip`** (KHÔNG phải `0 tín dụng`). Không tự tiêu tín dụng người dùng! Game đang chạy **Animated Storyboard Cutscene** cực nét dùng 4 CG Anime HD vừa tạo + zoom/pan + hạt chữ cổ.
-  - Nếu người dùng muốn tạo video sau: `intro_c1.webm` (8s), `intro_c2.webm` (6s), `intro_c3.webm` (10s), `ending_sotroi.webm` (15s) (ước tính ~96 tín dụng Flow nếu dùng `Omni 1.2 Flash`, và máy chưa cài `ffmpeg`).
+  - Nếu người dùng muốn tạo video sau (hoặc **Veo 3**): `intro_c1.webm` (8s), `intro_c2.webm` (6s), `intro_c3.webm` (10s), `ending_sotroi.webm` (15s) (ước tính ~96 tín dụng Flow nếu dùng `Omni 1.2 Flash`, và máy chưa cài `ffmpeg` để tách frame).
+
+## Đợt 5 — Spritesheet Động 4 Khung (Thế Giới Mở 6 Vùng — `Nano Banana 2.1`, `0 tín dụng`)
+| File đích (`public/assets/maps/anim/` & `npc/anim/`) | Trạng thái | Nguồn / Ghi chú |
+|---|---|---|
+| `ow_waypoint_pad_anim.png` (`548×112`, 4 khung xoay Bát Quái ngọc) | ✅ **GOOGLE FLOW** | `Nano Banana 2.1`, `0 tín dụng`, `alpha=[0,255]`, `mag=0`, `half=0` |
+| `lm_wf_mossy_anim.png` (`676×172`, 4 khung thác ngọc chảy & bọt sóng) | ✅ **GOOGLE FLOW** | `Nano Banana 2.1`, `16:9`, `0 tín dụng`, `alpha=[0,255]`, `mag=0`, `half=0` |
+| `lm_wf_lava_anim.png` (`560×172`, 4 khung thác dung nham sôi & tia lửa) | ✅ **GOOGLE FLOW** | `Nano Banana 2.1`, `16:9`, `0 tín dụng`, `alpha=[0,255]`, `mag=0`, `half=0` |
+| `portal_grand_jade_anim.png` (`712×196`, 4 khung cổng xoáy cyan) | ✅ **GOOGLE FLOW** | `Nano Banana 2.1`, `16:9`, `0 tín dụng`, `alpha=[0,255]`, `mag=0`, `half=0` |
+| `lm_bonfire_anim.png` (`372×92`, 4 khung lửa trại bập bùng) | ✅ **GOOGLE FLOW** | `Nano Banana 2.1`, `16:9`, `0 tín dụng`, `alpha=[0,255]`, `mag=0`, `half=0` |
+| `sm_prop_lu_huong_anim.png`, `incense_burner_anim.png`, `tk_prop_lu_huong_anim.png` | ✅ **GOOGLE FLOW** | `Nano Banana 2.1`, `16:9`, `0 tín dụng`, khói hương cuộn 4 khung (`alpha=[0,255]`, `mag=0`, `half=0`) |
+| 58 NPC sheets (`*_anim.png` `256×64` + `*_walk4.png` `256×256`) & 29 prop sheets còn lại | ✅ Đã lắp bản 4 khung sạch | Biên dịch nguyên pixel (`build_animated_assets.py`, `Image.NEAREST`, `BAD=0`). Có thể thay bằng bản vẽ tay Flow `0 tín dụng` bất cứ lúc nào (giữ nguyên tên file). |
+
+### Prompt Google Flow `Nano Banana 2.1` (`0 tín dụng`, nền `#FF00FF`) tùy chọn nâng cấp thêm
+- **Thác băng & Thác ngân hà (2×4):** `Pixel art top-down 3/4 game sprite sheet on solid flat magenta #FF00FF background, STRICTLY 2 rows x 4 equal columns with generous #FF00FF margin. Row 1: 4-frame looping icy crystal waterfall with shimmering mist. Row 2: 4-frame looping celestial golden-cyan waterfall with glowing sparkles. Crisp 1px dark outline, zero text, zero anti-aliasing.`
+- **Cổng vàng & Đèn lồng (2×4):** `Pixel art top-down 3/4 game sprite sheet on solid flat magenta #FF00FF background, STRICTLY 2 rows x 4 equal columns. Row 1: 4-frame looping golden dragon portal gate with spinning gold vortex. Row 2: 4-frame looping wooden hanging lantern gently swaying and glowing warm amber. Crisp 1px dark outline, zero text, zero anti-aliasing.`
+- **Veo 3 Cutscene (CHỜ USER DUYỆT TÍN DỤNG):** Chưa tự tạo vì Flow báo tốn `24 tín dụng/clip` và máy chưa cài `ffmpeg`.
+  - `intro_c1` (8s): *Anime HD 2D Xianxia young scholar studying ancient glowing scrolls at midnight by warm lantern light, dust motes floating, slow camera push-in.*
+  - `intro_c2` (6s): *Anime HD 2D golden beam of ancient rune letters erupting from an open scroll, lifting the hero into a swirling cloud vortex.*
+  - `ending_sotroi` (15s): *Anime HD 2D celestial sky temple at dawn, ancient golden Book of Heaven opening across the clouds, cherry blossoms drifting, serene triumphant ending.*

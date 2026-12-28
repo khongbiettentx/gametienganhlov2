@@ -305,4 +305,60 @@ export const WORLD_EXPANSION = {
 			{ x: 12860, y: 3920, patrolDx: 80, bossOnly: true },
 		],
 	},
+	thien_gioi: {
+		buildings: [
+			// Bậc Mây Đăng Tiên — tg_steps (2)
+			{ id: 'tg_welcome_gate', key: 'tg_str_gate_garden', x: 2400, y: 5780, scale: 1.12, hw: 44, hh: 20, shW: 156, solid: false, label: 'Cổng Đăng Tiên', dialog: 'Chào mừng đạo hữu bước lên biển mây Bậc Mây Đăng Tiên!', lantern: { ox: -68, oy: -12, key: 'palace_lantern' } },
+			{ id: 'tg_welcome_altar', key: 'celestial_altar', x: 2780, y: 6160, scale: 0.94, hw: 80, hh: 36, shW: 170, label: 'Đàn Nghênh Khách Bạch Ngọc', dialog: 'Bệ Truyền Tống ở trung tâm giúp quay về mọi phân khu đã khám phá.' },
+			// Vườn Đào Tiên — tg_garden (3)
+			{ id: 'tg_garden_gate', existing: true, key: 'tg_str_gate_garden', x: 4590, y: 2890, label: 'Cổng Vườn Đào' },
+			{ id: 'tg_peach_pav', existing: true, key: 'lm_pergola_flower', x: 4890, y: 2670, label: 'Đình Thưởng Đào Tiên' },
+			{ id: 'tg_herb_house', key: 'tg_str_pavilion', x: 5280, y: 2880, scale: 1.02, hw: 82, hh: 34, shW: 186, label: 'Nhà Dưỡng Linh Thảo', dialog: 'Đào tiên nở rộ quanh năm nhờ sương mây và lời Cổ Ngữ chuẩn xác.' },
+			// Hồ Linh Khí & Thác Ngân Hà — tg_lake (2)
+			{ id: 'tg_lotus_pedestal', existing: true, key: 'golden_lotus_pedestal', x: 8400, y: 9520, label: 'Đài Sen Vàng' },
+			{ id: 'tg_galaxy_pav', key: 'tg_str_pavilion', x: 8860, y: 9560, scale: 1.06, hw: 86, hh: 36, shW: 194, label: 'Thủy Tạ Ngân Hà', dialog: 'Dòng Thác Ngân Hà nối thẳng từ tầng mây xuống hồ sen vàng nuôi dưỡng cả Thiên Giới.', lantern: { ox: 64, oy: -20, key: 'palace_lantern' } },
+			// Thư Đài Sổ Trời — tg_library (3)
+			{ id: 'tg_book_pav', existing: true, key: 'tg_str_pavilion', x: 7260, y: 6110, label: 'Thư Đài Sổ Trời', lantern: { ox: -62, oy: -18, key: 'palace_lantern' } },
+			{ id: 'tg_celestial_altar', existing: true, key: 'celestial_altar', x: 7600, y: 6120, label: 'Thiên Đàn Tối Thượng' },
+			{ id: 'tg_sky_mini_lib', key: 'lm_gazebo', x: 8020, y: 6160, scale: 1.12, hw: 62, hh: 28, shW: 162, label: 'Tàng Thiên Tiểu Các', dialog: 'Nơi đối chiếu số từ đã thuộc với trang cuối của cuốn Sổ Trời.' },
+			// Đỉnh Trang Cuối — tg_summit (2)
+			{ id: 'tg_boss_gate', existing: true, key: 'tg_str_gate_boss', x: 12560, y: 3830, label: 'Cổng Rồng Vàng' },
+			{ id: 'tg_cloud_hall', existing: true, key: 'lm_gazebo', x: 13040, y: 3720, label: 'Vọng Vân Lâu & Điện Trang Cuối', banner: { ox: 52, oy: -64, key: 'mv_flora_banner' } },
+		],
+		addedNpcs: [
+			// Bậc Mây Đăng Tiên (3)
+			{ id: 'tg_add_01', name: 'Thiên binh gác cổng', imgKey: 'tl_npc_linhgac_s', x: 2400, y: 5920, action: 'spar', patrol: [{ x: 2240, y: 5920 }, { x: 2560, y: 5920 }], dialog: 'Hành trình từ Sơn Môn tới tận Thiên Giới — đạo hữu quả là phi phàm!' },
+			{ id: 'tg_add_02', name: 'Hạc sư đón khách', imgKey: 'tg_npc_hacdong_s', x: 2780, y: 6300, action: 'idle', dialog: 'Bệ Truyền Tống ở trung tâm đưa ngươi thẳng về các vùng đất cũ bất cứ lúc nào.' },
+			{ id: 'tg_add_03', name: 'Tiên khách cầu đạo', imgKey: 'tl_npc_lukhach_s', x: 2140, y: 6280, action: 'idle', dialog: 'Nghe tiếng chuông Thiên Đàn vang xa thật thanh tĩnh.' },
+			// Vườn Đào Tiên (3)
+			{ id: 'tg_add_04', name: 'Tiên nữ hái đào', imgKey: 'tl_npc_bena_s', x: 4890, y: 2800, action: 'idle', patrol: [{ x: 4740, y: 2800 }, { x: 5040, y: 2800 }], dialog: 'Đào tiên năm nay chín đỏ nhờ cánh hoa nghe đúng giọng đọc Cổ Ngữ!' },
+			{ id: 'tg_add_05', name: 'Dược đồng tiên giới', imgKey: 'tk_npc_tieudong_s', x: 5280, y: 3000, action: 'sit_read', dialog: 'Mỗi bông Tiên Đào Thảo đều chứa linh khí thanh thuần của tầng mây.' },
+			{ id: 'tg_add_06', name: 'Tiên ông thưởng hoa', imgKey: 'tl_npc_ongcauca_s', x: 4620, y: 3020, action: 'meditate', dialog: 'Gốc đào ngàn năm bên trái là chỗ ngắm mây đẹp nhất Vườn Đào.' },
+			// Hồ Linh Khí & Thác Ngân Hà (2)
+			{ id: 'tg_add_07', name: 'Nhạc công cổ cầm', imgKey: 'tg_npc_van_s', x: 8860, y: 9700, action: 'sit_read', dialog: 'Khúc nhạc bên Thác Ngân Hà giúp tĩnh tâm trước trận quyết chiến cuối cùng.' },
+			{ id: 'tg_add_08', name: 'Đệ tử canh sen', imgKey: 'sm_disc_meditate2', x: 8160, y: 9660, action: 'meditate', dialog: 'Đài Sen Vàng mở lối thử thách Thiên Kiếp Vô Tận!' },
+			// Thư Đài Sổ Trời (2)
+			{ id: 'tg_add_09', name: 'Đạo đồng chép Sổ Trời', imgKey: 'tk_npc_laochep_s', x: 7260, y: 6250, action: 'sit_read', dialog: 'Mọi từ vựng tiếng Anh ngươi đã thuộc đều tỏa sáng vàng kim trên Sổ Trời!' },
+			{ id: 'tg_add_10', name: 'Tiên học giả', imgKey: 'tk_npc_hocgia_s', x: 8020, y: 6280, action: 'sit_read', patrol: [{ x: 7880, y: 6280 }, { x: 8160, y: 6280 }], dialog: 'Hãy tổng ôn toàn bộ 4 kỹ năng tại Thiên Đàn Tối Thượng trước khi lên đỉnh!' },
+			// Tuần tra dọc lối mây nối giữa 5 phân khu (3)
+			{ id: 'tg_add_11', name: 'Thiên binh tuần mây (Bắc)', imgKey: 'sm_disc_sword1', x: 3560, y: 4520, action: 'spar', patrol: [{ x: 2800, y: 5500 }, { x: 3560, y: 4520 }, { x: 4280, y: 3260 }], speed: 74, pauseSec: 1.4, dialog: 'Dọc bậc mây lên Vườn Đào có hoa đào tiên rơi phủ kín lối đi!' },
+			{ id: 'tg_add_12', name: 'Sứ giả mây (Giữa)', imgKey: 'tg_npc_hacdong_s', x: 5200, y: 6200, action: 'idle', patrol: [{ x: 3400, y: 6200 }, { x: 5200, y: 6200 }, { x: 6600, y: 6200 }], speed: 72, pauseSec: 1.5, dialog: 'Lối thẳng phía Đông đưa thẳng về Thư Đài Sổ Trời — khu an toàn!' },
+			{ id: 'tg_add_13', name: 'Tiên tướng (Thư Đài ↔ Đỉnh)', imgKey: 'ts_npc_doitruong_s', x: 10800, y: 5000, action: 'spar', patrol: [{ x: 10120, y: 5180 }, { x: 11200, y: 4680 }, { x: 12120, y: 4120 }], speed: 76, pauseSec: 1.4, dialog: 'Cổ Ngữ Thần Long biến đổi cả 3 pha Nghe · Đọc · Cổ Ngữ. Chúc đạo hữu thắng lợi!' },
+		],
+		corridorHerbs: [
+			{ id: 'tg_ch_1', x: 3420, y: 4860, label: 'Tiên Đào Thảo' },
+			{ id: 'tg_ch_2', x: 5080, y: 5860, label: 'Vân Chi Bạch Ngọc' },
+			{ id: 'tg_ch_3', x: 6220, y: 4480, label: 'Linh Lộ Tiên Diệp' },
+			{ id: 'tg_ch_4', x: 8140, y: 8280, label: 'Ngân Hà Thảo' },
+			{ id: 'tg_ch_5', x: 10880, y: 5560, label: 'Thần Long Diệp' },
+			{ id: 'tg_ch_6', x: 11640, y: 4620, label: 'Kim Quang Thảo' },
+		],
+		patrolSpots: [
+			{ x: 4920, y: 2980, patrolDx: 85 },
+			{ x: 5220, y: 3920, patrolDx: 80 },
+			{ x: 8280, y: 9600, patrolDx: -80 },
+			{ x: 10940, y: 5840, patrolDx: 80 },
+			{ x: 12860, y: 3920, patrolDx: 80, bossOnly: true },
+		],
+	},
 }

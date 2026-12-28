@@ -1,9 +1,9 @@
 # Tiến độ Phát triển Game: Kiếm Khách Chuyển Sinh – Bí Mật Cổ Ngữ
 
-- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K (`a6ff1e4`, `d45b801`), Polish World (`aa7eeb1`), UI Overhaul 5 màn hình (`ff3b515`), Cleanup (`963ca1d`), Nâng cấp Thế Giới Mở — **5/6 Sơn Môn (`aaa27b8`), Trúc Lâm (`6ab6708`), Tàng Kinh Các (`25dbbbe`), Tuyết Sơn (`6582b4a`), Ma Vực**
-- `DANG_LAM_DO:` Đang hoàn tất vùng cuối (**Thiên Giới**)
-- `BUOC_TIEP_THEO:` Hoàn tất Thiên Giới (12 công trình, +13 NPC) → kiểm định tổng thể cả 6 vùng + trình duyệt `[M]`
-- `ASSET_MOI:` Google Flow `Nano Banana 2.1` (`0 tín dụng`, 1.050 tín dụng giữ nguyên): `ow_waypoint_pad_anim`, `lm_wf_mossy_anim`, `lm_wf_lava_anim`, `portal_grand_jade_anim`, `lm_bonfire_anim`, `sm_prop_lu_huong_anim`, `incense_burner_anim`, `tk_prop_lu_huong_anim` (đều `alpha=[0,255]`, `mag=0`, `half=0`) + các sheet 4 khung sạch còn lại (`95/95 BAD=0`)
+- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K (`a6ff1e4`, `d45b801`), Polish World (`aa7eeb1`), UI Overhaul 5 màn hình (`ff3b515`), Cleanup (`963ca1d`), Nâng cấp trọn bộ 6/6 vùng Thế Giới Mở (**Sơn Môn `aaa27b8`, Trúc Lâm `6ab6708`, Tàng Kinh Các `25dbbbe`, Tuyết Sơn `6582b4a`, Ma Vực `a2bb34b`, Thiên Giới**)
+- `DANG_LAM_DO:` Kiểm thử trình duyệt cuối cùng trên `http://localhost:8000/` (`[M]` 6 vùng × 5 phân khu, Bệ Truyền Tống, `0 console error`)
+- `BUOC_TIEP_THEO:` Chơi thử & duyệt danh sách Veo 3 (nếu muốn sinh video cutscene) trong `CAN_VE.md`
+- `ASSET_MOI:` Google Flow `Nano Banana 2.1` (`0 tín dụng`, 1.050 tín dụng giữ nguyên): `ow_waypoint_pad_anim`, `lm_wf_mossy_anim`, `lm_wf_lava_anim`, `portal_grand_jade_anim`, `lm_bonfire_anim`, `sm_prop_lu_huong_anim`, `incense_burner_anim`, `tk_prop_lu_huong_anim` (đều `alpha=[0,255]`, `mag=0`, `half=0`) + tổng 95 sheet 4 khung sạch (`BAD=0`)
 - `TON_DONG:` Xem `CAN_VE.md` (`walk_N` của `thon_truong`/`tieu_thuong`, video Flow `24 tín dụng/clip`) và `BUGS.md` (6/6 đã sửa)
 
 > File ghi chú tiến độ chính thức của dự án (`Phaser 3 + Vite + Howler`). Mỗi khi hoàn thành tính năng hoặc giai đoạn mới, cập nhật thêm vào đây.
@@ -242,5 +242,23 @@
   4. **Bản đồ `[M]` (`game/src/scenes/MapNavigation.js`):** khung gỗ đồng 4 đinh tán kiểu Stardew Valley bao quanh `world_map_scroll.png`, nhãn tên vùng treo dưới từng khu vực, biển tên treo dưới cạnh đáy bản đồ và cột phải 5 phân khu dịch chuyển nhanh.
   5. **Khung thoại NPC (`game/src/ui/npcDialogue.js`):** hộp thoại kiểu Celeste có góc viền cổ, chân dung sprite thật bên trái, tự tô màu địa danh (`#7dd3fc`), vật phẩm/Boss (`#fde047`), từ vựng tiếng Anh (`#6ee7b7` — chỉ tô từ in hoa/từ điển game, không tô nhầm tiếng Việt không dấu như `xem`) và mũi tên `▼` báo bấm tiếp.
 - **Kiểm định:** `npm.cmd run build` xanh (`59 modules`, `0` lỗi), `node --test scripts/test_battle_rules.mjs` **8/8 PASS**, Browser QA (`http://localhost:8000/`, `1280×720`) **0 console error**, **0 failed HTTP request** (`50/50`), đủ 5 màn hình + 2 lỗi đều **PASS**.
+
+---
+
+## 10. Nâng cấp Trọn Bộ 6 Vùng Thế Giới Mở & Đồ Hoạ Động 4 Khung (Hoàn thành trên HEAD `963ca1d`)
+- **Engine chung (`MapNavigation.js`, `ChunkManager.js`, `assetsManifest.js`, `npcDialogue.js`, `worldExpansion.js`):**
+  - Toàn bộ **95 spritesheet 4 khung** (`58` NPC `strip4`/`walk4` + `37` đạo cụ/thác/cổng/lửa/lư hương/đèn/cờ/rương — `BAD=0`, `alpha=[0,255]`, `mag=0`, `half=0`), trong đó **8 sheet nâng cấp trực tiếp từ Google Flow `Nano Banana 2.1` (`0 tín dụng`, 1.050 tín dụng giữ nguyên)**.
+  - Camera Culling toàn diện (`cullableAnims` tự pause/resume anim, `cullableEmitters` bật/tắt `emitter.on`, `windFlora` gộp 1 vòng duy nhất lệch pha theo vị trí).
+  - Đặt **đúng `1 Bệ Truyền Tống`** (4 khung xoay Bát Quái ngọc từ Google Flow) tại phân khu đầu tiên của mỗi vùng — click hoặc `[E]` mở thẳng Bản đồ `[M]`.
+  - Sửa bug `MaVucScene.js` lệch index phân khu (`h1/h2/h3` → tra theo `id`), sửa bug `TangKinhCacScene.js` đặt quái trong khu an toàn `tk_east_wing`, bổ sung `colliderMode: 'topleft'` cho `addGrandPortal`, nâng `sm_npc_thoren_s` lên anim 4 khung.
+- **Kết quả kiểm định `verify_world_layout.mjs all` (`6/6 PASS`, `0` vi phạm `< 300px`, `0` quái trong khu an toàn):**
+  - **Sơn Môn (`aaa27b8`):** 5 phân khu · **18 công trình** (`5 cũ + 13 mới`, min `520px`) · **+21 NPC** · 8 Linh Thảo · Thác 3 tầng · 0 quái.
+  - **Trúc Lâm (`6ab6708`):** 5 phân khu · **15 công trình** (`8 cũ + 7 mới`, min `305px`) · **+12 NPC** · 7 Linh Thảo · 6 điểm quái.
+  - **Tàng Kinh Các (`25dbbbe`):** 5 phân khu · **13 công trình** (`4 cũ + 9 mới`, min `420px`) · **+11 NPC** · 6 Linh Thảo · 4 điểm quái.
+  - **Tuyết Sơn (`6582b4a`):** 5 phân khu · **11 công trình** (`5 cũ + 6 mới`, min `360px`) · **+12 NPC** · 6 Linh Thảo · 5 điểm quái.
+  - **Ma Vực (`a2bb34b`):** 5 phân khu · **15 công trình** (`5 cũ + 10 mới`, min `361px`) · **+13 NPC** · 6 Linh Thảo · 5 điểm quái.
+  - **Thiên Giới:** 5 phân khu · **12 công trình** (`7 cũ + 5 mới`, min `340px`) · **+13 NPC** · 6 Linh Thảo · 5 điểm quái.
+- **Tổng cộng:** **84 công trình** (`34 cũ + 50 mới`), **+82 NPC mới** (tổng >110 NPC toàn lục địa), **39 Linh Thảo đường nối**, **25 điểm quái tuần tra ngoài khu an toàn**, **6/6 Bệ Truyền Tống**.
+- **Build & Test:** `npm.cmd run build` (`60 modules`, `0 lỗi`), `node --test scripts/test_battle_rules.mjs` (**8/8 PASS**).
 
 

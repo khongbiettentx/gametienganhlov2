@@ -5,8 +5,12 @@ import {
 	attachMapPerformanceAndSprint,
 	attachSubzoneSystem,
 	addLivingWaterfall,
+	addGrandPortal,
 	addWarmGlow,
+	createAnimatedProp,
+	registerWindFlora,
 	populateZoneNpcsAndSecrets,
+	spawnZoneBuildingsAndExpansion,
 	addContactShadow,
 	spawnPatrolMonsters,
 	preloadHeroSpritesheets,
@@ -16,6 +20,7 @@ import {
 } from './MapNavigation.js';
 import ChunkManager, { OW_WORLD_W, OW_WORLD_H } from './ChunkManager.js';
 import { ZONE_SUBZONES, getZoneRoads } from '../data/subzones.js';
+import { WORLD_EXPANSION } from '../data/worldExpansion.js';
 import { playZoneIntroCutscene } from '../ui/cutscenes.js';
 import { isAnyDomModalOpen, wasModalClosedRecently } from '../ui/modalManager.js';
 import audio from '../audio.js';
@@ -46,6 +51,7 @@ export default class ThienGioiScene extends Phaser.Scene {
 			'tg_flora_peach_1', 'tg_flora_peach_2', 'tg_flora_peach_sm', 'tg_flora_lotus_gold', 'tg_flora_lotus_pink',
 			'tg_flora_flowers_1', 'tg_flora_flowers_2', 'tg_flora_flowers_3', 'tg_flora_cloud_lg', 'tg_flora_cloud_sm', 'tg_flora_crane_statue', 'tg_flora_lantern',
 			'lm_wf_celestial', 'lm_bridge_jade', 'lm_tree_golden', 'lm_pergola_flower', 'lm_gazebo', 'lm_flower_garden', 'lm_pond_koi', 'lm_stele_lore',
+			'spirit_herb', 'mv_flora_banner',
 		]) {
 			if (SAMPLE_ASSETS.obstacles[k]) this.load.image(k, SAMPLE_ASSETS.obstacles[k]);
 		}
@@ -137,8 +143,10 @@ export default class ThienGioiScene extends Phaser.Scene {
 	addProp(x, y, key, scale = 1, cw = 0, ch = 0, shRx = 42) {
 		if (!this.textures.exists(key)) return null;
 		const sh = addContactShadow(this, x, y, shRx * 2.2, Math.max(12, Math.round(shRx * 0.6)), Math.max(4, y - 4));
-		const spr = this.add.image(x, y, key).setOrigin(0.5, 0.9).setScale(scale).setDepth(y);
-		this.cullables.push(sh, spr);
+		const spr = createAnimatedProp(this, x, y, key, { originX: 0.5, originY: 0.9, scale, depth: y });
+		this.cullables.push(sh);
+		if (spr && /peach|golden|flower|lotus/i.test(key)) registerWindFlora(this, spr, { amp: 0.028 });
+		if (spr && /lantern/i.test(key)) registerWindFlora(this, spr, { mode: 'lantern', amp: 0.038 });
 		if (cw > 0 && ch > 0) this.colliders.push({ x: x - cw / 2, y: y - ch, w: cw, h: ch });
 		return spr;
 	}
@@ -149,15 +157,9 @@ export default class ThienGioiScene extends Phaser.Scene {
 	}
 
 	createAreasAndProps(h0, h1, h2, h3, h4) {
-		// h0: Bậc Mây Đăng Tiên + cổng về Ma Vực
+		// h0: Bậc Mây Đăng Tiên + cổng lớn 4 khung về Ma Vực
 		const backPos = { x: h0.x - 310, y: h0.y + 40 };
-		this.addCelestialVfx(backPos.x, backPos.y, 0xfbbf24, 0.95);
-		const backPortal = this.addProp(backPos.x, backPos.y, 'portal_gate', 0.92, 74, 34, 48);
-		if (backPortal) {
-			backPortal.setTint(0xfef3c7);
-			this.registerInteractable(backPortal, backPos.x, backPos.y, 115, '[E] Quay lại Ma Vực', () => this.goToMaVuc());
-		}
-		this.add.text(backPos.x, backPos.y - 125, '🔥 Về Ma Vực', { fontSize: '14px', fontStyle: 'bold', color: '#fef3c7', backgroundColor: 'rgba(30,41,59,0.8)', padding: { x: 8, y: 4 } }).setOrigin(0.5).setDepth(backPos.y + 20);
+		addGrandPortal(this, { x: backPos.x, y: backPos.y, texKey: 'portal_grand_gold', tint: 0xfbbf24, scale: 0.94, label: '🔥 Về Ma Vực', prompt: '[E] Quay lại Ma Vực', colliderMode: 'topleft', onTrigger: () => this.goToMaVuc() });
 		this.addProp(h0.x - 160, h0.y - 90, 'jade_pillar', 0.95, 42, 24, 32);
 		this.addProp(h0.x + 160, h0.y - 90, 'jade_pillar', 0.95, 42, 24, 32);
 		this.addProp(h0.x - 110, h0.y + 90, 'tg_flora_crane_statue', 1.0, 22, 14, 24);
@@ -173,7 +175,7 @@ export default class ThienGioiScene extends Phaser.Scene {
 		// h2: Hồ Linh Khí & Thác Ngân Hà dài rộng (South)
 		addLivingWaterfall(this, { x: h2.x, y: h2.y - 120, texKey: this.textures.exists('wf_grand_celestial') ? 'wf_grand_celestial' : 'lm_wf_celestial', scale: this.textures.exists('wf_grand_celestial') ? 1.08 : 1.6, foamColor: 0xbae6fd, mistColor: 0xffffff, wide: true });
 		addWarmGlow(this, h3.x, h3.y - 105, 118, 0xfef08a, 0.25);
-		if (this.textures.exists('lm_pond_koi')) this.add.image(h2.x, h2.y + 20, 'lm_pond_koi').setOrigin(0.5, 0.5).setScale(1.25).setDepth(12);
+		if (this.textures.exists('lm_pond_koi')) createAnimatedProp(this, h2.x, h2.y + 20, 'lm_pond_koi', { originX: 0.5, originY: 0.5, scale: 1.25, depth: 12 });
 		this.addProp(h2.x, h2.y + 150, 'lm_bridge_jade', 1.2, 0, 0, 48);
 		this.addCelestialVfx(h2.x, h2.y + 20, 0xfde047, 0.95);
 		const lotusShrine = this.addProp(h2.x, h2.y + 20, 'golden_lotus_pedestal', 1.0, 84, 38, 54);
@@ -182,7 +184,7 @@ export default class ThienGioiScene extends Phaser.Scene {
 		this.addProp(h2.x + 160, h2.y - 10, 'tg_flora_lotus_pink', 1.02, 0, 0, 40);
 
 		// h3: Thư Đài Sổ Trời (Center — Safe zone)
-		this.addProp(h3.x - 180, h3.y - 90, 'tg_str_pavilion', 1.08, 86, 36, 56);
+		this.addProp(h3.x - 340, h3.y - 90, 'tg_str_pavilion', 1.08, 86, 36, 56);
 		this.addProp(h3.x + 200, h3.y - 80, 'lm_tree_golden', 1.15, 42, 20, 52);
 		this.addCelestialVfx(h3.x, h3.y - 80, 0xfde047, 1.25);
 		const celestialAltar = this.addProp(h3.x, h3.y - 80, 'celestial_altar', 1.08, 96, 44, 62);
@@ -194,7 +196,7 @@ export default class ThienGioiScene extends Phaser.Scene {
 		// h4: Đỉnh Trang Cuối (Boss Cổ Ngữ Thần Long)
 		this.addProp(h4.x - 240, h4.y + 30, 'tg_str_gate_boss', 1.14, 0, 0, 64);
 		this.addProp(h4.x + 200, h4.y - 90, 'lm_tree_golden', 1.22, 42, 20, 52);
-		this.addProp(h4.x - 140, h4.y - 100, 'lm_gazebo', 1.12, 64, 30, 52);
+		this.addProp(h4.x + 240, h4.y - 80, 'lm_gazebo', 1.12, 64, 30, 52);
 		this.addProp(h4.x + 130, h4.y + 100, 'tg_flora_crane_statue', 1.05, 22, 14, 24);
 		this.backPos = backPos;
 	}
@@ -250,12 +252,10 @@ export default class ThienGioiScene extends Phaser.Scene {
 			],
 		});
 
-		spawnPatrolMonsters(this, 'thien_gioi', [
-			{ x: h1.x + 120, y: h1.y + 70, patrolDx: 85 },
-			{ x: h2.x + 180, y: h2.y + 70, patrolDx: -80 },
-			{ x: h4.x - 100, y: h4.y + 110, patrolDx: 80 },
-			{ x: h4.x + 70, y: h4.y + 110, patrolDx: 80, bossOnly: true },
-		]);
+		// Mở rộng Thiên Giới: 12 công trình (>=300px), 13 NPC mới & Linh Thảo lối mây
+		spawnZoneBuildingsAndExpansion(this, 'thien_gioi', { colliderMode: 'topleft' });
+
+		spawnPatrolMonsters(this, 'thien_gioi', WORLD_EXPANSION.thien_gioi.patrolSpots);
 		populateZoneNpcsAndSecrets(this, {
 			zoneKey: 'thien_gioi',
 			npcs: [
