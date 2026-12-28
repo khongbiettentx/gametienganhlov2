@@ -7,7 +7,10 @@ import {
 	addLivingWaterfall,
 	addGrandPortal,
 	addWarmGlow,
+	createAnimatedProp,
+	registerWindFlora,
 	populateZoneNpcsAndSecrets,
+	spawnZoneBuildingsAndExpansion,
 	addContactShadow,
 	spawnPatrolMonsters,
 	preloadHeroSpritesheets,
@@ -18,6 +21,7 @@ import {
 } from './MapNavigation'
 import ChunkManager, { OW_WORLD_W, OW_WORLD_H } from './ChunkManager'
 import { ZONE_SUBZONES, getZoneRoads } from '../data/subzones'
+import { WORLD_EXPANSION } from '../data/worldExpansion'
 import { playZoneIntroCutscene } from '../ui/cutscenes'
 import audio from '../audio'
 import { HEROES } from '../characters'
@@ -51,6 +55,7 @@ export default class TangKinhCacScene extends Phaser.Scene {
 			'tk_dec_carpet_roll', 'tk_dec_book_pile', 'tk_dec_tea_table',
 			'tk_dec_lantern_tall', 'tk_dec_lantern_hang', 'tk_dec_incense', 'tk_dec_courtyard_bamboo',
 			'lm_wf_mossy', 'lm_rockery', 'lm_pond_koi', 'lm_tree_willow', 'lm_pergola_flower', 'lm_statue_lion', 'lm_stele_lore',
+			'bamboo_pavilion', 'lm_gazebo', 'spirit_herb', 'mv_flora_banner',
 		]) {
 			if (SAMPLE_ASSETS.obstacles[key]) this.load.image(key, SAMPLE_ASSETS.obstacles[key])
 		}
@@ -125,12 +130,9 @@ export default class TangKinhCacScene extends Phaser.Scene {
 			lifespan: 6000, frequency: 280, maxParticles: 24, scale: { min: 0.5, max: 1.1 }, alpha: { start: 0.55, end: 0 },
 		}).setScrollFactor(0)
 
-		// 3. Phân khu 1 (h0): Tiền Sảnh + cổng về Trúc Lâm + sư tử đá
+		// 3. Phân khu 1 (h0): Tiền Sảnh + cổng lớn 4 khung về Trúc Lâm
 		const gateTL = { x: h0.x - 310, y: h0.y + 40 }
-		const gL = this.add.image(gateTL.x, gateTL.y, 'portal_gate').setOrigin(0.5, 1).setScale(0.95).setDepth(gateTL.y)
-		this.colliders.push({ x: gateTL.x, y: gateTL.y - 10, hw: 34, hh: 12 })
-		this.add.sprite(gateTL.x, gateTL.y + 6, 'vfx_magic-circle-cast').setScale(0.75, 0.35).setAlpha(0.42).setTint(0x6eee96).setBlendMode(Phaser.BlendModes.ADD).setDepth(12).play('sm_gate_circle')
-		this.addInteractable({ id: 'to_truc_lam', x: gateTL.x, y: gateTL.y, radius: 115, label: '🎋 Cổng về Trúc Lâm', prompt: '[E] hoặc Click: Dịch chuyển về Trúc Lâm', ringColor: 0x6eee96, sprite: gL, onTrigger: () => this.goToTrucLam() })
+		addGrandPortal(this, { x: gateTL.x, y: gateTL.y, texKey: 'portal_grand_jade', tint: 0x6eee96, scale: 0.94, label: '🎋 Cổng về Trúc Lâm', prompt: '[E] hoặc Click: Dịch chuyển về Trúc Lâm', onTrigger: () => this.goToTrucLam() })
 
 		// 4. Gian Đông (h1): Kệ bí kíp + Kệ xoay bí mật
 		const shelves = [
@@ -163,23 +165,20 @@ export default class TangKinhCacScene extends Phaser.Scene {
 		addLivingWaterfall(this, { x: h3.x, y: h3.y - 115, texKey: this.textures.exists('wf_grand_jade') ? 'wf_grand_jade' : 'lm_wf_mossy', scale: this.textures.exists('wf_grand_jade') ? 1.02 : 1.35, foamColor: 0xe0f2fe, wide: true })
 		addWarmGlow(this, h0.x + 180, h0.y + 42, 68, 0xffc86b, 0.25)
 		addWarmGlow(this, h2.x, h2.y + 100, 72, 0xffc86b, 0.24)
-		if (this.textures.exists('lm_pond_koi')) this.add.image(h3.x, h3.y + 20, 'lm_pond_koi').setOrigin(0.5, 0.5).setScale(1.3).setDepth(12)
+		if (this.textures.exists('lm_pond_koi')) createAnimatedProp(this, h3.x, h3.y + 20, 'lm_pond_koi', { originX: 0.5, originY: 0.5, scale: 1.3, depth: 12 })
 		this.spawnJumpingKoi(h3.x - 40, h3.y + 20, 400)
 		this.spawnJumpingKoi(h3.x + 50, h3.y + 30, 1500)
 		for (const [lx, ly] of [[h3.x - 80, h3.y - 10], [h3.x + 70, h3.y - 15], [h3.x - 20, h3.y + 65]]) {
 			const pad = this.add.image(lx, ly, 'lotus_pad').setOrigin(0.5, 0.6).setScale(0.9).setDepth(ly)
-			this.tweens.add({ targets: pad, y: ly + 3, duration: 1800, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
+			registerWindFlora(this, pad, { mode: 'bob', baseY: ly, amp: 3, freq: 1.7 })
 		}
 		if (this.textures.exists('lm_rockery')) this.add.image(h3.x - 190, h3.y - 20, 'lm_rockery').setOrigin(0.5, 1).setScale(1.05).setDepth(h3.y - 20)
-		if (this.textures.exists('lm_tree_willow')) this.add.image(h3.x + 200, h3.y - 30, 'lm_tree_willow').setOrigin(0.5, 1).setScale(1.05).setDepth(h3.y - 30)
+		if (this.textures.exists('lm_tree_willow')) registerWindFlora(this, this.add.image(h3.x + 200, h3.y - 30, 'lm_tree_willow').setOrigin(0.5, 1).setScale(1.05).setDepth(h3.y - 30), { amp: 0.032 })
 		if (this.textures.exists('lm_pergola_flower')) this.add.image(h3.x, h3.y + 150, 'lm_pergola_flower').setOrigin(0.5, 1).setScale(1.0).setDepth(h3.y + 150)
 
-		// 7. Cổng sang Tuyết Sơn (h4)
+		// 7. Cổng lớn 4 khung sang Tuyết Sơn (h4)
 		const gateTS = { x: h4.x + 340, y: h4.y + 40 }
-		const gR = this.add.image(gateTS.x, gateTS.y, 'portal_gate').setOrigin(0.5, 1).setScale(0.95).setDepth(gateTS.y)
-		this.colliders.push({ x: gateTS.x, y: gateTS.y - 10, hw: 34, hh: 12 })
-		this.add.sprite(gateTS.x, gateTS.y + 6, 'vfx_magic-circle-cast').setScale(0.75, 0.35).setAlpha(0.42).setTint(0x88d8ff).setBlendMode(Phaser.BlendModes.ADD).setDepth(12).play('sm_gate_circle')
-		this.addInteractable({ id: 'to_tuyet_son', x: gateTS.x, y: gateTS.y, radius: 115, label: '❄ Cổng Tuyết Sơn', prompt: '[E] hoặc Click: Dịch chuyển sang Tuyết Sơn', ringColor: 0x88d8ff, sprite: gR, onTrigger: () => this.goToTuyetSon() })
+		addGrandPortal(this, { x: gateTS.x, y: gateTS.y, texKey: 'portal_grand_gold', tint: 0x88d8ff, scale: 0.94, label: '❄ Cổng Tuyết Sơn', prompt: '[E] hoặc Click: Dịch chuyển sang Tuyết Sơn', onTrigger: () => this.goToTuyetSon() })
 
 		// 8. Kiến trúc & trang trí điểm nhấn khắp 5 phân khu
 		const tkDecor = [
@@ -199,8 +198,9 @@ export default class TangKinhCacScene extends Phaser.Scene {
 		for (const d of tkDecor) {
 			if (!this.textures.exists(d.key)) continue
 			addContactShadow(this, d.x, d.y - 2, d.hw * 2.1, 16, d.y - 3)
-			const spr = this.add.image(d.x, d.y, d.key).setOrigin(0.5, 1).setScale(d.scale).setFlipX(Boolean(d.flip)).setDepth(d.y)
-			this.cullables.push(spr)
+			const spr = createAnimatedProp(this, d.x, d.y, d.key, { scale: d.scale, flipX: Boolean(d.flip), depth: d.y })
+			if (d.key === 'tk_dec_lantern_tall' && spr) registerWindFlora(this, spr, { mode: 'lantern', amp: 0.04 })
+			if (/bonsai/i.test(d.key) && spr) registerWindFlora(this, spr, { amp: 0.025 })
 			if (d.col) this.colliders.push({ x: d.x, y: d.y - 8, hw: d.hw, hh: d.hh })
 		}
 
@@ -241,11 +241,11 @@ export default class TangKinhCacScene extends Phaser.Scene {
 			],
 		})
 
-		spawnPatrolMonsters(this, 'tang_kinh_cac', [
-			{ x: h1.x + 210, y: h1.y + 110, patrolDx: 80 },
-			{ x: h4.x - 160, y: h4.y + 110, patrolDx: -75 },
-			{ x: h4.x + 120, y: h4.y + 140, patrolDx: 75, bossOnly: true },
-		])
+		// Mở rộng Tàng Kinh Các: 13 công trình (>=300px), 11 NPC mới & Linh Thảo hành lang nối
+		spawnZoneBuildingsAndExpansion(this, 'tang_kinh_cac', { colliderMode: 'center' })
+
+		// Quái tuần tra chỉ đặt NGOÀI mọi khu an toàn (đã gỡ khỏi tk_east_wing!) & tại Tầng Mật
+		spawnPatrolMonsters(this, 'tang_kinh_cac', WORLD_EXPANSION.tang_kinh_cac.patrolSpots)
 		populateZoneNpcsAndSecrets(this, {
 			zoneKey: 'tang_kinh_cac',
 			npcs: [

@@ -138,4 +138,58 @@ export const WORLD_EXPANSION = {
 			{ x: 12800, y: 3960, patrolDx: 80, bossOnly: true },
 		],
 	},
+	tang_kinh_cac: {
+		buildings: [
+			// Tiền Sảnh (3)
+			{ id: 'tk_gate_read', existing: true, key: 'tk_str_gate_read', x: 2720, y: 6160, label: 'Cổng Đọc Sách', lantern: { ox: -48, oy: -28, key: 'tk_dec_lantern_tall' } },
+			{ id: 'tk_main_lobby', key: 'bamboo_pavilion', x: 2400, y: 5800, scale: 1.06, hw: 86, hh: 36, shW: 220, label: 'Tiền Sảnh Nghênh Thư', dialog: 'Nơi đăng ký mượn kinh thư và kiểm tra tiến độ Cổ Ngữ của mọi đạo hữu.', lantern: { ox: 64, oy: -24, key: 'tk_dec_lantern_tall' }, smoke: { ox: 0, oy: -120, color: 0xf1e8d6 } },
+			{ id: 'tk_keeper_pav', key: 'lm_gazebo', x: 2020, y: 6160, scale: 1.12, hw: 62, hh: 28, shW: 162, label: 'Lầu Thủ Thư', dialog: 'Thủ thư An lưu giữ danh mục vạn quyển bí kíp cổ.' },
+			// Gian Đông (3)
+			{ id: 'tk_shelf_north', existing: true, key: 'bookshelf_ancient', x: 4800, y: 2680, label: 'Gian Kệ Cổ Bắc' },
+			{ id: 'tk_shelf_secret', key: 'tk_str_shelf_arch', x: 5220, y: 2660, scale: 1.08, hw: 58, hh: 24, shW: 148, label: 'Tháp Kệ Xoay Bí Mật', dialog: 'Bà quét sân từng nói kệ sách thứ ba ở Gian Đông xoay mở ra ngách ẩn!' },
+			{ id: 'tk_shelf_west', key: 'tk_str_shelf_tall', x: 4360, y: 2720, scale: 1.08, hw: 52, hh: 22, shW: 132, label: 'Gian Kệ Cổ Nam', dialog: 'Hàng trăm cuộn trúc và bí kíp nhập môn xếp ngay ngắn theo từng cấp độ.' },
+			// Gian Tây (2)
+			{ id: 'tk_reading_hall', existing: true, key: 'tk_str_screen', x: 7600, y: 6030, label: 'Điện Bình Phong Cổ Tự', lantern: { ox: -78, oy: -18, key: 'tk_dec_lantern_tall' } },
+			{ id: 'tk_copy_pav', key: 'bamboo_pavilion', x: 7600, y: 6560, scale: 1.04, hw: 86, hh: 36, shW: 214, label: 'Đại Sảnh Chép Kinh', dialog: 'Mùi mực tàu quyện hương trầm — nơi sao lục các bản Cổ Ngữ bị phai chữ.', smoke: { ox: -36, oy: -115, color: 0xf1e8d6 } },
+			// Sân Hồ Sen (3)
+			{ id: 'tk_lotus_pav', key: 'lm_gazebo', x: 7980, y: 9560, scale: 1.12, hw: 62, hh: 28, shW: 162, label: 'Thủy Tạ Hồ Sen', dialog: 'Đứng đây ngắm cá chép koi bơi giữa lá sen và thác non bộ róc rách.' },
+			{ id: 'tk_rockery_view', key: 'lm_gazebo', x: 8820, y: 9560, scale: 1.12, hw: 62, hh: 28, shW: 162, label: 'Lầu Ngắm Non Bộ', dialog: 'Tương truyền người ngồi tĩnh tâm ở đây đọc sách nhớ nhanh gấp đôi.' },
+			{ id: 'tk_zen_tea', key: 'bamboo_pavilion', x: 8400, y: 9980, scale: 1.02, hw: 84, hh: 34, shW: 206, label: 'Đình Trà Tĩnh Tâm', dialog: 'Thưởng chén trà sen ấm trước khi bước qua hành lang tới Tầng Mật.', lantern: { ox: 56, oy: -20, key: 'tk_dec_lantern_tall' } },
+			// Tầng Mật (2)
+			{ id: 'tk_secret_gate', existing: true, key: 'tk_str_gate_secret', x: 12560, y: 3820, label: 'Cổng Phong Ấn Mật Đạo', banner: { ox: -52, oy: -70, key: 'mv_flora_banner' } },
+			{ id: 'tk_secret_hall', key: 'bamboo_pavilion', x: 12960, y: 3680, scale: 1.08, hw: 88, hh: 38, shW: 224, label: 'Đại Điện Tầng Mật Kinh Văn', dialog: 'Tàng Kinh Hộ Pháp mang hệ Lôi — hệ Băng sẽ khắc chế (+30% sát thương)!', lantern: { ox: 64, oy: -24, key: 'tk_dec_lantern_tall' } },
+		],
+		addedNpcs: [
+			// Tiền Sảnh (2)
+			{ id: 'tk_add_01', name: 'Thư đồng đón khách', imgKey: 'tk_npc_tieudong_s', x: 2400, y: 5940, action: 'idle', patrol: [{ x: 2280, y: 5960 }, { x: 2540, y: 5960 }], dialog: 'Bệ Truyền Tống ngay giữa Tiền Sảnh dẫn tới mọi phân khu trong thư viện!' },
+			{ id: 'tk_add_02', name: 'Vệ thư tiền sảnh', imgKey: 'tl_npc_linhgac_s', x: 2020, y: 6280, action: 'spar', dialog: 'Cả 4 khu Tiền Sảnh, Gian Đông, Gian Tây và Sân Hồ Sen đều tuyệt đối an toàn!' },
+			// Gian Đông (2)
+			{ id: 'tk_add_03', name: 'Sao lục viên', imgKey: 'tk_npc_laochep_s', x: 4380, y: 2860, action: 'sit_read', dialog: 'Ta đang phục chế các bản chữ Reading từ kệ cổ phía Nam.' },
+			{ id: 'tk_add_04', name: 'Đệ tử tìm bí kíp', imgKey: 'sm_disc_read', x: 5220, y: 2810, action: 'sit_read', dialog: 'Chạm vào kệ cổ phía sau để mở ngay bài luyện Reading!' },
+			// Gian Tây (2)
+			{ id: 'tk_add_05', name: 'Học sĩ biên tập', imgKey: 'tk_npc_hocgia_s', x: 7600, y: 6680, action: 'sit_read', patrol: [{ x: 7420, y: 6680 }, { x: 7780, y: 6680 }], dialog: 'Đọc chậm và hiểu ngữ cảnh giúp trả lời câu hỏi 10 giây dễ dàng hơn nhiều.' },
+			{ id: 'tk_add_06', name: 'Sư tỷ chép sử', imgKey: 'tg_npc_suquan_s', x: 7420, y: 6180, action: 'sit_read', dialog: 'Mỗi từ con thuộc đều được ghi vào Sổ Từ Vựng để ôn theo hộp Leitner.' },
+			// Sân Hồ Sen (2)
+			{ id: 'tk_add_07', name: 'Trà đồng hồ sen', imgKey: 'tl_npc_bena_s', x: 8400, y: 10090, action: 'idle', dialog: 'Mời đạo hữu nghỉ chân bên hồ sen cá chép vàng!' },
+			{ id: 'tk_add_08', name: 'Học giả ngắm thác', imgKey: 'tg_npc_van_s', x: 8820, y: 9690, action: 'idle', patrol: [{ x: 8680, y: 9700 }, { x: 8940, y: 9700 }], dialog: 'Thác non bộ này dẫn mạch linh khí nuôi cả vườn sen Tàng Kinh Các.' },
+			// Đường nối giữa các phân khu & cửa Tầng Mật (3)
+			{ id: 'tk_add_09', name: 'Thư sinh (Tiền Sảnh ↔ Gian Đông)', imgKey: 'tl_npc_lukhach_s', x: 3560, y: 4520, action: 'idle', patrol: [{ x: 2800, y: 5600 }, { x: 3560, y: 4520 }, { x: 4320, y: 3240 }], speed: 70, pauseSec: 1.5, dialog: 'Dọc lối nối này thỉnh thoảng có Cổ Thảo rơi ra từ những cuộn kinh cũ.' },
+			{ id: 'tk_add_10', name: 'Tuần thư vệ (Hành lang Giữa)', imgKey: 'sm_disc_sword2', x: 5200, y: 6200, action: 'spar', patrol: [{ x: 3400, y: 6200 }, { x: 5200, y: 6200 }, { x: 6600, y: 6200 }], speed: 72, pauseSec: 1.4, dialog: 'Cẩn thận khi bước ra hành lang Đông Bắc — Thư Linh tuần tra ngoài đó!' },
+			{ id: 'tk_add_11', name: 'Đạo sĩ canh mật đạo', imgKey: 'mv_npc_thaydong_s', x: 12560, y: 3960, action: 'meditate', dialog: 'Sau Cổng Phong Ấn là Tầng Mật Kinh Văn nơi Tàng Kinh Hộ Pháp ngự trị!' },
+		],
+		corridorHerbs: [
+			{ id: 'tk_ch_1', x: 3420, y: 4860, label: 'Mặc Hương Thảo' },
+			{ id: 'tk_ch_2', x: 4920, y: 6020, label: 'Cổ Tự Diệp' },
+			{ id: 'tk_ch_3', x: 6260, y: 4460, label: 'Bút Linh Thảo' },
+			{ id: 'tk_ch_4', x: 8060, y: 8160, label: 'Liên Hoa Lộ' },
+			{ id: 'tk_ch_5', x: 9640, y: 5280, label: 'Kinh Văn Chi' },
+			{ id: 'tk_ch_6', x: 11380, y: 4620, label: 'Huyền Quyển Thảo' },
+		],
+		patrolSpots: [
+			{ x: 8650, y: 2780, patrolDx: 85 },
+			{ x: 10320, y: 4920, patrolDx: 80 },
+			{ x: 12180, y: 4320, patrolDx: -75 },
+			{ x: 12920, y: 3940, patrolDx: 75, bossOnly: true },
+		],
+	},
 }
