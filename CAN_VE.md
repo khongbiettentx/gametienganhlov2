@@ -62,3 +62,16 @@
   - `intro_c1` (8s): *Anime HD 2D Xianxia young scholar studying ancient glowing scrolls at midnight by warm lantern light, dust motes floating, slow camera push-in.*
   - `intro_c2` (6s): *Anime HD 2D golden beam of ancient rune letters erupting from an open scroll, lifting the hero into a swirling cloud vortex.*
   - `ending_sotroi` (15s): *Anime HD 2D celestial sky temple at dawn, ancient golden Book of Heaven opening across the clouds, cherry blossoms drifting, serene triumphant ending.*
+
+
+---
+
+## Đợt Bổ Sung Làng / Phố Mới (Google Flow Nano Banana 2.1 — `0 tín dụng`, `#FF00FF`, tắt `Agent`)
+*(Tự động hóa Flow bị chặn bởi Google reCAPTCHA Enterprise nên ghi sẵn prompt để sinh trực tiếp trên trình duyệt thường và hậu kỳ qua `tools/nb3-pixel-craft-main`)*
+
+1. **Sheet Nhà Làng/Phố 6 Vùng (`2×2`, nền `#FF00FF`, `0 tín dụng`):**
+   - `Top-down 3/4 pixel art RPG 2x2 grid of 4 distinct cozy wuxia village buildings on solid flat #FF00FF magenta background: top-left wooden tea house with red lanterns, top-right snowy log cabin with smoking stone chimney, bottom-left ancient library reading pavilion with scrolls, bottom-right bamboo stilt house with woven roof, crisp pixel edges, no ground shadows`
+2. **Sheet Dân Làng & Thợ Thủ Công (`2×2`, nền `#FF00FF`, `0 tín dụng`):**
+   - `Top-down 3/4 pixel art RPG 2x2 grid of 4 distinct wuxia villager NPCs standing facing front on solid flat #FF00FF magenta background: top-left street peddler with shoulder pole, top-right young scholar holding book, bottom-left fur-coat snow soup vendor, bottom-right celestial peach maiden, 64px chibi-anime proportions, crisp pixel art, no shadows`
+3. **Sheet Quầy Chợ & Lò Rèn Ma Vực / Thiên Giới (`2×2`, nền `#FF00FF`, `0 tín dụng`):**
+   - `Top-down 3/4 pixel art RPG 2x2 grid on solid flat #FF00FF magenta background: top-left demon oil-lamp stall with obsidian forge, top-right cracked basalt house with glowing torch, bottom-left white jade celestial tea booth, bottom-right crane courier pavilion with cloud lanterns, crisp pixel art, no shadows`

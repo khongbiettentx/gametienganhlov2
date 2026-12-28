@@ -150,6 +150,7 @@ export default class Game {
 	// ----- bắt đầu / chơi lại -----
 	start(level, heroId = this.heroData.id, topic = this.topic || 'Tất cả') {
 		this.cancelRun()
+		this.scene?.cameras?.main?.resetFX?.()
 		if (level === 'revenge') {
 			this.revengeWords = storage.getWrongList()
 			if (!this.revengeWords.length) {
@@ -330,7 +331,12 @@ export default class Game {
 				alive: true,
 			}
 			if (f) {
-				f.setCharacter(mData)
+				try {
+					f.setCharacter(mData)
+				} catch (err) {
+					console.warn(`[Game] setCharacter lỗi cho ${mData?.id}, fallback enemy_1:`, err)
+					f.setCharacter({ ...mData, id: 'enemy_1', soloSprite: false })
+				}
 				f.setUnitHp?.(u.hp, u.maxHp)
 				f.setShielded?.(false)
 				f.setVisible(true)
@@ -359,26 +365,46 @@ export default class Game {
 		const baseName = hdPath.split('/').pop().replace(/\.[^.]+$/, '')
 		const preKey = `solo_mob_${baseName}`
 		const texKey = this.scene.textures.exists(preKey) ? preKey : 'enemy_1'
+		const elem = m.element || 'Kiếm'
+		const fxProfile = m.fxProfile || (elem === 'Hỏa' ? 'fire' : elem === 'Băng' || zoneKey === 'tuyet_son' ? 'ice' : elem === 'Lôi' ? 'lightning' : elem === 'Độc' || zoneKey === 'truc_lam' ? 'poison' : 'shadow')
+		const fxMap = {
+			fire: { fx: isBoss ? 'fire-tornado' : 'fire-ring', elemKey: 'hoa', color: '#fb923c', style: 'ranged' },
+			ice: { fx: 'dagger-flurry', elemKey: 'thuy_bang', color: '#7dd3fc', style: 'ranged' },
+			lightning: { fx: 'lightning-strike', elemKey: 'loi', color: '#fde047', style: 'ranged' },
+			poison: { fx: 'leaf-storm', elemKey: 'doc', color: '#4ade80', style: 'ranged' },
+			shadow: { fx: isBoss ? 'dark-explosion' : 'dash-strike', elemKey: 'hoa', color: '#c084fc', style: 'melee' },
+		}
+		const fcfg = fxMap[fxProfile] || fxMap.shadow
 		return {
 			id: texKey,
 			catalogId: m.id,
 			v2Zone: null,
 			v2Id: null,
 			name: m.name,
-			role: m.role || (isBoss ? 'Boss' : 'Lính thường'),
+			role: m.role || (isBoss ? 'Boss Cuồng Nộ' : 'Lính thường'),
+			aiPattern: m.aiPattern || (isBoss ? 'boss' : 'melee'),
+			fxProfile,
+			lootTable: m.lootTable || null,
 			sprite: hdPath,
 			hdSprite: hdPath,
 			zone: zoneKey,
-			element: m.element || 'Kiếm',
+			element: elem,
 			hp: m.hp,
 			attack: m.attack,
 			speed: m.speed || 90,
 			isBoss,
 			soloSprite: texKey === preKey,
 			skillName: m.skillName || 'Yêu Khí Kích',
-			vfxColor: isBoss ? '#ff4a6e' : '#ff8c5a',
+			vfxColor: fcfg.color,
 			skills: [
-				{ name: m.skillName || 'Yêu Khí Kích', fx: isBoss ? 'fire-tornado' : 'heavy-cleave', element: m.element === 'Hỏa' ? 'hoa' : m.element === 'Băng' ? 'thuy_bang' : m.element === 'Lôi' ? 'loi' : m.element === 'Độc' ? 'doc' : 'hoa', color: isBoss ? '#ff4a6e' : '#ff8c5a', style: 'melee', tag: m.element || 'YÊU KHÍ' },
+				{
+					name: m.skillName || 'Yêu Khí Kích',
+					fx: fcfg.fx,
+					element: fcfg.elemKey,
+					color: fcfg.color,
+					style: m.aiPattern === 'ranged' ? 'ranged' : fcfg.style,
+					tag: elem.toUpperCase(),
+				},
 			],
 		}
 	}
@@ -489,12 +515,54 @@ export default class Game {
 			return
 		}
 
-		// Lượt của Quái
+		// Lượt của Quái (theo AI Pattern riêng + hiệu ứng chiêu thức riêng theo hệ/loài)
 		this.state = 'resolving'
 		this.applyBattleSpeed(this.battleSpeed)
 		const run = this.run
 		await this.wait(280)
 		if (this.run !== run || this.state === 'ended') return
+		unit.guard = false
+
+		const pattern = unit.data.aiPattern || (unit.data.isBoss ? 'boss' : 'melee')
+		// AI Hồi phục: tự chữa trị hoặc hồi cho đồng đội khi HP < 62%
+		if (pattern === 'healer' && unit.hp < unit.maxHp * 0.62 && Math.random() < 0.55) {
+			const healTarget = [...aliveEnemies].sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0] || unit
+			const healAmt = Math.max(12, Math.round(healTarget.maxHp * 0.18))
+			healTarget.hp = Math.min(healTarget.maxHp, healTarget.hp + healAmt)
+			healTarget.fighter?.setUnitHp?.(healTarget.hp, healTarget.maxHp)
+			this.scene.vfx.playAtlas('heal', healTarget.fighter.sprite.x, healTarget.fighter.feetY + 6, { scale: 2.0, originX: 0.5, originY: 0.92, tint: 0x4ade80, depth: 16 })
+			this.scene.vfx.skillName(healTarget.fighter.sprite.x, healTarget.fighter.feetY - 140, `💚 +${healAmt} HP`, '#4ade80', 1, 'HỒI PHỤC')
+			this.ui.setCombatCue(`💚 ${unit.data.name} thi triển Hồi Phục (+${healAmt} HP)!`, 'combo')
+			unit.tu += TU_COSTS.enemy
+			await this.wait(420)
+			if (this.run !== run || this.state === 'ended') return
+			return this.stepNextTurn()
+		}
+
+		// AI Hộ vệ: dựng khiên giảm 50% sát thương khi HP < 55%
+		if (pattern === 'tank' && unit.hp < unit.maxHp * 0.55 && Math.random() < 0.45) {
+			unit.guard = true
+			this.scene.vfx.playAtlas('divine-shield', unit.fighter.sprite.x, unit.fighter.feetY + 4, { scale: 2.2, originX: 0.5, originY: 0.9, tint: 0x93c5fd, depth: 16 })
+			this.ui.setCombatCue(`🛡 ${unit.data.name} dựng Khiên Hộ Vệ (-50% ST)!`, 'parry')
+			unit.tu += TU_COSTS.enemy
+			await this.wait(380)
+			if (this.run !== run || this.state === 'ended') return
+			return this.stepNextTurn()
+		}
+
+		// Boss Cuồng Nộ khi HP <= 50%
+		let enrageMult = 1.0
+		if (unit.data.isBoss && unit.hp <= unit.maxHp * 0.5) {
+			enrageMult = 1.25
+			if (!unit.enraged) {
+				unit.enraged = true
+				this.ui.setCombatCue(`💢 ${unit.data.name} bước vào trạng thái CUỒNG NỘ (+25% ST)!`, 'boss')
+				this.scene.vfx.skillName(unit.fighter.sprite.x, unit.fighter.feetY - 175, '💢 CUỒNG NỘ!', '#ef4444', 1, 'BOSS')
+				await this.wait(280)
+				if (this.run !== run || this.state === 'ended') return
+			}
+		}
+
 		const heroTarget = aliveHeroes[Math.floor(Math.random() * aliveHeroes.length)]
 		if (heroTarget.ward) {
 			heroTarget.ward = false
@@ -508,8 +576,8 @@ export default class Game {
 		}
 
 		const calc = computeDamage({
-			atk: unit.atk,
-			mult: 1.0,
+			atk: unit.atk * enrageMult,
+			mult: pattern === 'ranged' ? 1.05 : 1.0,
 			attackerElem: unit.data.element || 'Kiếm',
 			defenderElem: heroTarget.data.element || 'Kiếm',
 			guarded: Boolean(heroTarget.guard),
@@ -520,21 +588,63 @@ export default class Game {
 		heroTarget.guard = false
 		heroTarget.hp = Math.max(0, heroTarget.hp - dmg)
 		if (heroTarget.hp <= 0) heroTarget.alive = false
-		if (heroTarget.alive && unit.data.element === 'Độc' && Math.random() < 0.35) {
-			heroTarget.poisoned = true
+
+		const fxProf = unit.data.fxProfile || 'shadow'
+		let statusTxt = ''
+		if (heroTarget.alive) {
+			if (fxProf === 'poison' && Math.random() < 0.4) {
+				heroTarget.poisoned = true
+				statusTxt = '☠ Trúng độc!'
+			} else if (fxProf === 'ice' && Math.random() < 0.5) {
+				heroTarget.tu += 18
+				statusTxt = '❄️ Đóng băng (+18 TU)!'
+			} else if (fxProf === 'lightning' && Math.random() < 0.4) {
+				heroTarget.tu += 12
+				statusTxt = '⚡ Tê liệt (+12 TU)!'
+			}
 		}
+
 		this.rage = Math.min(100, (this.rage || 0) + 10)
 		this.ui.setRage(this.rage)
 		unit.tu += TU_COSTS.enemy
+		const tx = heroTarget.fighter.sprite.x
+		const ty = heroTarget.fighter.feetY
+		const playElemVfx = () => {
+			if (fxProf === 'ice') {
+				this.scene.vfx.playAtlas('magic-circle-cast', tx, ty + 8, { scale: 1.75, originX: 0.5, originY: 0.9, tint: 0x38bdf8, depth: 16 })
+				this.scene.vfx.playAtlas('dagger-flurry', tx, ty - 56, { flipX: true, scale: 1.9, originX: 0.5, originY: 0.5, tint: 0xbae6fd, depth: 16.5 })
+				this.scene.vfx.burst(tx, ty - 56, 22, { color: 0x7dd3fc, speed: 340, size: 1.3 })
+				// Khung băng giá đóng quanh nhân vật bị trúng chiêu Băng
+				const frostBox = this.scene.add.rectangle(tx, ty - 60, 96, 128, 0x38bdf8, 0.24).setStrokeStyle(3, 0xbae6fd, 0.95).setDepth(17)
+				this.scene.tweens.add({ targets: frostBox, alpha: 0, scale: 1.12, duration: 680, onComplete: () => frostBox.destroy() })
+			} else if (fxProf === 'fire') {
+				this.scene.vfx.playAtlas(unit.data.isBoss ? 'fire-tornado' : 'fire-ring', tx, ty + 8, { scale: 1.85, originX: 0.5, originY: 0.92, tint: 0xf97316, depth: 16.2 })
+				this.scene.vfx.burst(tx, ty - 54, 24, { color: 0xfb923c, speed: 380, size: 1.4 })
+			} else if (fxProf === 'lightning') {
+				this.scene.vfx.playAtlas('lightning-strike', tx, ty + 6, { scale: 2.0, originX: 0.5, originY: 0.94, tint: 0xfef08a, depth: 16.5 })
+				this.scene.vfx.burst(tx, ty - 70, 20, { color: 0x60a5fa, speed: 420, size: 1.3 })
+			} else if (fxProf === 'poison') {
+				this.scene.vfx.playAtlas('leaf-storm', tx, ty + 6, { scale: 1.8, originX: 0.5, originY: 0.9, tint: 0x4ade80, depth: 16 })
+				this.scene.vfx.playAtlas('poison-cloud', tx, ty + 8, { scale: 1.4, originX: 0.5, originY: 0.9, tint: 0xa855f7, depth: 16.3 })
+			} else {
+				this.scene.vfx.playAtlas('dash-strike', tx, ty + 4, { flipX: true, scale: 1.9, originX: 0.5, originY: 0.9, tint: 0xc084fc, depth: 16.2 })
+				this.scene.vfx.playAtlas('dark-explosion', tx, ty - 48, { scale: 1.5, originX: 0.5, originY: 0.5, tint: 0xa855f7, depth: 16.4 })
+			}
+		}
+
 		await unit.fighter.attack(heroTarget.fighter, {
 			damage: dmg,
 			skill: unit.data.skills?.[0],
 			knockdown: false,
 			guarded: wasGuarded,
 			onHit: () => {
+				playElemVfx()
 				heroTarget.fighter?.setUnitHp?.(heroTarget.hp, heroTarget.maxHp)
+				if (statusTxt) {
+					this.scene.vfx.skillName(tx, ty - 166, statusTxt, unit.data.vfxColor || '#7dd3fc', -1, fxProf.toUpperCase())
+				}
 				if (calc.countered) {
-					this.scene.vfx.skillName(heroTarget.fighter.sprite.x, heroTarget.fighter.feetY - 148, '🔥 Khắc hệ ×1.3!', '#fb923c', -1, 'KHẮC HỆ')
+					this.scene.vfx.skillName(tx, ty - 140, '🔥 Khắc hệ ×1.3!', '#fb923c', -1, 'KHẮC HỆ')
 				}
 				if (!heroTarget.alive) heroTarget.fighter?.defeat?.()
 			},
@@ -1180,7 +1290,7 @@ export default class Game {
 		this.state = 'ended'
 		const run = this.run
 		this.ui.setCombatCue('')
-		const note = this.level === 'endless' ? `♾ Đúng ${this.correctCount} câu · Kỷ lục ${best('endless', this.correctCount)} · ` : ''
+		let note = this.level === 'endless' ? `♾ Đúng ${this.correctCount} câu · Kỷ lục ${best('endless', this.correctCount)} · ` : ''
 		let xpGain = 0
 		let coinGain = 0
 		let loot = []
@@ -1199,7 +1309,7 @@ export default class Game {
 			}
 			const lvRes = progress.reward(xpGain, coinGain)
 			if (lvRes?.leveledUp) this.handleLevelUp(lvRes)
-			loot = equipment.rollLoot(this.currentZone || 'truc_lam', isBoss)
+			loot = equipment.rollLoot(this.currentZone || 'truc_lam', isBoss, this.soloMonster)
 			this.lastResultLoot = loot
 			if (this.level === 'boss_trial') quests.recordEvent('boss_trial_win')
 			if (isBoss && this.currentZone) quests.recordEvent(`boss_${this.currentZone}_win`)

@@ -1,8 +1,8 @@
 # Tiến độ Phát triển Game: Kiếm Khách Chuyển Sinh – Bí Mật Cổ Ngữ
 
-- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K (`a6ff1e4`, `d45b801`), Polish World (`aa7eeb1`), UI Overhaul 5 màn hình (`ff3b515`), Cleanup (`963ca1d`), Nâng cấp 6/6 vùng (`aaa27b8`..`2625696`), Grand Architecture (`06665e3`), 4 Quy luật Bố cục Khế Linh Đạo (`3a23975`), Sửa 6 lỗi hiển thị & va chạm (`a93ee02`), **7 nâng cấp gameplay & thế giới sống (fix cắt nhân vật & hướng đi, kiếm bay thật `kiem.png` khi `Ngự Kiếm [F]`, nước động gợn/lấp lánh/bọt bờ, xóa đá/cột rác & dựng 3 tiểu khu `Dược Viên / Bãi Tu Luyện / Báu Vật Cổ Ngữ` cả 6 vùng, cầu hồ sen Tàng Kinh Các trên nước thật, `SAFE_ZONE_RADIUS >= 420px`, cụm NPC tương tác + thoại nền tiếng Anh + tia lửa giao kiếm + phản ứng `<= 96px`)**
+- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K (`a6ff1e4`, `d45b801`), Polish World (`aa7eeb1`), UI Overhaul 5 màn hình (`ff3b515`), Cleanup (`963ca1d`), Nâng cấp 6/6 vùng (`aaa27b8`..`2625696`), Grand Architecture (`06665e3`), 4 Quy luật Bố cục Khế Linh Đạo (`3a23975`), Sửa 6 lỗi hiển thị & va chạm (`a93ee02`), 7 nâng cấp gameplay & thế giới sống (`5fe3ea3`), **Sửa lỗi màn hình đen khi `Khiêu Chiến`, lấp đầy 6 vùng thành cụm làng/phố mới, VFX/AI/Loot riêng cho từng quái**
 - `DANG_LAM_DO:` Không
-- `BUOC_TIEP_THEO:` Tải lại (`F5`) trên `http://localhost:8000/` để kiểm tra trực quan 7 nâng cấp mới trên cả 6 vùng
+- `BUOC_TIEP_THEO:` Sinh thêm 3 sheet làng/phố trong `CAN_VE.md` trên trình duyệt thường (Google Flow `0 tín dụng`, tránh reCAPTCHA) nếu muốn thay biến thể hiện có; kiểm tra trực quan 5 ảnh trên `http://localhost:8000/`
 - `ASSET_MOI:` Giữ nguyên toàn bộ asset hiện có (không sinh sprite mới); đã kiểm toán thành phần rời trên toàn bộ 24 `grand_*.png` và giữ nguyên đèn lồng/ghế/tia lửa gốc sau khi dọn 7 ảnh lỗi cắt ở `3a23975`
 - `TON_DONG:` Xem `CAN_VE.md` (`walk_N` của `thon_truong`/`tieu_thuong`, video Flow `24 tín dụng/clip`) và `BUGS.md` (6/6 đã sửa)
 
@@ -289,5 +289,20 @@
 6. **`SAFE_ZONE_RADIUS = 420px` (`worldExpansion.js`, `verify_world_layout.mjs`):** Dời toàn bộ `patrolSpots` ở cả 5 vùng chiến đấu ra ngoài khu an toàn và cách mọi NPC (kể cả NPC inline trong scene) tối thiểu `478 px`.
 7. **NPC cộng đồng sống (`MapNavigation.js`, `worldExpansion.js`):** Sửa lỗi chồng `sm_add_16`/`sm_add_17` (`12px` → `104px`), gom cặp/nhóm NPC đối diện `88–104 px` trước công trình cả 6 vùng (`pairs`: `10 / 6 / 4 / 5 / 6 / 5`), bật bong bóng thoại nền 6–12s kèm từ vựng tiếng Anh + icon (`!`, `?`, `...`, `♪`, `⚔`), tia lửa giao kiếm giữa cặp `spar` (`<= 155px`) và phản ứng dừng quay mặt + chào khi người chơi lại gần (`<= 96px`).
 - **Kiểm định CLI:** `npm.cmd run build` (`62 modules`, `0` lỗi), `node --test scripts/test_battle_rules.mjs` (**8/8 PASS**), `node scripts/verify_world_layout.mjs all` (**6/6 PASS**, kiểm tra thêm `tk_corridor_pav`, chống chồng NPC `< 48px`, cặp xã hội `<= 165px`, và `SAFE_ZONE_RADIUS = 420px`). Chưa chạy lại kiểm tra trình duyệt cho đợt commit này (tab trước người dùng đang nắm quyền điều khiển).
+
+---
+
+## 13. Sửa Lỗi Màn Hình Đen Khiêu Chiến, Cụm Làng/Phố 6 Vùng & VFX/AI/Loot Riêng Từng Quái
+1. **Sửa triệt để lỗi màn hình đen khi ấn `Khiêu Chiến` (`BattleScene.js`, `MapNavigation.js`, `game.js`):**
+   - `BattleScene` `onSoloMonster` nay dừng/ngủ đúng scene thế giới mở đang chạy (lưu `returnSceneKey`), mở lại `#ui`, `resetFX()` camera, `wake` + `bringToTop('BattleScene')` và bọc `try/catch` có fallback an toàn.
+   - Bọc `try/catch` cho `setArenaZone`, `setFightersVisible` (dùng `zoneBackdrop` nếu lỗi) và `f.setCharacter` (fallback `'enemy_1'`), kèm lắng nghe sự kiện `wake` để reset FX camera.
+   - Sửa lỗi `const note` trong `game.js` (`end(win)`) gây `TypeError` khi pet hồi lực sau trận.
+2. **Lấp đầy khoảng trống 6 vùng thành cụm làng/phố (`subzones.js`, `ChunkManager.js`, `CourtyardLayout.js`, `TuyetSonScene.js`):**
+   - Bổ sung 2 sân lát đá Phố Bắc & Phố Nam nối liền trục đường (`getZonePortalPlazas`, `getZoneRoads`) cho cả 6 vùng, xóa sạch cụm đá/tuyết rời (`snow_lg`/`snow_md`) ở Tuyết Sơn.
+   - Dựng `spawnVillageClusters` với trà quán, tiệm thuốc, kho lương, sạp đèn lồng, nhà sàn tre, lò đan lát, sạp sách cổ, bàn mài mực, hành lang đọc kinh, nhà gỗ ống khói ấm + lửa trại chung (Tuyết Sơn), quán đèn dầu/lò rèn hắc thạch (Ma Vực), đình bạch ngọc/gác hạc (Thiên Giới) và các cặp NPC cư dân thoại tiếng Anh + phản ứng `<= 96 px`.
+   - Ghi nhận 3 prompt Google Flow (`Nano Banana 2.1`, `0 tín dụng`, `#FF00FF`) vào `CAN_VE.md` do phiên Flow tự động gặp reCAPTCHA Enterprise.
+3. **VFX, AI Pattern & Loot Table riêng từng loài quái (`monsters.js`, `equipment.js`, `game.js`):**
+   - Gắn `aiPattern` (`melee`, `ranged`, `healer`, `tank`, `boss` cuồng nộ `<= 50% HP`), `fxProfile` (`fire`, `ice` kèm khung đóng băng & `+18 TU`, `lightning` kèm `+12 TU`, `poison` kèm độc, `shadow`) và `lootTable` nguyên liệu đặc trưng từng vùng + Tinh Thể Cổ Ngữ hiển thị trên màn hình thắng trận.
+- **Kiểm định CLI:** `npm.cmd run build` (`62 modules`, `0` lỗi), `node --test scripts/test_battle_rules.mjs` (**8/8 PASS**), `node scripts/verify_world_layout.mjs all` (**6/6 PASS**). Kiểm tra trình duyệt dừng ở lượt 2 trận Tuyết Sơn do người dùng nhấn Stop (`agent-tab-12`).
 
 

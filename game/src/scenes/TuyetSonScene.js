@@ -107,7 +107,7 @@ export default class TuyetSonScene extends Phaser.Scene {
 			curbOuterColor: kit.curbOuterColor,
 			floraKeys: [
 				'ts_flora_pine_tall', 'ts_flora_pine_med', 'ts_flora_pine_sm', 'ts_flora_stump',
-				'ts_flora_shrub', 'ts_flora_berry', 'ts_flora_snow_lg', 'ts_flora_snow_md',
+				'ts_flora_shrub', 'ts_flora_berry',
 				'lm_tree_wind_spruce',
 			],
 			cliffKeys: ['ow_cliff_ice', 'var_cliff_moss_a', 'var_cliff_flower_rock'],

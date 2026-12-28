@@ -107,6 +107,23 @@ const TRUC_LAM_HD_SPRITES = {
 	7: 'assets/monsters/carnivorous_plant.png',
 };
 
+const AI_PATTERNS = ['melee', 'ranged', 'healer', 'tank'];
+const ZONE_LOOT_MATS = {
+	truc_lam: { id: 'nl_truc_linh', name: 'Trúc Linh', bonus: ['dan_hoi_xuan', 'Hồi Xuân Đan'] },
+	tang_kinh_cac: { id: 'nl_muc_co', name: 'Cổ Mặc Tinh', bonus: ['bi_kip_co_ngu', 'Cuộn Cổ Ngữ Hiếm'] },
+	tuyet_son: { id: 'nl_bang_tinh', name: 'Hàn Băng Tinh', bonus: ['dan_hoi_xuan', 'Hồi Xuân Đan'] },
+	ma_vuc: { id: 'nl_ma_hach', name: 'Huyết Ma Hạch', bonus: ['nl_huyen_thiet', 'Huyền Thiết'] },
+	thien_gioi: { id: 'nl_tien_lo', name: 'Cửu Thiên Tiên Lộ', bonus: ['bi_kip_co_ngu', 'Cuộn Cổ Ngữ Hiếm'] },
+};
+
+function resolveFxProfile(elem, zone) {
+	if (elem === 'Hỏa') return 'fire';
+	if (elem === 'Băng' || zone === 'tuyet_son') return elem === 'Độc' ? 'poison' : 'ice';
+	if (elem === 'Lôi') return 'lightning';
+	if (elem === 'Độc' || zone === 'truc_lam') return 'poison';
+	return 'shadow';
+}
+
 export const MONSTERS = [];
 
 ZONE_DEFS.forEach((z, zIdx) => {
@@ -121,6 +138,9 @@ ZONE_DEFS.forEach((z, zIdx) => {
 			? (TRUC_LAM_HD_SPRITES[i] || z.sprites[(i - 1) % z.sprites.length])
 			: z.sprites[(i - 1) % z.sprites.length];
 		const pixelPath = `assets/monsters/quai_v2/${z.zone}/${pixelId}/di_chuyen.png`;
+		const aiPattern = AI_PATTERNS[(i - 1) % AI_PATTERNS.length];
+		const fxProfile = resolveFxProfile(elem, z.zone);
+		const zMat = ZONE_LOOT_MATS[z.zone] || ZONE_LOOT_MATS.truc_lam;
 		MONSTERS.push({
 			id: `${z.zone}_m${i}`,
 			name: isTL ? TRUC_LAM_V2_NAMES[i - 1] : `${prefix} ${type} ${i}`,
@@ -129,12 +149,21 @@ ZONE_DEFS.forEach((z, zIdx) => {
 			tier: zIdx + 1,
 			isBoss: false,
 			element: elem,
+			role: aiPattern === 'ranged' ? 'Đánh xa' : aiPattern === 'healer' ? 'Hồi phục' : aiPattern === 'tank' ? 'Hộ vệ' : 'Áp sát',
+			aiPattern,
+			fxProfile,
+			lootTable: {
+				material: [zMat.id, zMat.name],
+				bonusItem: zMat.bonus,
+				dropChance: 0.48 + (i % 4) * 0.08,
+				vocabCrystal: i % 3 === 0,
+			},
 			hp: z.baseHp + i * 6,
 			attack: z.baseAtk + Math.floor(i * 0.6),
 			speed: (ZONE_SPEED[z.zone]?.base || 85) + (i % 6) * 4,
 			expReward: 18 + zIdx * 10 + i * 2,
 			stoneReward: 10 + zIdx * 6 + i,
-			skillName: `${elem} Kích`,
+			skillName: fxProfile === 'ice' ? 'Băng Trùy Kích' : fxProfile === 'fire' ? 'Hỏa Cầu Bạo' : fxProfile === 'lightning' ? 'Thiên Lôi Giáng' : fxProfile === 'poison' ? 'Độc Diệp Trận' : 'Ảnh Kiếm Trảm',
 			sprite: hdSprite,
 			hdSprite,
 			pixelId,
@@ -144,6 +173,7 @@ ZONE_DEFS.forEach((z, zIdx) => {
 	}
 
 	// 1 Boss cuối mỗi vùng (100% có spritesheet bước đi/vỗ cánh 4 khung pixel 128x128 trên map!)
+	const bossMat = ZONE_LOOT_MATS[z.zone] || ZONE_LOOT_MATS.truc_lam;
 	MONSTERS.push({
 		id: `${z.zone}_boss`,
 		name: z.bossName,
@@ -152,6 +182,15 @@ ZONE_DEFS.forEach((z, zIdx) => {
 		tier: zIdx + 1,
 		isBoss: true,
 		element: z.bossElement,
+		role: 'Boss Cuồng Nộ',
+		aiPattern: 'boss',
+		fxProfile: resolveFxProfile(z.bossElement, z.zone),
+		lootTable: {
+			material: [bossMat.id, bossMat.name],
+			bonusItem: bossMat.bonus,
+			dropChance: 1.0,
+			vocabCrystal: true,
+		},
 		hp: z.baseHp * 3 + 120,
 		attack: Math.round(z.baseAtk * 1.65),
 		speed: ZONE_SPEED[z.zone]?.boss || 105,

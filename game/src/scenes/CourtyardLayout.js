@@ -292,6 +292,9 @@ export function decorateCourtyardFramework(scene, zoneKey) {
 
 	// 4. Biến khoảng đất trống thừa thành 3 tiểu khu CÓ CÔNG NĂNG thật (Dược Viên, Bãi Tu Luyện, Rương Báu & Bia Cổ)
 	spawnRegionalMicroZones(scene, zoneKey, guard)
+
+	// 5. Lấp đầy các khoảng trống thành Cụm Làng / Phố Nhỏ có sức sống (nhà mới + NPC quây quần + thoại tiếng Anh)
+	spawnVillageClusters(scene, zoneKey, guard)
 }
 
 function addMicroSign(scene, x, y, label) {
@@ -433,6 +436,234 @@ export function spawnRegionalMicroZones(scene, zoneKey, guard) {
 			if (scene.cullables) scene.cullables.push(st)
 		}
 		guard?.reserve?.(cx, cy, 96, 'mz_treasure')
+	}
+}
+
+const VILLAGE_CLUSTER_SPECS = {
+	son_mon: {
+		structures: [
+			{ x: 4720, y: 4224, key: 'bamboo_pavilion', scale: 0.96, hw: 76, hh: 30, label: 'Trà Quán Phố Bắc', dialog: 'Ngồi nhâm nhi trà sen và ôn 3 từ vựng mới mỗi sáng.' },
+			{ x: 5040, y: 4224, key: 'sm_bld_hoc_vien', scale: 0.78, hw: 86, hh: 32, label: 'Tiệm Thuốc Phố Bắc', dialog: 'Bán thảo dược và đan dược hồi sức cho đệ tử mới nhập môn.' },
+			{ x: 4720, y: 4620, key: 'lang_truc_sap_cho', scale: 1.72, hw: 72, hh: 22, label: 'Sạp Đèn Lồng', dialog: 'Đèn lồng giấy vẽ chữ Cổ Ngữ treo rực rỡ khắp dãy phố.' },
+			{ x: 5040, y: 4620, key: 'sm_bld_ren_phuong', scale: 0.76, hw: 84, hh: 32, label: 'Kho Lương Sơn Môn', dialog: 'Chứa lương thực và vật tư cho toàn bộ nội môn.', smoke: { ox: -22, oy: -98 } },
+			{ x: 4144, y: 6864, key: 'lang_truc_nha_1', scale: 0.88, hw: 108, hh: 32, label: 'Nhà Đệ Tử Phố Nam', dialog: 'Khu nhà ở ấm cúng nối liền Cổng Trúc Lâm.', smoke: { ox: 28, oy: -102 } },
+			{ x: 4320, y: 7216, key: 'lang_truc_sap_cho', scale: 1.72, hw: 72, hh: 22, label: 'Quầy Hàng Rong Nam', dialog: 'Bánh bao nóng và cuộn ghi chú từ vựng tiện mang theo!' },
+		],
+		npcs: [
+			{ x: 4676, y: 4312, key: 'sm_disc_read', name: 'Cô bán trà', chat: ['Uống tea ấm rồi học tiếp!', 'Thơm quá đi! ♪'], dialog: 'Trà quán Phố Bắc lúc nào cũng đông vui!' },
+			{ x: 4764, y: 4312, key: 'sm_disc_sweep', name: 'Người bán hàng rong', flip: true, dialog: 'Hàng rong đủ món từ bánh ngọt tới đá mài kiếm!' },
+			{ x: 4996, y: 4692, key: 'sm_disc_forge1', name: 'Thợ xây Sơn Môn', chat: ['Xây thêm town mới rộng quá!', 'Đẹp như tranh! !'], dialog: 'Bọn ta vừa dựng xong Phố Bắc và Phố Nam khang trang!' },
+			{ x: 5084, y: 4692, key: 'sm_disc_meditate1', name: 'Trẻ nhỏ Sơn Môn', flip: true, dialog: 'Con thích ngắm đèn lồng treo dọc phố lắm!' },
+			{ x: 4100, y: 6956, key: 'sm_disc_read', name: 'Đệ tử Phố Nam 1', chat: ['Đi street này xuống Trúc Lâm!', 'Rất tiện luôn! ♪'], dialog: 'Phố Nam sáng đèn suốt đêm để đón khách qua lại.' },
+			{ x: 4188, y: 6956, key: 'sm_disc_sword2', name: 'Đệ tử Phố Nam 2', flip: true, dialog: 'Từ đây rẽ phải là tới ngay Cổng Trúc Lâm.' },
+		],
+		innerProps: [
+			{ x: 4380, y: 5600, key: 'var_flower_bed', scale: 0.9 },
+			{ x: 5028, y: 5600, key: 'var_flower_bed', scale: 0.9 },
+		],
+	},
+	truc_lam: {
+		structures: [
+			{ x: 4688, y: 4224, key: 'grand_tl_stilt_house', scale: 0.9, hw: 86, hh: 34, label: 'Nhà Sàn Tre Bắc', dialog: 'Nhà sàn dựng cao trên cọc tre đón gió rừng mát rượi.' },
+			{ x: 5024, y: 4224, key: 'tl_prop_xuong_giay', scale: 0.92, hw: 94, hh: 28, label: 'Lò Đan Lát Tre', dialog: 'Đan rổ rá, nón lá và giỏ đựng Linh Thảo cho cả làng.', smoke: { ox: 0, oy: -82 } },
+			{ x: 4464, y: 6880, key: 'grand_tl_teahouse', scale: 0.9, hw: 90, hh: 34, label: 'Quán Chè Làng Trúc', dialog: 'Chè xanh nấu nước suối ngọt thanh giải mệt sau khi săn quái.' },
+			{ x: 4928, y: 6880, key: 'tl_prop_choi_cau', scale: 1.05, hw: 60, hh: 22, label: 'Chòi Phơi Giấy', dialog: 'Phơi giấy dó làm từ vỏ tre non để chép kinh Cổ Ngữ.' },
+		],
+		npcs: [
+			{ x: 4644, y: 4312, key: 'tl_npc_bena_s', name: 'Cô dệt chiếu', chat: ['Dệt mat bằng tre non nè!', 'Khéo tay quá! ♪'], dialog: 'Chiếu tre Làng Trúc nằm cực kỳ mát lưng.' },
+			{ x: 4732, y: 4312, key: 'tl_npc_linhgac_s', name: 'Tiều phu rừng tre', flip: true, dialog: 'Chặt tre già chừa măng non, rừng mới xanh mãi!' },
+			{ x: 4420, y: 6968, key: 'tl_npc_thogiay_s', name: 'Bà bán chè', chat: ['Mời chén green tea nhé!', 'Mát lòng lắm! !'], dialog: 'Ghé quán chè nghỉ chân trước khi sang Đầm Sương nhé.' },
+			{ x: 4508, y: 6968, key: 'tl_npc_beti_s', name: 'Trẻ phơi giấy', flip: true, dialog: 'Giấy khô rồi, chuẩn bị đóng thành sách mới thôi!' },
+		],
+		innerProps: [
+			{ x: 4220, y: 5180, key: 'tl_prop_chum_vai', scale: 0.95 },
+			{ x: 4800, y: 5180, key: 'tl_prop_chum_vai', scale: 0.95 },
+		],
+	},
+	tang_kinh_cac: {
+		structures: [
+			{ x: 4688, y: 4224, key: 'bookshelf_ancient', scale: 1.08, hw: 56, hh: 22, label: 'Sạp Sách Cổ Bắc', dialog: 'Bày bán bản chép tay và từ điển Cổ Ngữ bỏ túi.' },
+			{ x: 5024, y: 4224, key: 'grand_tk_water_pavilion', scale: 0.88, hw: 88, hh: 34, label: 'Đình Uống Trà Đọc Sách', dialog: 'Không gian yên tĩnh nhâm nhi trà nóng bên trang sách.' },
+			{ x: 4464, y: 6880, key: 'tk_str_shelf_arch', scale: 1.05, hw: 58, hh: 24, label: 'Hành Lang Đọc Kinh', dialog: 'Hành lang mái gỗ ấm ánh đèn giúp đọc rõ từng dòng chữ.' },
+			{ x: 4928, y: 6880, key: 'tk_str_desk', scale: 1.25, hw: 56, hh: 22, label: 'Bàn Mài Mực Nam', dialog: 'Mài mực thông tuyết thơm dịu lan tỏa khắp gian Nam.' },
+		],
+		npcs: [
+			{ x: 4644, y: 4304, key: 'tk_npc_hocgia_s', name: 'Thư sinh Bắc', chat: ['Đọc chapter mới chưa?', 'Hay lắm luôn! ♪'], dialog: 'Sạp sách cổ ở đây có nhiều bản hiếm lắm!' },
+			{ x: 4732, y: 4304, key: 'tk_npc_baquet_s', name: 'Lão giữ đèn', flip: true, dialog: 'Ta châm dầu đèn mỗi tối để thư sinh đọc không mỏi mắt.' },
+			{ x: 4420, y: 6968, key: 'tk_npc_laochep_s', name: 'Thư sinh Nam', chat: ['Luyện writing mỗi ngày!', 'Chữ đẹp hẳn ra! !'], dialog: 'Hành lang đọc kinh này yên tĩnh tuyệt đối.' },
+			{ x: 4508, y: 6968, key: 'tk_npc_tieudong_s', name: 'Tiểu đồng mài mực', flip: true, dialog: 'Mực đen nhánh viết lên giấy dó cực kỳ sắc nét!' },
+		],
+		innerProps: [
+			{ x: 6400, y: 4448, key: 'tk_str_desk', scale: 1.2 },
+			{ x: 6400, y: 4860, key: 'tk_dec_tea_table', scale: 1.0 },
+			{ x: 6160, y: 5824, key: 'bookshelf_ancient', scale: 0.95 },
+			{ x: 6832, y: 5824, key: 'bookshelf_ancient', scale: 0.95 },
+		],
+	},
+	tuyet_son: {
+		structures: [
+			{ x: 4688, y: 4224, key: 'grand_ts_lodge', scale: 0.9, hw: 94, hh: 36, label: 'Nhà Gỗ Ống Khói Bắc', dialog: 'Lò sưởi củi thông bập bùng sưởi ấm cả góc bản làng tuyết.', smoke: { ox: 52, oy: -140, color: 0xf1f5f9 } },
+			{ x: 5040, y: 4224, key: 'ts_str_tent', scale: 0.98, hw: 82, hh: 34, label: 'Lều Thợ Săn Tuyết', dialog: 'Thợ săn kiểm tra bẫy tuyết và chia sẻ kinh nghiệm tránh bão.' },
+			{ x: 4688, y: 4592, key: 'ts_prop_lua_trai', scale: 1.1, hw: 34, hh: 18, label: 'Lửa Trại Chung Bản', dialog: 'Ngọn lửa chung ấm áp giữa đêm đông Tuyết Sơn.', anim: true },
+			{ x: 4464, y: 6880, key: 'lang_truc_sap_cho', scale: 1.72, hw: 72, hh: 22, label: 'Quầy Áo Lông Yak', dialog: 'Áo lông dày giữ ấm cơ thể trước cái rét thấu xương.' },
+			{ x: 4928, y: 6880, key: 'grand_ts_lodge', scale: 0.88, hw: 92, hh: 34, label: 'Quán Canh Nóng Nam', dialog: 'Bát canh gừng nóng hổi giúp hồi phục thể lực tức thì!', smoke: { ox: 50, oy: -136, color: 0xf1f5f9 } },
+		],
+		npcs: [
+			{ x: 4644, y: 4312, key: 'ts_npc_tieuphu_s', name: 'Thợ mỏ pha lê', chat: ['Sưởi bên warm fire nào!', 'Ấm quá đi! ♪'], dialog: 'Có nhà gỗ ống khói này, mùa đông chẳng còn lạnh nữa!' },
+			{ x: 4732, y: 4312, key: 'ts_npc_thosan_s', name: 'Thợ săn bản tuyết', flip: true, dialog: 'Mọi người quây quần quanh lửa trại chung vui như hội!' },
+			{ x: 4420, y: 6968, key: 'ts_npc_ysi_s', name: 'Người bán canh nóng', chat: ['Hot soup đây, mời dùng!', 'Ngon tuyệt vời! !'], dialog: 'Uống bát canh nóng rồi hẵng lên Cầu Treo nhé!' },
+			{ x: 4508, y: 6968, key: 'ts_npc_cobeyak_s', name: 'Cô bé chăn yak', flip: true, dialog: 'Đàn yak cũng thích sưởi gần quán canh lắm!' },
+		],
+		innerProps: [
+			{ x: 4704, y: 5720, key: 'ts_prop_lua_trai', scale: 1.0, anim: true },
+			{ x: 4420, y: 5824, key: 'ts_prop_yak', scale: 0.95 },
+			{ x: 6496, y: 5620, key: 'ts_prop_cui_kho', scale: 0.95 },
+		],
+	},
+	ma_vuc: {
+		structures: [
+			{ x: 4688, y: 4224, key: 'mv_str_camp', scale: 0.98, hw: 86, hh: 34, label: 'Quán Đèn Dầu Lưu Vong', dialog: 'Thắp sáng ngọn đèn dầu giữa vùng tro tàn Ma Vực.', smoke: { ox: 0, oy: -88, color: 0xc2b2b8 } },
+			{ x: 5024, y: 4224, key: 'mv_str_forge', scale: 0.98, hw: 74, hh: 32, label: 'Lò Rèn Hắc Thạch', dialog: 'Rèn giáp kháng Hỏa từ hắc diện thạch.' },
+			{ x: 4464, y: 6880, key: 'mv_prop_nha_chay', scale: 1.02, hw: 80, hh: 32, label: 'Nhà Đá Nứt Đuốc Sáng', dialog: 'Dân lưu vong dựng lại mái ấm bên ngọn đuốc sáng.' },
+			{ x: 4928, y: 6880, key: 'mv_str_camp', scale: 0.98, flip: true, hw: 86, hh: 34, label: 'Lều Lính Gác Nam', dialog: 'Canh giữ tuyến đường nối Lò Đảo Nghĩa và Đồng Dung Nham.' },
+		],
+		npcs: [
+			{ x: 4644, y: 4312, key: 'mv_npc_thoren_s', name: 'Phu mỏ hắc thạch', chat: ['Rèn iron blade mới thôi!', 'Lửa mạnh lắm! ⚔'], dialog: 'Hắc thạch luyện cùng lửa ma tạo nên thép cực bền.' },
+			{ x: 4732, y: 4312, key: 'mv_npc_laibuon_s', name: 'Kẻ đổi đồ Bắc', flip: true, dialog: 'Ai có mảnh Cổ Ngữ hay khoáng thạch đều đổi được hết!' },
+			{ x: 4420, y: 6968, key: 'mv_npc_khai_s', name: 'Lính lưu vong Nam', chat: ['Giữ vững torch sáng nhé!', 'Không lùi bước! !'], dialog: 'Có ánh đuốc thì oán khí không dám lại gần.' },
+			{ x: 4508, y: 6968, key: 'mv_npc_thaydong_s', name: 'Thầy thuốc Ma Vực', flip: true, dialog: 'Chuẩn bị sẵn Đan Hồi Xuân trước khi vào Điện Ma Long!' },
+		],
+		innerProps: [
+			{ x: 4704, y: 5620, key: 'demon_brazier', scale: 0.85, anim: true },
+			{ x: 6496, y: 5980, key: 'demon_brazier', scale: 0.85, anim: true },
+		],
+	},
+	thien_gioi: {
+		structures: [
+			{ x: 4688, y: 4224, key: 'tg_str_pavilion', scale: 0.98, hw: 82, hh: 34, label: 'Đình Bạch Ngọc Bắc', dialog: 'Đình ngọc trắng tinh khôi giữa biển mây Thiên Giới.' },
+			{ x: 5024, y: 4224, key: 'grand_tg_water_pavilion', scale: 0.86, hw: 88, hh: 34, label: 'Quầy Tiên Trà Bắc', dialog: 'Thưởng trà tiên hương đào nghìn năm.' },
+			{ x: 4464, y: 6880, key: 'tg_str_pavilion', scale: 0.96, flip: true, hw: 82, hh: 34, label: 'Gác Hạc Đưa Thư', dialog: 'Đàn hạc trắng đậu nghỉ trước khi bay khắp cửu thiên.' },
+			{ x: 4928, y: 6880, key: 'lm_pergola_flower', scale: 1.0, hw: 52, hh: 24, label: 'Hiên Treo Lồng Đèn Mây', dialog: 'Hoa đào rủ xuống hiên ngọc rực rỡ sắc xuân.' },
+		],
+		npcs: [
+			{ x: 4644, y: 4312, key: 'tg_npc_giuvuon_s', name: 'Tiên nữ hái đào', chat: ['Hoa peach nở đẹp quá!', 'Thơm ngát trời mây! ♪'], dialog: 'Đào tiên chín mọng chỉ dành cho người giữ vững Cổ Ngữ.' },
+			{ x: 4732, y: 4312, key: 'tg_npc_hacdong_s', name: 'Tiểu đồng đưa thư', flip: true, dialog: 'Ta đưa tin thắng lợi khắp các tầng mây!' },
+			{ x: 4420, y: 6968, key: 'tg_npc_van_s', name: 'Tiên trà sư', chat: ['Mời chén celestial tea!', 'Thanh tịnh quá! ♪'], dialog: 'Uống trà tiên giúp đầu óc sáng suốt trước trận quyết chiến.' },
+			{ x: 4508, y: 6968, key: 'tg_npc_suquan_s', name: 'Sử quan Gác Hạc', flip: true, dialog: 'Mọi chiến công của kiếm khách đều ghi vào Sổ Trời.' },
+		],
+		innerProps: [
+			{ x: 4704, y: 5620, key: 'tg_flora_crane_statue', scale: 0.9 },
+			{ x: 6496, y: 5824, key: 'tg_prop_lu_ngoc', scale: 0.9 },
+		],
+	},
+}
+
+export function spawnVillageClusters(scene, zoneKey, guard) {
+	const spec = VILLAGE_CLUSTER_SPECS[zoneKey]
+	if (!spec) return
+	const kit = ZONE_FRAMING_KIT[zoneKey] || ZONE_FRAMING_KIT.son_mon
+	const hasTex = (k) => Boolean(k && scene.textures.exists(k))
+	const notify = (msg) => {
+		if (scene.showNotice) scene.showNotice(msg)
+		else if (scene.showBanner) scene.showBanner(msg)
+		else if (scene.showToastBanner) scene.showToastBanner(msg)
+	}
+
+	for (const st of spec.structures || []) {
+		if (!hasTex(st.key)) continue
+		const sc = st.scale || 1
+		const sh = addContactShadow(scene, st.x, st.y - 2, (st.hw || 84) * 2.1, (st.hh || 32) * 1.4, st.y - 4)
+		const spr = st.anim
+			? createAnimatedProp(scene, st.x, st.y, st.key, { scale: sc, depth: st.y })
+			: scene.add.image(st.x, st.y, st.key).setOrigin(0.5, 1).setScale(sc).setFlipX(Boolean(st.flip)).setDepth(st.y)
+		if (scene.cullables) scene.cullables.push(sh, spr)
+		if (st.smoke && scene.addChimneySmoke) {
+			scene.addChimneySmoke(st.x + st.smoke.ox, st.y + st.smoke.oy, st.smoke.color || 0xe2e8f0)
+		}
+		if (st.anim) addWarmGlow(scene, st.x, st.y - 26, 62, kit.glowColor || 0xf97316, 0.28)
+		const tag = addMicroSign(scene, st.x, st.y - 118 * sc, st.label)
+		if (st.hw && st.hh && st.label) {
+			scene.addObstacle?.(st.x, st.y, st.hw, st.hh)
+			guard.reserve(st.x, st.y, Math.max(st.hw, 48), `vil_${st.label}`)
+		}
+		if (scene.registerInteractable) {
+			scene.registerInteractable(spr, st.x, st.y + 18, 96, st.label, () => notify(`🏘 ${st.label}: ${st.dialog}`), tag)
+		}
+	}
+
+	for (const ip of spec.innerProps || []) {
+		if (!hasTex(ip.key) || !guard.canPlace(ip.x, ip.y, 26, 12)) continue
+		const sh = addContactShadow(scene, ip.x, ip.y - 2, 48, 14, ip.y - 3)
+		const spr = ip.anim
+			? createAnimatedProp(scene, ip.x, ip.y, ip.key, { scale: ip.scale || 1, depth: ip.y })
+			: scene.add.image(ip.x, ip.y, ip.key).setOrigin(0.5, 1).setScale(ip.scale || 1).setDepth(ip.y)
+		if (ip.anim) addWarmGlow(scene, ip.x, ip.y - 26, 56, kit.glowColor || 0xf97316, 0.25)
+		if (scene.cullables) scene.cullables.push(sh, spr)
+		guard.reserve(ip.x, ip.y, 26, `inner_${ip.key}`)
+	}
+
+	const vNpcs = []
+	for (const vn of spec.npcs || []) {
+		if (!hasTex(vn.key)) continue
+		const sh = addContactShadow(scene, vn.x, vn.y - 2, 42, 12, vn.y - 3)
+		const spr = scene.add.sprite(vn.x, vn.y, vn.key, 0).setOrigin(0.5, 1).setScale(1.85).setFlipX(Boolean(vn.flip)).setDepth(vn.y)
+		const tag = scene.add
+			.text(vn.x, vn.y - 98, vn.name, {
+				fontFamily: '"Segoe UI", sans-serif',
+				fontSize: '10.5px',
+				fontStyle: 'bold',
+				color: '#fef3c7',
+				backgroundColor: 'rgba(15, 23, 42, 0.84)',
+				padding: { x: 5, y: 2 },
+			})
+			.setOrigin(0.5, 1)
+			.setDepth(vn.y + 4)
+		if (scene.cullables) scene.cullables.push(sh, spr, tag)
+		if (scene.registerInteractable) {
+			scene.registerInteractable(spr, vn.x, vn.y, 82, vn.name, () => notify(`💬 ${vn.name}: "${vn.dialog}"`), tag)
+		}
+		vNpcs.push({ ...vn, spr, sh, tag })
+	}
+
+	if (vNpcs.length) {
+		let chatCd = 5.5
+		let bubbleCount = 0
+		const onVilTick = (_t, delta) => {
+			if (!scene.player) return
+			const dt = Math.min(delta || 16, 60) / 1000
+			const v = scene.cameras?.main?.worldView
+			chatCd -= dt
+			if (chatCd <= 0 && bubbleCount === 0) {
+				chatCd = 7 + Math.random() * 5
+				const speaker = vNpcs.find((n) => n.chat && n.spr.visible && (!v || Phaser.Geom.Rectangle.Contains(v, n.spr.x, n.spr.y)))
+				if (speaker?.chat) {
+					bubbleCount++
+					const b = scene.add
+						.text(speaker.spr.x, speaker.spr.y - 114, speaker.chat[0], {
+							fontFamily: '"Segoe UI", sans-serif',
+							fontSize: '11px',
+							fontStyle: 'bold',
+							color: '#1b1e2b',
+							backgroundColor: 'rgba(254, 249, 195, 0.96)',
+							padding: { x: 6, y: 2 },
+						})
+						.setOrigin(0.5, 1)
+						.setDepth(speaker.spr.y + 40)
+					scene.time.delayedCall(2200, () => {
+						if (b.active) b.destroy()
+						bubbleCount = Math.max(0, bubbleCount - 1)
+					})
+				}
+			}
+			for (const n of vNpcs) {
+				if (!n.spr?.active) continue
+				const d = Phaser.Math.Distance.Between(scene.player.x, scene.player.y, n.spr.x, n.spr.y)
+				if (d <= 96) n.spr.setFlipX(scene.player.x < n.spr.x)
+				else n.spr.setFlipX(Boolean(n.flip))
+			}
+		}
+		scene.events.on('update', onVilTick)
+		scene.events.once('shutdown', () => scene.events.off('update', onVilTick))
 	}
 }
 

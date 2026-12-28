@@ -125,6 +125,9 @@ export default class BattleScene extends Phaser.Scene {
 		this.buildGame()
 		addSakura(this)
 		applyScenery(this, 0)
+		this.events.on('wake', () => {
+			this.cameras?.main?.resetFX?.()
+		})
 		// mở khóa âm thanh ở lần chạm đầu tiên
 		this.input.once('pointerdown', () => audio.unlock())
 	}
@@ -204,9 +207,14 @@ export default class BattleScene extends Phaser.Scene {
 	}
 
 	setArenaZone(zone) {
-		this.stageLayers?.setZone(zone || 'truc_lam')
-		if (this.meadowBg) this.meadowBg.setVisible(false)
-		if (this.zoneBackdrop) this.zoneBackdrop.setVisible(false)
+		try {
+			this.stageLayers?.setZone(zone || 'truc_lam')
+			if (this.meadowBg) this.meadowBg.setVisible(false)
+			if (this.zoneBackdrop) this.zoneBackdrop.setVisible(false)
+		} catch (err) {
+			console.warn(`[BattleScene] setArenaZone(${zone}) lỗi, dùng nền dự phòng:`, err)
+			if (this.zoneBackdrop) this.zoneBackdrop.setVisible(true)
+		}
 	}
 
 	setFightersVisible(visible) {
@@ -214,7 +222,12 @@ export default class BattleScene extends Phaser.Scene {
 		if (this.zoneBackdrop) this.zoneBackdrop.setVisible(false)
 		if (this.meadowBg) this.meadowBg.setVisible(false)
 		if (this.arenaPlatform) this.arenaPlatform.setVisible(false)
-		this.stageLayers?.setVisible(visible)
+		try {
+			this.stageLayers?.setVisible(visible)
+		} catch (err) {
+			console.warn('[BattleScene] stageLayers.setVisible lỗi, bật nền dự phòng:', err)
+			if (visible && this.zoneBackdrop) this.zoneBackdrop.setVisible(true)
+		}
 		if (!visible) {
 			;(this.heroUnits || []).forEach((u) => u.setVisible(false))
 			;(this.enemyUnits || []).forEach((u) => u.setVisible(false))
@@ -249,7 +262,27 @@ export default class BattleScene extends Phaser.Scene {
 				onLobby: () => this.game.backToLobby(),
 				onSoloMonster: (monster) => {
 					audio.unlock()
-					this.game.startSoloMonster(monster, null)
+					const worldKeys = ['SonMonPreviewScene', 'TrucLamScene', 'TangKinhCacScene', 'TuyetSonScene', 'MaVucScene', 'ThienGioiScene']
+					let activeWorld = null
+					for (const sk of worldKeys) {
+						if (this.scene.isActive(sk)) {
+							activeWorld = sk
+							this.scene.stop(sk)
+						} else if (this.scene.isSleeping(sk)) {
+							this.scene.stop(sk)
+						}
+					}
+					const uiEl = document.getElementById('ui')
+					if (uiEl) uiEl.style.display = ''
+					this.cameras?.main?.resetFX?.()
+					if (this.scene.isSleeping('BattleScene')) this.scene.wake('BattleScene')
+					this.scene.bringToTop('BattleScene')
+					try {
+						this.game.startSoloMonster(monster, activeWorld, {})
+					} catch (err) {
+						console.error('[BattleScene] Lỗi vào trận Khiêu Chiến:', err)
+						this.game.backToLobby?.()
+					}
 				},
 				onReturnMap: (sceneKey, opts) => {
 					document.activeElement?.blur?.()

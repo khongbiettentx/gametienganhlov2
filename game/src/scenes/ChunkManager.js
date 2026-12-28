@@ -6,6 +6,7 @@
 //   - Sông dọc trong xanh thẳng gọn (±10px gợn bờ) + cầu đá đối xứng bắc qua.
 //   - Hàng cây/tre/đá đóng khung dày vừa phải quanh mép ngoài các sân (framing rim), không va chạm & không che lối đi.
 import { addContactShadow } from './MapNavigation.js'
+import { getZonePortalPlazas } from '../data/subzones.js'
 
 export const OW_WORLD_W = 16384
 export const OW_WORLD_H = 12288
@@ -49,7 +50,7 @@ export default class ChunkManager {
 		this.seed = cfg.seed || 101
 		this.tilesetKey = cfg.tilesetKey
 		this.tiles = cfg.tiles || { base: 0, alt: 0, road: 1, plaza: 2, water: 4, bank: 5 }
-		this.floraKeys = (cfg.floraKeys || []).filter((k) => scene.textures.exists(k) && !/rock|pillar|crystal|pebble|boulder|bones/i.test(k))
+		this.floraKeys = (cfg.floraKeys || []).filter((k) => scene.textures.exists(k) && !/rock|pillar|crystal|pebble|boulder|bones|snow_lg|snow_md/i.test(k))
 		const rawCliffs = Array.isArray(cfg.cliffKeys) && cfg.cliffKeys.length ? cfg.cliffKeys : (cfg.cliffKey ? [cfg.cliffKey] : [])
 		this.cliffKeys = rawCliffs.filter((k) => scene.textures.exists(k))
 		this.cliffKey = this.cliffKeys[0] || null
@@ -61,7 +62,7 @@ export default class ChunkManager {
 				...s.courtyard,
 				medallion: idx === 0 && s.teleport ? { x: s.teleport.x, y: s.teleport.y } : null,
 			}))
-		this.portalPlazas = cfg.portalPlazas || []
+		this.portalPlazas = (cfg.portalPlazas && cfg.portalPlazas.length) ? cfg.portalPlazas : getZonePortalPlazas(this.zoneKey)
 		this.allPlazas = [...this.courtyards, ...this.portalPlazas]
 		this.roads = cfg.roads || [] // [[x1, y1, x2, y2], ...]
 		this.roadHalfW = cfg.roadHalfW ?? 72 // 144px wide avenue

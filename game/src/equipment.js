@@ -473,7 +473,7 @@ export default {
 		}
 		return diff
 	},
-	rollLoot(zone = 'truc_lam', isBoss = false) {
+	rollLoot(zone = 'truc_lam', isBoss = false, monster = null) {
 		const ZONE_LOOT = {
 			son_mon: { mat: ['dao_hoa_lo', 'Đào Hoa Lộ'], bossItem: ['ngoc_son_mon', 'Sơn Môn Ngọc Bội'] },
 			truc_lam: { mat: ['nl_truc_linh', 'Trúc Linh'], bossItem: ['kiem_truc_diep', 'Trúc Diệp Kiếm'] },
@@ -483,13 +483,19 @@ export default {
 			thien_gioi: { mat: ['nl_tien_lo', 'Cửu Thiên Tiên Lộ'], bossItem: ['canh_thien_quang', 'Thiên Quang Dực'] },
 		}
 		const tbl = ZONE_LOOT[zone] || ZONE_LOOT.truc_lam
-		const drops = [{ id: tbl.mat[0], name: tbl.mat[1], qty: isBoss ? 2 : 1 }]
+		const matPair = monster?.lootTable?.material || tbl.mat
+		const drops = [{ id: matPair[0], name: matPair[1], qty: isBoss ? 2 : 1 }]
+		const chance = monster?.lootTable?.dropChance ?? 0.45
 		if (isBoss) {
 			drops.push({ id: tbl.bossItem[0], name: tbl.bossItem[1], qty: 1 })
-		} else if (Math.random() < 0.45) {
-			drops.push({ id: 'dan_hoi_xuan', name: 'Hồi Xuân Đan', qty: 1 })
+		} else if (Math.random() < chance) {
+			const bonus = monster?.lootTable?.bonusItem || ['dan_hoi_xuan', 'Hồi Xuân Đan']
+			drops.push({ id: bonus[0], name: bonus[1], qty: 1 })
 		} else if (Math.random() < 0.35) {
 			drops.push({ id: 'nl_huyen_thiet', name: 'Huyền Thiết', qty: 1 })
+		}
+		if (monster?.lootTable?.vocabCrystal) {
+			drops.push({ id: 'tinh_the_co_ngu', name: 'Tinh Thể Cổ Ngữ', qty: 1 })
 		}
 		drops.forEach((d) => this.addItem(d.id, d.qty))
 		return drops

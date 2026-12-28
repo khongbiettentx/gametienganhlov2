@@ -354,14 +354,19 @@ export function getZoneCourtyards(zoneKey) {
 }
 
 export function getZonePortalPlazas(zoneKey) {
-	// Các ô sân lát gạch nhỏ nối liền trục đường cho Cổng dịch chuyển phụ
+	// Các ô sân lát gạch nối liền trục đường cho Cổng dịch chuyển & Cụm Làng/Phố mới
 	if (zoneKey === 'son_mon') {
 		return [
 			{ x0: 4160, y0: 4320, x1: 4544, y1: 4768 }, // Bắc: Cổng Tàng Kinh Các
 			{ x0: 4512, y0: 6656, x1: 4896, y1: 7104 }, // Nam: Cổng Trúc Lâm
+			{ x0: 4544, y0: 4032, x1: 5216, y1: 4736 }, // Phố Bắc Sơn Môn
+			{ x0: 3968, y0: 6688, x1: 4480, y1: 7360 }, // Phố Nam Sơn Môn
 		]
 	}
-	return []
+	return [
+		{ x0: 4480, y0: 4032, x1: 5216, y1: 4736 }, // Cụm Làng/Phố Tây Bắc
+		{ x0: 4224, y0: 6688, x1: 5184, y1: 7424 }, // Cụm Làng/Phố Tây Nam
+	]
 }
 
 // Hệ thống trục đường vuông góc rộng 144px nối trực tiếp Bệ Truyền Tống → Cửa công trình → Cầu → Cổng
@@ -385,9 +390,16 @@ export function getZoneRoads(zoneKey) {
 		[8384, 5824, 8384, 7200],
 	]
 	if (zoneKey === 'son_mon') {
-		// Lối lát đá xuống Cổng Trúc Lâm & Cổng Tàng Kinh Các
+		// Lối lát đá xuống Cổng Trúc Lâm, Cổng Tàng Kinh Các & 2 Phố mới
 		roads.push([4704, 6336, 4704, 6880])
 		roads.push([4352, 4544, 4704, 4544])
+		roads.push([4704, 4544, 5024, 4544])
+		roads.push([4224, 6880, 4704, 6880])
+	} else {
+		// Lối lát đá nối Cụm Làng/Phố Tây Bắc & Tây Nam vào trục đường chính
+		roads.push([westX, 6336, westX, 7200])
+		roads.push([westX, 7200, 6464, 7200])
+		roads.push([4864, 4544, 5472, 4544])
 	}
 	return roads
 }

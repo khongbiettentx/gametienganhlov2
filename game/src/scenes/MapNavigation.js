@@ -1793,16 +1793,23 @@ export function spawnPatrolMonsters(scene, zone, spots = []) {
 					if (uiEl) uiEl.style.display = '';
 					scene.switchingMap = true;
 					scene.scene.stop(scene.scene.key);
+					if (battle?.cameras?.main) battle.cameras.main.resetFX();
 					scene.scene.wake('BattleScene');
-					if (battle?.game?.startSoloMonster) {
-						battle.game.startSoloMonster(monster, scene.scene.key, {
-							group,
-							patrolId,
-							returnPos,
-							safePos,
-						});
-					} else if (battle?.game?.backToLobby) {
-						battle.game.backToLobby();
+					scene.scene.bringToTop?.('BattleScene');
+					try {
+						if (battle?.game?.startSoloMonster) {
+							battle.game.startSoloMonster(monster, scene.scene.key, {
+								group,
+								patrolId,
+								returnPos,
+								safePos,
+							});
+						} else if (battle?.game?.backToLobby) {
+							battle.game.backToLobby();
+						}
+					} catch (err) {
+						console.error('[MapNavigation] Lỗi khởi động trận Solo:', err);
+						battle?.game?.backToLobby?.();
 					}
 				});
 			};
