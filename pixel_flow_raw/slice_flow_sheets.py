@@ -272,10 +272,132 @@ def process_generic_zone(dot_folder, prop_sheet, prop_specs, npc_sheet, npc_spec
     return stats
 
 
+def save_icon_64(crop, out_path, pad=4):
+    h, w = crop.shape[:2]
+    inner = 64 - pad * 2
+    scale = min(inner / float(max(1, w)), inner / float(max(1, h)))
+    nw, nh = max(1, int(round(w * scale))), max(1, int(round(h * scale)))
+    im = Image.fromarray(crop, "RGBA").resize((nw, nh), Image.LANCZOS)
+    arr = np.asarray(im).copy()
+    arr[..., 3] = np.where(arr[..., 3] > 110, 255, 0).astype(np.uint8)
+    arr = despill_rim(arr)
+    arr[arr[..., 3] == 0] = 0
+    cell = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+    cell.alpha_composite(Image.fromarray(arr, "RGBA"), ((64 - nw) // 2, (64 - nh) // 2))
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    cell.save(out_path)
+    return nw, nh
+
+
+def slice_grid_4x4(src_path, names_and_paths, cell_x_bounds=None, cell_y_bounds=None):
+    im = np.asarray(Image.open(src_path).convert("RGB"))
+    rgba = key_and_despill(im, ignore_corner=True)
+    H, W = rgba.shape[:2]
+    # Estimate clean horizontal/vertical bands by projection so icons never clip
+    fg = rgba[..., 3] > 0
+    if cell_x_bounds is None or cell_y_bounds is None:
+        # Remove tiny far-edge dots before slicing
+        items = extract_components(rgba, min_area=180, gap=8)
+        rows = group_rows(items, y_tol=int(H * 0.14))
+        flat = [it for r in rows[:4] for it in r[:4]]
+        print(f"{os.path.basename(src_path)}: row counts={[len(r) for r in rows]} (total {len(flat)})")
+        if len(flat) == len(names_and_paths):
+            out = {}
+            for (nm, path), it in zip(names_and_paths, flat):
+                out[nm] = save_icon_64(it["rgba"], path)
+            return out
+    # Fallback equal cell crop (handles split particles / thin hollow outlines cleanly)
+    out = {}
+    xs = cell_x_bounds or [int(W * i / 4) for i in range(5)]
+    ys = cell_y_bounds or [int(H * i / 4) for i in range(5)]
+    for idx, (nm, path) in enumerate(names_and_paths):
+        r, c = divmod(idx, 4)
+        sub = rgba[ys[r]:ys[r + 1], xs[c]:xs[c + 1]]
+        fg_s = sub[..., 3] > 0
+        if not fg_s.any():
+            continue
+        yy, xx = np.where(fg_s)
+        crop = sub[yy.min():yy.max() + 1, xx.min():xx.max() + 1]
+        out[nm] = save_icon_64(crop, path)
+    return out
+
+
+def process_dot4():
+    d = os.path.join(RAW, "dot4")
+    out_items = os.path.join(PUB, "items")
+    out_ui = os.path.join(PUB, "ui")
+    stats = {}
+
+    item_names = [
+        ("flow_icon_elixir_red", os.path.join(out_items, "flow_icon_elixir_red.png")),
+        ("flow_icon_potion_blue", os.path.join(out_items, "flow_icon_potion_blue.png")),
+        ("flow_icon_pill_jade", os.path.join(out_items, "flow_icon_pill_jade.png")),
+        ("flow_icon_pill_gold", os.path.join(out_items, "flow_icon_pill_gold.png")),
+        ("flow_icon_talisman_yellow", os.path.join(out_items, "flow_icon_talisman_yellow.png")),
+        ("flow_icon_talisman_crimson", os.path.join(out_items, "flow_icon_talisman_crimson.png")),
+        ("flow_icon_scroll_bamboo", os.path.join(out_items, "flow_icon_scroll_bamboo.png")),
+        ("flow_icon_book_rune", os.path.join(out_items, "flow_icon_book_rune.png")),
+        ("flow_icon_herb_bamboo", os.path.join(out_items, "flow_icon_herb_bamboo.png")),
+        ("flow_icon_lotus_snow", os.path.join(out_items, "flow_icon_lotus_snow.png")),
+        ("flow_icon_ore_lava", os.path.join(out_items, "flow_icon_ore_lava.png")),
+        ("flow_icon_ingot_star", os.path.join(out_items, "flow_icon_ingot_star.png")),
+        ("flow_icon_gem_spirit", os.path.join(out_items, "flow_icon_gem_spirit.png")),
+        ("flow_icon_jade_pendant", os.path.join(out_items, "flow_icon_jade_pendant.png")),
+        ("flow_icon_orb_dragon", os.path.join(out_items, "flow_icon_orb_dragon.png")),
+        ("flow_icon_inkstone", os.path.join(out_items, "flow_icon_inkstone.png")),
+    ]
+    # Use clean horizontal/vertical gutter bounds matching the centered 4x4 grid margins
+    im_a = np.asarray(Image.open(os.path.join(d, "icons_items_a.png")).convert("RGB"))
+    Ha, Wa = im_a.shape[:2]
+    stats.update(slice_grid_4x4(
+        os.path.join(d, "icons_items_a.png"),
+        item_names,
+        cell_x_bounds=[int(Wa * 0.14), int(Wa * 0.31), int(Wa * 0.49), int(Wa * 0.67), int(Wa * 0.85)],
+        cell_y_bounds=[int(Ha * 0.01), int(Ha * 0.25), int(Ha * 0.50), int(Ha * 0.75), int(Ha * 0.99)],
+    ))
+
+    equip_names = [
+        ("flow_icon_sword_bamboo", os.path.join(out_items, "flow_icon_sword_bamboo.png")),
+        ("flow_icon_sword_steel", os.path.join(out_items, "flow_icon_sword_steel.png")),
+        ("flow_icon_sword_frost", os.path.join(out_items, "flow_icon_sword_frost.png")),
+        ("flow_icon_glaive_flame", os.path.join(out_items, "flow_icon_glaive_flame.png")),
+        ("flow_icon_robe_linen", os.path.join(out_items, "flow_icon_robe_linen.png")),
+        ("flow_icon_armor_bamboo", os.path.join(out_items, "flow_icon_armor_bamboo.png")),
+        ("flow_icon_cloak_frost", os.path.join(out_items, "flow_icon_cloak_frost.png")),
+        ("flow_icon_armor_celestial", os.path.join(out_items, "flow_icon_armor_celestial.png")),
+        ("slot_mu", os.path.join(out_ui, "slot_mu.png")),
+        ("slot_ao", os.path.join(out_ui, "slot_ao.png")),
+        ("slot_quan", os.path.join(out_ui, "slot_quan.png")),
+        ("slot_giay", os.path.join(out_ui, "slot_giay.png")),
+        ("slot_vu_khi", os.path.join(out_ui, "slot_vu_khi.png")),
+        ("slot_nhan", os.path.join(out_ui, "slot_nhan.png")),
+        ("slot_ngoc_boi", os.path.join(out_ui, "slot_ngoc_boi.png")),
+        ("slot_canh", os.path.join(out_ui, "slot_canh.png")),
+    ]
+    im_e = np.asarray(Image.open(os.path.join(d, "icons_equip_slots.png")).convert("RGB"))
+    He, We = im_e.shape[:2]
+    stats.update(slice_grid_4x4(
+        os.path.join(d, "icons_equip_slots.png"),
+        equip_names,
+        cell_x_bounds=[0, int(We * 0.25), int(We * 0.50), int(We * 0.75), We],
+        cell_y_bounds=[0, int(He * 0.25), int(He * 0.50), int(He * 0.75), He],
+    ))
+
+    for cg in ["cg_intro_study", "cg_intro_beam", "cg_intro_votu", "cg_ending_sotroi"]:
+        src = os.path.join(d, f"{cg}.png")
+        dst = os.path.join(out_ui, f"{cg}.png")
+        stats[cg] = save_stage_hd(src, dst, 1280, 720)
+
+    print(f"\nDOT4 SUMMARY ({len(stats)} assets):", stats)
+    return stats
+
+
 if __name__ == "__main__":
     mode = sys.argv[1] if len(sys.argv) > 1 else "dot1"
     if mode == "dot1":
         process_dot1()
+    elif mode == "dot4":
+        process_dot4()
     elif mode == "dot2":
         process_generic_zone(
             "dot2",

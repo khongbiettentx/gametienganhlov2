@@ -34,12 +34,12 @@
 - **Ma Vực (`MaVucScene`):** ✅ Đã tạo & lắp đủ **5 NPC riêng** (`mv_npc_{khai,thaydong,laibuon,hontre,thoren}_s.png`, `2.1`), **7 đạo cụ & rương ma** (`mv_prop_{nha_chay,lo_dao_nghia,cot_vo,lo_lua,bia_ma,co_rach,ruong_ma}.png`, `2.1`), **sàn đấu Anime HD** (`mv_stage_hd.png` `1280×720`, `NB3`).
 - **Thiên Giới (`ThienGioiScene`):** ✅ Đã tạo & lắp đủ **4 NPC mới** (`tg_npc_{van,hacdong,giuvuon,suquan}_s.png`, `2.1`, + dùng lại Huyền Chân Sơn Môn), **7 đạo cụ & rương tiên** (`tg_prop_{thu_dai,sen_vang,cot_ngoc,cay_dao,den_cung,lu_ngoc,ruong_tien}.png`, `2.1`), **sàn đấu Anime HD** (`tg_stage_hd.png` `1280×720`, `NB3`).
 
-## Đợt 4 — Icon, Trang bị & CG/Video Cutscene (Đang thực thi qua Google Flow)
-- **Icon vật phẩm & 8 icon ô trống:** 2 sheet `16:9` (`Nano Banana 2.1`, `#FF00FF`) tổng cộng 30–40 icon.
-- **CG Intro/Ending (`NB3` `16:9` Anime HD):** `cg_intro_study.png` (phòng học đêm sách phát sáng), `cg_intro_votu.png` (Vô Tự xóa chữ 5 vùng), `cg_ending_sotroi.png` (Sổ Trời sáng chữ trở lại trên Thiên Giới).
+## Đợt 4 — Icon, Trang bị & CG/Video Cutscene (HOÀN TẤT ẢNH QUA GOOGLE FLOW)
+- **Icon vật phẩm (`items/`):** ✅ **16 icon mới** (`flow_icon_{elixir_red,potion_blue,pill_jade,pill_gold,talisman_yellow,talisman_crimson,scroll_bamboo,book_rune,herb_bamboo,lotus_snow,ore_lava,ingot_star,gem_spirit,jade_pendant,orb_dragon,inkstone}.png`, `2.1`, `64×64` alpha `0/255`).
+- **Icon vũ khí & áo (`items/`):** ✅ **8 icon trang bị màu** (`flow_icon_{sword_bamboo,sword_steel,sword_frost,glaive_flame,robe_linen,armor_bamboo,cloak_frost,armor_celestial}.png`, `2.1`, `64×64`).
+- **8 icon ô trang bị trống (`ui/`):** ✅ **8 icon nét vàng đồng rỗng** (`slot_{mu,ao,quan,giay,vu_khi,nhan,ngoc_boi,canh}.png`, `2.1`, `64×64`).
+- **4 CG Intro/Ending Anime HD (`ui/`):** ✅ **4 CG `1280×720`** (`cg_intro_study.png`, `cg_intro_beam.png`, `cg_intro_votu.png`, `cg_ending_sotroi.png`, `NB3`, gắn vào `src/ui/cutscenes.js`).
+- **5 Boss Anime HD (`monsters/`):** ✅ Đã có đủ sẵn 5 file (`boss_truc_yeu_vuong.png`, `boss_tang_kinh_ho_phap.png`, `boss_bang_long.png`, `boss_ma_long.png`, `boss_co_ngu_than_long.png`).
 - **Video Google Flow / Vids (`public/assets/video/`, `.webm`/`.mp4` `< 5MB`):**
-  - `intro_c1.webm` (8s): Phòng học đêm hiện đại, sách tiếng Anh phát sáng, chữ bay thành vòng xoáy.
-  - `intro_c2.webm` (6s): Luồng linh quang trắng vàng, hạt chữ cổ trôi ngược xuyên không.
-  - `intro_c3.webm` (10s): Bóng đen Vô Tự lướt qua 5 vùng đất, bảng hiệu hóa trắng.
-  - `ending_sotroi.webm` (15s): Cuốn Sổ Trời sáng chữ trở lại trên Thiên Giới.
-  *(Trong lúc chưa có file video, game tự chạy **Animated Storyboard Cutscene** trong `src/ui/cutscenes.js` mượt và đủ 5 cảnh + tương tác `sword`!)*
+  - ⏸ *Chưa tạo do tốn tín dụng:* Kiểm tra UI `Tạo ảnh động` trên Flow (`Omni 1.2 Flash`, `720p · 8s`) báo **`24 tín dụng / clip`** (KHÔNG phải `0 tín dụng`). Không tự tiêu tín dụng người dùng! Game đang chạy **Animated Storyboard Cutscene** cực nét dùng 4 CG Anime HD vừa tạo + zoom/pan + hạt chữ cổ.
+  - Nếu người dùng muốn tạo video sau: `intro_c1.webm` (8s), `intro_c2.webm` (6s), `intro_c3.webm` (10s), `ending_sotroi.webm` (15s) (ước tính ~96 tín dụng Flow nếu dùng `Omni 1.2 Flash`, và máy chưa cài `ffmpeg`).

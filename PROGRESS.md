@@ -1,10 +1,10 @@
 # Tiến độ Phát triển Game: Kiếm Khách Chuyển Sinh – Bí Mật Cổ Ngữ
 
-- `MOC_DA_XONG:` M0 (`551cd35`), M1–M2 (`cfa1a05`), M3–M5b (`e32ab25`), M6–M8 (`6dcd17d`), M9–M12 (`8476d2c`), M13 (`0b496cf`), Đợt 1 (`4a59433`), Đợt 2 (`ef3c81f`), Đợt 3 (`feat(art-3)`)
-- `DANG_LAM_DO:` Đợt 4 art (Icon vật phẩm, 8 icon ô trang bị trống, 4 CG Intro/Ending — subagent đang tạo trên Google Flow)
-- `BUOC_TIEP_THEO:` Nhận 6 PNG Đợt 4 từ Google Flow → cắt & xử lý bằng `slice_flow_sheets.py dot4` → lắp vào `items.js`/`equipment.js`/`bagAndBestiary.js`/`cutscenes.js` → commit `feat(art-4)` & tổng kết
-- `ASSET_MOI:` Đợt 1 (26) + Đợt 2 (30) + Đợt 3 (25: `mv_prop_*` ×7, `mv_npc_*_s` ×5, `mv_stage_hd`, `tg_prop_*` ×7, `tg_npc_*_s` ×4, `tg_stage_hd`) = 81 asset thật từ Flow
-- `TON_DONG:` Xem `CAN_VE.md` (Đợt 4 đang chạy; còn `walk_N` của `thon_truong`/`tieu_thuong` chờ kéo-thả + kiểm tra video) và `BUGS.md` (6/6 đã sửa)
+- `MOC_DA_XONG:` M0 (`551cd35`), M1–M2 (`cfa1a05`), M3–M5b (`e32ab25`), M6–M8 (`6dcd17d`), M9–M12 (`8476d2c`), M13 (`0b496cf`), Đợt 1 (`4a59433`), Đợt 2 (`ef3c81f`), Đợt 3 (`e415e80`), Đợt 4 (`feat(art-4)`)
+- `DANG_LAM_DO:` Không — đã hoàn tất cả 4 đợt đồ họa thật qua Google Flow (0 tín dụng) & tích hợp trọn bộ vào game
+- `BUOC_TIEP_THEO:` Chơi thử toàn bộ 6 vùng, trận đấu Anime HD & Intro/Ending; tùy chọn kéo-thả 2 sheet `walk_N` và/hoặc tạo video (`24 tín dụng/clip`) theo `CAN_VE.md`
+- `ASSET_MOI:` Tổng 117 asset thật từ 24 file PNG tải trực tiếp trên Google Flow (`Đợt 1: 26`, `Đợt 2: 30`, `Đợt 3: 25`, `Đợt 4: 36` — 100% `0 tín dụng`, `alpha=[0,255]`, `magenta_px=0`)
+- `TON_DONG:` Xem `CAN_VE.md` (`walk_N` của `thon_truong`/`tieu_thuong` bị chặn upload sandbox, raw `tl_tileset_v2.png` chưa cắt dải, video Flow tốn `24 tín dụng/clip`) và `BUGS.md` (6/6 đã sửa)
 
 > File ghi chú tiến độ chính thức của dự án (`Phaser 3 + Vite + Howler`). Mỗi khi hoàn thành tính năng hoặc giai đoạn mới, cập nhật thêm vào đây.
 

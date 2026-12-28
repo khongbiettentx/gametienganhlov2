@@ -106,8 +106,16 @@ export function renderBagModal(root, onClose = null, onEquipChanged = null) {
 					renderDetail()
 				})
 			} else {
-				const icon = h('div', 'eq-slot-svg')
-				icon.innerHTML = SLOT_SVGS[sl.id] || ''
+				const icon = document.createElement('img')
+				icon.src = `assets/ui/slot_${sl.id}.png`
+				icon.alt = sl.label
+				icon.className = 'eq-slot-svg'
+				icon.style.cssText = 'width:32px;height:32px;opacity:0.62;object-fit:contain;'
+				icon.onerror = () => {
+					const fallback = h('div', 'eq-slot-svg')
+					fallback.innerHTML = SLOT_SVGS[sl.id] || ''
+					icon.replaceWith(fallback)
+				}
 				btn.append(icon, h('span', 'eq-slot-empty', sl.label))
 			}
 			;(sl.side === 'left' ? leftCol : rightCol).append(btn)

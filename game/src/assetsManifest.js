@@ -206,6 +206,11 @@ export const SAMPLE_ASSETS = {
 	},
 	ui: {
 		world_map_scroll: 'assets/ui/world_map_scroll.png',
+		// Đợt 4 — 4 CG Intro/Ending Anime HD (Google Flow Nano Banana 3)
+		cg_intro_study: 'assets/ui/cg_intro_study.png',
+		cg_intro_beam: 'assets/ui/cg_intro_beam.png',
+		cg_intro_votu: 'assets/ui/cg_intro_votu.png',
+		cg_ending_sotroi: 'assets/ui/cg_ending_sotroi.png',
 	},
 	arenas: {
 		truc_lam: 'assets/maps/arenas/arena_truc_lam.png',
