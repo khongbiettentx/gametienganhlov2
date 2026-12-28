@@ -1,10 +1,10 @@
 # Tiến độ Phát triển Game: Kiếm Khách Chuyển Sinh – Bí Mật Cổ Ngữ
 
-- `MOC_DA_XONG:` M0 (`551cd35`), M1 (Camera Culling + bỏ nạp 80 sheet pixel trong trận + chạy nhanh Shift + F3 FPS), M2 (`PHONG_CACH.md` + kiểm duyệt `pixel_lang_truc/`)
-- `DANG_LAM_DO:` M3 (Sơn Môn 2 NPC + Làng Trúc 8 NPC & cụm đạo cụ)
-- `BUOC_TIEP_THEO:` Mở phiên Gemini kiểm tra quyền sinh ảnh (hoặc ghi prompt vào `CAN_VE.md`), hoàn thiện Sơn Môn (`SonMonPreviewScene.js`) và Làng Trúc 8 NPC (`TrucLamScene.js`)
-- `ASSET_MOI:` Kế thừa 4 props + 2 NPC (`thon_truong`, `tieu_thuong`) từ `pixel_lang_truc/`
-- `TON_DONG:` Xem `CAN_VE.md` và `BUGS.md` (6/6 đã sửa)
+- `MOC_DA_XONG:` M0 (`551cd35`), M1–M2 (`cfa1a05`), M3–M5b (`e32ab25`), M6–M8 (`6dcd17d`), M9–M12 (`8476d2c`), M13 (phát hành 1.0)
+- `DANG_LAM_DO:` Không — đã hoàn tất trọn bộ `M0 → M13` (build 0 lỗi, 8/8 unit test pass)
+- `BUOC_TIEP_THEO:` Người chơi đăng nhập `flow.google.com` để tạo các asset còn trong `CAN_VE.md` (nếu muốn thay placeholder sạch) và chơi thử theo Bảng 13.1
+- `ASSET_MOI:` Bộ Pilot `pixel_lang_truc/` (4 props + `thon_truong`/`tieu_thuong`), `PHONG_CACH.md`, `CREDITS.md`, `BUGS.md`, `zoneVocab.js` (400+ từ/5 vùng), `leitner.js`, `cutscenes.js`
+- `TON_DONG:` Xem `CAN_VE.md` (prompt Flow `2.1`/`NB3` + video Flow/Vids chờ đăng nhập Google) và `BUGS.md` (6/6 đã sửa)
 
 > File ghi chú tiến độ chính thức của dự án (`Phaser 3 + Vite + Howler`). Mỗi khi hoàn thành tính năng hoặc giai đoạn mới, cập nhật thêm vào đây.
 

@@ -114,13 +114,34 @@ export function renderBagModal(root, onClose = null, onEquipChanged = null) {
 		})
 
 		const preview = h('div', 'eq-preview')
+		preview.style.position = 'relative'
 		const pImg = document.createElement('img')
 		pImg.src = hero.image
 		pImg.alt = hero.name
-		if (vis.swordGlow) pImg.style.boxShadow = vis.swordGlow
+		pImg.style.filter = 'none' // Không nhuộm màu nhân vật!
+		// M13: Lớp phủ biểu tượng Vũ khí & Áo thật tách rời (không nhuộm mặt/tóc)
+		const eqWeapon = equipment.getEquippedItemDef(activeHeroId, 'vu_khi')
+		const eqArmor = equipment.getEquippedItemDef(activeHeroId, 'ao')
+		const gearLayer = h('div', 'eq-gear-overlay')
+		gearLayer.style.cssText = 'position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:6px;pointer-events:none;'
+		if (eqWeapon) {
+			const wi = document.createElement('img')
+			wi.src = eqWeapon.icon
+			wi.title = eqWeapon.name
+			wi.style.cssText = 'width:34px;height:34px;border-radius:8px;border:1.5px solid #C9A24B;background:rgba(27,30,43,0.92);padding:2px;'
+			gearLayer.append(wi)
+		}
+		if (eqArmor) {
+			const ai = document.createElement('img')
+			ai.src = eqArmor.icon
+			ai.title = eqArmor.name
+			ai.style.cssText = 'width:34px;height:34px;border-radius:8px;border:1.5px solid #7dd3fc;background:rgba(27,30,43,0.92);padding:2px;'
+			gearLayer.append(ai)
+		}
 		preview.append(
 			pImg,
-			h('div', 'eq-prev-note', `${vis.armorName || 'Thường phục'} · ${vis.weaponName || 'Chưa cầm kiếm'}`)
+			gearLayer,
+			h('div', 'eq-prev-note', `${vis.armorName || 'Thường phục'} · ${vis.weaponName || 'Chưa cầm vũ khí'}`)
 		)
 		equipStage.replaceChildren(leftCol, preview, rightCol)
 
