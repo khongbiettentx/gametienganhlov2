@@ -132,5 +132,11 @@
   - `game/public/assets/sheets/heroes/{kiem_khach,dao_si,nu_hiep,phap_su,anh_ve}/{idle,walk,attack,hit,death}.png` (**5/5 Tướng**, `64×64`)
   - `game/public/assets/sheets/bosses/{boss_bandit_lord,boss_stone_golem,boss_white_tiger,boss_moon_dragon,boss_ice_yeti,boss_demon_lord,boss_golden_dragon}/{idle,walk,attack,hit,death}.png` (**7/7 Boss**, `128×128`, `boss_golden_dragon` chuẩn 1 đầu duy nhất)
   - `game/public/assets/sheets/monsters/{ma_dao_thu,wild_boar,bandit,grey_wolf,monkey,bamboo_snake,giant_spider,lake_crab,water_wraith,snow_wolf,ice_golem,fire_imp}/{idle,walk,attack,hit,death}.png` (**12/14 quái**, `grey_wolf` & `snow_wolf` `walk=5f` — `64×64`)
-- ⏳ **ĐANG TẠO TỪ TỪ (1 ảnh/lượt) TRÊN GOOGLE FLOW (`Nano Banana 2.1`, `0 tín dụng`) — 2 quái cuối (6 ảnh):**
-  - `Cốt Kỵ Binh` (`skeleton_knight`, 3 ảnh) + `Kim Giáp Thần Binh` (`golden_guard`, 3 ảnh).
+- 🟡 **ĐÃ TẢI 1/3 ẢNH RAW (`Cốt Kỵ Binh`):** `sk_idle_walk.png` đã lưu tại `068a6be0-328d-4023-a96c-061e913f1b2b/scratch/raw_m3/sk_idle_walk.png` (rất sắc nét).
+- ⏳ **CHỜ TẠO THỦ CÔNG 5 ẢNH CUỐI TRÊN GOOGLE FLOW (`Dot11_Battle_Sheets`, `Nano Banana 2.1`, `16:9`, tắt `Agent`, `0 tín dụng`, tải `1K gốc` — thao tác tự động bị reCAPTCHA chặn):**
+  1. `sk_attack` (Cốt Kỵ Binh — 1 hàng × 6 khung)
+  2. `sk_hit_death` (Cốt Kỵ Binh — 2 hàng: 2 hit + 6 death)
+  3. `gg_idle_walk` (Kim Giáp Thần Binh — 2 hàng: 4 idle + 6 walk)
+  4. `gg_attack` (Kim Giáp Thần Binh — 1 hàng × 6 khung)
+  5. `gg_hit_death` (Kim Giáp Thần Binh — 2 hàng: 2 hit + 6 death)
+  *(Toàn bộ 5 prompt nguyên văn đã gửi kèm trong hội thoại; sau khi tải về máy chỉ cần báo để chạy `process_battle_sheets.py` và chốt **26/26 = 130/130 strip PNG**!)*
