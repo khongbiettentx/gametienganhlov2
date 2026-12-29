@@ -1,5 +1,13 @@
 // Thông số chuẩn hóa asset mẫu (Giai đoạn 2) — dùng chung cho các Scene khám phá
 export const SAMPLE_ASSETS = {
+	scenicV2: {
+		son_mon: { key: 'scenic_son_mon', path: 'assets/maps/scenic_v2/map_son_mon.png', worldW: 1650, worldH: 2500 },
+		truc_lam: { key: 'scenic_truc_lam', path: 'assets/maps/scenic_v2/map_truc_lam.png', worldW: 1650, worldH: 2496 },
+		ho_nguyet: { key: 'scenic_ho_nguyet', path: 'assets/maps/scenic_v2/map_ho_nguyet.png', worldW: 4616, worldH: 920 },
+		tuyet_son: { key: 'scenic_tuyet_son', path: 'assets/maps/scenic_v2/map_tuyet_son.png', worldW: 4645, worldH: 920 },
+		ma_vuc: { key: 'scenic_ma_vuc', path: 'assets/maps/scenic_v2/map_ma_vuc.png', worldW: 4658, worldH: 920 },
+		thien_gioi: { key: 'scenic_thien_gioi', path: 'assets/maps/scenic_v2/map_thien_gioi.png', worldW: 4600, worldH: 920 },
+	},
 	backgrounds: {
 		son_mon_bg: 'assets/maps/backgrounds/son_mon_bg.png',
 		truc_lam_bg: 'assets/maps/backgrounds/truc_lam_bg.png',

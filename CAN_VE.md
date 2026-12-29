@@ -106,3 +106,12 @@
   - `hn_wooden_boat.png` (`136×78`) — thuyền gỗ mái chèo đèn lồng ấm Bến Nguyệt (tách nền nước xanh đậm bằng flood-fill)
 - ✅ Đã dựng bộ **5 tileset hữu cơ seamless `*_organic.png`** & 3 sprite phụ (`vid_sm_tea_table.png`, `vid_pink_lotus.png`, `vid_cloud_puff.png`) qua `game/scripts/build_all_zones_terrain_art.py` (`TOTAL_BAD=0`).
 - ⏳ Tùy chọn vẽ thêm sau (riêng từng ảnh trên nền `#FF00FF`, vì lần sheet `2×2` vừa rồi Flow tự vẽ nền nước xanh đậm trong ô): `hn_pier_ben_nguyet.png`, `hn_palace_gate.png`, `hn_water_cave.png`.
+
+## Đợt 9 — 18/18 Ảnh Nền Cảnh Quan Liền Mạch `Scenic Map v2` (Google Flow `Nano Banana 2.1`, tắt `Agent`, `0 tín dụng` — HOÀN TẤT 18/18)
+- Đã tạo đủ **18 plate nền `16:9` (`1376×768`)** trong project `"Đồ hoạ game chi tiết"` (`0 tín dụng`), ghép thành **6 panorama seamless** trong `game/public/assets/maps/scenic_v2/` qua `game/scripts/stitch_scenic_maps.py` (kèm xóa sạch dấu sao mờ Flow tại `(w-132, h-124)`):
+  - `map_son_mon.png` (`1376×2084`, `5334 KB`) — Sân võ, cổng nguyệt, hồ cá koi & cầu vòm gỗ, đường đất rừng thông, Chính Điện.
+  - `map_truc_lam.png` (`1376×2080`, `5127 KB`) — 2 nhà sàn tre, sạp thảo dược, chuồng gà, cầu đá vòm & thác suối, miếu cổ & Hang Cổ Ngữ xanh ngọc.
+  - `map_ho_nguyet.png` (`3600×717`, `4005 KB`) — Đình bát giác & Bến Nguyệt, Đảo Trăng 3 trụ Cổ Ngữ, liễu rủ & Thác Ngân Hà.
+  - `map_tuyet_son.png` (`3600×713`, `4707 KB`) — 3 nhà gỗ tuyết, lửa trại & chuồng yak, cầu treo vực băng, Hang Băng Cổ Ngữ xanh.
+  - `map_ma_vuc.png` (`3600×711`, `3932 KB`) — Pháo đài đổ nát, cầu đá nứt vượt vực dung nham & bia Cổ Ngữ, đấu trường Boss tròn viền đỏ.
+  - `map_thien_gioi.png` (`3600×720`, `4527 KB`) — Sân cẩm thạch đào tiên, cầu vòm ngọc hồ cá koi, 4 trụ Cổ Ngữ vàng & cổng Thiên Cung.

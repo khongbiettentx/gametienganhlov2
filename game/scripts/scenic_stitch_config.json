@@ -1,0 +1,68 @@
+{
+  "son_mon": {
+    "orientation": "vertical",
+    "overlap": 110,
+    "max_dim": 2600,
+    "out": "map_son_mon.png",
+    "paths": [
+      "C:/Users/Phuongdungcoltd/.gemini/antigravity/brain/94a2b57b-c712-4805-b15d-65294b8e6cf5/browser_sandbox/downloads/Chinese_palace_on_mountain_summit_3059db57.png",
+      "C:/Users/Phuongdungcoltd/.gemini/antigravity/brain/94a2b57b-c712-4805-b15d-65294b8e6cf5/browser_sandbox/downloads/Pixel_art_RPG_game_map_b7e1784a.png",
+      "C:/Users/Phuongdungcoltd/.gemini/antigravity/brain/94a2b57b-c712-4805-b15d-65294b8e6cf5/browser_sandbox/downloads/Pixel_art_martial_arts_courtyard_8bfba781.png"
+    ]
+  },
+  "truc_lam": {
+    "orientation": "vertical",
+    "overlap": 112,
+    "max_dim": 2600,
+    "out": "map_truc_lam.png",
+    "paths": [
+      "C:/Users/Phuongdungcoltd/.gemini/antigravity/brain/94a2b57b-c712-4805-b15d-65294b8e6cf5/browser_sandbox/downloads/Trail_leading_to_cave_entrance_901c2d0a.png",
+      "C:/Users/Phuongdungcoltd/.gemini/antigravity/brain/94a2b57b-c712-4805-b15d-65294b8e6cf5/browser_sandbox/downloads/Bamboo_forest_stream_pixel_map_0912164c.png",
+      "C:/Users/Phuongdungcoltd/.gemini/antigravity/brain/94a2b57b-c712-4805-b15d-65294b8e6cf5/browser_sandbox/downloads/Bamboo_forest_village_map_backgr__88e0a6bd.png"
+    ]
+  },
+  "ho_nguyet": {
+    "orientation": "horizontal",
+    "overlap": 136,
+    "max_dim": 3600,
+    "out": "map_ho_nguyet.png",
+    "paths": [
+      "C:/Users/Phuongdungcoltd/.gemini/antigravity/brain/94a2b57b-c712-4805-b15d-65294b8e6cf5/browser_sandbox/downloads/Moonlit_wuxia_pixel_art_map_59571a18.png",
+      "C:/Users/Phuongdungcoltd/.gemini/antigravity/brain/94a2b57b-c712-4805-b15d-65294b8e6cf5/browser_sandbox/downloads/Moonlit_lake_with_stone_pillars_64b994d8.png",
+      "C:/Users/Phuongdungcoltd/.gemini/antigravity/brain/94a2b57b-c712-4805-b15d-65294b8e6cf5/browser_sandbox/downloads/Pixel_art_RPG_lake_map_9cfd36d4.png"
+    ]
+  },
+  "tuyet_son": {
+    "orientation": "horizontal",
+    "overlap": 124,
+    "max_dim": 3600,
+    "out": "map_tuyet_son.png",
+    "paths": [
+      "C:/Users/Phuongdungcoltd/.gemini/antigravity/brain/94a2b57b-c712-4805-b15d-65294b8e6cf5/browser_sandbox/downloads/Snowy_mountain_village_pixel_art_8e300f84.png",
+      "C:/Users/Phuongdungcoltd/.gemini/antigravity/brain/94a2b57b-c712-4805-b15d-65294b8e6cf5/browser_sandbox/downloads/Snowy_mountain_gorge_pixel_art_e4cab0c1.png",
+      "C:/Users/Phuongdungcoltd/.gemini/antigravity/brain/94a2b57b-c712-4805-b15d-65294b8e6cf5/browser_sandbox/downloads/Snowy_mountain_ice_cave_entrance_5ce603af.png"
+    ]
+  },
+  "ma_vuc": {
+    "orientation": "horizontal",
+    "overlap": 120,
+    "max_dim": 3600,
+    "out": "map_ma_vuc.png",
+    "paths": [
+      "C:/Users/Phuongdungcoltd/.gemini/antigravity/brain/94a2b57b-c712-4805-b15d-65294b8e6cf5/browser_sandbox/downloads/Volcanic_fortress_map_background_daf6bb62.png",
+      "C:/Users/Phuongdungcoltd/.gemini/antigravity/brain/94a2b57b-c712-4805-b15d-65294b8e6cf5/browser_sandbox/downloads/Volcanic_bridge_over_lava_chasm_a7793269.png",
+      "C:/Users/Phuongdungcoltd/.gemini/antigravity/brain/94a2b57b-c712-4805-b15d-65294b8e6cf5/browser_sandbox/downloads/Volcanic_boss_arena_pixel_art_c92d9480.png"
+    ]
+  },
+  "thien_gioi": {
+    "orientation": "horizontal",
+    "overlap": 144,
+    "max_dim": 3600,
+    "out": "map_thien_gioi.png",
+    "paths": [
+      "C:/Users/Phuongdungcoltd/.gemini/antigravity/brain/94a2b57b-c712-4805-b15d-65294b8e6cf5/browser_sandbox/downloads/Celestial_peach_trees_on_clouds_39767d21.png",
+      "C:/Users/Phuongdungcoltd/.gemini/antigravity/brain/94a2b57b-c712-4805-b15d-65294b8e6cf5/browser_sandbox/downloads/Jade_bridge_over_koi_pond_f7a90cfb.png",
+      "C:/Users/Phuongdungcoltd/.gemini/antigravity/brain/94a2b57b-c712-4805-b15d-65294b8e6cf5/browser_sandbox/downloads/Heavenly_palace_gate_map_background_234ba881.png"
+    ]
+  }
+}

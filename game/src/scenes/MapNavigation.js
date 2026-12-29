@@ -1495,7 +1495,7 @@ const ZONE_MM_TITLE = {
 	ThienGioiScene: 'Thiên Giới',
 };
 
-export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], currentKey, features = [], viewBounds = ESTATE_MINIMAP_BOUNDS }) {
+export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], currentKey, features = [], viewBounds = ESTATE_MINIMAP_BOUNDS, mapTextureKey = null }) {
 	const mmW = 178;
 	const mmH = 104;
 	const mmX = 1260 - mmW;
@@ -1529,9 +1529,11 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 		.setDepth(9150)
 		.setInteractive({ useHandCursor: true });
 
-	// Vẽ địa hình đặc trưng trên minimap (sông, đường trục, 5 sân chữ nhật)
+	// Minimap live thumbnail trực tiếp từ ảnh scenic map (bỏ vẽ lưới 16K cũ!)
 	const mmG = scene.add.graphics().setScrollFactor(0).setDepth(9151);
-	if (zKey) {
+	if (mapTextureKey && scene.textures.exists(mapTextureKey)) {
+		scene.add.image(mmX, mmY, mapTextureKey).setOrigin(0, 0).setDisplaySize(mmW, mmH).setScrollFactor(0).setDepth(9150.5);
+	} else if (zKey) {
 		for (const rv of getZoneRivers(zKey)) {
 			const rx0 = toMmX(rv.x - rv.halfW);
 			const rx1 = toMmX(rv.x + rv.halfW);
@@ -1802,7 +1804,27 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 			`🕳 Bí mật: <b>${expStats.secretsDone}/${expStats.secretsTotal}</b> · 🌿 TN: <b>${expStats.resDone}/${expStats.resTotal}</b> · 🧑 NPC: <b>${expStats.npcsDone}/${expStats.npcsTotal}</b>`;
 		sidePane.appendChild(logBox);
 
-		if (curZoneKey === 'truc_lam') {
+		if (Array.isArray(scene.__scenicWaypoints) && scene.__scenicWaypoints.length) {
+			scene.__scenicWaypoints.forEach((wp, idx) => {
+				const card = document.createElement('div');
+				card.className = 'wm-sub-card visited';
+				card.innerHTML = `<div class="wm-sub-top"><b>${idx + 1}. ${wp.name}</b><span class="wm-sub-badge ${wp.safe ? 'safe' : 'danger'}">${wp.badge || (wp.safe ? 'Khu an toàn' : 'Nguy hiểm')}</span></div><div class="wm-sub-desc">${wp.desc || ''}</div>`;
+				const tpBtn = document.createElement('button');
+				tpBtn.type = 'button';
+				tpBtn.className = 'wm-tp-btn';
+				tpBtn.textContent = '⚡ Dịch chuyển tới đây';
+				tpBtn.onclick = () => {
+					closeDomWorldMap();
+					if (scene.player) {
+						scene.player.setPosition(wp.x, wp.y);
+						scene.cameras?.main?.centerOn?.(wp.x, wp.y);
+						scene.cameras?.main?.flash?.(160, 255, 244, 214);
+					}
+				};
+				card.appendChild(tpBtn);
+				sidePane.appendChild(card);
+			});
+		} else if (curZoneKey === 'truc_lam') {
 			const stInfo = trucLamSecret.getCurrentStepInfo();
 			const qBox = document.createElement('div');
 			qBox.style.cssText = 'margin:0 0 8px;padding:7px 9px;border-radius:8px;background:rgba(6,78,59,0.55);border:1px solid #34d399;font-size:11.5px;line-height:1.45;color:#ecfdf5;';
