@@ -334,6 +334,28 @@ export const SAMPLE_ASSETS = {
 				death: { path: 'assets/sheets/monsters/ma_dao_thu/death.png', frames: 6, fps: 9, repeat: 0 },
 			},
 		},
+		wild_boar: {
+			frameWidth: 64,
+			frameHeight: 64,
+			states: {
+				idle: { path: 'assets/sheets/monsters/wild_boar/idle.png', frames: 4, fps: 6, repeat: -1 },
+				walk: { path: 'assets/sheets/monsters/wild_boar/walk.png', frames: 6, fps: 10, repeat: -1 },
+				attack: { path: 'assets/sheets/monsters/wild_boar/attack.png', frames: 6, fps: 12, repeat: 0 },
+				hit: { path: 'assets/sheets/monsters/wild_boar/hit.png', frames: 2, fps: 10, repeat: 0 },
+				death: { path: 'assets/sheets/monsters/wild_boar/death.png', frames: 6, fps: 9, repeat: 0 },
+			},
+		},
+		bandit: {
+			frameWidth: 64,
+			frameHeight: 64,
+			states: {
+				idle: { path: 'assets/sheets/monsters/bandit/idle.png', frames: 4, fps: 7, repeat: -1 },
+				walk: { path: 'assets/sheets/monsters/bandit/walk.png', frames: 6, fps: 11, repeat: -1 },
+				attack: { path: 'assets/sheets/monsters/bandit/attack.png', frames: 6, fps: 13, repeat: 0 },
+				hit: { path: 'assets/sheets/monsters/bandit/hit.png', frames: 2, fps: 10, repeat: 0 },
+				death: { path: 'assets/sheets/monsters/bandit/death.png', frames: 6, fps: 9, repeat: 0 },
+			},
+		},
 		boss_bandit_lord: {
 			frameWidth: 128,
 			frameHeight: 128,
