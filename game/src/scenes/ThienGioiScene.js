@@ -7,6 +7,9 @@ import {
 	spawnActionNpc,
 	spawnScenicPatrol,
 	spawnPixelfxLoop,
+	spawnVillagePet,
+	spawnAmbientBanner,
+	spawnScenicJumpingKoi,
 	updateScenicScene,
 } from './ScenicMapBase.js'
 
@@ -25,10 +28,15 @@ export default class ThienGioiScene extends Phaser.Scene {
 			mapKey: MAP.key,
 			mapPath: MAP.path,
 			vfxKeys: ['spell_charge', 'fish_school', 'storm_cloud', 'spark_arc', 'sunburst'],
-			v3NpcKeys: ['peach_fairy', 'chess_elder', 'martial', 'mage'],
+			v3NpcKeys: ['peach_fairy', 'chess_elder', 'martial', 'mage', 'tea_vendor'],
 			v3WildKeys: ['golden_guard'],
 			v3BossKeys: ['golden_dragon'],
 			extraSheets: ['su_phu'],
+			extraNpcStand: [
+				'tg_npc_van_s', 'tg_npc_hacdong_s', 'tg_npc_giuvuon_s', 'tg_npc_suquan_s',
+				'vil_npc_peach_maiden_s', 'vil_npc_scholar_s', 'tk_npc_hocgia_s',
+				'sm_disc_meditate1', 'sm_disc_meditate2',
+			],
 		})
 	}
 
@@ -72,7 +80,7 @@ export default class ThienGioiScene extends Phaser.Scene {
 				{ name: 'Đảo Sét & Cổ Ngữ Thần Long', safe: false, x: 5110, y: 505, desc: 'Nam Thiên Môn, Kim Giáp Thần Binh & Boss Cổ Ngữ Thần Long!' },
 			],
 			portals: [
-				{ id: 'tg_to_mv', x: 185, y: 515, color: 0xef4444, label: '🔥 Về Ma Vực', prompt: '[E] hoặc Click: Quay về Ma Vực (Vùng 6)', onTrigger: () => this.goToMaVuc() },
+				{ id: 'tg_to_mv', x: 295, y: 530, color: 0xef4444, label: '🔥 Về Ma Vực', prompt: '[E] hoặc Click: Quay về Ma Vực (Vùng 6)', onTrigger: () => this.goToMaVuc() },
 			],
 		})
 
@@ -84,31 +92,34 @@ export default class ThienGioiScene extends Phaser.Scene {
 		spawnPixelfxLoop(this, 'spark_arc', 4570, 480, { scale: 0.95 })
 		spawnPixelfxLoop(this, 'sunburst', 5385, 325, { scale: 1.45, alpha: 0.88 })
 
-		// 3 Tiên nữ hái đào hồng & 2 Tiên ông đánh cờ
-		;[[405, 485, false], [555, 470, true], [665, 505, true]].forEach(([fx, fy, fl], i) => {
-			spawnActionNpc(this, { id: `tg_fairy_${i}`, v3Key: 'peach_fairy', x: fx, y: fy, flip: fl, hideLabel: true, scale: 0.62 })
-		})
-		spawnActionNpc(this, { id: 'tg_elder_1', v3Key: 'chess_elder', x: 750, y: 455, scale: 0.62, name: 'Tiên Ông Kỳ Đạo', dialog: 'Thế cờ ngàn năm chưa dứt — hãy vượt 3 cầu ngọc tiến lên Nam Thiên Môn!' })
-		spawnActionNpc(this, { id: 'tg_elder_2', v3Key: 'chess_elder', x: 870, y: 455, flip: true, hideLabel: true, scale: 0.62 })
+		// 16 NPC sống động Vườn Đào, Chợ Mây & Đài Quan Tinh (12+ ngoại hình riêng, M7)
+		spawnActionNpc(this, { id: 'tg_fairy_0', v3Key: 'peach_fairy', action: 'harvest', x: 405, y: 485, flip: false, hideLabel: true })
+		spawnActionNpc(this, { id: 'tg_fairy_1', key: 'vil_npc_peach_maiden_s', action: 'harvest', x: 555, y: 470, flip: true, hideLabel: true })
+		spawnActionNpc(this, { id: 'tg_gardener', key: 'tg_npc_giuvuon_s', action: 'water_carry', dx: 88, duration: 4400, x: 665, y: 505, hideLabel: true })
+		spawnActionNpc(this, { id: 'tg_van', key: 'tg_npc_van_s', action: 'patrol', dx: 76, duration: 4000, x: 465, y: 545, hideLabel: true })
+		spawnActionNpc(this, { id: 'tg_hacdong', key: 'tg_npc_hacdong_s', action: 'sweep', x: 620, y: 430, hideLabel: true })
+		spawnActionNpc(this, { id: 'tg_elder_1', v3Key: 'chess_elder', action: 'read', x: 730, y: 525, name: 'Tiên Ông Kỳ Đạo', dialog: 'Thế cờ ngàn năm chưa dứt — hãy vượt 3 cầu ngọc tiến lên Nam Thiên Môn!' })
+		spawnActionNpc(this, { id: 'tg_elder_2', v3Key: 'chess_elder', action: 'read', x: 835, y: 520, flip: true, hideLabel: true })
+		spawnActionNpc(this, { id: 'tg_med_1', key: 'sm_disc_meditate1', action: 'mage', x: 960, y: 495, hideLabel: true })
+		spawnActionNpc(this, { id: 'tg_med_2', key: 'sm_disc_meditate2', action: 'mage', x: 1055, y: 485, flip: true, hideLabel: true })
+		spawnActionNpc(this, { id: 'tg_scholar_1', key: 'vil_npc_scholar_s', action: 'read', x: 1140, y: 460, hideLabel: true })
+		spawnActionNpc(this, { id: 'tg_scholar_2', key: 'tk_npc_hocgia_s', action: 'read', x: 1210, y: 505, flip: true, hideLabel: true })
+		spawnActionNpc(this, { id: 'tg_tea', v3Key: 'tea_vendor', action: 'vendor', x: 1920, y: 470, hideLabel: true })
+		spawnActionNpc(this, { id: 'tg_guard_1', v3Key: 'martial', action: 'martial', x: 1020, y: 425, hideLabel: true })
 
-		// 4 Chim hạc trắng đầu đỏ bay lượn trên biển mây!
-		const craneKey = SAMPLE_ASSETS.pets?.pet_crane?.key
-		if (craneKey && this.textures.exists(craneKey)) {
-			const ca = `${craneKey}_tg_fly`
-			if (!this.anims.exists(ca)) {
-				this.anims.create({ key: ca, frames: this.anims.generateFrameNumbers(craneKey, { start: 0, end: 3 }), frameRate: 5, repeat: -1 })
-			}
-			[[250, 240, 180], [920, 285, -160], [3440, 225, 210], [4920, 240, -140]].forEach(([cx, cy, dx]) => {
-				const cr = this.add.sprite(cx, cy, craneKey, 0).setOrigin(0.5, 1).setScale(1.18).setDepth(720).play(ca)
-				this.tweens.add({ targets: cr, x: cx + dx, duration: 5200, yoyo: true, repeat: -1, ease: 'Sine.inOut', onYoyo: () => cr.setFlipX(dx > 0), onRepeat: () => cr.setFlipX(dx < 0) })
-				this.tweens.add({ targets: cr, y: cy - 16, duration: 1900, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
-			})
-		}
+		// 4 Hạc trắng bay lượn, cáo linh ngọc, cá koi nhảy & cờ hoàng kim!
+		;[[250, 240, 180], [920, 285, -160], [3440, 225, 210], [4920, 240, -140]].forEach(([cx, cy, dx]) => {
+			spawnVillagePet(this, { petKey: 'pet_crane', x: cx, y: cy, dx, duration: 5200, scale: 1.16, fly: true })
+		})
+		spawnVillagePet(this, { petKey: 'pet_fox', x: 475, y: 605, dx: 64, duration: 3800 })
+		spawnScenicJumpingKoi(this, 3660, 560, 600, 0.72)
+		spawnAmbientBanner(this, 395, 485, { color: 0xb45309, accent: 0xfef08a })
+		spawnAmbientBanner(this, 905, 515, { color: 0xb45309, accent: 0xfef08a })
 
 		// Pháp sư Đài Quan Tinh & Huyền Chân trước Nam Thiên Môn
-		spawnActionNpc(this, { id: 'tg_obs_1', v3Key: 'mage', action: 'mage', name: 'Sử Quan Sổ Trời', x: 3310, y: 345, scale: 0.62, prompt: '[E] hoặc Click: Tổng Ôn Toàn Bộ Cổ Ngữ', onTrigger: () => this.openAcademyReview() })
-		spawnActionNpc(this, { id: 'tg_obs_2', v3Key: 'mage', action: 'mage', x: 3710, y: 305, flip: true, hideLabel: true, scale: 0.60 })
-		spawnActionNpc(this, { id: 'tg_huyen_chan', sheetKey: 'su_phu', name: 'Huyền Chân', x: 5055, y: 515, scale: 1.22, dialog: 'Mọi hy vọng khôi phục Cổ Ngữ nay trao lại cho con — hãy đối mặt Cổ Ngữ Thần Long!' })
+		spawnActionNpc(this, { id: 'tg_obs_1', key: 'tg_npc_suquan_s', action: 'mage', name: 'Sử Quan Sổ Trời', x: 3310, y: 345, prompt: '[E] hoặc Click: Tổng Ôn Toàn Bộ Cổ Ngữ', onTrigger: () => this.openAcademyReview() })
+		spawnActionNpc(this, { id: 'tg_obs_2', v3Key: 'mage', action: 'mage', x: 3710, y: 305, flip: true, hideLabel: true })
+		spawnActionNpc(this, { id: 'tg_huyen_chan', sheetKey: 'su_phu', name: 'Huyền Chân', x: 5055, y: 515, dialog: 'Mọi hy vọng khôi phục Cổ Ngữ nay trao lại cho con — hãy đối mặt Cổ Ngữ Thần Long!' })
 
 		// Ấn Thiên Kiếp (Vô Tận) phát sáng vàng
 		const endlessAura = this.add.ellipse(5460, 520, 62, 24, 0xfbbf24, 0.34).setStrokeStyle(2, 0xfef08a, 0.92).setBlendMode(Phaser.BlendModes.ADD).setDepth(7)

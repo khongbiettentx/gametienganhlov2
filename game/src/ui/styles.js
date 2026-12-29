@@ -55,11 +55,11 @@ export const UI_CSS = `
 #toast .m{font-size:15px}
 #banner{position:absolute;left:50%;top:170px;transform:translateX(-50%);padding:12px 32px;text-align:center;font-family:'Srisakdi','Charm','Noto Serif',Georgia,serif;font-size:30px;font-weight:700;color:#ffe694;letter-spacing:.6px;text-shadow:0 3px 8px #000}
 /* khu hỏi đáp câu nhanh ở giữa đáy (không đè góc trái & vòng cung góc phải) */
-#quiz{position:absolute;left:325px;right:345px;bottom:14px;height:118px;padding:8px 14px 10px}
+#quiz{position:absolute;left:325px;right:345px;bottom:14px;height:auto;min-height:118px;max-height:178px;padding:8px 14px 10px}
 #timerbar{height:8px;background:rgba(255,255,255,.15);border-radius:4px;overflow:hidden}
 #timerfill{height:100%;width:100%;background:#5be37d;transition:background .2s}
-#qrow{display:flex;align-items:center;justify-content:space-between;gap:10px;height:34px;margin-top:4px}
-#qtext{font-size:21px;font-weight:700;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#qrow{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;min-height:34px;height:auto;margin-top:4px;margin-bottom:6px}
+#qtext{font-size:19px;font-weight:700;line-height:1.25;flex:1;overflow:hidden;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 #qtext small{font-size:15px;color:#bcb8a8;font-weight:400}
 #qcue{font-size:13px;font-weight:800;padding:2px 10px;border-radius:10px;white-space:nowrap;letter-spacing:.4px}
 #qcue:empty{display:none}
@@ -294,8 +294,8 @@ export const UI_CSS = `
 @keyframes parrypulse{0%{transform:scale(1)}100%{transform:scale(1.06)}}
 #timernum{font-size:22px;font-weight:700;color:#ffd34a;min-width:64px;text-align:right}
 #opts{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
-.opt{height:48px;border:2px solid #6c7d8f;border-radius:8px;background:#22303f;color:#f4efe2;font-size:17px;line-height:1.1;
- display:flex;align-items:center;gap:8px;padding:0 10px;text-align:left}
+.opt{min-height:46px;height:auto;border:2px solid #6c7d8f;border-radius:8px;background:#22303f;color:#f4efe2;font-size:14.5px;line-height:1.2;
+ display:flex;align-items:center;gap:8px;padding:5px 10px;text-align:left}
 .opt:hover:not(:disabled){border-color:#ffd34a;background:#2e4157}
 .opt i{font-style:normal;font-weight:800;background:#d8b24a;color:#1a1208;border-radius:5px;min-width:26px;height:26px;display:grid;place-items:center}
 .opt.ok{background:#1f6b3a;border-color:#5be37d}

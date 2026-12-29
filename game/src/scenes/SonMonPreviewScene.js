@@ -7,6 +7,9 @@ import {
 	spawnActionNpc,
 	spawnScenicPatrol,
 	spawnPixelfxLoop,
+	spawnVillagePet,
+	spawnAmbientSmoke,
+	spawnAmbientBanner,
 	updateScenicScene,
 } from './ScenicMapBase.js'
 
@@ -28,7 +31,12 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 			v3NpcKeys: ['martial', 'blacksmith', 'tea_vendor', 'mage'],
 			v3WildKeys: ['grey_wolf', 'monkey'],
 			v3BossKeys: ['stone_golem'],
-			extraSheets: ['su_phu'],
+			extraSheets: ['su_phu', 'thon_truong'],
+			extraNpcStand: [
+				'sm_disc_sword1', 'sm_disc_sword2', 'sm_disc_meditate1', 'sm_disc_meditate2',
+				'sm_disc_read', 'sm_disc_sweep', 'sm_disc_forge1', 'sm_disc_forge2',
+				'sm_npc_thoren_s', 'vil_npc_scholar_s', 'vil_npc_peach_maiden_s', 'tl_npc_linhgac_s',
+			],
 		})
 	}
 
@@ -90,20 +98,29 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 		spawnPixelfxLoop(this, 'sunburst', 4990, 260, { scale: 1.15, alpha: 0.85 })
 		spawnPixelfxLoop(this, 'sunburst', 5290, 290, { scale: 1.15, alpha: 0.85 })
 
-		// 7 đệ tử luyện kiếm quanh sân Bát Quái
-		;[
-			[220, 295, false], [355, 295, true], [290, 345, false], [420, 345, true], [215, 405, false], [360, 405, true], [485, 365, true],
-		].forEach(([dx, dy, fl], i) => {
-			spawnActionNpc(this, { id: `sm_disc_${i}`, v3Key: 'martial', action: 'martial', x: dx, y: dy, flip: fl, hideLabel: true, scale: 0.56 })
-		})
+		// Sân Bát Quái Sơn Môn: 17 NPC với 14+ ngoại hình riêng biệt (bỏ hoàn toàn lỗi lặp 7 đệ tử!)
+		spawnActionNpc(this, { id: 'sm_disc_0', key: 'sm_disc_sword1', action: 'martial', x: 220, y: 295, flip: false, hideLabel: true })
+		spawnActionNpc(this, { id: 'sm_disc_1', key: 'sm_disc_sword2', action: 'martial', x: 355, y: 295, flip: true, hideLabel: true })
+		spawnActionNpc(this, { id: 'sm_disc_2', key: 'sm_disc_meditate1', action: 'campfire', x: 290, y: 345, flip: false, hideLabel: true })
+		spawnActionNpc(this, { id: 'sm_disc_3', key: 'sm_disc_meditate2', action: 'campfire', x: 420, y: 345, flip: true, hideLabel: true })
+		spawnActionNpc(this, { id: 'sm_disc_4', key: 'sm_disc_read', action: 'read', x: 215, y: 405, flip: false, hideLabel: true })
+		spawnActionNpc(this, { id: 'sm_disc_5', key: 'sm_disc_sweep', action: 'sweep', x: 360, y: 405, flip: true, hideLabel: true })
+		spawnActionNpc(this, { id: 'sm_disc_6', v3Key: 'martial', action: 'martial', x: 485, y: 365, flip: true, hideLabel: true })
+		spawnActionNpc(this, { id: 'sm_disc_7', key: 'sm_disc_forge1', action: 'forge', x: 1020, y: 315, flip: false, hideLabel: true })
+		spawnActionNpc(this, { id: 'sm_disc_8', key: 'sm_disc_forge2', action: 'forge', x: 1210, y: 325, flip: true, hideLabel: true })
+		spawnActionNpc(this, { id: 'sm_guard', key: 'tl_npc_linhgac_s', action: 'patrol', dx: 90, duration: 4200, x: 515, y: 505, hideLabel: true })
+		spawnActionNpc(this, { id: 'sm_scholar', key: 'vil_npc_scholar_s', action: 'read', x: 565, y: 565, hideLabel: true })
+		spawnActionNpc(this, { id: 'sm_water', key: 'vil_npc_peach_maiden_s', action: 'water_carry', dx: 95, duration: 4500, x: 655, y: 585, hideLabel: true })
+		spawnActionNpc(this, { id: 'sm_mage', v3Key: 'mage', action: 'mage', x: 785, y: 560, hideLabel: true })
+		spawnActionNpc(this, { id: 'sm_subsmith', key: 'sm_npc_thoren_s', action: 'forge', x: 1065, y: 365, flip: true, hideLabel: true })
 
 		// Thợ rèn, Sư phụ & Chủ quán trà
 		spawnActionNpc(this, {
-			id: 'sm_master', sheetKey: 'su_phu', name: 'Huyền Chân', x: 650, y: 455, scale: 1.22,
+			id: 'sm_master', sheetKey: 'su_phu', name: 'Huyền Chân', x: 650, y: 455,
 			dialog: 'Vượt qua 3 cầu treo dây gỗ kia là tới Đài Trận Pháp Sơn Môn — hãy cẩn thận Thạch Khổng Lồ!',
 		})
 		spawnActionNpc(this, {
-			id: 'sm_smith', v3Key: 'blacksmith', action: 'forge', name: 'Thợ Rèn Sơn Môn', x: 1120, y: 315, scale: 0.66,
+			id: 'sm_smith', v3Key: 'blacksmith', action: 'forge', name: 'Thợ Rèn Sơn Môn', x: 1120, y: 315,
 			prompt: '[E] hoặc Click: Thợ Rèn — Cửa Hàng & Trang Bị',
 			onTrigger: () => {
 				const battle = this.scene.get('BattleScene')
@@ -114,9 +131,17 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 			},
 		})
 		spawnActionNpc(this, {
-			id: 'sm_tea', v3Key: 'tea_vendor', name: 'Quán Trà Đỉnh Núi', x: 1860, y: 495, scale: 0.60,
+			id: 'sm_tea', v3Key: 'tea_vendor', action: 'vendor', name: 'Quán Trà Đỉnh Núi', x: 1860, y: 495,
 			dialog: 'Nghỉ chân uống chén trà ấm trước khi vượt hẻm vực 3 cầu treo nhé!',
 		})
+
+		// Hạc trắng, cáo linh, khói lò rèn & cờ tông môn Sơn Môn
+		spawnVillagePet(this, { petKey: 'pet_crane', x: 420, y: 210, dx: 150, duration: 5000, scale: 1.08, fly: true })
+		spawnVillagePet(this, { petKey: 'pet_fox', x: 1260, y: 470, dx: 84, duration: 3800 })
+		spawnAmbientSmoke(this, 1120, 235, { color: 0x94a3b8, radius: 10, height: 68 })
+		spawnAmbientSmoke(this, 1020, 240, { color: 0xcbd5e1, radius: 8, height: 54 })
+		spawnAmbientBanner(this, 195, 315, { color: 0x1d4ed8, accent: 0xfbbf24 })
+		spawnAmbientBanner(this, 560, 315, { color: 0x1d4ed8, accent: 0xfbbf24 })
 
 		// Thú hoang & Boss đúng video son mon_.mp4
 		spawnScenicPatrol(this, { zoneKey: 'truc_lam', monsterObj: V3_VIDEO_ROSTER.grey_wolf, x: 2255, y: 455, dx: 48, scale: 0.56, safePos: { x: 380, y: 480 } })

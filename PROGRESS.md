@@ -1,10 +1,27 @@
 # Tiến độ Phát triển Game: Kiếm Khách Chuyển Sinh – Bí Mật Cổ Ngữ
 
-- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K (`a6ff1e4`, `d45b801`), Polish World (`aa7eeb1`), UI Overhaul 5 màn hình (`ff3b515`), Cleanup (`963ca1d`), Nâng cấp 6/6 vùng (`aaa27b8`..`2625696`), Grand Architecture (`06665e3`), 4 Quy luật Bố cục Khế Linh Đạo (`3a23975`), Sửa 6 lỗi hiển thị & va chạm (`a93ee02`), 7 nâng cấp gameplay & thế giới sống (`5fe3ea3`), Sửa màn hình đen `Khiêu Chiến` & cụm làng/phố (`523bfee`), Đồ họa indie atmospheric & 4 nhà Flow mới (`0cd7393`), Trọn bộ 10 hệ thống thế giới mở (`ce5793f`), Phủ kín 10 hệ thống thế giới mở cho 6/6 vùng (`1f49d0f`), 20 PNG mở rộng & lấp kín 2 cụm Đông cho 6/6 vùng (`79ee21d`), Trúc Lâm `Bí Mật Sau Rừng Trúc` (`0065474`), Đợt 3: `Hồ Nguyệt – Bí mật dưới mặt nước` (`3bed6a0`), VFX kép cho `Hồ Nguyệt` & Boss `Nguyệt Giao` (`270303b`), Nền hữu cơ Trúc Lâm (`1d6f1c1`), Nền hữu cơ 6 vùng (`5702235`), `Scenic Map v2` (`0a4d962`), `Scenic Map v3` (`7efd185`), Cleanup (`acf6b69`), M1–M2 (`f6f8640`), M3–M4 Pilot (`9f511fc`), Batch `Kiếm Khách` + `Đạo Sĩ` (`55a2b6c`), **M5 (VFX/SFX riêng cho 9 nhóm loài quái/Boss, hiệu ứng chết riêng, Boss cảnh báo vùng đỏ `⚠ NGUY HIỂM!`, Khiên Cổ Ngữ Boss 50% HP bậc CEFR `A1–C1`) + M6 (bộ kỹ năng riêng đầy đủ cho 5 tướng, thanh kỹ năng động theo lượt, 15/15 unit test PASS, nghiệm thu live thắng `Ma Vương Liệt Diễm` `0` lỗi)**
-- `DANG_LAM_DO:` Chuyển sang M7 (làng sống 15–25 NPC, `>= 6` ngoại hình khác nhau, đồng nhất 3/4, camera culling)
-- `BUOC_TIEP_THEO:` M7 (làng sống & đồng nhất bản đồ) → M8 (Walkable Mask 7 panorama + `[F2]` editor + trượt mép) → M9 (FPS HUD & tối ưu `<= 50 ms`)
-- `ASSET_MOI:` `game/src/audio.js` (`monsterSfx` + skill SFX), `game/src/data/monsters.js` (`MONSTER_COMBAT_FX_ARCHETYPES` 9 nhóm loài), `game/src/characters.js` (kit 5 tướng), `game/src/battleRules.js` (CEFR, shield, heal+cleanse, freeze/boss TU, burn, poison detonate, splash), `game/src/vfx.js`, `game/src/Fighter.js` (`setTelegraphDanger` + `deathVfx`), `game/src/game.js`, `game/src/ui.js` (dynamic skill bar & status badges)
-- `TON_DONG:` Xem `CAN_VE.md` (Đợt 11: 2 tướng `Pháp Sư Cổ Ngữ`/`Ảnh Vệ`, 13 quái thường, 7 Boss chờ mở lại quota/CAPTCHA) và ghi chú nhỏ `#quiz` dài dòng khi câu hỏi đọc CEFR B2 có 5 dòng.
+- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K (`a6ff1e4`, `d45b801`), Polish World (`aa7eeb1`), UI Overhaul 5 màn hình (`ff3b515`), Cleanup (`963ca1d`), Nâng cấp 6/6 vùng (`aaa27b8`..`2625696`), Grand Architecture (`06665e3`), 4 Quy luật Bố cục Khế Linh Đạo (`3a23975`), Sửa 6 lỗi hiển thị & va chạm (`a93ee02`), 7 nâng cấp gameplay & thế giới sống (`5fe3ea3`), Sửa màn hình đen `Khiêu Chiến` & cụm làng/phố (`523bfee`), Đồ họa indie atmospheric & 4 nhà Flow mới (`0cd7393`), Trọn bộ 10 hệ thống thế giới mở (`ce5793f`), Phủ kín 10 hệ thống thế giới mở cho 6/6 vùng (`1f49d0f`), 20 PNG mở rộng & lấp kín 2 cụm Đông cho 6/6 vùng (`79ee21d`), Trúc Lâm `Bí Mật Sau Rừng Trúc` (`0065474`), Đợt 3: `Hồ Nguyệt – Bí mật dưới mặt nước` (`3bed6a0`), VFX kép cho `Hồ Nguyệt` & Boss `Nguyệt Giao` (`270303b`), Nền hữu cơ Trúc Lâm (`1d6f1c1`), Nền hữu cơ 6 vùng (`5702235`), `Scenic Map v2` (`0a4d962`), `Scenic Map v3` (`7efd185`), Cleanup (`acf6b69`), M1–M2 (`f6f8640`), M3–M4 Pilot (`9f511fc`), Batch `Kiếm Khách` + `Đạo Sĩ` (`55a2b6c`), M5–M6 (`92e57b3`), **M7 (Làng sống 15–21 NPC/vùng, 13–17 ngoại hình riêng/vùng, xóa sạch lỗi lặp đệ tử Sơn Môn, thú nuôi `Shiba/Cáo/Mèo/Hạc`, khói bếp/lò rèn, cờ bay, chuẩn chiều cao 3/4 `76px`, camera culling chặt chẽ, chỉnh gọn `#quiz` CEFR dài, kiểm định 5/7 vùng `0` lỗi)**
+- `DANG_LAM_DO:` Chuyển sang M8 (Walkable Mask chính xác từng ô cho cả 7 panorama + công cụ tô `[F2]` + trượt mép mượt)
+- `BUOC_TIEP_THEO:` M8 (Walkable Mask 7 panorama + `[F2]` Live Brush Editor + Ngự Kiếm tuân thủ va chạm) → M9 (FPS HUD & tối ưu `<= 50 ms`)
+- `ASSET_MOI:` `game/src/scenes/ScenicMapBase.js` (`UNIFIED_NPC_HEIGHT = 76`, `registerCullable`, `spawnVillagePet`, `spawnAmbientSmoke`, `spawnAmbientBanner`), 7 scene làng sống, `game/scripts/test_living_villages.mjs`, chỉnh wrap `#quiz` trong `game/src/ui/styles.js`
+- `TON_DONG:` Xem `CAN_VE.md` (Đợt 11: 2 tướng + 13 quái + 7 Boss chờ mở lại quota/CAPTCHA)
+
+---
+
+## 0C. Nâng cấp Toàn diện — Mục 7 (Làng sống, Chuẩn 3/4 & Camera Culling — Hoàn thành)
+- **Chuẩn tỉ lệ 3/4 thống nhất (`ScenicMapBase.js`):** Mọi NPC quy về `UNIFIED_NPC_HEIGHT = 76 px` khớp 1:1 với nhân vật chính (`64 × 1.18 ≈ 75.5 px`), bóng đổ lệch dưới-phải theo hướng sáng trên-trái toàn game.
+- **Đa dạng NPC & bỏ lỗi lặp đệ tử Sơn Môn (`test_living_villages.mjs`):**
+  - `LangKhoiDauScene`: **21 NPC**, **17 ngoại hình riêng** (`Thôn Trưởng` & `Tiểu Thương` dùng anim `walk_E/walk_W` thật).
+  - `SonMonPreviewScene`: **17 NPC**, **17 ngoại hình riêng** (thay hoàn toàn 7 đệ tử lặp cũ).
+  - `TrucLamScene`: **17 NPC**, **18 ngoại hình** (gồm gấu trúc & 4 gà).
+  - `TangKinhCacScene`: **16 NPC**, **15 ngoại hình riêng**.
+  - `TuyetSonScene`: **17 NPC**, **13 ngoại hình riêng** (gồm 5 bò yak & 4 thợ mỏ).
+  - `MaVucScene`: **15 NPC**, **13 ngoại hình riêng**.
+  - `ThienGioiScene`: **16 NPC**, **15 ngoại hình riêng** (gồm 4 hạc trắng & cá koi).
+- **Sửa vị trí NPC/pet/portal từ kiểm định ảnh trực tiếp:** hạ trẻ em/lữ khách xuống sân đá `Làng Khởi Đầu`, đưa 3 NPC `Sơn Môn` khỏi mái cổng xuống đường đá, đặt 4 gà đúng nền rơm & dời trẻ em khỏi mái chuồng `Trúc Lâm`, căn lại lửa trại & thợ rèn `Tuyết Sơn`, dời cáo trắng khỏi bàn cờ & 2 tiên ông khỏi hồ sen `Thần Giới`, tăng độ rõ cột cờ `spawnAmbientBanner`.
+- **Camera culling chặt chẽ:** `registerCullable` tự ẩn object, tạm dừng tween, anim & timer cho toàn bộ VFX, NPC, thú nuôi, khói, cờ và quái ngoài camera (`scene.__cullingStats`).
+- **Sửa wrap `#quiz` (`styles.js`):** câu hỏi đọc CEFR B2 nhiều dòng không còn đè tiêu đề trong khung `#quiz`.
+- **Kiểm định:** `npm.cmd run build` PASS, `node --test scripts/test_battle_rules.mjs scripts/test_living_villages.mjs` **`16/16 PASS`**, kiểm định trình duyệt live **5/7 vùng** (`Làng Khởi Đầu`, `Sơn Môn`, `Trúc Lâm`, `Tuyết Sơn`, `Thần Giới`): **Console errors `0`**, **HTTP 404/500 `0`**.
 
 ---
 

@@ -7,6 +7,9 @@ import {
 	spawnActionNpc,
 	spawnScenicPatrol,
 	spawnPixelfxLoop,
+	spawnVillagePet,
+	spawnAmbientSmoke,
+	spawnAmbientBanner,
 	updateScenicScene,
 } from './ScenicMapBase.js'
 import { INTRO_REINCARNATION } from '../storyData.js'
@@ -30,11 +33,16 @@ export default class LangKhoiDauScene extends Phaser.Scene {
 			mapKey: MAP.key,
 			mapPath: MAP.path,
 			vfxKeys: ['campfire', 'brazier', 'spirit_flame', 'ripples'],
-			v3NpcKeys: ['martial', 'farmer', 'blacksmith', 'tea_vendor'],
+			v3NpcKeys: ['martial', 'farmer', 'blacksmith', 'tea_vendor', 'fisherman'],
 			v3WildKeys: ['wild_boar'],
 			v3MobKeys: ['bandit'],
 			v3BossKeys: ['bandit_lord'],
-			extraSheets: ['su_phu'],
+			extraSheets: ['su_phu', 'thon_truong', 'tieu_thuong'],
+			extraNpcStand: [
+				'vil_npc_peddler_s', 'vil_npc_scholar_s', 'vil_npc_soup_vendor_s', 'vil_npc_peach_maiden_s',
+				'sm_disc_sword1', 'sm_disc_sword2', 'sm_disc_sweep',
+				'tl_npc_bena_s', 'tl_npc_beti_s', 'tl_npc_lukhach_s',
+			],
 		})
 	}
 
@@ -96,39 +104,67 @@ export default class LangKhoiDauScene extends Phaser.Scene {
 		spawnPixelfxLoop(this, 'ripples', 1840, 495, { scale: 1.1, alpha: 0.7 })
 		spawnPixelfxLoop(this, 'ripples', 2280, 665, { scale: 1.15, alpha: 0.7 })
 
-		// NPC cốt lõi & các công trình chế độ game (Học Viện, Cửa hàng, Diễn Võ, Sổ Từ Vựng, Flashcard)
+		// Chuẩn làng sống M7 (18 NPCs, 14+ ngoại hình khác nhau, hành động thật, thú nuôi, khói bếp, cờ bay)
 		this.master = spawnActionNpc(this, {
-			id: 'lkd_master', sheetKey: 'su_phu', name: 'Huyền Chân (Sư phụ)', x: 250, y: 315, scale: 1.25,
+			id: 'lkd_master', sheetKey: 'su_phu', name: 'Huyền Chân (Sư phụ)', x: 250, y: 315,
 			prompt: '[E] hoặc Click: Trò chuyện Sư phụ Huyền Chân',
 			onTrigger: () => this.openMasterDialogue(),
 		})
 		this.questIcon = this.add.sprite(250, 225, 'quest_icons', 0).setScale(0.95).setDepth(350)
 		this.tweens.add({ targets: this.questIcon, y: 218, duration: 650, yoyo: true, repeat: -1 })
 
-		// 5 Đệ tử tập võ nhịp nhàng trên sân đá tròn
-		;[
-			[155, 225, false], [345, 225, true], [185, 315, false], [315, 315, true], [250, 355, false],
-		].forEach(([dx, dy, fl], i) => {
-			spawnActionNpc(this, { id: `lkd_mart_${i}`, v3Key: 'martial', action: 'martial', x: dx, y: dy, flip: fl, hideLabel: true, scale: 0.56 })
+		// 3 Đệ tử khác ngoại hình tập võ trên sân đá tròn
+		spawnActionNpc(this, { id: 'lkd_mart_0', key: 'sm_disc_sword1', action: 'martial', x: 165, y: 235, flip: false, hideLabel: true })
+		spawnActionNpc(this, { id: 'lkd_mart_1', key: 'sm_disc_sword2', action: 'martial', x: 335, y: 235, flip: true, hideLabel: true })
+		spawnActionNpc(this, { id: 'lkd_mart_2', v3Key: 'martial', action: 'martial', x: 205, y: 345, flip: false, hideLabel: true })
+		spawnActionNpc(this, { id: 'lkd_sweep', key: 'sm_disc_sweep', action: 'sweep', x: 345, y: 355, flip: true, hideLabel: true })
+
+		// Thôn trưởng & Tiểu thương đi tuần theo lộ trình cố định bằng anim walk_E / walk_W thật!
+		spawnActionNpc(this, {
+			id: 'lkd_chief', sheetKey: 'thon_truong', action: 'patrol', dx: 110, duration: 4800,
+			name: 'Thôn Trưởng', x: 425, y: 310,
+			dialog: 'Chúc con lên đường thuận buồm xuôi gió! Làng luôn chào đón con quay về nghỉ ngơi.',
+		})
+		spawnActionNpc(this, {
+			id: 'lkd_merchant', sheetKey: 'tieu_thuong', action: 'patrol', dx: -95, duration: 4400,
+			name: 'Tiểu Thương', x: 920, y: 455,
+			dialog: 'Hôm nay đan dược & bánh bao nóng mới ra lò, ghé lò rèn xem thêm nhé!',
 		})
 
-		// Thợ rèn gõ búa tóe lửa & Cô bán trà
+		// Thợ rèn gõ búa tóe lửa, Cô bán trà, Quán phở, Hàng rong, Thư sinh, Gánh nước, Trẻ em, Lữ khách
 		spawnActionNpc(this, {
-			id: 'lkd_smith', v3Key: 'blacksmith', action: 'forge', name: 'Thợ Rèn Làng', x: 565, y: 265, scale: 0.66,
+			id: 'lkd_smith', v3Key: 'blacksmith', action: 'forge', name: 'Thợ Rèn Làng', x: 565, y: 270,
 			prompt: '[E] hoặc Click: Thợ Rèn — Cửa Hàng & Trang Bị',
 			onTrigger: () => this.openDomModal((_, done) => this.scene.get('BattleScene')?.game?.extras?.openShop(done)),
 		})
 		spawnActionNpc(this, {
-			id: 'lkd_tea', v3Key: 'tea_vendor', name: 'Chủ Quán Trà', x: 965, y: 365, scale: 0.64,
+			id: 'lkd_tea', v3Key: 'tea_vendor', action: 'vendor', name: 'Chủ Quán Trà', x: 965, y: 365,
 			dialog: 'Chào mừng tới Làng Khởi Đầu! Nhâm nhi chén trà nóng rồi theo đường đá phía Đông lên Sơn Môn nhé.',
 		})
+		spawnActionNpc(this, { id: 'lkd_soup', key: 'vil_npc_soup_vendor_s', action: 'vendor', name: 'Quán Phở Sáng', x: 695, y: 325, dialog: 'Phở nóng hồi lực trước giờ luyện kiếm đây!' })
+		spawnActionNpc(this, { id: 'lkd_peddler', key: 'vil_npc_peddler_s', action: 'patrol', dx: 64, duration: 4200, x: 1015, y: 472, hideLabel: true })
+		spawnActionNpc(this, { id: 'lkd_scholar', key: 'vil_npc_scholar_s', action: 'read', x: 830, y: 350, hideLabel: true })
+		spawnActionNpc(this, { id: 'lkd_water', key: 'vil_npc_peach_maiden_s', action: 'water_carry', dx: 110, duration: 4600, x: 1165, y: 465, hideLabel: true })
+		spawnActionNpc(this, { id: 'lkd_kid_1', key: 'tl_npc_bena_s', action: 'patrol', dx: 44, duration: 2800, x: 705, y: 472, hideLabel: true })
+		spawnActionNpc(this, { id: 'lkd_kid_2', key: 'tl_npc_beti_s', action: 'campfire', x: 775, y: 476, flip: true, hideLabel: true })
+		spawnActionNpc(this, { id: 'lkd_traveler', key: 'tl_npc_lukhach_s', action: 'campfire', x: 855, y: 472, flip: true, hideLabel: true })
 
-		// Nông dân gặt lúa bên ruộng bậc thang & guồng nước
+		// Nông dân gặt lúa bên ruộng bậc thang & guồng nước + Ngư ông
+		spawnActionNpc(this, { id: 'lkd_fisher', v3Key: 'fisherman', action: 'fish', x: 1440, y: 425, hideLabel: true })
 		;[
 			[2120, 265, false], [2340, 225, true], [2590, 275, false], [2690, 415, true],
 		].forEach(([fx, fy, fl], i) => {
-			spawnActionNpc(this, { id: `lkd_farm_${i}`, v3Key: 'farmer', action: 'harvest', x: fx, y: fy, flip: fl, hideLabel: true, scale: 0.60 })
+			spawnActionNpc(this, { id: `lkd_farm_${i}`, v3Key: 'farmer', action: 'harvest', x: fx, y: fy, flip: fl, hideLabel: true })
 		})
+
+		// Thú nuôi làng + khói bếp / lò rèn + cờ võ đường
+		spawnVillagePet(this, { petKey: 'pet_shiba', x: 380, y: 485, dx: 92, duration: 3600 })
+		spawnVillagePet(this, { petKey: 'pet_cat', x: 925, y: 395, dx: 44, duration: 4100 })
+		spawnAmbientSmoke(this, 565, 215, { color: 0x94a3b8, radius: 9, height: 64 })
+		spawnAmbientSmoke(this, 965, 240, { color: 0xf1f5f9, radius: 8, height: 56 })
+		spawnAmbientSmoke(this, 695, 240, { color: 0xf8fafc, radius: 7, height: 50 })
+		spawnAmbientBanner(this, 130, 315, { color: 0xb91c1c, accent: 0xfbbf24 })
+		spawnAmbientBanner(this, 395, 245, { color: 0xb91c1c, accent: 0xfbbf24 })
 
 		// Các điểm chế độ chơi ngay tại làng
 		this.addInteractable({

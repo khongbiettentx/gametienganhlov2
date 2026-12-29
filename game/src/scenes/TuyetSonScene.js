@@ -7,6 +7,9 @@ import {
 	spawnActionNpc,
 	spawnScenicPatrol,
 	spawnPixelfxLoop,
+	spawnVillagePet,
+	spawnAmbientSmoke,
+	spawnAmbientBanner,
 	updateScenicScene,
 } from './ScenicMapBase.js'
 
@@ -25,10 +28,14 @@ export default class TuyetSonScene extends Phaser.Scene {
 			mapKey: MAP.key,
 			mapPath: MAP.path,
 			vfxKeys: ['campfire', 'torch', 'ice_crystal'],
-			v3NpcKeys: ['miner', 'tea_vendor', 'mage'],
+			v3NpcKeys: ['miner', 'tea_vendor', 'mage', 'blacksmith'],
 			v3WildKeys: ['snow_wolf'],
 			v3MobKeys: ['ice_golem'],
 			v3BossKeys: ['ice_yeti'],
+			extraNpcStand: [
+				'ts_npc_doitruong_s', 'ts_npc_ysi_s', 'ts_npc_thosan_s', 'ts_npc_tieuphu_s', 'ts_npc_cobeyak_s',
+				'vil_npc_soup_vendor_s', 'vil_npc_peddler_s', 'tl_npc_lukhach_s', 'sm_disc_forge1',
+			],
 		})
 	}
 
@@ -84,7 +91,7 @@ export default class TuyetSonScene extends Phaser.Scene {
 
 		// Hiệu ứng VFX pixel-art thật (pixelfx)
 		spawnPixelfxLoop(this, 'campfire', 555, 465, { scale: 0.88 })
-		spawnPixelfxLoop(this, 'campfire', 415, 650, { scale: 0.84 })
+		spawnPixelfxLoop(this, 'campfire', 585, 675, { scale: 0.84 })
 		spawnPixelfxLoop(this, 'campfire', 3690, 560, { scale: 0.82 })
 		spawnPixelfxLoop(this, 'torch', 2015, 290, { scale: 0.72 })
 		spawnPixelfxLoop(this, 'torch', 2690, 340, { scale: 0.72 })
@@ -102,18 +109,36 @@ export default class TuyetSonScene extends Phaser.Scene {
 
 		// 4 Thợ mỏ vung cuốc đập tinh thể băng (hành động mine + tia băng!)
 		;[[3365, 470, false], [3510, 540, true], [3625, 465, false], [3745, 520, true]].forEach(([mx, my, fl], i) => {
-			spawnActionNpc(this, { id: `ts_miner_${i}`, v3Key: 'miner', action: 'mine', x: mx, y: my, flip: fl, hideLabel: true, scale: 0.58 })
+			spawnActionNpc(this, { id: `ts_miner_${i}`, v3Key: 'miner', action: 'mine', x: mx, y: my, flip: fl, hideLabel: true })
 		})
 
-		// NPCs & Đài Nghe Cổ Ngữ (Listening)
+		// 16 NPC sống động Làng Tuyết (10+ ngoại hình riêng, ngồi lửa trại, chăn yak, rèn sắt, M7)
 		spawnActionNpc(this, {
-			id: 'ts_guide', v3Key: 'mage', name: 'Trưởng Trạm Tuyết', x: 750, y: 460, scale: 0.64,
+			id: 'ts_guide', v3Key: 'mage', action: 'mage', name: 'Trưởng Trạm Tuyết', x: 750, y: 460,
 			dialog: 'Bên phải là chuồng yak, qua 2 cầu treo vực băng là tới mỏ pha lê xanh. Hãy sưởi ấm trước nhé!',
 		})
+		spawnActionNpc(this, { id: 'ts_cap', key: 'ts_npc_doitruong_s', action: 'patrol', dx: 82, duration: 4200, x: 640, y: 525, hideLabel: true })
+		spawnActionNpc(this, { id: 'ts_med', key: 'ts_npc_ysi_s', action: 'campfire', x: 485, y: 475, hideLabel: true })
+		spawnActionNpc(this, { id: 'ts_hunter', key: 'ts_npc_thosan_s', action: 'patrol', dx: 90, duration: 3900, x: 960, y: 540, hideLabel: true })
+		spawnActionNpc(this, { id: 'ts_wood', key: 'ts_npc_tieuphu_s', action: 'harvest', x: 350, y: 515, hideLabel: true })
+		spawnActionNpc(this, { id: 'ts_yak_girl', key: 'ts_npc_cobeyak_s', action: 'vendor', x: 1090, y: 520, hideLabel: true })
+		spawnActionNpc(this, { id: 'ts_tea', v3Key: 'tea_vendor', action: 'vendor', x: 615, y: 455, hideLabel: true })
+		spawnActionNpc(this, { id: 'ts_soup', key: 'vil_npc_soup_vendor_s', action: 'campfire', x: 475, y: 615, hideLabel: true })
+		spawnActionNpc(this, { id: 'ts_water', key: 'vil_npc_peddler_s', action: 'water_carry', dx: 95, duration: 4400, x: 685, y: 565, hideLabel: true })
+		spawnActionNpc(this, { id: 'ts_traveler', key: 'tl_npc_lukhach_s', action: 'campfire', x: 615, y: 585, flip: true, hideLabel: true })
+		spawnActionNpc(this, { id: 'ts_smith', v3Key: 'blacksmith', action: 'forge', x: 865, y: 430, hideLabel: true })
+		spawnActionNpc(this, { id: 'ts_subsmith', key: 'sm_disc_forge1', action: 'forge', x: 770, y: 550, flip: true, hideLabel: true })
 		spawnActionNpc(this, {
-			id: 'ts_miner_lead', v3Key: 'miner', action: 'mine', name: 'Đội Trưởng Mỏ Băng', x: 3440, y: 430, scale: 0.64,
+			id: 'ts_miner_lead', v3Key: 'miner', action: 'mine', name: 'Đội Trưởng Mỏ Băng', x: 3440, y: 430,
 			dialog: 'Hàn thiết và tinh thể băng ở đây dùng để rèn binh khí khắc chế Hỏa Ma Vực!',
 		})
+
+		// Thú nuôi sưởi ấm + khói ống khói nhà gỗ tuyết + cờ trạm tuyết
+		spawnVillagePet(this, { petKey: 'pet_fox', x: 540, y: 525, dx: 64, duration: 3600 })
+		spawnVillagePet(this, { petKey: 'pet_shiba', x: 405, y: 625, dx: 52, duration: 3900 })
+		spawnAmbientSmoke(this, 420, 325, { color: 0xe0f2fe, radius: 9, height: 64 })
+		spawnAmbientSmoke(this, 865, 345, { color: 0xcbd5e1, radius: 8, height: 58 })
+		spawnAmbientBanner(this, 695, 415, { color: 0x0284c7, accent: 0xe0f2fe })
 		this.addInteractable({
 			id: 'ts_listen_pool', x: 5260, y: 635, radius: 92, label: '🎧 Đài Nghe Cổ Ngữ', labelOffset: 42, labelColor: '#7dd3fc', ringColor: 0x38bdf8,
 			prompt: '[E] hoặc Click: Luyện Nghe Cổ Ngữ (Listening)',

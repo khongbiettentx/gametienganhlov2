@@ -7,6 +7,9 @@ import {
 	spawnActionNpc,
 	spawnScenicPatrol,
 	spawnPixelfxLoop,
+	spawnVillagePet,
+	spawnAmbientSmoke,
+	spawnAmbientBanner,
 	updateScenicScene,
 } from './ScenicMapBase.js'
 import progress from '../progress.js'
@@ -26,10 +29,17 @@ export default class TrucLamScene extends Phaser.Scene {
 			mapKey: MAP.key,
 			mapPath: MAP.path,
 			vfxKeys: ['waterfall', 'spirit_flame', 'ripples'],
-			v3NpcKeys: ['tea_vendor', 'fisherman', 'mage'],
+			v3NpcKeys: ['tea_vendor', 'fisherman', 'mage', 'farmer'],
 			v3WildKeys: ['panda'],
 			v3MobKeys: ['bamboo_snake', 'giant_spider'],
 			v3BossKeys: ['white_tiger'],
+			extraSheets: ['tieu_thuong'],
+			extraNpcStand: [
+				'tl_npc_thogiay_s', 'tl_npc_ongcauca_s', 'tl_npc_bena_s', 'tl_npc_beti_s',
+				'tl_npc_linhgac_s', 'tl_npc_lukhach_s',
+				'tl_sec_npc_lam_duoc_su', 'tl_sec_npc_lac_son', 'tl_sec_npc_gac_mieu', 'tl_sec_npc_tho_san_vuong',
+				'vil_npc_soup_vendor_s', 'vil_npc_peddler_s',
+			],
 		})
 	}
 
@@ -77,7 +87,7 @@ export default class TrucLamScene extends Phaser.Scene {
 				{ name: 'Động Nhện & Bạch Hổ Linh Vương', safe: false, x: 4860, y: 515, desc: 'Hang mạng nhện tối, 6 trụ lửa xanh & Boss Bạch Hổ Linh Vương!' },
 			],
 			portals: [
-				{ id: 'tl_to_sm', x: 145, y: 585, color: 0xfbbf24, label: '⛩ Về Sơn Môn', prompt: '[E] hoặc Click: Quay về Sơn Môn (Vùng 2)', onTrigger: () => this.goToSonMon() },
+				{ id: 'tl_to_sm', x: 225, y: 635, color: 0xfbbf24, label: '⛩ Về Sơn Môn', prompt: '[E] hoặc Click: Quay về Sơn Môn (Vùng 2)', onTrigger: () => this.goToSonMon() },
 				{ id: 'tl_to_hn', x: 5625, y: 495, color: 0x38bdf8, label: '🌙 Tới Hồ Nguyệt', prompt: '[E] hoặc Click: Tiến tới Hồ Nguyệt (Vùng 4)', onTrigger: () => this.goToHoNguyet() },
 			],
 		})
@@ -91,30 +101,49 @@ export default class TrucLamScene extends Phaser.Scene {
 			spawnPixelfxLoop(this, 'spirit_flame', fx, fy, { scale: 0.68 })
 		})
 
-		// 4 gà sống động trong chuồng rào gỗ
+		// 4 gà sống động đứng đúng trên nền rơm vàng trong chuồng rào gỗ
 		if (this.textures.exists('tl_critter_ga')) {
-			[[945, 675, false], [985, 655, true], [1025, 682, false], [975, 700, true]].forEach(([gx, gy, fl], idx) => {
+			[[835, 715, false], [875, 702, true], [918, 728, false], [865, 738, true]].forEach(([gx, gy, fl], idx) => {
 				const ch = this.add.image(gx, gy, 'tl_critter_ga').setOrigin(0.5, 1).setScale(0.95).setFlipX(fl).setDepth(gy)
 				this.tweens.add({ targets: ch, y: gy - 4, duration: 520 + idx * 100, yoyo: true, repeat: -1 })
 				this.tweens.add({ targets: ch, x: gx + (fl ? -8 : 8), duration: 2200 + idx * 240, yoyo: true, repeat: -1, onYoyo: () => ch.setFlipX(!fl), onRepeat: () => ch.setFlipX(fl) })
 			})
 		}
 
-		// 2 chú gấu trúc dễ thương gặm măng!
+		// 2 chú gấu trúc dễ thương gặm măng + thú nuôi làng + khói bếp + cờ
 		spawnActionNpc(this, { id: 'tl_panda_1', wildKey: 'panda', x: 1175, y: 550, scale: 0.68, hideLabel: true })
 		spawnActionNpc(this, { id: 'tl_panda_2', wildKey: 'panda', x: 1850, y: 420, flip: true, scale: 0.64, hideLabel: true })
+		spawnVillagePet(this, { petKey: 'pet_cat', x: 760, y: 515, dx: 54, duration: 4000 })
+		spawnVillagePet(this, { petKey: 'pet_shiba', x: 765, y: 635, dx: 58, duration: 3700 })
+		spawnAmbientSmoke(this, 690, 395, { color: 0xe2e8f0, radius: 8, height: 54 })
+		spawnAmbientSmoke(this, 875, 360, { color: 0xf1f5f9, radius: 7, height: 48 })
+		spawnAmbientBanner(this, 590, 480, { color: 0x0f766e, accent: 0x6ee7b7 })
 
-		// NPC sống động
+		// 16 NPC sống động với 13+ ngoại hình riêng biệt (M7)
 		spawnActionNpc(this, {
-			id: 'tl_herb_npc', v3Key: 'tea_vendor', name: 'Lâm Dược Sư', x: 865, y: 430, scale: 0.64,
+			id: 'tl_herb_npc', v3Key: 'tea_vendor', action: 'vendor', name: 'Lâm Dược Sư', x: 865, y: 430,
 			dialog: 'Trà thảo dược rừng trúc thơm lừng! Hái 5 Linh Thảo dọc lối mòn lấy thêm Linh thạch nhé.',
 		})
+		spawnActionNpc(this, { id: 'tl_sec_duoc', key: 'tl_sec_npc_lam_duoc_su', action: 'harvest', x: 785, y: 445, hideLabel: true })
+		spawnActionNpc(this, { id: 'tl_thogiay', key: 'tl_npc_thogiay_s', action: 'harvest', x: 635, y: 470, hideLabel: true })
+		spawnActionNpc(this, { id: 'tl_bena', key: 'tl_npc_bena_s', action: 'patrol', dx: 36, duration: 2900, x: 785, y: 575, hideLabel: true })
+		spawnActionNpc(this, { id: 'tl_beti', key: 'tl_npc_beti_s', action: 'campfire', x: 845, y: 580, flip: true, hideLabel: true })
+		spawnActionNpc(this, { id: 'tl_linhgac', key: 'tl_npc_linhgac_s', action: 'patrol', dx: 84, duration: 4200, x: 1220, y: 495, hideLabel: true })
+		spawnActionNpc(this, { id: 'tl_lukhach', key: 'tl_npc_lukhach_s', action: 'campfire', x: 745, y: 585, hideLabel: true })
+		spawnActionNpc(this, { id: 'tl_lac_son', key: 'tl_sec_npc_lac_son', action: 'martial', x: 525, y: 535, hideLabel: true })
+		spawnActionNpc(this, { id: 'tl_hunter', key: 'tl_sec_npc_tho_san_vuong', action: 'patrol', dx: 76, duration: 3900, x: 1320, y: 535, hideLabel: true })
+		spawnActionNpc(this, { id: 'tl_merchant', sheetKey: 'tieu_thuong', action: 'patrol', dx: -80, duration: 4300, x: 960, y: 525, hideLabel: true })
+		spawnActionNpc(this, { id: 'tl_soup', key: 'vil_npc_soup_vendor_s', action: 'vendor', x: 825, y: 525, hideLabel: true })
+		spawnActionNpc(this, { id: 'tl_peddler', key: 'vil_npc_peddler_s', action: 'water_carry', dx: 95, duration: 4400, x: 640, y: 565, hideLabel: true })
+		spawnActionNpc(this, { id: 'tl_farmer', v3Key: 'farmer', action: 'harvest', x: 1120, y: 465, hideLabel: true })
 		spawnActionNpc(this, {
-			id: 'tl_fish_1', v3Key: 'fisherman', action: 'fish', name: 'Ông Câu Cá', x: 3540, y: 575, scale: 0.62,
+			id: 'tl_fish_1', v3Key: 'fisherman', action: 'fish', name: 'Ông Câu Cá', x: 3540, y: 575,
 			dialog: 'Suối ngọc mát lạnh — qua hang mạng nhện phía Đông là tới Hồ Nguyệt dưới ánh trăng!',
 		})
+		spawnActionNpc(this, { id: 'tl_fish_2', key: 'tl_npc_ongcauca_s', action: 'fish', x: 3420, y: 555, flip: true, hideLabel: true })
+		spawnActionNpc(this, { id: 'tl_gac_mieu', key: 'tl_sec_npc_gac_mieu', action: 'mage', x: 4645, y: 515, hideLabel: true })
 		spawnActionNpc(this, {
-			id: 'tl_mage', v3Key: 'mage', action: 'mage', name: 'Người Gác Miếu', x: 4725, y: 540, scale: 0.62,
+			id: 'tl_mage', v3Key: 'mage', action: 'mage', name: 'Người Gác Miếu', x: 4725, y: 540,
 			dialog: '6 trụ linh hỏa đang phong ấn Bạch Hổ Linh Vương — hãy chuẩn bị thật kỹ trước khi khiêu chiến!',
 		})
 

@@ -22,6 +22,7 @@ import { GAME_W } from '../config.js'
 
 export const HERO_SCENIC_SCALE = 1.18
 export const NPC_SCENIC_SCALE = 0.62
+export const UNIFIED_NPC_HEIGHT = 76 // Chuẩn chiều cao người 3/4 khớp 1:1 với nhân vật chính (64 * 1.18 ≈ 75.5 px)
 
 export function preloadScenicCommons(
 	scene,
@@ -90,11 +91,13 @@ export function preloadScenicCommons(
 			scene.load.spritesheet(cfg.key, cfg.path, { frameWidth: cfg.frameWidth, frameHeight: cfg.frameHeight })
 		}
 	}
-	if (SAMPLE_ASSETS.pets?.pet_crane && !scene.textures.exists(SAMPLE_ASSETS.pets.pet_crane.key)) {
-		scene.load.spritesheet(SAMPLE_ASSETS.pets.pet_crane.key, SAMPLE_ASSETS.pets.pet_crane.path, {
-			frameWidth: SAMPLE_ASSETS.pets.pet_crane.frameWidth,
-			frameHeight: SAMPLE_ASSETS.pets.pet_crane.frameHeight,
-		})
+	for (const petCfg of Object.values(SAMPLE_ASSETS.pets || {})) {
+		if (petCfg?.key && petCfg?.path && !scene.textures.exists(petCfg.key)) {
+			scene.load.spritesheet(petCfg.key, petCfg.path, {
+				frameWidth: petCfg.frameWidth || 48,
+				frameHeight: petCfg.frameHeight || 48,
+			})
+		}
 	}
 	if (SAMPLE_ASSETS.spritesheets?.quest_icons && !scene.textures.exists('quest_icons')) {
 		scene.load.spritesheet('quest_icons', SAMPLE_ASSETS.spritesheets.quest_icons.path, { frameWidth: 32, frameHeight: 32 })
@@ -137,6 +140,9 @@ export function createScenicWorld(scene, cfg) {
 	scene.interactables = []
 	scene.cullables = []
 	scene.colliders = []
+	scene.__livingNpcRoster = []
+	scene.__cullingStats = { total: 0, visible: 0, culled: 0 }
+	scene.__patrolReactors = []
 	scene.isTransitioning = false
 	scene.inBattle = false
 	scene.__scenicWaypoints = waypoints
@@ -366,7 +372,98 @@ export function createScenicWorld(scene, cfg) {
 		scene.__ambientParticles.forEach((p) => p.spr?.destroy?.())
 		scene.__ambientParticles = []
 		scene.__pixelfxLoops = []
+		scene.cullables = []
+		scene.__livingNpcRoster = []
+		scene.__patrolReactors = []
 	})
+}
+
+export function registerCullable(scene, entry) {
+	if (!scene.cullables) scene.cullables = []
+	entry.lastVis = null
+	scene.cullables.push(entry)
+	return entry
+}
+
+// Thú nuôi làng (Shiba, Cáo, Mèo, Hạc) — có bóng đổ, đi lại/bay mượt, camera culling
+export function spawnVillagePet(scene, { petKey, x, y, dx = 70, scale = 0.96, duration = 3800, fly = false } = {}) {
+	const cfg = SAMPLE_ASSETS.pets?.[petKey]
+	if (!cfg || !scene.textures.exists(cfg.key)) return null
+	scene.textures.get(cfg.key).setFilter(Phaser.Textures.FilterMode.NEAREST)
+	const ak = `${cfg.key}_village_loop`
+	if (!scene.anims.exists(ak)) {
+		scene.anims.create({
+			key: ak,
+			frames: scene.anims.generateFrameNumbers(cfg.key, { start: 0, end: 3 }),
+			frameRate: fly ? 6 : 7,
+			repeat: -1,
+		})
+	}
+	const sh = addContactShadow(scene, x + 3, y + 2, fly ? 22 : 24, fly ? 7 : 8, Math.max(4, y - 2))
+	sh.setAlpha(fly ? 0.30 : 0.62)
+	const spr = scene.add.sprite(x, y, cfg.key, 0).setOrigin(0.5, 1).setScale(scale).setDepth(fly ? 720 : y).play(ak)
+	const tweens = []
+	if (Math.abs(dx) > 0) {
+		tweens.push(scene.tweens.add({
+			targets: [spr, sh],
+			x: `+=${dx}`,
+			duration,
+			delay: (x * 7 + y * 5) % 900,
+			yoyo: true,
+			repeat: -1,
+			ease: 'Sine.inOut',
+			onYoyo: () => spr.setFlipX(dx > 0),
+			onRepeat: () => spr.setFlipX(dx < 0),
+		}))
+	}
+	if (fly) {
+		tweens.push(scene.tweens.add({ targets: spr, y: y - 16, duration: 1650, yoyo: true, repeat: -1, ease: 'Sine.inOut' }))
+	}
+	registerCullable(scene, { getX: () => spr.x, objs: [spr, sh], tweens, sprites: [spr] })
+	return spr
+}
+
+// Khói bếp / ống khói / lò rèn nhẹ nhàng, chỉ sinh hạt khi đang trong khung camera
+export function spawnAmbientSmoke(scene, x, y, { color = 0xe2e8f0, radius = 8, height = 56 } = {}) {
+	const timer = scene.time.addEvent({
+		delay: 920 + ((x * 3) % 340),
+		loop: true,
+		callback: () => {
+			if (!scene.sys?.isActive?.()) return
+			const cx = (scene.cameras?.main?.scrollX ?? 0) + 640
+			if (Math.abs(cx - x) > 760) return
+			const puff = scene.add.circle(x + (Math.random() - 0.5) * 6, y, radius * (0.7 + Math.random() * 0.4), color, 0.36).setDepth(Math.max(18, y + 36))
+			scene.tweens.add({
+				targets: puff,
+				x: puff.x + 12 + Math.random() * 12,
+				y: y - height - Math.random() * 14,
+				scale: 2.1,
+				alpha: 0,
+				duration: 2100,
+				ease: 'Sine.out',
+				onComplete: () => puff.destroy(),
+			})
+		},
+	})
+	registerCullable(scene, { x, timers: [timer] })
+	return timer
+}
+
+// Cờ / phướn bay trong gió (gọn nhẹ, camera culling)
+export function spawnAmbientBanner(scene, x, y, { color = 0xdc2626, accent = 0xfbbf24, h = 44 } = {}) {
+	const pole = scene.add.rectangle(x, y, 4, h, 0x5c3a21).setOrigin(0.5, 1).setStrokeStyle(1, 0x29180d, 0.9).setDepth(Math.max(12, y + 3))
+	const flag = scene.add.rectangle(x + 2, y - h + 4, 22, 14, color).setOrigin(0, 0).setStrokeStyle(1.4, accent, 0.95).setDepth(Math.max(13, y + 4))
+	const tw = scene.tweens.add({
+		targets: flag,
+		scaleX: 0.78,
+		angle: 6,
+		duration: 720 + ((x * 5) % 280),
+		yoyo: true,
+		repeat: -1,
+		ease: 'Sine.inOut',
+	})
+	registerCullable(scene, { x, objs: [pole, flag], tweens: [tw] })
+	return { pole, flag }
 }
 
 // Cổng đường nối vật lý (mũi tên phát sáng & vòng cổ ngữ) giữa 2 bản đồ liền kề
@@ -424,88 +521,152 @@ export function spawnPixelfxLoop(scene, vfxKey, x, y, { scale = 1.0, alpha = 0.9
 	return sp
 }
 
-// NPC sống động với hành động đặc trưng theo nb3-pixel-craft-main/references/living-motion-guide.md
+// NPC sống động với chuẩn tỉ lệ 3/4 thống nhất, hành động riêng & camera culling (M7)
 export function spawnActionNpc(scene, npc) {
 	const texKey = npc.v3Key ? `v3_npc_${npc.v3Key}` : npc.wildKey ? `v3_wild_${npc.wildKey}` : npc.key
 	const animCfg = npc.key ? SAMPLE_ASSETS.animatedNpcSheets?.[npc.key] : null
 	const sheetCfg = npc.sheetKey ? SAMPLE_ASSETS.spritesheets?.[npc.sheetKey] : null
 	let spr
-	const sc = npc.scale ?? (npc.v3Key || npc.wildKey ? NPC_SCENIC_SCALE : 1.15)
+	let sc = npc.scale
 
 	if (sheetCfg && scene.textures.exists(sheetCfg.key)) {
+		scene.textures.get(sheetCfg.key).setFilter(Phaser.Textures.FilterMode.NEAREST)
+		for (const ac of Object.values(sheetCfg.anims || {})) {
+			if (ac?.key && !scene.anims.exists(ac.key)) {
+				scene.anims.create({
+					key: ac.key,
+					frames: scene.anims.generateFrameNumbers(sheetCfg.key, { start: ac.start, end: ac.end }),
+					frameRate: ac.frameRate || 8,
+					repeat: ac.repeat ?? -1,
+				})
+			}
+		}
+		sc = sc ?? Number((UNIFIED_NPC_HEIGHT / Math.max(32, sheetCfg.frameHeight || 64)).toFixed(3))
 		const frame = sheetCfg.standFrames?.S ?? 0
 		spr = scene.add.sprite(npc.x, npc.y, sheetCfg.key, frame).setOrigin(0.5, 1).setScale(sc).setDepth(npc.y)
 		const idleAnim = sheetCfg.anims?.idle?.key
 		if (idleAnim && scene.anims.exists(idleAnim)) spr.play(idleAnim)
 	} else if (animCfg && scene.textures.exists(animCfg.key)) {
+		scene.textures.get(animCfg.key).setFilter(Phaser.Textures.FilterMode.NEAREST)
 		const ak = `${animCfg.key}_scenic`
 		if (!scene.anims.exists(ak)) {
 			scene.anims.create({ key: ak, frames: scene.anims.generateFrameNumbers(animCfg.key, { start: 0, end: 3 }), frameRate: animCfg.frameRate || 4, repeat: -1 })
 		}
+		sc = sc ?? Number((UNIFIED_NPC_HEIGHT / Math.max(32, animCfg.frameHeight || 64)).toFixed(3))
 		spr = scene.add.sprite(npc.x, npc.y, animCfg.key, 0).setOrigin(0.5, 1).setScale(sc).setDepth(npc.y).play(ak)
 	} else if (texKey && scene.textures.exists(texKey)) {
+		const tex = scene.textures.get(texKey)
+		const imgH = tex.getSourceImage?.()?.height || 64
+		if (imgH <= 68) tex.setFilter(Phaser.Textures.FilterMode.NEAREST)
+		sc = sc ?? Number((UNIFIED_NPC_HEIGHT / Math.max(32, imgH)).toFixed(3))
 		spr = scene.add.image(npc.x, npc.y, texKey).setOrigin(0.5, 1).setScale(sc).setDepth(npc.y)
 	}
 	if (!spr) return null
 	if (npc.flip) spr.setFlipX(true)
-	const sh = addContactShadow(scene, npc.x, npc.y + 2, 26, 9, Math.max(4, npc.y - 2))
+	// Bóng tiếp xúc lệch nhẹ xuống-phải theo chuẩn hướng sáng trên-trái toàn game
+	const sh = addContactShadow(scene, npc.x + 3, npc.y + 2, 26, 9, Math.max(4, npc.y - 2))
+	sh.setAlpha(0.65)
 
-	// Gắn nhịp hành động sống theo đúng loại NPC trong 7 video
 	const act = npc.action || 'breathe'
 	const phase = (npc.x * 13 + npc.y * 7) % 1200
+	const tweens = []
+	const timers = []
+
 	if (act === 'martial') {
-		scene.tweens.add({ targets: spr, scaleY: sc * 1.04, scaleX: sc * 0.96, angle: npc.flip ? -7 : 7, duration: 360, delay: phase, yoyo: true, repeat: -1, repeatDelay: 1700, ease: 'Cubic.out' })
+		tweens.push(scene.tweens.add({ targets: spr, scaleY: sc * 1.04, scaleX: sc * 0.96, angle: npc.flip ? -7 : 7, duration: 360, delay: phase, yoyo: true, repeat: -1, repeatDelay: 1700, ease: 'Cubic.out' }))
+	} else if (act === 'vendor') {
+		tweens.push(scene.tweens.add({ targets: spr, scaleY: sc * 1.035, angle: npc.flip ? -3 : 3, duration: 1350, delay: phase, yoyo: true, repeat: -1, ease: 'Sine.inOut' }))
+	} else if (act === 'sweep') {
+		tweens.push(scene.tweens.add({ targets: spr, angle: npc.flip ? -6 : 6, scaleX: sc * 1.02, duration: 680, delay: phase, yoyo: true, repeat: -1, ease: 'Sine.inOut' }))
+	} else if (act === 'read') {
+		tweens.push(scene.tweens.add({ targets: spr, scaleY: sc * 0.98, angle: npc.flip ? -2 : 2, duration: 1800, delay: phase, yoyo: true, repeat: -1, ease: 'Sine.inOut' }))
+	} else if (act === 'campfire') {
+		tweens.push(scene.tweens.add({ targets: spr, scaleY: sc * 0.96, scaleX: sc * 1.02, duration: 1450, delay: phase, yoyo: true, repeat: -1, ease: 'Sine.inOut' }))
 	} else if (act === 'forge') {
-		scene.tweens.add({ targets: spr, angle: npc.flip ? -10 : 10, scaleY: sc * 0.93, duration: 220, delay: phase, yoyo: true, repeat: -1, repeatDelay: 1100, ease: 'Expo.in' })
-		const forgeSpark = () => {
-			if (!scene.sys?.isActive?.()) return
-			if (Math.abs(scene.cameras.main.scrollX + 640 - npc.x) < 760) {
-				for (let i = 0; i < 3; i++) {
-					const spk = scene.add.circle(npc.x + (npc.flip ? -14 : 14), npc.y - 28, 2.5, 0xfef08a, 0.95).setBlendMode(Phaser.BlendModes.ADD).setDepth(npc.y + 12)
-					scene.tweens.add({ targets: spk, x: spk.x + (Math.random() - 0.5) * 34, y: spk.y - 16 - Math.random() * 18, alpha: 0, duration: 480, onComplete: () => spk.destroy() })
-				}
-			}
-			scene.time.delayedCall(1320, forgeSpark)
-		}
-		scene.time.delayedCall(phase, forgeSpark)
-	} else if (act === 'harvest' || act === 'mine') {
-		scene.tweens.add({ targets: spr, angle: npc.flip ? -11 : 11, scaleY: sc * 0.94, duration: 310, delay: phase, yoyo: true, repeat: -1, repeatDelay: 1200, ease: 'Sine.inOut' })
-		if (act === 'mine') {
-			const chip = () => {
+		tweens.push(scene.tweens.add({ targets: spr, angle: npc.flip ? -10 : 10, scaleY: sc * 0.93, duration: 220, delay: phase, yoyo: true, repeat: -1, repeatDelay: 1100, ease: 'Expo.in' }))
+		const forgeTimer = scene.time.addEvent({
+			delay: 1320,
+			loop: true,
+			callback: () => {
 				if (!scene.sys?.isActive?.()) return
 				if (Math.abs(scene.cameras.main.scrollX + 640 - npc.x) < 760) {
-					const gl = scene.add.circle(npc.x + 12, npc.y - 16, 3, 0x67e8f9, 0.92).setBlendMode(Phaser.BlendModes.ADD).setDepth(npc.y + 12)
-					scene.tweens.add({ targets: gl, x: gl.x + 16, y: gl.y - 18, alpha: 0, duration: 500, onComplete: () => gl.destroy() })
+					for (let i = 0; i < 3; i++) {
+						const spk = scene.add.circle(npc.x + (npc.flip ? -14 : 14), npc.y - 28, 2.5, 0xfef08a, 0.95).setBlendMode(Phaser.BlendModes.ADD).setDepth(npc.y + 12)
+						scene.tweens.add({ targets: spk, x: spk.x + (Math.random() - 0.5) * 34, y: spk.y - 16 - Math.random() * 18, alpha: 0, duration: 480, onComplete: () => spk.destroy() })
+					}
 				}
-				scene.time.delayedCall(1510, chip)
-			}
-			scene.time.delayedCall(phase, chip)
+			},
+		})
+		timers.push(forgeTimer)
+	} else if (act === 'harvest' || act === 'mine') {
+		tweens.push(scene.tweens.add({ targets: spr, angle: npc.flip ? -11 : 11, scaleY: sc * 0.94, duration: 310, delay: phase, yoyo: true, repeat: -1, repeatDelay: 1200, ease: 'Sine.inOut' }))
+		if (act === 'mine') {
+			const mineTimer = scene.time.addEvent({
+				delay: 1510,
+				loop: true,
+				callback: () => {
+					if (!scene.sys?.isActive?.()) return
+					if (Math.abs(scene.cameras.main.scrollX + 640 - npc.x) < 760) {
+						const gl = scene.add.circle(npc.x + 12, npc.y - 16, 3, 0x67e8f9, 0.92).setBlendMode(Phaser.BlendModes.ADD).setDepth(npc.y + 12)
+						scene.tweens.add({ targets: gl, x: gl.x + 16, y: gl.y - 18, alpha: 0, duration: 500, onComplete: () => gl.destroy() })
+					}
+				},
+			})
+			timers.push(mineTimer)
 		}
 	} else if (act === 'fish') {
-		scene.tweens.add({ targets: spr, angle: npc.flip ? -5 : 5, duration: 1500, delay: phase, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
+		tweens.push(scene.tweens.add({ targets: spr, angle: npc.flip ? -5 : 5, duration: 1500, delay: phase, yoyo: true, repeat: -1, ease: 'Sine.inOut' }))
 	} else if (act === 'mage') {
-		scene.tweens.add({ targets: spr, y: npc.y - 8, duration: 1700, delay: phase, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
-	} else if (act === 'patrol' && npc.dx) {
-		scene.tweens.add({
+		tweens.push(scene.tweens.add({ targets: spr, y: npc.y - 8, duration: 1700, delay: phase, yoyo: true, repeat: -1, ease: 'Sine.inOut' }))
+	} else if ((act === 'patrol' || act === 'water_carry') && (npc.dx || act === 'water_carry')) {
+		const walkDx = npc.dx ?? 88
+		const walkE = sheetCfg?.anims?.walk_E?.key
+		const walkW = sheetCfg?.anims?.walk_W?.key
+		const hasWalkAnims = Boolean(walkE && walkW && scene.anims.exists(walkE) && scene.anims.exists(walkW))
+		if (hasWalkAnims) spr.play(walkDx >= 0 ? walkE : walkW)
+		tweens.push(scene.tweens.add({
 			targets: [spr, sh],
-			x: `+=${npc.dx}`,
-			duration: npc.duration || 3600,
+			x: `+=${walkDx}`,
+			duration: npc.duration || (act === 'water_carry' ? 4200 : 3600),
 			delay: phase * 0.4,
 			yoyo: true,
 			repeat: -1,
 			ease: 'Sine.inOut',
-			onYoyo: () => spr.setFlipX?.(!npc.flip),
-			onRepeat: () => spr.setFlipX?.(Boolean(npc.flip)),
-		})
+			onYoyo: () => {
+				if (hasWalkAnims) spr.play(walkDx >= 0 ? walkW : walkE)
+				else spr.setFlipX?.(!npc.flip)
+			},
+			onRepeat: () => {
+				if (hasWalkAnims) spr.play(walkDx >= 0 ? walkE : walkW)
+				else spr.setFlipX?.(Boolean(npc.flip))
+			},
+		}))
+		if (!hasWalkAnims) {
+			tweens.push(scene.tweens.add({
+				targets: spr,
+				y: npc.y - (act === 'water_carry' ? 3.5 : 3),
+				duration: act === 'water_carry' ? 320 : 270,
+				yoyo: true,
+				repeat: -1,
+				ease: 'Sine.inOut',
+			}))
+		}
 	} else if (act === 'fly' && npc.dx) {
 		sh?.setAlpha?.(0.32)
-		scene.tweens.add({ targets: [spr, sh], x: `+=${npc.dx}`, duration: npc.duration || 4800, yoyo: true, repeat: -1, ease: 'Sine.inOut', onYoyo: () => spr.setFlipX?.(!npc.flip), onRepeat: () => spr.setFlipX?.(Boolean(npc.flip)) })
-		scene.tweens.add({ targets: spr, y: npc.y - 14, duration: 1600, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
+		tweens.push(scene.tweens.add({ targets: [spr, sh], x: `+=${npc.dx}`, duration: npc.duration || 4800, yoyo: true, repeat: -1, ease: 'Sine.inOut', onYoyo: () => spr.setFlipX?.(!npc.flip), onRepeat: () => spr.setFlipX?.(Boolean(npc.flip)) }))
+		tweens.push(scene.tweens.add({ targets: spr, y: npc.y - 14, duration: 1600, yoyo: true, repeat: -1, ease: 'Sine.inOut' }))
 	} else {
-		scene.tweens.add({ targets: spr, scaleY: sc * 1.03, duration: 1700, delay: phase, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
+		tweens.push(scene.tweens.add({ targets: spr, scaleY: sc * 1.03, duration: 1700, delay: phase, yoyo: true, repeat: -1, ease: 'Sine.inOut' }))
 	}
 
-	if (!npc.dialog && !npc.onTrigger) return spr
+	const cullObjs = [spr, sh]
+	if (!scene.__livingNpcRoster) scene.__livingNpcRoster = []
+	scene.__livingNpcRoster.push({ id: npc.id || `npc_${npc.x}_${npc.y}`, skin: texKey || sheetCfg?.key || animCfg?.key || 'unknown', action: act, x: npc.x, y: npc.y })
+
+	if (!npc.dialog && !npc.onTrigger) {
+		registerCullable(scene, { getX: () => spr.x, objs: cullObjs, tweens, sprites: [spr], timers })
+		return spr
+	}
 
 	const trigger = npc.onTrigger || (() => {
 		const portraitPath = (npc.v3Key && SAMPLE_ASSETS.v3Npc?.[npc.v3Key]) || (npc.key && SAMPLE_ASSETS.npcStand?.[npc.key]) || sheetCfg?.path
@@ -518,13 +679,13 @@ export function spawnActionNpc(scene, npc) {
 		})
 	})
 
-	scene.addInteractable({
+	const inter = scene.addInteractable({
 		id: npc.id || `npc_${npc.x}_${npc.y}`,
 		x: npc.x,
 		y: npc.y,
 		radius: npc.radius ?? 86,
 		label: npc.hideLabel ? '' : npc.name,
-		labelOffset: npc.labelOffset ?? 72,
+		labelOffset: npc.labelOffset ?? 84,
 		labelColor: '#fde68a',
 		prompt: npc.prompt ?? `[E] hoặc Click: ${npc.name}`,
 		ringColor: npc.ringColor ?? 0xfbbf24,
@@ -532,6 +693,9 @@ export function spawnActionNpc(scene, npc) {
 		sprite: spr,
 		onTrigger: trigger,
 	})
+	if (inter.ringObj) cullObjs.push(inter.ringObj)
+	if (inter.labelObj) cullObjs.push(inter.labelObj)
+	registerCullable(scene, { getX: () => spr.x, objs: cullObjs, tweens, sprites: [spr], timers })
 	return spr
 }
 
@@ -747,6 +911,11 @@ export function spawnScenicPatrol(scene, { zoneKey, monsterId, monsterObj = null
 		}
 		if (!scene.__patrolReactors) scene.__patrolReactors = []
 		scene.__patrolReactors.push(reactFn)
+		registerCullable(scene, {
+			getX: () => spr.x,
+			objs: [spr, sh, tag, it.ringObj].filter(Boolean),
+			sprites: useAnimIdle ? [spr] : [],
+		})
 	}
 
 	if (animIdleKey && scene.anims.exists(animIdleKey)) {
@@ -799,13 +968,55 @@ export function updateScenicScene(scene, delta) {
 		if (p.spr.x < -12) p.spr.x = 1290
 		if (p.spr.x > 1290) p.spr.x = -10
 	}
-	// Camera Culling cho toàn bộ vòng lặp VFX pixelfx
-	const cx0 = (scene.cameras?.main?.scrollX ?? 0) - 240
-	const cx1 = cx0 + 1760
+	// Camera Culling chặt chẽ cho toàn bộ VFX pixelfx + NPC + thú nuôi + cờ + khói + quái ngoài màn hình
+	const cx0 = (scene.cameras?.main?.scrollX ?? 0) - 220
+	const cx1 = cx0 + 1720
+	let cullTotal = 0
+	let cullVis = 0
 	for (const fx of scene.__pixelfxLoops || []) {
+		cullTotal++
 		const vis = fx.x >= cx0 && fx.x <= cx1
-		if (fx.sp.visible !== vis) fx.sp.setVisible(vis)
+		if (vis) cullVis++
+		if (fx.sp.visible !== vis) {
+			fx.sp.setVisible(vis)
+			if (vis) fx.sp.anims?.resume?.()
+			else fx.sp.anims?.pause?.()
+		}
 	}
+	for (const c of scene.cullables || []) {
+		cullTotal++
+		const wx = c.getX ? c.getX() : c.x
+		const vis = wx >= cx0 && wx <= cx1
+		if (vis) cullVis++
+		if (c.lastVis !== vis) {
+			c.lastVis = vis
+			if (c.objs) {
+				for (const o of c.objs) {
+					if (o && o.active !== false && typeof o.setVisible === 'function') o.setVisible(vis)
+				}
+			}
+			if (c.tweens) {
+				for (const tw of c.tweens) {
+					if (!tw) continue
+					if (vis) tw.resume?.()
+					else tw.pause?.()
+				}
+			}
+			if (c.sprites) {
+				for (const sp of c.sprites) {
+					if (!sp || !sp.anims) continue
+					if (vis) sp.anims.resume?.()
+					else sp.anims.pause?.()
+				}
+			}
+			if (c.timers) {
+				for (const tm of c.timers) {
+					if (tm) tm.paused = !vis
+				}
+			}
+		}
+	}
+	scene.__cullingStats = { total: cullTotal, visible: cullVis, culled: cullTotal - cullVis }
 	if (scene.isTransitioning || !scene.player) return
 
 	let ix = 0, iy = 0

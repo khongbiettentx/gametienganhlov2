@@ -7,6 +7,10 @@ import {
 	spawnActionNpc,
 	spawnScenicPatrol,
 	spawnPixelfxLoop,
+	spawnVillagePet,
+	spawnAmbientSmoke,
+	spawnAmbientBanner,
+	spawnScenicJumpingKoi,
 	updateScenicScene,
 } from './ScenicMapBase.js'
 
@@ -25,9 +29,15 @@ export default class TangKinhCacScene extends Phaser.Scene {
 			mapKey: MAP.key,
 			mapPath: MAP.path,
 			vfxKeys: ['waterfall', 'whirlpool', 'spirit_flame', 'ripples'],
-			v3NpcKeys: ['fisherman', 'tea_vendor', 'mage'],
+			v3NpcKeys: ['fisherman', 'tea_vendor', 'mage', 'chess_elder'],
 			v3WildKeys: ['lake_crab', 'water_wraith'],
 			v3BossKeys: ['moon_dragon'],
+			extraSheets: ['tieu_thuong'],
+			extraNpcStand: [
+				'tk_npc_thuthu_s', 'tk_npc_tieudong_s', 'tk_npc_laochep_s', 'tk_npc_hocgia_s', 'tk_npc_baquet_s',
+				'vil_npc_scholar_s', 'vil_npc_peach_maiden_s', 'vil_npc_soup_vendor_s', 'vil_npc_peddler_s',
+				'hn_npc_thuy_linh_co',
+			],
 		})
 	}
 
@@ -107,20 +117,42 @@ export default class TangKinhCacScene extends Phaser.Scene {
 			})
 		}
 
-		// NPCs
+		// 16 NPC sống động Phố Kênh Trăng Tròn & Đảo Liễu (12+ ngoại hình riêng, M7)
 		spawnActionNpc(this, {
-			id: 'hn_reader', v3Key: 'mage', name: 'Thủ Thư Tàng Kinh', x: 560, y: 420, scale: 0.64,
+			id: 'hn_reader', v3Key: 'mage', action: 'read', name: 'Thủ Thư Tàng Kinh', x: 560, y: 420,
 			prompt: '[E] hoặc Click: Luyện Đọc Cổ Ngữ (Reading)',
 			onTrigger: () => this.openReading(),
 		})
+		spawnActionNpc(this, { id: 'hn_thuthu', key: 'tk_npc_thuthu_s', action: 'read', x: 425, y: 430, hideLabel: true })
+		spawnActionNpc(this, { id: 'hn_tieudong', key: 'tk_npc_tieudong_s', action: 'sweep', x: 645, y: 455, hideLabel: true })
+		spawnActionNpc(this, { id: 'hn_laochep', key: 'tk_npc_laochep_s', action: 'read', x: 485, y: 385, hideLabel: true })
+		spawnActionNpc(this, { id: 'hn_hocgia', key: 'tk_npc_hocgia_s', action: 'read', x: 705, y: 420, hideLabel: true })
+		spawnActionNpc(this, { id: 'hn_baquet', key: 'tk_npc_baquet_s', action: 'sweep', x: 380, y: 505, hideLabel: true })
+		spawnActionNpc(this, { id: 'hn_scholar', key: 'vil_npc_scholar_s', action: 'read', x: 760, y: 490, hideLabel: true })
 		spawnActionNpc(this, {
-			id: 'hn_vendor', v3Key: 'tea_vendor', name: 'Quán Đêm Bến Trăng', x: 830, y: 465, scale: 0.60,
+			id: 'hn_vendor', v3Key: 'tea_vendor', action: 'vendor', name: 'Quán Đêm Bến Trăng', x: 830, y: 465,
 			dialog: 'Mặt trăng tròn soi rõ Thủy Cung bên kia đầm sen — ghé thuyền chèo qua cho nhanh nhé!',
 		})
+		spawnActionNpc(this, { id: 'hn_soup', key: 'vil_npc_soup_vendor_s', action: 'vendor', x: 930, y: 455, hideLabel: true })
+		spawnActionNpc(this, { id: 'hn_peddler', key: 'vil_npc_peddler_s', action: 'patrol', dx: 82, duration: 4200, x: 620, y: 525, hideLabel: true })
+		spawnActionNpc(this, { id: 'hn_water', key: 'vil_npc_peach_maiden_s', action: 'water_carry', dx: 105, duration: 4500, x: 1040, y: 470, hideLabel: true })
+		spawnActionNpc(this, { id: 'hn_merchant', sheetKey: 'tieu_thuong', action: 'patrol', dx: -85, duration: 4400, x: 880, y: 520, hideLabel: true })
+		spawnActionNpc(this, { id: 'hn_elder', v3Key: 'chess_elder', action: 'breathe', x: 315, y: 465, hideLabel: true })
+		spawnActionNpc(this, { id: 'hn_spirit', key: 'hn_npc_thuy_linh_co', action: 'mage', x: 3440, y: 485, hideLabel: true })
 		spawnActionNpc(this, {
-			id: 'hn_fish_1', v3Key: 'fisherman', action: 'fish', name: 'Ngư Ông Hồ Nguyệt', x: 3550, y: 635, scale: 0.62,
+			id: 'hn_fish_1', v3Key: 'fisherman', action: 'fish', name: 'Ngư Ông Hồ Nguyệt', x: 3550, y: 635,
 			dialog: 'Dưới vòng xoáy 8 trụ cổ ngữ là Nguyệt Giao Long. Hãy đề phòng sóng nước!',
 		})
+		spawnActionNpc(this, { id: 'hn_fish_2', v3Key: 'fisherman', action: 'fish', x: 1210, y: 540, flip: true, hideLabel: true })
+
+		// Cá koi nhảy, hạc trắng, cáo linh, khói quán đêm & cờ Bến Trăng
+		spawnScenicJumpingKoi(this, 1340, 560, 400, 0.72)
+		spawnScenicJumpingKoi(this, 2240, 540, 1200, 0.68)
+		spawnScenicJumpingKoi(this, 3680, 595, 900, 0.74)
+		spawnVillagePet(this, { petKey: 'pet_fox', x: 520, y: 515, dx: 76, duration: 3900 })
+		spawnVillagePet(this, { petKey: 'pet_crane', x: 1080, y: 245, dx: 150, duration: 5200, scale: 1.06, fly: true })
+		spawnAmbientSmoke(this, 830, 385, { color: 0xbae6fd, radius: 7, height: 48 })
+		spawnAmbientBanner(this, 560, 345, { color: 0x0369a1, accent: 0x7dd3fc })
 
 		// Quái vật & Boss đúng video ho nguyet.mp4
 		spawnScenicPatrol(this, { zoneKey: 'tang_kinh_cac', monsterObj: V3_VIDEO_ROSTER.lake_crab, x: 1860, y: 505, dx: 48, scale: 0.58, safePos: { x: 490, y: 485 } })
