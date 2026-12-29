@@ -422,6 +422,28 @@ export const SAMPLE_ASSETS = {
 				death: { path: 'assets/sheets/monsters/water_wraith/death.png', frames: 6, fps: 9, repeat: 0 },
 			},
 		},
+		snow_wolf: {
+			frameWidth: 64,
+			frameHeight: 64,
+			states: {
+				idle: { path: 'assets/sheets/monsters/snow_wolf/idle.png', frames: 4, fps: 6, repeat: -1 },
+				walk: { path: 'assets/sheets/monsters/snow_wolf/walk.png', frames: 5, fps: 10, repeat: -1 },
+				attack: { path: 'assets/sheets/monsters/snow_wolf/attack.png', frames: 6, fps: 12, repeat: 0 },
+				hit: { path: 'assets/sheets/monsters/snow_wolf/hit.png', frames: 2, fps: 10, repeat: 0 },
+				death: { path: 'assets/sheets/monsters/snow_wolf/death.png', frames: 6, fps: 9, repeat: 0 },
+			},
+		},
+		ice_golem: {
+			frameWidth: 64,
+			frameHeight: 64,
+			states: {
+				idle: { path: 'assets/sheets/monsters/ice_golem/idle.png', frames: 4, fps: 6, repeat: -1 },
+				walk: { path: 'assets/sheets/monsters/ice_golem/walk.png', frames: 6, fps: 9, repeat: -1 },
+				attack: { path: 'assets/sheets/monsters/ice_golem/attack.png', frames: 6, fps: 11, repeat: 0 },
+				hit: { path: 'assets/sheets/monsters/ice_golem/hit.png', frames: 2, fps: 10, repeat: 0 },
+				death: { path: 'assets/sheets/monsters/ice_golem/death.png', frames: 6, fps: 8, repeat: 0 },
+			},
+		},
 		boss_bandit_lord: {
 			frameWidth: 128,
 			frameHeight: 128,
