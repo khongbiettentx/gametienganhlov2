@@ -188,11 +188,20 @@ export default class MaVucScene extends Phaser.Scene {
 		const bFurn = getBuildingDef('ma_vuc', 'mv_furnace_big');
 		const bCitadel = getBuildingDef('ma_vuc', 'mv_citadel_boss');
 
-		// mv_gate: Cổng Đổ Nát + cổng về Tuyết Sơn trên mép Tây sân
+		// mv_gate: Cổng Đổ Nát — tường thành đá tối đổ nát + chậu lửa cháy & cờ rách đỏ
 		const backPos = { x: byId('mv_gate').courtyard.x0 + 160, y: hGate.y - 220 };
 		addGrandPortal(this, { x: backPos.x, y: backPos.y, texKey: 'portal_grand_jade', tint: 0x38bdf8, scale: 0.9, label: '❄️ Về Tuyết Sơn', prompt: '[E] Quay lại Tuyết Sơn', colliderMode: 'topleft', onTrigger: () => this.goToTuyetSon() });
 		this.addProp(bCampN.x, bCampN.y, 'mv_str_camp', 1.1, 96, 40, 60);
 		this.addProp(hGate.x, hGate.y - 165, 'lm_bonfire', 1.05, 46, 22, 32);
+		for (const side of [-1, 1]) {
+			if (this.textures.exists('ow_wall_ruin')) {
+				this.addProp(hGate.x + side * 268, hGate.y - 180, 'ow_wall_ruin', 1.05, 58, 22, 46);
+			}
+			this.addBrazierWithFire(hGate.x + side * 148, hGate.y - 110, 0.86);
+		}
+		if (this.textures.exists('mv_prop_co_rach')) {
+			this.addProp(hGate.x - 168, hGate.y - 24, 'mv_prop_co_rach', 0.96, 18, 12, 22);
+		}
 
 		// mv_village: Làng Cháy (đọc tọa độ từ WORLD_EXPANSION!)
 		this.addProp(bBurnt1.x, bBurnt1.y, 'mv_prop_nha_chay', 1.1, 84, 36, 54);
@@ -210,7 +219,50 @@ export default class MaVucScene extends Phaser.Scene {
 			this.cullableAnims?.push?.(ft1);
 		}
 
-		// mv_hall: Điện Ma Long hắc diện thạch đỉnh nhọn cực đồ sộ!
+		// mv_hall: Đấu trường Boss HÌNH TRÒN đá đen viền vòng Cổ Ngữ đỏ phát sáng + 4 chậu lửa & bia đá cổ nghiêng!
+		const arenaX = bCitadel.x;
+		const arenaY = bCitadel.y + 188;
+		const arenaG = this.add.graphics().setDepth(4.5);
+		arenaG.fillStyle(0x1e161a, 0.95);
+		arenaG.fillEllipse(arenaX, arenaY, 424, 244);
+		arenaG.lineStyle(5, 0xf43f5e, 0.85);
+		arenaG.strokeEllipse(arenaX, arenaY, 396, 226);
+		arenaG.lineStyle(2, 0xfda4af, 0.65);
+		arenaG.strokeEllipse(arenaX, arenaY, 356, 200);
+		// Ngôi sao / ấn pháp cổ ngữ đen đỏ ở tâm đấu trường Boss
+		arenaG.lineStyle(3, 0x9f1239, 0.72);
+		for (let i = 0; i < 8; i++) {
+			const a0 = (i / 8) * Math.PI * 2;
+			const a1 = ((i + 3) / 8) * Math.PI * 2;
+			arenaG.beginPath();
+			arenaG.moveTo(arenaX + Math.cos(a0) * 108, arenaY + Math.sin(a0) * 62);
+			arenaG.lineTo(arenaX + Math.cos(a1) * 108, arenaY + Math.sin(a1) * 62);
+			arenaG.strokePath();
+		}
+		this.cullables.push(arenaG);
+		const runeGlow = this.add.ellipse(arenaX, arenaY, 410, 234, 0xf43f5e, 0.14).setBlendMode(Phaser.BlendModes.ADD).setDepth(4.6);
+		this.tweens.add({ targets: runeGlow, alpha: 0.30, duration: 1500, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+		this.cullables.push(runeGlow);
+		// 4 chậu lửa rực cháy quanh mép đấu trường tròn
+		for (const [ox, oy] of [[-174, -68], [174, -68], [-164, 72], [164, 72]]) {
+			this.addBrazierWithFire(arenaX + ox, arenaY + oy, 0.82);
+		}
+		// Bia đá cổ ngữ đen nghiêng đổ dọc lối vào từ cầu đá dung nham tới đấu trường Boss
+		const steleKey = this.textures.exists('vid_mv_rune_stele') ? 'vid_mv_rune_stele' : 'mv_prop_bia_ma';
+		if (this.textures.exists(steleKey)) {
+			for (const [sx, sy, ang, sc] of [
+				[7820, 5670, -10, 0.84],
+				[7980, 5940, 12, 0.90],
+				[8080, 5640, 7, 0.78],
+				[6260, 7120, -14, 0.80],
+				[6720, 7090, 9, 0.82],
+			]) {
+				addContactShadow(this, sx, sy - 2, 54, 15, sy - 3);
+				const st = this.add.image(sx, sy, steleKey).setOrigin(0.5, 1).setScale(sc).setAngle(ang).setDepth(sy);
+				this.cullables.push(st);
+			}
+		}
+
 		this.addPortalVfx(bCitadel.x, bCitadel.y + 40, 0xef4444, 1.2);
 		const citadelKey = this.textures.exists('grand_mv_citadel') ? 'grand_mv_citadel' : 'demon_altar';
 		const bossAltar = this.addProp(bCitadel.x, bCitadel.y, citadelKey, 1.16, 138, 52, 92);

@@ -119,10 +119,7 @@ export default class ChunkManager {
 	}
 
 	riverCenterX(river, wy) {
-		if (this.zoneKey === 'truc_lam') {
-			return river.x + Math.sin(wy * 0.0020) * 16 + Math.sin(wy * 0.0046) * 7
-		}
-		return river.x + Math.sin(wy * 0.0022) * 10
+		return river.x + Math.sin(wy * 0.0020) * 16 + Math.sin(wy * 0.0046) * 7
 	}
 
 	isOnRoad(wx, wy, pad = null) {
@@ -232,53 +229,47 @@ export default class ChunkManager {
 	}
 
 	getTileIdAt(wx, wy) {
-		if (this.zoneKey === 'truc_lam') {
-			// 1. Nền tile chỉ dùng 3 sắc độ cỏ rêu/lá trúc đồng điệu (0, 1, 2) + nước 4 lùi sâu bên trong dải bờ cong vẽ mượt
-			//    => XÓA 100% mọi vết bậc thang/đường cắt 32×32 cứng trên toàn bản đồ Trúc Lâm!
-			for (const river of this.rivers) {
-				const rx = this.riverCenterX(river, wy)
-				const modHw = river.halfW + Math.sin(wy * 0.009) * 10 + Math.cos(wy * 0.019) * 5
-				if (Math.abs(wx - rx) <= Math.max(24, modHw - 12)) return this.tiles.water
-			}
-			const f1 = Math.sin(wx * 0.0045 + wy * 0.0031) * Math.cos(wy * 0.0042 - wx * 0.0023)
-			const f2 = (hashSeed(this.seed + 31, Math.floor(wx / 64), Math.floor(wy / 64)) % 100) / 100
-			if (f1 > 0.28 || (f1 > 0.08 && f2 > 0.68)) return this.tiles.leaf ?? 2
-			if (f1 < -0.18 || f2 < 0.34) return this.tiles.alt ?? 1
-			return this.tiles.base
-		}
-
-		// 1. Sông dọc thẳng gọn có bờ — LUÔN chảy liên tục NGAY DƯỚI mọi cây cầu (không ngắt nước dưới cầu!)
+		// Nền tilemap hữu cơ cho CẢ 6 VÙNG: chỉ hòa 3 sắc độ [0, 1, 2] + nước 4 lùi sâu -12px bên trong dải bờ cong
+		// => XÓA 100% vết bậc thang/đường cắt 32×32 cứng trên toàn lục địa!
 		for (const river of this.rivers) {
 			const rx = this.riverCenterX(river, wy)
-			const distR = Math.abs(wx - rx)
-			if (distR <= river.halfW) return this.tiles.water
-			if (distR <= river.halfW + 32) return this.tiles.bank
+			const modHw = river.halfW + Math.sin(wy * 0.009) * 10 + Math.cos(wy * 0.019) * 5
+			if (Math.abs(wx - rx) <= Math.max(24, modHw - 12)) return this.tiles.water
 		}
-
-		// 2. Sân gạch/đá hình chữ nhật bo viền sắc nét (chừa ô trống tại giao điểm đường trục)
-		for (let i = 0; i < this.allPlazas.length; i++) {
-			const c = this.allPlazas[i]
-			if (wx >= c.x0 && wx <= c.x1 && wy >= c.y0 && wy <= c.y1) {
-				if (c.medallion && this.tiles.plazaCenter != null) {
-					if (Math.abs(wx - c.medallion.x) <= 48 && Math.abs(wy - c.medallion.y) <= 48) {
-						return this.tiles.plazaCenter
+		// Tàng Kinh Các · Hồ Nguyệt: CHỈ giữ sàn gỗ nâu trong 3 sảnh trong nhà (tk_lobby, tk_east_wing, tk_west_wing);
+		// quanh vùng Hồ Nguyệt giữ 100% nền cỏ rêu / bờ cát ẩm!
+		if (this.zoneKey === 'tang_kinh_cac') {
+			for (let i = 0; i < this.courtyards.length; i++) {
+				const c = this.courtyards[i]
+				if (c.id === 'tk_lobby' || c.id === 'tk_east_wing' || c.id === 'tk_west_wing') {
+					const pad = 28
+					if (wx >= c.x0 + pad && wx <= c.x1 - pad && wy >= c.y0 + pad && wy <= c.y1 - pad) {
+						return this.tiles.indoorWood ?? 5
 					}
 				}
-				const onRim = (wx - c.x0 < 32 || c.x1 - wx < 32 || wy - c.y0 < 32 || c.y1 - wy < 32)
-				if (onRim && this.tiles.plazaBorder != null && !this.isOnRoad(wx, wy, this.roadHalfW - 4)) {
-					return this.tiles.plazaBorder
-				}
-				return this.tiles.plaza
 			}
 		}
-
-		// 3. Đường trục vuông góc liền mạch (rộng 144px, không đứt đoạn, không nhiễu lỗ)
-		if (this.isOnRoad(wx, wy, this.roadHalfW)) {
-			return this.tiles.road
-		}
-
-		// 4. Nền cỏ / đất / tuyết đồng nhất SẠCH SẼ (không vá vụn)
+		const f1 = Math.sin(wx * 0.0045 + wy * 0.0031) * Math.cos(wy * 0.0042 - wx * 0.0023)
+		const f2 = (hashSeed(this.seed + 31, Math.floor(wx / 64), Math.floor(wy / 64)) % 100) / 100
+		if (f1 > 0.28 || (f1 > 0.08 && f2 > 0.68)) return this.tiles.leaf ?? 2
+		if (f1 < -0.18 || f2 < 0.34) return this.tiles.alt ?? 1
 		return this.tiles.base
+	}
+
+	ensureRadialCaveTexture() {
+		const key = 'ow_radial_cave_mist'
+		if (this.scene.textures.exists(key)) return key
+		const tex = this.scene.textures.createCanvas(key, 256, 256)
+		const ctx = tex.context
+		const grad = ctx.createRadialGradient(128, 128, 10, 128, 128, 126)
+		grad.addColorStop(0.0, 'rgba(18, 25, 25, 0.78)')
+		grad.addColorStop(0.38, 'rgba(22, 31, 31, 0.56)')
+		grad.addColorStop(0.68, 'rgba(26, 36, 36, 0.28)')
+		grad.addColorStop(1.0, 'rgba(26, 36, 36, 0)')
+		ctx.fillStyle = grad
+		ctx.fillRect(0, 0, 256, 256)
+		tex.refresh()
+		return key
 	}
 
 	drawTrucLamOrganicOverlays(originX, originY) {
@@ -479,23 +470,18 @@ export default class ChunkManager {
 			}
 		}
 
-		// 5. Điểm nhấn sinh cảnh: Hang Yêu Thú, Động Phủ Vô Danh (5 lớp feathered alpha mềm) & Bãi Đá Linh (4 lớp đá rêu)
+		// 5. Điểm nhấn sinh cảnh: Hang Yêu Thú, Động Phủ Vô Danh (texture radial gradient mượt — hết vòng đồng tâm!) & Bãi Đá Linh
 		const cavePools = [
 			{ x: 6940, y: 7340, rx: 225, ry: 158 },
 			{ x: 5220, y: 4780, rx: 245, ry: 170 },
 		]
+		const caveTex = this.ensureRadialCaveTexture()
 		for (const cp of cavePools) {
-			if (cp.x + cp.rx * 1.65 < cx0 || cp.x - cp.rx * 1.65 > cx1 || cp.y + cp.ry * 1.65 < cy0 || cp.y - cp.ry * 1.65 > cy1) continue
-			for (const [sc, col, a] of [
-				[1.55, 0x222c2b, 0.14],
-				[1.32, 0x1e2827, 0.22],
-				[1.10, 0x1b2424, 0.32],
-				[0.90, 0x192121, 0.44],
-				[0.72, 0x161d1d, 0.56],
-			]) {
-				g.fillStyle(col, a)
-				g.fillEllipse(cp.x, cp.y, cp.rx * 2 * sc, cp.ry * 2 * sc)
-			}
+			if (cp.x + cp.rx * 1.7 < cx0 || cp.x - cp.rx * 1.7 > cx1 || cp.y + cp.ry * 1.7 < cy0 || cp.y - cp.ry * 1.7 > cy1) continue
+			const img = this.scene.add.image(cp.x, cp.y, caveTex)
+				.setDisplaySize(cp.rx * 3.1, cp.ry * 3.1)
+				.setDepth(2.55)
+			if (this.__tempChunkObjs) this.__tempChunkObjs.push(img)
 			for (let k = 0; k < 20; k++) {
 				const ang = (k / 20) * Math.PI * 2 + 0.3
 				const rad = 68 + (k % 4) * 38
@@ -533,183 +519,221 @@ export default class ChunkManager {
 
 	drawChunkOverlays(originX, originY) {
 		if (this.zoneKey === 'truc_lam') return this.drawTrucLamOrganicOverlays(originX, originY)
-		const g = this.scene.add.graphics().setDepth(3)
+		const g = this.scene.add.graphics().setDepth(2.6)
 		const cx0 = originX
 		const cy0 = originY
 		const cx1 = originX + CHUNK_SIZE
 		const cy1 = originY + CHUNK_SIZE
-		const gf = ZONE_GROUND_FLORA[this.zoneKey] || ZONE_GROUND_FLORA.son_mon
 		const rng = mulberry32(hashSeed(this.seed + 7919, originX >> 10, originY >> 10))
 
-		// A. Viền mờ/loang tự nhiên (feathered alpha edge) + cỏ/rêu chen mép quanh từng sân gạch/đá (xóa đường cắt cứng!)
+		const PAL = {
+			son_mon: {
+				patchA: 0x4b7038, patchB: 0x8f7c58, specks: [0xfbcfe8, 0xfef08a, 0xffffff],
+				plaza: [0x587a40, 0x8b8068, 0xb6ad96, 0xc7beaa], plazaEdge: [0x4c743c, 0x7c8578, 0xfbcfe8],
+				road: [0x5b7640, 0x8b7450, 0xb39467, 0xc5a87a],
+				bankOuter: 0x466b3a, bankInner: 0x6b604b, waterShallow: 0x3a9ea0, waterDeep: 0x226973, waterHi: 0x99e6e0,
+				pebbleA: 0x929b91, pebbleB: 0x677068,
+			},
+			tang_kinh_cac: {
+				patchA: 0x26443b, patchB: 0x3f5e4e, specks: [0xa7f3d0, 0xfde68a, 0x67e8f9],
+				plaza: [0x2a483f, 0x4d6055, 0x6a7a70, 0x7d8b82], plazaEdge: [0x2b5546, 0x52655a, 0x6ee7b7],
+				road: [0x2c483d, 0x4f5c52, 0x6d7d72, 0x809085],
+				bankOuter: 0x26473d, bankInner: 0x3c4d44, waterShallow: 0x1e556b, waterDeep: 0x102e42, waterHi: 0x6ee7f8,
+				pebbleA: 0x5d726c, pebbleB: 0x3d4d49,
+			},
+			tuyet_son: {
+				patchA: 0xb9d0e2, patchB: 0xebf4fb, specks: [0xffffff, 0xe0f2fe, 0x93c5fd],
+				plaza: [0x8ea4b8, 0x9eb2c4, 0xc8daea, 0xdcebf7], plazaEdge: [0x6e859c, 0x94a3b8, 0xffffff],
+				road: [0x7e94aa, 0x8fa4b8, 0xa8bacb, 0xc0d0df],
+				bankOuter: 0x647d96, bankInner: 0x3f546a, waterShallow: 0x265d80, waterDeep: 0x112b40, waterHi: 0x9be2fb,
+				pebbleA: 0xcbd5e1, pebbleB: 0x64748b,
+			},
+			ma_vuc: {
+				patchA: 0x24191e, patchB: 0x472a28, specks: [0xf97316, 0xfbbf24, 0x991b1b],
+				plaza: [0x22171b, 0x36282e, 0x48393f, 0x56464c], plazaEdge: [0x2a1c21, 0x57332c, 0xf97316],
+				road: [0x261a1f, 0x3d2e34, 0x54444a, 0x655258],
+				bankOuter: 0x211519, bankInner: 0x4c1f1a, waterShallow: 0xe8590c, waterDeep: 0xfd7e14, waterHi: 0xffe066,
+				pebbleA: 0x3f3237, pebbleB: 0x59423e,
+			},
+			thien_gioi: {
+				patchA: 0xe0d2b4, patchB: 0xfffdf5, specks: [0xfef08a, 0xfbcfe8, 0xffffff],
+				plaza: [0xdfd5be, 0xd3c4a2, 0xf0e9d8, 0xf9f5eb], plazaEdge: [0xc9a24b, 0xe8dfc8, 0xfbcfe8],
+				road: [0xdccfb0, 0xe2d8c2, 0xf2ece0, 0xfbf8f0],
+				bankOuter: 0xf3ecda, bankInner: 0xddd0b4, waterShallow: 0x5bc4bf, waterDeep: 0x308e94, waterHi: 0xd9fbf5,
+				pebbleA: 0xfffdf5, pebbleB: 0xe6d8b9,
+			},
+		}
+		const pal = PAL[this.zoneKey] || PAL.son_mon
+
+		// 1. Mảng địa hình hữu cơ viền mềm trên bãi đất ngoài sông
+		for (let i = 0; i < 34; i++) {
+			const bx = cx0 + 32 + rng() * (CHUNK_SIZE - 64)
+			const by = cy0 + 32 + rng() * (CHUNK_SIZE - 64)
+			if (this.isInRiver(bx, by, 40)) continue
+			const rx = 28 + rng() * 38
+			const ry = 18 + rng() * 24
+			g.fillStyle(rng() < 0.5 ? pal.patchA : pal.patchB, this.zoneKey === 'thien_gioi' ? 0.28 : 0.20)
+			g.fillEllipse(bx, by, rx * 2, ry * 2)
+			if (this.zoneKey === 'ma_vuc' && rng() < 0.42) {
+				// Vết nứt dung nham mảnh phát sáng trên nền bazan
+				g.lineStyle(2.2, 0xf97316, 0.52)
+				g.beginPath()
+				g.moveTo(bx - 18, by - 4)
+				g.lineTo(bx - 2, by + 4)
+				g.lineTo(bx + 16, by - 6)
+				g.strokePath()
+			} else if (rng() < 0.58) {
+				const sc = pal.specks[Math.floor(rng() * pal.specks.length)]
+				for (let k = 0; k < 3; k++) {
+					g.fillStyle(sc, this.zoneKey === 'tuyet_son' ? 0.72 : 0.68)
+					g.fillCircle(bx + (rng() - 0.5) * 32, by + (rng() - 0.5) * 20, 2.0 + rng() * 1.2)
+				}
+			}
+		}
+
+		// 2. Sân các phân khu bo góc mềm feathered alpha (Tàng Kinh Các: 3 sảnh trong nhà dùng viền gỗ ấm, khu Hồ Nguyệt giữ bờ cỏ rêu!)
 		for (let i = 0; i < this.allPlazas.length; i++) {
 			const c = this.allPlazas[i]
-			if (c.x1 < cx0 - 24 || c.x0 > cx1 + 24 || c.y1 < cy0 - 24 || c.y0 > cy1 + 24) continue
-
-			const step = 32
-			// Viền Bắc & Nam
-			for (const [edgeY, outDir] of [[c.y0, -1], [c.y1, 1]]) {
-				if (edgeY < cy0 - 20 || edgeY > cy1 + 20) continue
-				const sx = Math.max(c.x0, cx0)
-				const ex = Math.min(c.x1, cx1)
-				for (let x = sx; x < ex; x += step) {
-					const mx = x + step * 0.5
-					if (this.isOnRoad(mx, edgeY + outDir * 16, this.roadHalfW - 2)) continue
-					const segW = Math.min(step, ex - x)
-					// 3 lớp loang alpha mềm hòa sân đá vào nền cỏ/tuyết/đất
-					g.fillStyle(gf.feather, 0.34)
-					g.fillRect(x, edgeY + (outDir > 0 ? -4 : 0), segW, 5)
-					g.fillStyle(gf.feather, 0.18)
-					g.fillRect(x, edgeY + (outDir > 0 ? 1 : -6), segW, 6)
-					g.fillStyle(gf.feather, 0.08)
-					g.fillRect(x, edgeY + (outDir > 0 ? 7 : -14), segW, 8)
-					// Cỏ rêu mọc chen mép đá tự nhiên
-					for (let k = 0; k < 3; k++) {
-						const gx = x + rng() * segW
-						const gy = edgeY + outDir * (-2 + rng() * 10)
-						g.fillStyle(rng() > 0.4 ? gf.edgeGrass[0] : gf.moss, 0.62)
-						g.fillRect(gx, gy, 3 + rng() * 3, 2 + rng() * 3)
-					}
-					if (rng() < 0.28) {
-						g.fillStyle(gf.flowers[Math.floor(rng() * gf.flowers.length)], 0.85)
-						g.fillCircle(x + rng() * segW, edgeY + outDir * (4 + rng() * 8), 2.2)
-					}
+			if (c.x1 < cx0 - 80 || c.x0 > cx1 + 80 || c.y1 < cy0 - 80 || c.y0 > cy1 + 80) continue
+			const w = c.x1 - c.x0
+			const h = c.y1 - c.y0
+			const isTkIndoor = this.zoneKey === 'tang_kinh_cac' && (c.id === 'tk_lobby' || c.id === 'tk_east_wing' || c.id === 'tk_west_wing')
+			const cols = isTkIndoor ? [0x3d2514, 0x5c3720, 0x76492a, 0x875634] : pal.plaza
+			const passes = [
+				{ inset: -14, rad: 96, col: cols[0], a: 0.24 },
+				{ inset: 10, rad: 84, col: cols[1], a: 0.36 },
+				{ inset: 32, rad: 72, col: cols[2], a: isTkIndoor ? 0.28 : 0.56 },
+				{ inset: 56, rad: 60, col: cols[3], a: isTkIndoor ? 0.14 : 0.42 },
+			]
+			for (const p of passes) {
+				const rw = Math.max(40, w - p.inset * 2)
+				const rh = Math.max(40, h - p.inset * 2)
+				g.fillStyle(p.col, p.a)
+				g.fillRoundedRect(c.x0 + p.inset, c.y0 + p.inset, rw, rh, Math.min(p.rad, rw * 0.42, rh * 0.42))
+			}
+			// Viền đá cẩm thạch mảnh / vết nứt dung nham / cỏ rêu quanh sân
+			if (this.zoneKey === 'thien_gioi') {
+				g.lineStyle(3.5, 0xc9a24b, 0.58)
+				g.strokeRoundedRect(c.x0 + 28, c.y0 + 28, Math.max(40, w - 56), Math.max(40, h - 56), 54)
+			}
+			if (this.zoneKey === 'ma_vuc') {
+				for (let k = 0; k < 5; k++) {
+					const fx = c.x0 + 80 + rng() * Math.max(20, w - 160)
+					const fy = c.y0 + 80 + rng() * Math.max(20, h - 160)
+					if (fx < cx0 - 40 || fx > cx1 + 40 || fy < cy0 - 40 || fy > cy1 + 40) continue
+					g.lineStyle(2.5, 0xff5a1f, 0.48)
+					g.beginPath()
+					g.moveTo(fx - 26, fy - 10)
+					g.lineTo(fx, fy + 6)
+					g.lineTo(fx + 28, fy - 12)
+					g.strokePath()
 				}
 			}
-			// Viền Tây & Đông
-			for (const [edgeX, outDir] of [[c.x0, -1], [c.x1, 1]]) {
-				if (edgeX < cx0 - 20 || edgeX > cx1 + 20) continue
-				const sy = Math.max(c.y0, cy0)
-				const ey = Math.min(c.y1, cy1)
-				for (let y = sy; y < ey; y += step) {
-					const my = y + step * 0.5
-					if (this.isOnRoad(edgeX + outDir * 16, my, this.roadHalfW - 2)) continue
-					const segH = Math.min(step, ey - y)
-					g.fillStyle(gf.feather, 0.34)
-					g.fillRect(edgeX + (outDir > 0 ? -4 : 0), y, 5, segH)
-					g.fillStyle(gf.feather, 0.18)
-					g.fillRect(edgeX + (outDir > 0 ? 1 : -6), y, 6, segH)
-					g.fillStyle(gf.feather, 0.08)
-					g.fillRect(edgeX + (outDir > 0 ? 7 : -14), y, 8, segH)
-					for (let k = 0; k < 3; k++) {
-						const gx = edgeX + outDir * (-2 + rng() * 10)
-						const gy = y + rng() * segH
-						g.fillStyle(rng() > 0.4 ? gf.edgeGrass[1] : gf.moss, 0.62)
-						g.fillRect(gx, gy, 2 + rng() * 3, 3 + rng() * 3)
-					}
-				}
+			for (let k = 0; k < 20; k++) {
+				const side = k % 4
+				const sx = side < 2 ? c.x0 + 26 + rng() * Math.max(10, w - 52) : (side === 2 ? c.x0 + 16 + rng() * 30 : c.x1 - 46 + rng() * 30)
+				const sy = side >= 2 ? c.y0 + 26 + rng() * Math.max(10, h - 52) : (side === 0 ? c.y0 + 16 + rng() * 28 : c.y1 - 44 + rng() * 28)
+				if (sx < cx0 - 20 || sx > cx1 + 20 || sy < cy0 - 20 || sy > cy1 + 20) continue
+				g.fillStyle(pal.plazaEdge[k % pal.plazaEdge.length], 0.44)
+				g.fillEllipse(sx, sy, 14 + rng() * 14, 8 + rng() * 8)
 			}
 		}
 
-		// B. Viền loang mềm + cỏ mọc chen hai bên mép đường trục (bỏ đường kẻ cứng!)
-		for (let i = 0; i < this.roads.length; i++) {
-			const [x1, y1, x2, y2] = this.roads[i]
-			const isHoriz = Math.abs(y2 - y1) < 2
-			const isVert = Math.abs(x2 - x1) < 2
-			if (isHoriz) {
-				const rx0 = Math.max(Math.min(x1, x2), cx0)
-				const rx1 = Math.min(Math.max(x1, x2), cx1)
-				if (rx1 <= rx0 || y1 + this.roadHalfW + 18 < cy0 || y1 - this.roadHalfW - 18 > cy1) continue
+		// 3. Đường mòn đất / đá uốn lượn viền mờ nối liền các khu (giảm độ uốn gần cầu để đi đúng tâm cầu!)
+		for (let si = 0; si < this.roads.length; si++) {
+			const [x1, y1, x2, y2] = this.roads[si]
+			const minX = Math.min(x1, x2) - 160
+			const maxX = Math.max(x1, x2) + 160
+			const minY = Math.min(y1, y2) - 160
+			const maxY = Math.max(y1, y2) + 160
+			if (maxX < cx0 || minX > cx1 || maxY < cy0 || minY > cy1) continue
+			const dx = x2 - x1
+			const dy = y2 - y1
+			const len = Math.max(1, Math.hypot(dx, dy))
+			const nx = -dy / len
+			const ny = dx / len
+			const steps = Math.max(8, Math.ceil(len / 72))
+			const pts = []
+			for (let k = 0; k <= steps; k++) {
+				const t = k / steps
+				const bx = x1 + dx * t
+				const by = y1 + dy * t
+				let taper = Math.sin(t * Math.PI)
+				for (const rv of this.rivers) {
+					if (Math.abs(bx - rv.x) < rv.halfW + 140) taper *= 0.12
+				}
+				const sway = (Math.sin(t * Math.PI * 2 + si * 1.5) * 16 + Math.cos(t * Math.PI * 3 + si * 0.8) * 8) * taper
+				pts.push({ x: bx + nx * sway, y: by + ny * sway })
+			}
+			const strokeW = (w, col, a) => {
+				g.lineStyle(w, col, a)
+				g.beginPath()
+				g.moveTo(pts[0].x, pts[0].y)
+				for (let k = 1; k < pts.length; k++) g.lineTo(pts[k].x, pts[k].y)
+				g.strokePath()
+			}
+			strokeW(138, pal.road[0], 0.22)
+			strokeW(110, pal.road[1], 0.42)
+			strokeW(84, pal.road[2], 0.78)
+			strokeW(50, pal.road[3], 0.52)
+			for (let k = 1; k < pts.length; k++) {
+				const p = pts[k]
+				if (p.x < cx0 - 60 || p.x > cx1 + 60 || p.y < cy0 - 60 || p.y > cy1 + 60) continue
+				if (this.isInRiver(p.x, p.y, 18)) continue
 				for (const side of [-1, 1]) {
-					const ey = y1 + side * this.roadHalfW
-					for (let x = rx0; x < rx1; x += 32) {
-						const mx = x + 16
-						if (this.isInCourtyard(mx, ey + side * 6, 0)) continue
-						const sw = Math.min(32, rx1 - x)
-						g.fillStyle(gf.feather, 0.24)
-						g.fillRect(x, ey + (side > 0 ? -3 : -1), sw, 4)
-						g.fillStyle(gf.feather, 0.11)
-						g.fillRect(x, ey + (side > 0 ? 1 : -9), sw, 8)
-						if (rng() < 0.72) {
-							g.fillStyle(gf.edgeGrass[Math.floor(rng() * gf.edgeGrass.length)], 0.56)
-							g.fillRect(x + rng() * sw, ey + side * (rng() * 8), 4, 3)
-						}
-						if (rng() < 0.24) {
-							g.fillStyle(gf.flowers[Math.floor(rng() * gf.flowers.length)], 0.85)
-							g.fillCircle(x + rng() * sw, ey + side * (6 + rng() * 10), 2.1)
-						}
-					}
-				}
-			} else if (isVert) {
-				const ry0 = Math.max(Math.min(y1, y2), cy0)
-				const ry1 = Math.min(Math.max(y1, y2), cy1)
-				if (ry1 <= ry0 || x1 + this.roadHalfW + 18 < cx0 || x1 - this.roadHalfW - 18 > cx1) continue
-				for (const side of [-1, 1]) {
-					const ex = x1 + side * this.roadHalfW
-					for (let y = ry0; y < ry1; y += 32) {
-						const my = y + 16
-						if (this.isInCourtyard(ex + side * 6, my, 0)) continue
-						const sh = Math.min(32, ry1 - y)
-						g.fillStyle(gf.feather, 0.24)
-						g.fillRect(ex + (side > 0 ? -3 : -1), y, 4, sh)
-						g.fillStyle(gf.feather, 0.11)
-						g.fillRect(ex + (side > 0 ? 1 : -9), y, 8, sh)
-						if (rng() < 0.72) {
-							g.fillStyle(gf.edgeGrass[Math.floor(rng() * gf.edgeGrass.length)], 0.56)
-							g.fillRect(ex + side * (rng() * 8), y + rng() * sh, 3, 4)
-						}
-					}
+					const ex = p.x + nx * side * (46 + (rng() - 0.5) * 14)
+					const ey = p.y + ny * side * (46 + (rng() - 0.5) * 14)
+					g.fillStyle(pal.plazaEdge[Math.floor(rng() * pal.plazaEdge.length)], 0.56)
+					g.fillEllipse(ex, ey, 6, 4)
 				}
 			}
 		}
 
-		// B2. Cụm thảm cỏ cao thấp, bụi hoa dại & lá rụng tự nhiên trên bãi đất ngoài đường/sân
-		for (let cl = 0; cl < 26; cl++) {
-			const bx = cx0 + 40 + rng() * (CHUNK_SIZE - 80)
-			const by = cy0 + 40 + rng() * (CHUNK_SIZE - 80)
-			if (this.isInCourtyard(bx, by, 14) || this.isOnRoad(bx, by, this.roadHalfW + 14) || this.isInRiver(bx, by, 38)) continue
-			// Cụm cỏ mềm
-			const blades = 5 + Math.floor(rng() * 5)
-			for (let b = 0; b < blades; b++) {
-				const ox = (rng() - 0.5) * 44
-				const oy = (rng() - 0.5) * 30
-				g.fillStyle(gf.edgeGrass[b % gf.edgeGrass.length], 0.42 + rng() * 0.28)
-				g.fillRect(bx + ox, by + oy, 3, 5 + rng() * 4)
-			}
-			// Bụi hoa dại theo cụm màu vùng
-			if (rng() < 0.65) {
-				const fcol = gf.flowers[Math.floor(rng() * gf.flowers.length)]
-				const dots = 2 + Math.floor(rng() * 4)
-				for (let d = 0; d < dots; d++) {
-					g.fillStyle(fcol, 0.86)
-					g.fillCircle(bx + (rng() - 0.5) * 36, by + (rng() - 0.5) * 24, 2.0 + rng() * 1.1)
-				}
-			}
-		}
-
-		// C. Sông nước xanh pixel-art (giống ảnh mẫu Khế Linh Đạo) cho Sơn Môn (tileset không có tile nước xanh)
+		// 4. Sông / Hồ / Vực băng / Khe dung nham / Kênh mây cá koi uốn cong mượt (che 100% mép ô tile 4!)
 		for (const river of this.rivers) {
-			if (river.waterStyle !== 'blue_river') continue
-			if (river.x + river.halfW + 48 < cx0 || river.x - river.halfW - 48 > cx1) continue
+			if (river.x + river.halfW + 100 < cx0 || river.x - river.halfW - 100 > cx1) continue
 			for (let wy = cy0; wy < cy1; wy += 16) {
 				const rx = this.riverCenterX(river, wy)
-				const hw = river.halfW
-				// Bờ đá kè xanh xám hai bên
-				g.fillStyle(0x4b5563, 0.92)
-				g.fillRect(rx - hw - 18, wy, 18, 16)
-				g.fillRect(rx + hw, wy, 18, 16)
-				g.fillStyle(0x78716c, 0.85)
-				g.fillRect(rx - hw - 12, wy + 2, 10, 12)
-				g.fillRect(rx + hw + 2, wy + 2, 10, 12)
-				// Mép bọt nước trắng sát bờ
-				g.fillStyle(0xbae6fd, 0.65)
-				g.fillRect(rx - hw, wy, 6, 16)
-				g.fillRect(rx + hw - 6, wy, 6, 16)
-				// Thân nước xanh lam sâu
-				g.fillStyle(0x2e86c1, 0.98)
-				g.fillRect(rx - hw + 6, wy, hw * 2 - 12, 16)
-				// Dải sóng sáng ngang (tạo cảm giác nước chảy pixel)
-				const band = (Math.floor(wy / 16) + Math.floor(rx / 32)) % 4
+				const hw = river.halfW + Math.sin(wy * 0.009) * 10 + Math.cos(wy * 0.019) * 5
+				// Vai bờ ngoài mờ dần
+				g.fillStyle(pal.bankOuter, this.zoneKey === 'thien_gioi' ? 0.85 : 0.42)
+				g.fillRect(rx - hw - 44, wy, 48, 18)
+				g.fillRect(rx + hw - 4, wy, 48, 18)
+				// Viền bờ đá/rêu/tuyết/hắc thạch/mây
+				g.fillStyle(pal.bankInner, 0.88)
+				g.fillRect(rx - hw - 16, wy, 20, 18)
+				g.fillRect(rx + hw - 4, wy, 20, 18)
+				// Mặt nước / dung nham / kênh mây
+				g.fillStyle(pal.waterShallow, 0.96)
+				g.fillRect(rx - hw + 2, wy, hw * 2 - 4, 18)
+				g.fillStyle(pal.waterDeep, 0.94)
+				g.fillRect(rx - hw + 22, wy, Math.max(24, hw * 2 - 44), 18)
+				// Chi tiết dòng chảy đặc trưng từng vùng
+				const band = (Math.floor(wy / 16) + Math.floor(rx / 18)) % 4
 				if (band === 0) {
-					g.fillStyle(0x5dade2, 0.85)
-					g.fillRect(rx - hw + 18, wy + 4, hw * 0.8, 5)
-				} else if (band === 2) {
-					g.fillStyle(0x5dade2, 0.78)
-					g.fillRect(rx + 6, wy + 6, hw * 0.68, 4)
+					g.fillStyle(pal.waterHi, this.zoneKey === 'ma_vuc' ? 0.65 : 0.40)
+					g.fillRect(rx - hw * 0.42, wy + 5, hw * 0.62, this.zoneKey === 'ma_vuc' ? 4 : 3)
 				}
-				if (band === 1 && (wy % 64 === 16)) {
-					g.fillStyle(0xdbf0ff, 0.7)
-					g.fillRect(rx - hw * 0.35, wy + 8, 22, 3)
+				if (wy % 32 === 0 && !river.bridgeYs.some((by) => Math.abs(wy - by) < 58)) {
+					if (this.zoneKey === 'thien_gioi') {
+						// Bờ mây bông bồng bềnh quanh kênh cá koi Thiên Giới
+						g.fillStyle(0xfffdf5, 0.92)
+						g.fillEllipse(rx - hw - 10, wy + 6, 36 + rng() * 14, 18)
+						g.fillEllipse(rx + hw + 10, wy + 6, 36 + rng() * 14, 18)
+					} else if (this.zoneKey === 'tuyet_son') {
+						// Nhũ băng/viền tuyết nhấp nhô mép vực
+						g.fillStyle(0xe0f2fe, 0.88)
+						g.fillEllipse(rx - hw - 6, wy + 6, 16, 10)
+						g.fillEllipse(rx + hw + 6, wy + 6, 16, 10)
+					} else if (this.zoneKey === 'ma_vuc') {
+						// Mạch nham thạch vàng rực
+						g.fillStyle(0xffd43b, 0.72)
+						g.fillEllipse(rx + (rng() - 0.5) * hw, wy + 8, 18, 5)
+					} else {
+						g.fillStyle(rng() < 0.5 ? pal.pebbleA : pal.pebbleB, 0.90)
+						g.fillEllipse(rx - hw - 6 + rng() * 6, wy + 8, 9, 5)
+						g.fillEllipse(rx + hw + 2 + rng() * 6, wy + 8, 9, 5)
+					}
 				}
 			}
 		}
@@ -756,7 +780,9 @@ export default class ChunkManager {
 		objects.push(layer)
 
 		// 1b. Graphics overlays (viền sân gạch chữ nhật + mép đường + nước sông xanh pixel)
+		this.__tempChunkObjs = objects
 		const ov = this.drawChunkOverlays(originX, originY)
+		this.__tempChunkObjs = null
 		objects.push(ov)
 
 		// 2. River collision segments (chặn đứng mọi lối xuống nước; chỉ chừa mặt cầu ±44px & cho bay Ngự Kiếm [F] xuyên!)

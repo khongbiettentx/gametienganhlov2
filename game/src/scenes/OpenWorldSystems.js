@@ -113,34 +113,50 @@ export function attachOpenWorldSystems(scene, zoneKey, guard) {
 			for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1])
 			g.strokePath()
 		}
-		// Hồ nước tự nhiên giữa các phân khu (bờ rêu mềm + sóng nhẹ + collider isWater)
+		// Hồ nước tự nhiên giữa các phân khu (nhiều thùy uốn cong cho CẢ 6 vùng + sóng nhẹ + collider isWater)
 		for (const pd of scenic.ponds || []) {
 			const pG = scene.add.graphics().setDepth(3.5)
-			if (zoneKey === 'truc_lam') {
-				// Hồ nước uốn cong nhiều thùy tự nhiên + viền sỏi cuội + lau sậy mọc chen mép nước
-				const lobes = [
-					[0, 0, pd.rx, pd.ry],
-					[-pd.rx * 0.42, pd.ry * 0.14, pd.rx * 0.62, pd.ry * 0.78],
-					[pd.rx * 0.44, -pd.ry * 0.12, pd.rx * 0.58, pd.ry * 0.74],
-				]
-				pG.fillStyle(0x465e3f, 0.44)
-				for (const [ox, oy, rx, ry] of lobes) pG.fillEllipse(pd.x + ox, pd.y + oy, rx * 2 + 44, ry * 2 + 34)
-				pG.fillStyle(0x5c5340, 0.80)
-				for (const [ox, oy, rx, ry] of lobes) pG.fillEllipse(pd.x + ox, pd.y + oy, rx * 2 + 20, ry * 2 + 16)
-				pG.fillStyle(0x429694, 0.94)
-				for (const [ox, oy, rx, ry] of lobes) pG.fillEllipse(pd.x + ox, pd.y + oy, rx * 2 + 2, ry * 2 + 2)
-				pG.fillStyle(0x286e75, 0.95)
-				for (const [ox, oy, rx, ry] of lobes) pG.fillEllipse(pd.x + ox, pd.y + oy + 2, rx * 1.56, ry * 1.48)
-				pG.fillStyle(0x9ee6e0, 0.24)
-				pG.fillEllipse(pd.x - pd.rx * 0.18, pd.y - pd.ry * 0.22, pd.rx * 0.92, pd.ry * 0.34)
-				// Sỏi cuội viền bờ & bụi lau sậy tự nhiên
-				for (let k = 0; k < 14; k++) {
-					const ang = (k / 14) * Math.PI * 2 + 0.2
-					const sx = pd.x + Math.cos(ang) * (pd.rx + 10)
-					const sy = pd.y + Math.sin(ang) * (pd.ry + 6)
-					pG.fillStyle(k % 2 ? 0x8b9389 : 0x677068, 0.9)
-					pG.fillEllipse(sx, sy, 8 + (k % 3) * 3, 5 + (k % 2) * 2)
+			const lobes = [
+				[0, 0, pd.rx, pd.ry],
+				[-pd.rx * 0.42, pd.ry * 0.14, pd.rx * 0.62, pd.ry * 0.78],
+				[pd.rx * 0.44, -pd.ry * 0.12, pd.rx * 0.58, pd.ry * 0.74],
+			]
+			const deepMap = {
+				son_mon: [0x3c9193, 0x236a73, 0xa8e8e0, 0x4c6b3d],
+				truc_lam: [0x429694, 0x286e75, 0x9ee6e0, 0x465e3f],
+				tang_kinh_cac: [0x1f596f, 0x102e42, 0x7dd3fc, 0x26463b],
+				tuyet_son: [0x3b86b5, 0x1c4566, 0xbae6fd, 0x7c93aa],
+				ma_vuc: [0xe8590c, 0xfd7e14, 0xffe066, 0x2a1a1d],
+				thien_gioi: [0x5bc4bf, 0x2f8e94, 0xe0fcf8, 0xf2ebda],
+			}
+			const [shallowCol, deepCol, hiCol, outerCol] = deepMap[zoneKey] || deepMap.son_mon
+			pG.fillStyle(outerCol, 0.48)
+			for (const [ox, oy, rx, ry] of lobes) pG.fillEllipse(pd.x + ox, pd.y + oy, rx * 2 + 44, ry * 2 + 34)
+			pG.fillStyle(pd.bank, 0.82)
+			for (const [ox, oy, rx, ry] of lobes) pG.fillEllipse(pd.x + ox, pd.y + oy, rx * 2 + 20, ry * 2 + 16)
+			pG.fillStyle(shallowCol, 0.94)
+			for (const [ox, oy, rx, ry] of lobes) pG.fillEllipse(pd.x + ox, pd.y + oy, rx * 2 + 2, ry * 2 + 2)
+			pG.fillStyle(deepCol, 0.95)
+			for (const [ox, oy, rx, ry] of lobes) pG.fillEllipse(pd.x + ox, pd.y + oy + 2, rx * 1.56, ry * 1.48)
+			pG.fillStyle(hiCol, 0.28)
+			pG.fillEllipse(pd.x - pd.rx * 0.18, pd.y - pd.ry * 0.22, pd.rx * 0.92, pd.ry * 0.34)
+			// Sỏi cuội / tuyết / hắc thạch / mây viền bờ
+			for (let k = 0; k < 14; k++) {
+				const ang = (k / 14) * Math.PI * 2 + 0.2
+				const sx = pd.x + Math.cos(ang) * (pd.rx + 10)
+				const sy = pd.y + Math.sin(ang) * (pd.ry + 6)
+				const pebCol = zoneKey === 'thien_gioi' ? 0xfffdf5 : zoneKey === 'tuyet_son' ? 0xe0f2fe : zoneKey === 'ma_vuc' ? 0x4b3332 : (k % 2 ? 0x8b9389 : 0x677068)
+				pG.fillStyle(pebCol, 0.9)
+				pG.fillEllipse(sx, sy, 9 + (k % 3) * 3, 5 + (k % 2) * 2)
+			}
+			// Hoa sen hồng trên mặt hồ Sơn Môn / Hồ Nguyệt / Thiên Giới
+			if ((zoneKey === 'son_mon' || zoneKey === 'tang_kinh_cac' || zoneKey === 'thien_gioi') && scene.textures.exists('vid_pink_lotus')) {
+				for (const [lx, ly, sc] of [[-pd.rx * 0.32, pd.ry * 0.18, 0.85], [pd.rx * 0.28, -pd.ry * 0.2, 0.78]]) {
+					const fl = scene.add.image(pd.x + lx, pd.y + ly, 'vid_pink_lotus').setScale(sc).setDepth(3.9)
+					scene.cullables?.push?.(fl)
 				}
+			}
+			if (zoneKey === 'truc_lam') {
 				const reedKey = scene.textures.exists('tl_clump_reeds_pebbles') ? 'tl_clump_reeds_pebbles' : (scene.textures.exists('tl_flora_reeds') ? 'tl_flora_reeds' : null)
 				if (reedKey) {
 					for (const [rxOff, ryOff, sc, fl] of [
@@ -153,15 +169,10 @@ export function attachOpenWorldSystems(scene, zoneKey, guard) {
 						scene.cullables?.push?.(rs)
 					}
 				}
-			} else {
-				pG.fillStyle(pd.bank, 0.55); pG.fillEllipse(pd.x, pd.y, pd.rx * 2 + 34, pd.ry * 2 + 26)
-				pG.fillStyle(pd.bank, 0.85); pG.fillEllipse(pd.x, pd.y, pd.rx * 2 + 14, pd.ry * 2 + 10)
-				pG.fillStyle(pd.water, 0.96); pG.fillEllipse(pd.x, pd.y, pd.rx * 2, pd.ry * 2)
-				pG.fillStyle(0xbae6fd, 0.35); pG.fillEllipse(pd.x - pd.rx * 0.22, pd.y - pd.ry * 0.2, pd.rx * 0.9, pd.ry * 0.38)
 			}
 			scene.colliders?.push?.({ x: pd.x, y: pd.y, hw: pd.rx * 0.78, hh: pd.ry * 0.72, isWater: true })
 			guard?.reserve?.(pd.x, pd.y, Math.max(pd.rx, pd.ry) + 12, pd.id)
-			const rip = scene.add.ellipse(pd.x, pd.y, pd.rx * 0.7, pd.ry * 0.45, 0xe0f2fe, 0.1).setStrokeStyle(1.5, 0xe0f2fe, 0.55).setDepth(3.8)
+			const rip = scene.add.ellipse(pd.x, pd.y, pd.rx * 0.7, pd.ry * 0.45, hiCol, 0.1).setStrokeStyle(1.5, hiCol, 0.55).setDepth(3.8)
 			scene.tweens.add({ targets: rip, scaleX: 1.5, scaleY: 1.4, alpha: 0, duration: 2400, repeat: -1 })
 		}
 		scene.events.once('shutdown', () => g.destroy())

@@ -74,7 +74,7 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 			'lm_wf_mossy', 'lm_pond_koi', 'lm_rockery', 'lm_bridge_stone',
 			'lm_tree_cliff_pine', 'lm_tree_willow', 'lm_pergola_flower', 'lm_statue_lion',
 			'lm_gazebo', 'lm_stele_lore', 'lm_lantern_arch', 'lm_flower_garden',
-			'lang_truc_sap_cho', 'mv_flora_banner', 'spirit_herb',
+			'lang_truc_sap_cho', 'mv_flora_banner', 'spirit_herb', 'koi_fish', 'lotus_pad',
 		]) {
 			if (SAMPLE_ASSETS.obstacles[key]) this.load.image(key, SAMPLE_ASSETS.obstacles[key])
 		}
@@ -492,6 +492,9 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 		addWarmGlow(this, h0.x - 196, 5675, 64, 0xffc86b, 0.24)
 		addWarmGlow(this, h0.x + 196, 5675, 64, 0xffc86b, 0.24)
 		addWarmGlow(this, forgeFirePos.x, forgeFirePos.y - 24, 86, 0xff7a33, 0.28)
+		// 8b. Bố cục chuẩn video tham chiếu cho Sơn Môn: sân tập võ, bậc đá Chính Điện, góc sạp trà, hồ cá koi & hoa sen bên cầu
+		this.buildVideoRefSonMonDetails(h0)
+
 		// Mở rộng Sơn Môn: 18 công trình (3+4+6+3+2), 21 NPC bám công trình, sân gạch chữ nhật & hàng cây đóng khung
 		spawnZoneBuildingsAndExpansion(this, 'son_mon', { colliderMode: 'center' })
 
@@ -603,6 +606,89 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 		this.events.once('shutdown', () => {
 			if (uiEl && !this.switchingMap) uiEl.style.display = ''
 		})
+	}
+
+	buildVideoRefSonMonDetails(h0) {
+		// 1. Sân tập võ chữ nhật viền đá tại khu làng dưới (nằm giữa Bệ Truyền Tống & Cổng Sơn Môn)
+		const ty = h0.y + 106
+		const yard = this.add.graphics().setDepth(4)
+		yard.fillStyle(0x6e6a5c, 0.90)
+		yard.fillRoundedRect(h0.x - 134, ty - 62, 268, 124, 10)
+		yard.fillStyle(0xb99d72, 0.92)
+		yard.fillRoundedRect(h0.x - 122, ty - 50, 244, 100, 6)
+		yard.lineStyle(2, 0x8f744f, 0.65)
+		yard.strokeRoundedRect(h0.x - 110, ty - 38, 220, 76, 4)
+		// Đường viền đá lát & hoa văn vòng tròn tâm sân võ
+		yard.lineStyle(2, 0xd4c8ae, 0.55)
+		yard.strokeCircle(h0.x, ty, 28)
+		this.cullables.push(yard)
+		if (this.textures.exists('sm_prop_gia_kiem')) {
+			const wr = this.add.image(h0.x - 114, ty - 42, 'sm_prop_gia_kiem').setOrigin(0.5, 1).setScale(0.84).setDepth(ty - 42)
+			this.cullables.push(wr)
+		}
+
+		// 2. Bậc thang đá đồ sộ dẫn lên Chính Điện phía Bắc + cặp đào hồng đối xứng & sương núi
+		const stairs = this.add.graphics().setDepth(4.5)
+		for (let i = 0; i < 6; i++) {
+			const sy = 5648 - i * 16
+			const sw = 196 - i * 8
+			stairs.fillStyle(i % 2 === 0 ? 0xa39b88 : 0xb5ad9a, 0.94)
+			stairs.fillRect(h0.x - sw / 2, sy, sw, 14)
+			stairs.fillStyle(0x6b6557, 0.78)
+			stairs.fillRect(h0.x - sw / 2, sy + 12, sw, 3)
+		}
+		this.cullables.push(stairs)
+		const peachKey = this.textures.exists('sm_flora_peach') ? 'sm_flora_peach' : 'peach_tree'
+		if (this.textures.exists(peachKey)) {
+			for (const [px, py, fl] of [[h0.x - 244, 5580, false], [h0.x + 244, 5580, true]]) {
+				addContactShadow(this, px, py - 2, 86, 22, py - 3)
+				const pt = this.add.image(px, py, peachKey).setOrigin(0.5, 1).setScale(1.16).setFlipX(fl).setDepth(py)
+				registerWindFlora(this, pt, { amp: 0.024 })
+				this.cullables.push(pt)
+			}
+		}
+
+		// 3. Góc sạp trà & bàn ghế nhỏ phía phải sân dưới
+		if (this.textures.exists('vid_sm_tea_table')) {
+			const tx = h0.x + 248, ty2 = h0.y + 114
+			addContactShadow(this, tx, ty2 - 2, 84, 22, ty2 - 3)
+			const tt = this.add.image(tx, ty2, 'vid_sm_tea_table').setOrigin(0.5, 1).setScale(1.0).setDepth(ty2)
+			this.colliders.push({ x: tx, y: ty2 - 12, hw: 44, hh: 18 })
+			addWarmGlow(this, tx, ty2 - 26, 48, 0xffc86b, 0.18)
+			this.cullables.push(tt)
+		}
+
+		// 4. Hoa sen hồng & cá chép koi bơi nhảy quanh cầu vòm gỗ trên dòng sông uốn cong
+		const bridgePts = [
+			{ x: 5472 + Math.sin(5824 * 0.0020) * 16 + Math.sin(5824 * 0.0046) * 7, y: 5824 },
+			{ x: 5472 + Math.sin(4544 * 0.0020) * 16 + Math.sin(4544 * 0.0046) * 7, y: 4544 },
+			{ x: 7552 + Math.sin(5824 * 0.0020) * 16 + Math.sin(5824 * 0.0046) * 7, y: 5824 },
+		]
+		for (const bp of bridgePts) {
+			if (this.textures.exists('vid_pink_lotus')) {
+				for (const [ox, oy, sc] of [[-46, -126, 0.92], [44, -148, 0.84], [-34, 134, 0.88], [52, 118, 0.80]]) {
+					const lt = this.add.image(bp.x + ox, bp.y + oy, 'vid_pink_lotus').setScale(sc).setDepth(4.2)
+					registerWindFlora(this, lt, { mode: 'bob', baseY: bp.y + oy, amp: 2.2, freq: 1.5 })
+					this.cullables.push(lt)
+				}
+			}
+			if (this.textures.exists('koi_fish')) {
+				for (const [ox, oy, delay] of [[-24, -158, 300], [28, 152, 1400]]) {
+					const koi = this.add.image(bp.x + ox, bp.y + oy, 'koi_fish').setScale(0.76).setAlpha(0).setDepth(bp.y + oy + 8)
+					const jump = () => {
+						if (!this.scene.isActive('SonMonPreviewScene')) return
+						const dir = Math.random() < 0.5 ? 1 : -1
+						koi.setPosition(bp.x + ox - dir * 18, bp.y + oy + 4).setFlipX(dir < 0).setAngle(-dir * 20).setAlpha(1)
+						this.tweens.add({
+							targets: koi, x: bp.x + ox + dir * 18, angle: dir * 28, duration: 760,
+							onComplete: () => { koi.setAlpha(0); this.time.delayedCall(2600 + Math.random() * 2000, jump) },
+						})
+						this.tweens.add({ targets: koi, y: bp.y + oy - 36, duration: 380, yoyo: true, ease: 'Sine.out' })
+					}
+					this.time.delayedCall(delay, jump)
+				}
+			}
+		}
 	}
 
 	addInteractable(cfg) {

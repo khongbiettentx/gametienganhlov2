@@ -475,6 +475,21 @@ export function attachTrucLamSecretSystem(scene) {
 		? scene.add.image(bc.x, bc.y, 'tl_sec_cave_beast').setOrigin(0.5, 1).setScale(1.0).setDepth(bc.y)
 		: scene.add.text(bc.x, bc.y - 24, '🕳', { fontSize: '36px' }).setOrigin(0.5, 1).setDepth(bc.y)
 	scene.colliders.push({ x: bc.x, y: bc.y - 24, hw: 76, hh: 30 })
+	// Lối đá bước & 2 trụ đá Cổ Ngữ phát sáng xanh ngọc hai bên cửa Hang Yêu Thú + bụi trúc che nửa
+	const bcG = scene.add.graphics().setDepth(3.6)
+	for (let i = 0; i < 4; i++) {
+		bcG.fillStyle(i % 2 ? 0x7c867f : 0x67726b, 0.82)
+		bcG.fillEllipse(bc.x + (i % 2 ? -8 : 10), bc.y + 22 + i * 24, 34 - i * 2, 16)
+	}
+	scene.cullables?.push?.(bcG)
+	if (scene.textures.exists('tl_sec_pillar_on')) {
+		for (const side of [-1, 1]) {
+			const px = bc.x + side * 114, py = bc.y + 34
+			const pil = scene.add.image(px, py, 'tl_sec_pillar_on').setOrigin(0.5, 1).setScale(0.92).setDepth(py)
+			addWarmGlow(scene, px, py - 52, 48, 0x34d399, 0.34)
+			scene.cullables?.push?.(pil)
+		}
+	}
 	const caveClumpKey = scene.textures.exists('tl_clump_fern_flowers') ? 'tl_clump_fern_flowers' : (scene.textures.exists('tl_flora_fern') ? 'tl_flora_fern' : null)
 	if (caveClumpKey) {
 		for (const side of [-1, 1]) {
@@ -507,6 +522,27 @@ export function attachTrucLamSecretSystem(scene) {
 		? scene.add.image(nc.x, nc.y, 'tl_sec_cave_nameless').setOrigin(0.5, 1).setScale(1.0).setDepth(nc.y)
 		: scene.add.text(nc.x, nc.y - 24, '⛩', { fontSize: '38px' }).setOrigin(0.5, 1).setDepth(nc.y)
 	scene.colliders.push({ x: nc.x, y: nc.y - 24, hw: 80, hh: 32 })
+	// Lối đá bước & 2 trụ đá Cổ Ngữ phát sáng xanh ngọc hai bên cửa Động Phủ Vô Danh + bụi trúc che nửa
+	const ncG = scene.add.graphics().setDepth(3.6)
+	for (let i = 0; i < 4; i++) {
+		ncG.fillStyle(i % 2 ? 0x7c867f : 0x67726b, 0.84)
+		ncG.fillEllipse(nc.x + (i % 2 ? 8 : -8), nc.y + 22 + i * 24, 36 - i * 2, 16)
+	}
+	scene.cullables?.push?.(ncG)
+	if (scene.textures.exists('tl_sec_pillar_on')) {
+		for (const side of [-1, 1]) {
+			const px = nc.x + side * 124, py = nc.y + 38
+			const pil = scene.add.image(px, py, 'tl_sec_pillar_on').setOrigin(0.5, 1).setScale(0.95).setDepth(py)
+			addWarmGlow(scene, px, py - 56, 52, 0x34d399, 0.36)
+			scene.cullables?.push?.(pil)
+		}
+	}
+	if (scene.textures.exists('tl_flora_bamboo_tall')) {
+		for (const side of [-1, 1]) {
+			const bm = scene.add.image(nc.x + side * 158, nc.y + 18, 'tl_flora_bamboo_tall').setOrigin(0.5, 1).setScale(1.06).setFlipX(side > 0).setDepth(nc.y + 18)
+			scene.cullables?.push?.(bm)
+		}
+	}
 	if (caveClumpKey) {
 		for (const side of [-1, 1]) {
 			const fc = scene.add.image(nc.x + side * 82, nc.y + 6, caveClumpKey).setOrigin(0.5, 0.9).setScale(0.92).setFlipX(side > 0).setDepth(nc.y + 8)

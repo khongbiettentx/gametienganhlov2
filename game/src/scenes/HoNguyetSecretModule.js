@@ -467,34 +467,108 @@ export function attachHoNguyetSystem(scene) {
 		addSign(scene, z.x, z.y - 118, `${idx + 1}. ${z.name} (${z.recLevel})`, z.safe ? '#bae6fd' : '#fde68a')
 	})
 
-	// 2. Vùng nước nông bơi được + cụm sen phát sáng
+	// 2. Hồ Nguyệt xanh sẫm uốn cong nhiều thùy tự nhiên (Bến Nguyệt, Đầm Sen, Đảo Trăng, Tâm Hồ) + hoa sen hồng & sương mỏng
 	const swGraphics = scene.add.graphics().setDepth(3.6)
-	for (const sz of HO_NGUYET_LAYOUT.shallowZones) {
-		swGraphics.fillStyle(0x0ea5e9, 0.36)
-		swGraphics.fillEllipse(sz.x, sz.y, sz.rx * 2, sz.ry * 2)
-		swGraphics.lineStyle(2, 0x7dd3fc, 0.65)
-		swGraphics.strokeEllipse(sz.x, sz.y, sz.rx * 2 - 4, sz.ry * 2 - 4)
+	const drawCurvedBasin = (cx, cy, rx, ry) => {
+		const lobes = [
+			[0, 0, rx, ry],
+			[-rx * 0.44, ry * 0.16, rx * 0.64, ry * 0.8],
+			[rx * 0.46, -ry * 0.14, rx * 0.6, ry * 0.76],
+		]
+		swGraphics.fillStyle(0x26463b, 0.52)
+		for (const [ox, oy, lr, ly] of lobes) swGraphics.fillEllipse(cx + ox, cy + oy, lr * 2 + 44, ly * 2 + 34)
+		swGraphics.fillStyle(0x3f544a, 0.84)
+		for (const [ox, oy, lr, ly] of lobes) swGraphics.fillEllipse(cx + ox, cy + oy, lr * 2 + 20, ly * 2 + 16)
+		swGraphics.fillStyle(0x1f596f, 0.96)
+		for (const [ox, oy, lr, ly] of lobes) swGraphics.fillEllipse(cx + ox, cy + oy, lr * 2 + 2, ly * 2 + 2)
+		swGraphics.fillStyle(0x102e42, 0.96)
+		for (const [ox, oy, lr, ly] of lobes) swGraphics.fillEllipse(cx + ox, cy + oy + 3, lr * 1.58, ly * 1.48)
+		swGraphics.fillStyle(0x7dd3fc, 0.16)
+		swGraphics.fillEllipse(cx - rx * 0.2, cy - ry * 0.22, rx * 0.95, ry * 0.34)
 	}
-	// Dòng nước đẩy nhẹ ở Thác Ngân Hà dẫn tới cửa Thủy Động
+	for (const sz of HO_NGUYET_LAYOUT.shallowZones) {
+		drawCurvedBasin(sz.x, sz.y, sz.rx + 18, sz.ry + 14)
+	}
+	// Mặt hồ lớn quanh Tâm Hồ
+	drawCurvedBasin(HO_NGUYET_LAYOUT.heartAltar.x, HO_NGUYET_LAYOUT.heartAltar.y, 198, 126)
+
+	// Đảo đá tròn nhỏ giữa Đảo Trăng (r ≈ 92px) nổi giữa mặt nước tối + bóng phản chiếu 3 trụ đá cổ ngữ
+	const isl = HO_NGUYET_LAYOUT.shallowZones[1]
+	if (isl) {
+		swGraphics.fillStyle(0x2d4e43, 0.92)
+		swGraphics.fillEllipse(isl.x, isl.y, 184, 108)
+		swGraphics.fillStyle(0x476856, 0.92)
+		swGraphics.fillEllipse(isl.x, isl.y - 4, 154, 86)
+		swGraphics.fillStyle(0x6b7c72, 0.88)
+		swGraphics.fillEllipse(isl.x, isl.y - 6, 114, 62)
+		if (scene.textures.exists('hn_moon_pillar_night')) {
+			for (const [ox, oy, sc] of [[-48, -20, 0.56], [0, -34, 0.64], [48, -20, 0.56]]) {
+				const px = isl.x + ox, py = isl.y + oy
+				// Bóng phản chiếu ngược mờ xanh ngọc trên mặt nước
+				const ref = scene.add.image(px, py + 24, 'hn_moon_pillar_night')
+					.setOrigin(0.5, 0)
+					.setScale(sc, sc * 0.68)
+					.setFlipY(true)
+					.setTint(0x67e8f9)
+					.setAlpha(0.32)
+					.setBlendMode(Phaser.BlendModes.ADD)
+					.setDepth(3.9)
+				const pTop = scene.add.image(px, py, 'hn_moon_pillar_night')
+					.setOrigin(0.5, 1)
+					.setScale(sc)
+					.setDepth(py + 6)
+				addWarmGlow(scene, px, py - 24, 34, 0x38bdf8, 0.30)
+				scene.cullables?.push?.(ref, pTop)
+			}
+		}
+	}
+
+	// Dòng nước đẩy nhẹ ở Thác Ngân Hà dẫn tới cửa Thủy Động + vòng bọt trắng đồng tâm
 	const wc = HO_NGUYET_LAYOUT.waterCurrent
-	swGraphics.fillStyle(0x38bdf8, 0.30)
-	swGraphics.fillRoundedRect(wc.x - wc.w / 2, wc.y - wc.h / 2, wc.w, wc.h, 24)
-	addSign(scene, wc.x, wc.y - wc.h / 2 - 8, '🌊 Dòng Nước Đẩy → Thủy Động', '#7dd3fc')
-	scene.cullables?.push?.(swGraphics)
+	swGraphics.fillStyle(0x1b526e, 0.85)
+	swGraphics.fillRoundedRect(wc.x - wc.w / 2, wc.y - wc.h / 2, wc.w, wc.h, 36)
+	swGraphics.fillStyle(0x7dd3fc, 0.25)
+	swGraphics.fillRoundedRect(wc.x - wc.w / 2 + 18, wc.y - wc.h / 2 + 14, wc.w - 36, wc.h - 28, 28)
+	const wfFoam = scene.add.ellipse(wc.x + 88, wc.y + 8, 96, 34, 0xe0f2fe, 0.14).setStrokeStyle(2.5, 0xe0f2fe, 0.72).setDepth(4.1)
+	scene.tweens.add({ targets: wfFoam, scaleX: 1.45, scaleY: 1.38, alpha: 0, duration: 1500, repeat: -1 })
+	addSign(scene, wc.x, wc.y - wc.h / 2 - 8, '🌊 Thác Ngân Hà → Thủy Động', '#7dd3fc')
+	scene.cullables?.push?.(swGraphics, wfFoam)
 
 	for (const hl of HO_NGUYET_LAYOUT.glowLotuses) {
-		if (!scene.textures.exists('hn_glow_lotus')) continue
-		const sp = scene.add.image(hl.x, hl.y, 'hn_glow_lotus').setOrigin(0.5, 0.85).setScale(0.84).setDepth(hl.y)
-		addWarmGlow(scene, hl.x, hl.y - 24, 40, 0x67e8f9, 0.25)
+		const lk = scene.textures.exists('vid_pink_lotus') ? 'vid_pink_lotus' : 'hn_glow_lotus'
+		if (!scene.textures.exists(lk)) continue
+		const sp = scene.add.image(hl.x, hl.y, lk).setOrigin(0.5, 0.75).setScale(lk === 'vid_pink_lotus' ? 1.05 : 0.84).setDepth(hl.y)
+		addWarmGlow(scene, hl.x, hl.y - 16, 36, 0x67e8f9, 0.22)
 		scene.tweens.add({ targets: sp, y: hl.y - 4, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
 		scene.cullables?.push?.(sp)
 	}
 
-	// 3. Bến Nguyệt & Thuyền gỗ 2 chiều (Bến Nguyệt ↔ Đảo Trăng)
+	// 3. Bến Nguyệt (đình gỗ đèn ấm bên trái + cầu tàu gỗ + 3–4 thuyền gỗ neo dọc bờ nước tối)
 	const pier = HO_NGUYET_LAYOUT.pier
+	const pierWater = scene.add.graphics().setDepth(3.5)
+	pierWater.fillStyle(0x26463b, 0.56); pierWater.fillEllipse(pier.x + 12, pier.y + 84, 380, 178)
+	pierWater.fillStyle(0x1f596f, 0.94); pierWater.fillEllipse(pier.x + 12, pier.y + 88, 336, 148)
+	pierWater.fillStyle(0x102e42, 0.95); pierWater.fillEllipse(pier.x + 18, pier.y + 92, 268, 112)
+	scene.cullables?.push?.(pierWater)
+	if (scene.textures.exists('tk_dec_lantern_tall')) {
+		for (const side of [-1, 1]) {
+			const lx = pier.x + side * 88, ly = pier.y + 8
+			const ln = scene.add.image(lx, ly, 'tk_dec_lantern_tall').setOrigin(0.5, 1).setScale(0.88).setDepth(ly)
+			addWarmGlow(scene, lx, ly - 52, 54, 0xffbe5c, 0.32)
+			scene.cullables?.push?.(ln)
+		}
+	}
 	if (scene.textures.exists('hn_pier_ben_nguyet')) {
 		addContactShadow(scene, pier.x, pier.y + 4, 192, 34, 4)
 		scene.add.image(pier.x, pier.y, 'hn_pier_ben_nguyet').setOrigin(0.5, 0.65).setScale(1.0).setDepth(9)
+	}
+	// 2 thuyền gỗ phụ neo gần bến tăng sinh khí đúng video tham chiếu
+	if (scene.textures.exists('hn_wooden_boat')) {
+		for (const [bx, by, sc, fl] of [[pier.x + 106, pier.y + 96, 0.86, true], [pier.x - 104, pier.y + 104, 0.82, false]]) {
+			const mb = scene.add.image(bx, by, 'hn_wooden_boat').setOrigin(0.5, 0.65).setScale(sc).setFlipX(fl).setDepth(by)
+			scene.tweens.add({ targets: mb, y: by - 4, duration: 1500 + (fl ? 250 : 0), yoyo: true, repeat: -1, ease: 'Sine.inOut' })
+			scene.cullables?.push?.(mb)
+		}
 	}
 	const makeBoat = (id, b, label) => {
 		const spr = scene.textures.exists('hn_wooden_boat')
@@ -577,9 +651,13 @@ export function attachHoNguyetSystem(scene) {
 		const spr = scene.textures.exists(active ? 'hn_moon_pillar_night' : 'hn_moon_pillar_day')
 			? scene.add.image(mp.x, mp.y, active ? 'hn_moon_pillar_night' : 'hn_moon_pillar_day').setOrigin(0.5, 1).setScale(1.0).setDepth(mp.y)
 			: scene.add.text(mp.x, mp.y - 20, active ? '🌕' : '🌑', { fontSize: '28px' }).setOrigin(0.5, 1).setDepth(mp.y)
+		// Bóng phản chiếu ánh sáng ngược dưới trụ đá Cổ Ngữ trên mặt hồ
+		const refl = scene.textures.exists('hn_moon_pillar_night')
+			? scene.add.image(mp.x, mp.y + 6, 'hn_moon_pillar_night').setOrigin(0.5, 0).setScale(0.95, 0.56).setFlipY(true).setTint(0x7dd3fc).setAlpha(active ? 0.34 : 0.14).setBlendMode(Phaser.BlendModes.ADD).setDepth(3.9)
+			: null
 		const tag = addSign(scene, mp.x, mp.y - 122, active ? `✓ Trụ ${mp.word}` : `Trụ Đá Ánh Trăng`, active ? '#7dd3fc' : '#cbd5e1')
 		const glow = scene.add.circle(mp.x, mp.y - 54, 42, 0x38bdf8, 0.25).setBlendMode(Phaser.BlendModes.ADD).setDepth(mp.y - 1).setVisible(active)
-		pillarNodes.push({ mp, spr, tag, glow })
+		pillarNodes.push({ mp, spr, tag, glow, refl })
 		addInt({
 			id: `hn_pil_${mp.id}`, x: mp.x, y: mp.y, radius: 96, ringColor: 0x38bdf8, sprite: spr,
 			prompt: `[E] hoặc Click: Kích hoạt Trụ Đá Ánh Trăng (${mp.word})`,
@@ -614,6 +692,7 @@ export function attachHoNguyetSystem(scene) {
 				n.spr.setTexture(lit ? 'hn_moon_pillar_night' : 'hn_moon_pillar_day')
 			}
 			n.glow.setVisible(lit)
+			n.refl?.setAlpha(lit ? 0.36 : 0.12)
 			n.tag.setText(done ? `✓ Trụ ${n.mp.word}` : isNight ? `🌕 Ký hiệu: ${n.mp.word}` : 'Trụ Đá Ánh Trăng')
 		}
 	}

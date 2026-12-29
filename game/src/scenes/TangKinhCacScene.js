@@ -198,6 +198,12 @@ export default class TangKinhCacScene extends Phaser.Scene {
 				registerWindFlora(this, p, { mode: 'bob', baseY: ly, amp: 2.5, freq: 1.6 })
 			}
 		}
+		if (this.textures.exists('vid_pink_lotus')) {
+			for (const [lx, ly, sc] of [[brX - 168, brY - 12, 0.92], [brX + 166, brY + 10, 0.88]]) {
+				const fl = this.add.image(lx, ly, 'vid_pink_lotus').setScale(sc).setDepth(5.2)
+				registerWindFlora(this, fl, { mode: 'bob', baseY: ly, amp: 2.0, freq: 1.4 })
+			}
+		}
 		this.spawnJumpingKoi(brX - 145, brY, 900)
 		this.spawnJumpingKoi(brX + 145, brY, 2100)
 		// Va chạm mặt nước 2 bên thân cầu (giữ lối đi trên cầu thông thoáng!)

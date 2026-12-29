@@ -11,7 +11,7 @@ export const SAMPLE_ASSETS = {
 	tilesets: {
 		son_mon_tiles: {
 			key: 'son_mon_tiles',
-			path: 'assets/maps/tilesets/sm_tileset_v2.png',
+			path: 'assets/maps/tilesets/sm_tiles_organic.png',
 			tileWidth: 32,
 			tileHeight: 32,
 		},
@@ -23,25 +23,25 @@ export const SAMPLE_ASSETS = {
 		},
 		tang_kinh_cac_tiles: {
 			key: 'tang_kinh_cac_tiles',
-			path: 'assets/maps/tilesets/tang_kinh_cac_tiles_seamless.png',
+			path: 'assets/maps/tilesets/tk_tiles_organic.png',
 			tileWidth: 32,
 			tileHeight: 32,
 		},
 		tuyet_son_tiles: {
 			key: 'tuyet_son_tiles',
-			path: 'assets/maps/tilesets/ts_tileset_v2.png',
+			path: 'assets/maps/tilesets/ts_tiles_organic.png',
 			tileWidth: 32,
 			tileHeight: 32,
 		},
 		ma_vuc_tiles: {
 			key: 'ma_vuc_tiles',
-			path: 'assets/maps/tilesets/ma_vuc_tiles.png',
+			path: 'assets/maps/tilesets/mv_tiles_organic.png',
 			tileWidth: 32,
 			tileHeight: 32,
 		},
 		thien_gioi_tiles: {
 			key: 'thien_gioi_tiles',
-			path: 'assets/maps/tilesets/thien_gioi_tiles.png',
+			path: 'assets/maps/tilesets/tg_tiles_organic.png',
 			tileWidth: 32,
 			tileHeight: 32,
 		},
@@ -366,6 +366,7 @@ export const SAMPLE_ASSETS = {
 		tl_leaf_carpet: 'assets/maps/truclam_terrain/tl_leaf_carpet.png',
 		// Hồ Nguyệt — Cung Điện Dưới Trăng (tạm dùng biến thể sạch sẵn có do Nano Banana 503/429 — prompt đầy đủ trong CAN_VE.md)
 		hn_pier_ben_nguyet: 'assets/maps/areas/wooden_bridge.png',
+		hn_wooden_boat: 'assets/maps/video_ref/hn_wooden_boat.png',
 		hn_palace_gate: 'assets/maps/grand/grand_tk_secret_vault.png',
 		hn_water_cave: 'assets/maps/truclam_secret/tl_sec_cave_nameless.png',
 		hn_moon_pillar_day: 'assets/maps/truclam_secret/tl_sec_pillar_off.png',
@@ -376,6 +377,14 @@ export const SAMPLE_ASSETS = {
 		hn_ore_moonjade: 'assets/maps/areas/lm_crystal_boulder.png',
 		hn_stepping_stones: 'assets/maps/areas/lm_bridge_jade.png',
 		hn_heart_altar: 'assets/maps/areas/frost_altar.png',
+		// Video-reference landmark sprites (6-zone rebuild, Google Flow NB 2.1 + clean synth)
+		vid_sm_wood_arch_bridge: 'assets/maps/video_ref/vid_sm_wood_arch_bridge.png',
+		vid_ts_ice_cave_arch: 'assets/maps/video_ref/vid_ts_ice_cave_arch.png',
+		vid_mv_rune_stele: 'assets/maps/video_ref/vid_mv_rune_stele.png',
+		vid_tg_gold_rune_pillar: 'assets/maps/video_ref/vid_tg_gold_rune_pillar.png',
+		vid_sm_tea_table: 'assets/maps/video_ref/vid_sm_tea_table.png',
+		vid_pink_lotus: 'assets/maps/video_ref/vid_pink_lotus.png',
+		vid_cloud_puff: 'assets/maps/video_ref/vid_cloud_puff.png',
 	},
 	npcStand: {
 		// Đợt 1 — Sơn Môn & Trúc Lâm (hướng S, 64×64 neo foot_y=60)

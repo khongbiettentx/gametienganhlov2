@@ -96,3 +96,13 @@
 ## Đợt 7 — Nền & Thực Vật Hữu Cơ `Trúc Lâm` (Google Flow bị chặn xác minh khi gửi tự động — đã dựng bộ seamless sạch qua `game/scripts/build_truclam_terrain_art.py`)
 1. **Sheet `Truc_Lam_Terrain` (`2×2`, `Nano Banana 2.1`, `0 tín dụng`, `#FF00FF`, tắt `Agent`):**
    - `Top-down 3/4 pixel art RPG 2x2 grid on solid flat #FF00FF magenta background with wide magenta margins between the 4 quadrants: top-left lush hanging foreground bamboo canopy leaves cluster in muted jade-emerald green, top-right organic asymmetric cluster of wild ferns moss rocks and tiny white-yellow forest flowers, bottom-left wild bamboo grove clump with curved stems and fallen golden-green bamboo leaves, bottom-right riverside reed cattails and mossy river pebbles cluster. Soft atmospheric indie palette, crisp 1px dark outline, no ground shadows, no text, solid flat #FF00FF background.`
+
+## Đợt 8 — Bộ Landmark Theo 2 Video Tham Chiếu (Google Flow `Nano Banana 2.1`, tắt `Agent`, `0 tín dụng` — ĐÃ HOÀN TẤT 5/8 PNG)
+- ✅ Đã tải & hậu kỳ sạch (`game/scripts/slice_video_ref_assets.py`, `alpha=[0,255]`, `mag=0`, `half=0`, `TOTAL_BAD=0`) vào `game/public/assets/maps/video_ref/`:
+  - `vid_sm_wood_arch_bridge.png` (`260×111`) — cầu vòm gỗ lan can dây thừng Sơn Môn (thay cho cầu đá cũ)
+  - `vid_ts_ice_cave_arch.png` (`240×142`) — cổng vòm hang băng Cổ Ngữ xanh Tuyết Sơn
+  - `vid_mv_rune_stele.png` (`73×176`) — bia đá cổ ngữ đen nứt phát sáng đỏ cam Ma Vực
+  - `vid_tg_gold_rune_pillar.png` (`66×196`) — trụ đá cẩm thạch & đồng Cổ Ngữ vàng Thiên Giới
+  - `hn_wooden_boat.png` (`136×78`) — thuyền gỗ mái chèo đèn lồng ấm Bến Nguyệt (tách nền nước xanh đậm bằng flood-fill)
+- ✅ Đã dựng bộ **5 tileset hữu cơ seamless `*_organic.png`** & 3 sprite phụ (`vid_sm_tea_table.png`, `vid_pink_lotus.png`, `vid_cloud_puff.png`) qua `game/scripts/build_all_zones_terrain_art.py` (`TOTAL_BAD=0`).
+- ⏳ Tùy chọn vẽ thêm sau (riêng từng ảnh trên nền `#FF00FF`, vì lần sheet `2×2` vừa rồi Flow tự vẽ nền nước xanh đậm trong ô): `hn_pier_ben_nguyet.png`, `hn_palace_gate.png`, `hn_water_cave.png`.

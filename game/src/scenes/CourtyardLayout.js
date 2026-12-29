@@ -23,7 +23,7 @@ export const ZONE_FRAMING_KIT = {
 		medallionGold: 0xc9a24b,
 		curbColor: 0x9b8763,
 		curbOuterColor: 0x455c2e,
-		tiles: { base: 7, alt: 0, road: 2, plaza: 2, plazaBorder: 3, plazaCenter: 6, water: 3, bank: 5 },
+		tiles: { base: 0, alt: 1, leaf: 2, road: 3, water: 4, plaza: 5, moss: 6, plazaBorder: 7 },
 	},
 	truc_lam: {
 		treeKey: 'tl_flora_bamboo_tall',
@@ -53,7 +53,7 @@ export const ZONE_FRAMING_KIT = {
 		medallionGold: 0xd4a24c,
 		curbColor: 0x6b4423,
 		curbOuterColor: 0x3d2514,
-		tiles: { base: 0, alt: 0, road: 3, plaza: 0, plazaBorder: 3, water: 4, bank: 5 },
+		tiles: { base: 0, alt: 1, leaf: 2, road: 3, water: 4, indoorWood: 5, plaza: 5, moss: 6, plazaBorder: 7 },
 	},
 	tuyet_son: {
 		treeKey: 'ts_flora_pine_tall',
@@ -68,7 +68,7 @@ export const ZONE_FRAMING_KIT = {
 		medallionGold: 0x94a3b8,
 		curbColor: 0x8ea4b8,
 		curbOuterColor: 0x475569,
-		tiles: { base: 0, alt: 0, road: 3, plaza: 3, plazaBorder: 1, water: 4, bank: 5 },
+		tiles: { base: 0, alt: 1, leaf: 2, road: 3, water: 4, plaza: 5, camp: 6, plazaBorder: 7 },
 	},
 	ma_vuc: {
 		treeKey: 'mv_flora_dead_tree_1',
@@ -83,7 +83,7 @@ export const ZONE_FRAMING_KIT = {
 		medallionGold: 0xd97706,
 		curbColor: 0x5c3c3c,
 		curbOuterColor: 0x1f1416,
-		tiles: { base: 2, alt: 2, road: 4, plaza: 0, plazaBorder: 4, water: 3, bank: 0 },
+		tiles: { base: 0, alt: 1, leaf: 2, road: 3, water: 4, plaza: 5, ash: 6, plazaBorder: 7 },
 	},
 	thien_gioi: {
 		treeKey: 'tg_flora_peach_1',
@@ -98,7 +98,7 @@ export const ZONE_FRAMING_KIT = {
 		medallionGold: 0xd4a942,
 		curbColor: 0xc9a24b,
 		curbOuterColor: 0x8a795d,
-		tiles: { base: 1, alt: 1, road: 0, plaza: 0, plazaBorder: 2, plazaCenter: 5, water: 3, bank: 0 },
+		tiles: { base: 0, alt: 1, leaf: 2, road: 3, water: 4, plaza: 5, mist: 6, plazaBorder: 7 },
 	},
 }
 
@@ -221,10 +221,11 @@ export function decorateCourtyardFramework(scene, zoneKey) {
 		const c = subs[si].courtyard
 		if (!c) continue
 
-		// Hàng rào/lan can mép Bắc & Nam (bỏ qua đoạn đường trục chạy qua; riêng Trúc Lâm bỏ tường rào thẳng cứng)
+		// Hàng rào/lan can mép Bắc & Nam (bỏ qua đoạn đường trục chạy qua; riêng Trúc Lâm bỏ tường rào thẳng cứng; mở lối xuống Bến Nguyệt ở Hồ Nguyệt)
 		if (fenceH && zoneKey !== 'truc_lam') {
 			for (const edgeY of [c.y0 + 6, c.y1 - 2]) {
 				for (let x = c.x0 + 96; x <= c.x1 - 96; x += 156) {
+					if (zoneKey === 'tang_kinh_cac' && si === 0 && edgeY > 6200 && Math.abs(x - 4704) < 260) continue
 					if (isOnAnyRoad(x, edgeY, 102) || !guard.canPlace(x, edgeY, 26, 8)) continue
 					const f = scene.add.image(x, edgeY, fenceH).setOrigin(0.5, 1).setScale(0.95).setDepth(edgeY - 1)
 					if (scene.cullables) scene.cullables.push(f)

@@ -183,7 +183,42 @@ export default class TuyetSonScene extends Phaser.Scene {
 		this.addProp(bTent1.x, bTent1.y, 'ts_str_tent', 1.04, 96, 36, 54);
 		this.addProp(bTent2.x, bTent2.y, 'ts_str_tent', 1.02, 92, 36, 52);
 		this.addProp(h0.x, h0.y - 165, 'lm_bonfire', 1.05, 46, 22, 32);
+		addWarmGlow(this, h0.x, h0.y - 178, 128, 0xff8c3a, 0.34);
 		this.addProp(h0.x - 168, h0.y + 112, 'ts_prop_cui_kho', 0.96, 48, 22, 32);
+		// Chuồng nuôi yak có hàng rào gỗ tại Trại Chân Núi
+		const ypX = h0.x - 196, ypY = h0.y + 236;
+		const ypG = this.add.graphics().setDepth(4.3);
+		ypG.fillStyle(0x9b8e7e, 0.62);
+		ypG.fillRoundedRect(ypX - 96, ypY - 46, 192, 92, 16);
+		ypG.lineStyle(6, 0x6b4d32, 0.95);
+		ypG.strokeRoundedRect(ypX - 94, ypY - 44, 188, 88, 14);
+		for (let i = 0; i <= 5; i++) {
+			const px = ypX - 88 + i * 35;
+			ypG.fillStyle(0x8c6844, 1);
+			ypG.fillRect(px - 3, ypY - 52, 6, 14);
+			ypG.fillRect(px - 3, ypY + 38, 6, 14);
+		}
+		this.cullables.push(ypG);
+		for (const [ox, oy, fl, sc] of [[-40, 8, false, 0.94], [38, -6, true, 0.88], [4, 24, false, 0.82]]) {
+			const yk = this.addProp(ypX + ox, ypY + oy, 'ts_prop_yak', sc, 0, 0, 32);
+			if (yk && fl) yk.setFlipX(true);
+		}
+		this.addProp(ypX + 98, ypY + 36, 'snow_lantern', 0.84, 0, 0, 22);
+		addWarmGlow(this, ypX + 98, ypY - 12, 46, 0xffa654, 0.24);
+		// Nhũ băng rủ quanh khe vực sâu & đèn ấm hai đầu Cầu Treo
+		const icicleG = this.add.graphics().setDepth(7.5);
+		for (const rx of [5472, 7552]) {
+			for (const by of [4544, 5824]) {
+				const cx = rx + Math.sin(by * 0.0020) * 16 + Math.sin(by * 0.0046) * 7;
+				icicleG.fillStyle(0xbae6fd, 0.88);
+				for (let k = -4; k <= 4; k++) {
+					const ix = cx + k * 24;
+					const il = 12 + Math.abs(k % 3) * 8;
+					icicleG.fillTriangle(ix - 5, by + 34, ix + 5, by + 34, ix, by + 34 + il);
+				}
+			}
+		}
+		this.cullables.push(icicleG);
 
 		// h1: Sườn Thông Tuyết (cổng quái bám mép Nam sân NW)
 		this.addProp(h1.x, sz[1].courtyard.y1 - 12, 'ts_str_gate_monster', 1.02, 0, 0, 52);
@@ -201,9 +236,25 @@ export default class TuyetSonScene extends Phaser.Scene {
 		this.add.text(h3.x, h3.y - 395, '🎧 Đài Nghe Cổ Ngữ (Listening)', { fontSize: '15px', fontStyle: 'bold', color: '#67e8f9', backgroundColor: 'rgba(15,23,42,0.84)', padding: { x: 10, y: 5 } }).setOrigin(0.5).setDepth(h3.y + 30);
 		if (altar) this.registerInteractable(altar, h3.x, h3.y - 260, 125, '[E] Luyện Listening – Đài Cổ Ngữ', () => this.openListening());
 
-		// h4: Đỉnh Long Tuyết (Đài Tế Băng 4 cột rồng!)
+		// h4: Đỉnh Long Tuyết (Đài Tế Băng 4 cột rồng + Cổng vòm hang băng phát sáng Cổ Ngữ xanh!)
 		const iceBossKey = this.textures.exists('grand_ts_ice_altar') ? 'grand_ts_ice_altar' : 'ts_str_gate_boss';
 		this.addProp(bIceBoss.x, bIceBoss.y, iceBossKey, 1.12, 120, 48, 86);
+		if (this.textures.exists('vid_ts_ice_cave_arch')) {
+			const cx = h4.x, cy = sz[4].courtyard.y0 + 188;
+			addContactShadow(this, cx, cy - 2, 240, 44, cy - 4);
+			const cave = this.add.image(cx, cy, 'vid_ts_ice_cave_arch').setOrigin(0.5, 1).setScale(1.16).setDepth(cy);
+			const shaft = this.add.ellipse(cx, cy - 36, 130, 88, 0x38bdf8, 0.24).setBlendMode(Phaser.BlendModes.ADD).setDepth(cy + 2);
+			this.tweens.add({ targets: shaft, alpha: 0.42, duration: 1500, yoyo: true, repeat: -1 });
+			this.cullables.push(cave, shaft);
+			this.addProp(cx - 140, cy + 16, 'lm_bonfire', 0.72, 0, 0, 22);
+			this.addProp(cx + 140, cy + 16, 'lm_bonfire', 0.72, 0, 0, 22);
+			addWarmGlow(this, cx - 140, cy - 6, 48, 0xff9234, 0.26);
+			addWarmGlow(this, cx + 140, cy - 6, 48, 0xff9234, 0.26);
+			// Thêm cổng hang băng ở Hang Băng Ẩn (5200, 4820)
+			const c2 = this.add.image(5200, 4820, 'vid_ts_ice_cave_arch').setOrigin(0.5, 1).setScale(0.92).setDepth(4820);
+			addWarmGlow(this, 5200, 4780, 72, 0x38bdf8, 0.28);
+			this.cullables.push(c2);
+		}
 		const mvPos = { x: sz[4].courtyard.x1 - 170, y: h4.y };
 		addGrandPortal(this, { x: mvPos.x, y: mvPos.y, texKey: 'portal_grand_gold', tint: 0xef4444, scale: 0.9, label: '🔥 Cổng Ma Vực', prompt: '[E] Tiến vào Ma Vực', colliderMode: 'topleft', onTrigger: () => this.goToMaVuc() });
 

@@ -414,7 +414,7 @@ export function getZoneRoads(zoneKey) {
 }
 
 const ZONE_BRIDGE_STYLE = {
-	son_mon: { bridgeKey: 'grand_sm_bridge', bridgeScale: 1.05, lanternKey: 'sm_flora_lantern', waterStyle: 'blue_river' },
+	son_mon: { bridgeKey: 'vid_sm_wood_arch_bridge', bridgeScale: 1.08, lanternKey: 'sm_flora_lantern', waterStyle: 'blue_river' },
 	truc_lam: { bridgeKey: 'grand_tl_bridge', bridgeScale: 1.08, lanternKey: 'lantern_wood', waterStyle: 'tile' },
 	tang_kinh_cac: { bridgeKey: 'grand_tk_bridge', bridgeScale: 1.08, lanternKey: 'tk_dec_lantern_tall', waterStyle: 'tile' },
 	tuyet_son: { bridgeKey: 'grand_ts_suspension_bridge', bridgeScale: 1.08, lanternKey: 'snow_lantern', waterStyle: 'tile' },

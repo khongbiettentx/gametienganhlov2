@@ -283,7 +283,7 @@ export default class TrucLamScene extends Phaser.Scene {
 		this.keySpace = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE)
 
 		this.zoneHud = attachZoneHudAndQuestCard(this, { zoneKey: 'truc_lam', zoneName: '🎋 Trúc Lâm', extraLine: `🌿 ${this.herbsCollected}/${this.totalHerbs}` })
-		this.promptText = this.add.text(GAME_W / 2, 692, '', { font: 'bold 16px "Noto Serif", serif', color: '#fff6d6', backgroundColor: '#1a2736ee', padding: { x: 14, y: 7 } }).setOrigin(0.5, 1).setScrollFactor(0).setDepth(2400).setVisible(false).setInteractive({ useHandCursor: true })
+		this.promptText = this.add.text(GAME_W / 2, 646, '', { font: 'bold 14px "Noto Serif", serif', color: '#fff6d6', backgroundColor: '#1a2736ee', padding: { x: 12, y: 6 } }).setOrigin(0.5, 1).setScrollFactor(0).setDepth(2400).setVisible(false).setInteractive({ useHandCursor: true })
 		this.promptText.on('pointerdown', () => { if (this.activeInteractable) this.activeInteractable.onTrigger() })
 		this.noticeText = this.add.text(GAME_W / 2, 108, '', { font: 'bold 16px "Noto Serif", serif', color: '#a8ffbe', backgroundColor: '#0e1722e8', padding: { x: 16, y: 8 } }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(2450).setVisible(false)
 
@@ -372,14 +372,47 @@ export default class TrucLamScene extends Phaser.Scene {
 			if (p.col) this.colliders.push(p.col)
 		}
 
-		// Sinh vật nhỏ Làng Trúc
-		for (let i = 0; i < 3; i++) {
+		// Sinh vật nhỏ Làng Trúc: Chuồng gà có hàng rào gỗ cạnh đường đất + bướm bay
+		const coopX = h0.x + 155, coopY = h0.y + 156
+		const coopG = this.add.graphics().setDepth(4.2)
+		coopG.fillStyle(0x9f855c, 0.72)
+		coopG.fillRoundedRect(coopX - 78, coopY - 38, 156, 76, 18)
+		coopG.lineStyle(5, 0x6b4728, 0.92)
+		coopG.strokeRoundedRect(coopX - 76, coopY - 36, 152, 72, 16)
+		// Cọc rào gỗ dọc viền chuồng
+		for (let i = 0; i <= 5; i++) {
+			const px = coopX - 72 + i * 28.8
+			coopG.fillStyle(0x875c34, 1)
+			coopG.fillRect(px - 3, coopY - 44, 6, 14)
+			coopG.fillRect(px - 3, coopY + 30, 6, 14)
+		}
+		this.cullables.push(coopG)
+		for (let i = 0; i < 4; i++) {
 			if (!this.textures.exists('tl_critter_ga')) break
-			const gx = h0.x - 60 + i * 75
-			const gy = h0.y + 135 + (i % 2) * 20
-			const gSpr = this.add.image(gx, gy, 'tl_critter_ga').setOrigin(0.5, 1).setScale(1.15).setFlipX(i % 2 === 1).setDepth(gy)
-			this.tweens.add({ targets: gSpr, y: gy - 3, duration: 520 + i * 90, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
+			const gx = coopX - 48 + i * 32
+			const gy = coopY - 6 + (i % 2) * 20
+			const gSpr = this.add.image(gx, gy, 'tl_critter_ga').setOrigin(0.5, 1).setScale(1.12).setFlipX(i % 2 === 1).setDepth(gy)
+			this.tweens.add({ targets: gSpr, y: gy - 3, duration: 500 + i * 85, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
 			this.cullables.push(gSpr)
+		}
+		// Thác nước nhỏ chảy vào suối xanh phía Bắc cầu đá vòm (x=5472, y=5585) + lá sen & đom đóm
+		const sfX = 5472 + Math.sin(5585 * 0.0020) * 16 + Math.sin(5585 * 0.0046) * 7
+		const sfY = 5585
+		if (this.textures.exists('lm_wf_mossy')) {
+			addLivingWaterfall(this, { x: sfX, y: sfY, texKey: 'lm_wf_mossy', scale: 0.92, foamColor: 0xd8f8ff, zoneKey: 'truc_lam' })
+		}
+		if (this.textures.exists('lotus_pad')) {
+			for (const [lx, ly] of [[sfX - 28, sfY + 86], [sfX + 32, sfY + 112], [sfX - 18, 5940]]) {
+				const lp = this.add.image(lx, ly, 'lotus_pad').setScale(0.72).setDepth(4.2)
+				this.cullables.push(lp)
+			}
+		}
+		for (let i = 0; i < 8; i++) {
+			const fx = sfX + (i % 2 === 0 ? -1 : 1) * (36 + (i * 19) % 44)
+			const fy = 5620 + i * 48
+			const ff = this.add.circle(fx, fy, 3.2, 0xd9f99d, 0.85).setBlendMode(Phaser.BlendModes.ADD).setDepth(fy + 20)
+			this.tweens.add({ targets: ff, alpha: 0.2, y: fy - 16, duration: 1300 + i * 160, yoyo: true, repeat: -1 })
+			this.cullables.push(ff)
 		}
 		for (let i = 0; i < 5; i++) {
 			const bx = h0.x - 240 + i * 120

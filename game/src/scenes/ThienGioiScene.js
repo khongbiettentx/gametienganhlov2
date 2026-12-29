@@ -65,6 +65,15 @@ export default class ThienGioiScene extends Phaser.Scene {
 		}
 		preloadGrandAssets(this, ['grand_tg_celestial_palace', 'grand_tg_sky_library', 'grand_tg_water_pavilion', 'grand_tg_cloud_bridge']);
 		preloadHeroSpritesheets(this);
+		if (SAMPLE_ASSETS.pets?.pet_crane && !this.textures.exists(SAMPLE_ASSETS.pets.pet_crane.key)) {
+			this.load.spritesheet(SAMPLE_ASSETS.pets.pet_crane.key, SAMPLE_ASSETS.pets.pet_crane.path, {
+				frameWidth: SAMPLE_ASSETS.pets.pet_crane.frameWidth,
+				frameHeight: SAMPLE_ASSETS.pets.pet_crane.frameHeight,
+			});
+		}
+		if (SAMPLE_ASSETS.obstacles?.koi_fish && !this.textures.exists('koi_fish')) {
+			this.load.image('koi_fish', SAMPLE_ASSETS.obstacles.koi_fish);
+		}
 		this.avatarCfg = resolveHeroAvatar(this);
 		if (!this.textures.exists('vfx_holy_pillar')) this.load.atlas('vfx_holy_pillar', 'vfx/holy-pillar.png', 'vfx/holy-pillar.json');
 		if (!this.textures.exists('vfx_halo')) this.load.atlas('vfx_halo', 'vfx/halo.png', 'vfx/halo.json');
@@ -209,6 +218,96 @@ export default class ThienGioiScene extends Phaser.Scene {
 		const palKey = this.textures.exists('grand_tg_celestial_palace') ? 'grand_tg_celestial_palace' : 'lm_gazebo';
 		this.addProp(bPal.x, bPal.y, palKey, 1.16, 146, 52, 98);
 		this.addProp(bGate.x, bGate.y, 'tg_str_gate_boss', 1.1, 0, 0, 62);
+		// Sân đá cẩm thạch + hoa văn Âm Dương Bát Quái + bậc thang rộng + 4 trụ Cổ Ngữ vàng phát sáng dẫn lên Thiên Cung!
+		const baguaX = bPal.x, baguaY = bPal.y + 186;
+		const bgG = this.add.graphics().setDepth(4.5);
+		bgG.fillStyle(0xeae2d0, 0.90);
+		bgG.fillRoundedRect(baguaX - 240, baguaY - 120, 480, 240, 28);
+		bgG.lineStyle(4, 0xc9a24b, 0.85);
+		bgG.strokeRoundedRect(baguaX - 228, baguaY - 108, 456, 216, 22);
+		bgG.lineStyle(3, 0xb8964e, 0.72);
+		bgG.strokeCircle(baguaX, baguaY, 72);
+		bgG.lineStyle(2, 0xc9a24b, 0.56);
+		bgG.strokeCircle(baguaX, baguaY, 44);
+		// Bậc thang bạch ngọc rộng
+		for (let i = 0; i < 4; i++) {
+			bgG.fillStyle(i % 2 ? 0xf6f1e4 : 0xe3dac5, 0.94);
+			bgG.fillRect(baguaX - 110, bPal.y + 24 + i * 14, 220, 12);
+		}
+		this.cullables.push(bgG);
+		if (this.textures.exists('vid_tg_gold_rune_pillar')) {
+			const pillarCoords = [
+				[bPal.x - 210, bPal.y + 120],
+				[bPal.x + 210, bPal.y + 120],
+				[bPal.x - 210, bPal.y + 260],
+				[bPal.x + 210, bPal.y + 260],
+			];
+			for (const [px, py] of pillarCoords) {
+				addContactShadow(this, px, py - 2, 58, 16, py - 3);
+				const pil = this.add.image(px, py, 'vid_tg_gold_rune_pillar').setOrigin(0.5, 1).setScale(0.96).setDepth(py);
+				addWarmGlow(this, px, py - 76, 56, 0xfde047, 0.30);
+				this.cullables.push(pil);
+			}
+		}
+		// Tia sáng bình minh vàng kim dịu từ Thiên Cung
+		for (const ox of [-90, 0, 90]) {
+			const beam = this.add.rectangle(bPal.x + ox, bPal.y - 60, 44, 340, 0xfef9c3, 0.08).setBlendMode(Phaser.BlendModes.ADD).setDepth(bPal.y + 8).setAngle(ox * 0.08);
+			this.cullables.push(beam);
+		}
+		// 3 chim hạc trắng đầu đỏ đi dạo trên sân cẩm thạch trắng h0 & h3
+		const craneKey = SAMPLE_ASSETS.pets?.pet_crane?.key;
+		if (craneKey && this.textures.exists(craneKey)) {
+			const ca = `${craneKey}_stroll`;
+			if (!this.anims.exists(ca)) {
+				this.anims.create({
+					key: ca,
+					frames: this.anims.generateFrameNumbers(craneKey, { start: 0, end: 3 }),
+					frameRate: 5,
+					repeat: -1,
+				});
+			}
+			for (const [cx, cy, dx] of [[h0.x - 110, h0.y - 30, 86], [h0.x + 120, h0.y + 38, -78], [h3.x + 148, h3.y - 60, 72]]) {
+				const cr = this.add.sprite(cx, cy, craneKey, 0).setOrigin(0.5, 1).setScale(1.28).setDepth(cy).play(ca);
+				this.tweens.add({
+					targets: cr, x: cx + dx, duration: 4200, yoyo: true, repeat: -1, ease: 'Sine.inOut',
+					onYoyo: () => cr.setFlipX(dx > 0),
+					onRepeat: () => cr.setFlipX(dx < 0),
+				});
+				this.cullables.push(cr);
+			}
+		}
+		// Đám mây bông vàng trắng, hoa sen hồng & cá chép koi dưới cầu vòm ngọc xanh
+		for (const rx of [5472, 7552]) {
+			const by = 5824;
+			const bx = rx + Math.sin(by * 0.0020) * 16 + Math.sin(by * 0.0046) * 7;
+			if (this.textures.exists('vid_cloud_puff')) {
+				for (const [ox, oy, sc, fl] of [[-128, -110, 1.05, false], [128, -96, 1.0, true], [-116, 108, 0.96, true], [122, 114, 1.04, false]]) {
+					const cp = this.add.image(bx + ox, by + oy, 'vid_cloud_puff').setScale(sc).setFlipX(fl).setAlpha(0.92).setDepth(6.5);
+					this.tweens.add({ targets: cp, x: bx + ox + (fl ? -14 : 14), duration: 3800, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+					this.cullables.push(cp);
+				}
+			}
+			if (this.textures.exists('vid_pink_lotus')) {
+				for (const [ox, oy, sc] of [[-38, -138, 0.88], [42, -158, 0.82], [-28, 146, 0.86], [36, 128, 0.80]]) {
+					const lt = this.add.image(bx + ox, by + oy, 'vid_pink_lotus').setScale(sc).setDepth(4.2);
+					this.cullables.push(lt);
+				}
+			}
+			if (this.textures.exists('koi_fish')) {
+				const koi = this.add.image(bx, by - 142, 'koi_fish').setScale(0.76).setAlpha(0).setDepth(by - 134);
+				const jump = () => {
+					if (!this.scene.isActive('ThienGioiScene')) return;
+					const dir = Math.random() < 0.5 ? 1 : -1;
+					koi.setPosition(bx - dir * 18, by - 140).setFlipX(dir < 0).setAngle(-dir * 20).setAlpha(1);
+					this.tweens.add({
+						targets: koi, x: bx + dir * 18, angle: dir * 28, duration: 760,
+						onComplete: () => { koi.setAlpha(0); this.time.delayedCall(2500 + Math.random() * 1900, jump); },
+					});
+					this.tweens.add({ targets: koi, y: by - 178, duration: 380, yoyo: true, ease: 'Sine.out' });
+				};
+				this.time.delayedCall(500, jump);
+			}
+		}
 		this.backPos = backPos;
 	}
 

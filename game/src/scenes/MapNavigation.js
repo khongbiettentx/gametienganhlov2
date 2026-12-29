@@ -426,6 +426,7 @@ export function attachMapPerformanceAndSprint(scene, { baseSpeed = 260, sprintMu
 			for (let i = 0; i < list.length; i++) {
 				const obj = list[i];
 				if (!obj || !obj.active) continue;
+				if (obj.type === 'Graphics' && obj.x === 0 && obj.y === 0) continue;
 				const inside = obj.x >= minX && obj.x <= maxX && obj.y >= minY && obj.y <= maxY;
 				if (obj.visible !== inside) obj.setVisible(inside);
 			}
@@ -725,8 +726,9 @@ export function attachZoneHudAndQuestCard(scene, { zoneKey, zoneName, extraLine 
 			const mark = q.status === 'ready' ? '? Trả Sư phụ' : q.status === 'available' ? '! Chưa nhận' : '★ Đang làm';
 			qBody.setText(`${mark} · ${q.title}\n${q.desc}`);
 		}
-		const h = collapsed ? 28 : Math.max(66, qBody.height + 34);
-		cardBg.height = h;
+		const h = collapsed ? 30 : Math.max(72, Math.ceil(qBody.height) + 42);
+		cardBg.setSize(cardW, h);
+		cardBg.updateDisplayOrigin?.();
 		qBody.setVisible(!collapsed);
 		qHead.setText(collapsed ? '▸ Nhiệm vụ' : '▾ Nhiệm vụ');
 	};
@@ -928,11 +930,35 @@ export function attachCompanionPet(scene) {
 	});
 }
 
-// Ánh sáng đồng bộ (Sáng / Hoàng hôn / Đêm) + Quầng sáng ấm (lantern/lò rèn) theo chuẩn nb3-pixel-craft
+function ensureSoftWarmGlowTexture(scene) {
+	const key = 'soft_warm_glow';
+	if (scene.textures.exists(key)) return key;
+	const tex = scene.textures.createCanvas(key, 128, 128);
+	const ctx = tex.context;
+	const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 62);
+	g.addColorStop(0.0, 'rgba(255, 255, 255, 0.92)');
+	g.addColorStop(0.32, 'rgba(255, 255, 255, 0.44)');
+	g.addColorStop(0.68, 'rgba(255, 255, 255, 0.14)');
+	g.addColorStop(1.0, 'rgba(255, 255, 255, 0)');
+	ctx.fillStyle = g;
+	ctx.fillRect(0, 0, 128, 128);
+	tex.refresh();
+	return key;
+}
+
+// Ánh sáng đồng bộ (Sáng / Hoàng hôn / Đêm) + Quầng sáng ấm radial-gradient mượt (không viền tròn cứng!)
 export function addWarmGlow(scene, x, y, radius = 64, color = 0xffb85c, baseAlpha = 0.22) {
 	if (!scene.__warmGlows) scene.__warmGlows = [];
-	const glow = scene.add.circle(x, y, radius, color, baseAlpha).setBlendMode(Phaser.BlendModes.ADD).setDepth(Math.max(12, y + 6));
-	scene.tweens.add({ targets: glow, scale: 1.14, alpha: baseAlpha * 1.35, duration: 1500 + (x % 5) * 140, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+	const texKey = ensureSoftWarmGlowTexture(scene);
+	const baseScale = (radius * 2) / 128;
+	const glow = scene.add
+		.image(x, y, texKey)
+		.setTint(color)
+		.setAlpha(baseAlpha)
+		.setScale(baseScale)
+		.setBlendMode(Phaser.BlendModes.ADD)
+		.setDepth(Math.max(12, y + 6));
+	scene.tweens.add({ targets: glow, scale: baseScale * 1.14, alpha: Math.min(0.65, baseAlpha * 1.28), duration: 1500 + (Math.abs(Math.round(x)) % 5) * 140, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
 	scene.__warmGlows.push({ glow, baseAlpha });
 	if (!scene.cullables) scene.cullables = [];
 	scene.cullables.push(glow);
@@ -1234,9 +1260,9 @@ export const WORLD_MAPS = [
 	{ key: 'SonMonPreviewScene', zone: 'son_mon', icon: '⛩', name: 'Sơn Môn', recLevel: 'Cấp 1–5', resources: 'Thảo dược nhập môn, Đá mài', teaser: 'Điểm khởi hành của mọi kiếm khách.', unlockText: 'Đã mở sẵn', x: 196, y: 292, color: 0xfbbf24 },
 	{ key: 'TrucLamScene', zone: 'truc_lam', icon: '🎋', name: 'Trúc Lâm', recLevel: 'Cấp 5–15', resources: 'Linh thảo, Gỗ linh', teaser: 'Tre ngả trong sương mờ — ẩn giấu Động Phủ Vô Danh.', unlockText: 'Hoàn tất mở đầu Sơn Môn', x: 356, y: 504, color: 0x34d399 },
 	{ key: 'TangKinhCacScene', zone: 'tang_kinh_cac', icon: '📚', name: 'Tàng Kinh Các · Hồ Nguyệt', recLevel: 'Cấp 15–25', resources: 'Thủy tinh, Ngọc nguyệt / Cổ thư', teaser: 'Một cửa sổ còn sáng đèn soi xuống Thủy Cung dưới trăng.', unlockText: 'Hạ Boss Trúc Yêu Vương', x: 566, y: 368, color: 0xf59e0b },
-	{ key: 'TuyetSonScene', zone: 'tuyet_son', icon: '❄️', name: 'Tuyết Sơn', recLevel: 'Cấp 25–35', resources: 'Hàn thiết, Băng tinh', teaser: 'Đỉnh núi trắng sau mây.', unlockText: 'Hạ Boss Tàng Kinh Hộ Pháp', x: 726, y: 218, color: 0x38bdf8 },
+	{ key: 'TuyetSonScene', zone: 'tuyet_son', icon: '❄️', name: 'Tuyết Sơn', recLevel: 'Cấp 25–35', resources: 'Hàn thiết, Băng tinh', teaser: 'Đỉnh núi trắng sau mây.', unlockText: 'Hạ Boss Tàng Kinh Hộ Pháp', x: 706, y: 198, color: 0x38bdf8 },
 	{ key: 'MaVucScene', zone: 'ma_vuc', icon: '🔥', name: 'Ma Vực', recLevel: 'Cấp 35–50', resources: 'Ma tinh, Hồn thạch', teaser: 'Ánh lửa đỏ cuối chân trời.', unlockText: 'Hạ Boss Băng Long', x: 896, y: 492, color: 0xef4444 },
-	{ key: 'ThienGioiScene', zone: 'thien_gioi', icon: '✨', name: 'Thiên Giới', recLevel: 'Cấp 50+', resources: 'Thiên tinh, Cổ văn', teaser: 'Một bóng rồng giữa mây.', unlockText: 'Hạ Boss Ma Long', x: 1102, y: 245, color: 0xfef08a },
+	{ key: 'ThienGioiScene', zone: 'thien_gioi', icon: '✨', name: 'Thiên Giới', recLevel: 'Cấp 50+', resources: 'Thiên tinh, Cổ văn', teaser: 'Một bóng rồng giữa mây.', unlockText: 'Hạ Boss Ma Long', x: 1018, y: 248, color: 0xfef08a },
 ];
 
 export function isZoneUnlocked(zoneKey) {
@@ -1271,6 +1297,8 @@ export function preloadOpenWorldAssets(scene) {
 		'vil_sm_teahouse', 'vil_ts_log_cabin', 'vil_tk_reading_pav', 'vil_tl_stilt_house',
 		'vil_mv_forge_stall', 'vil_mv_basalt_house', 'vil_tg_jade_tea', 'vil_tg_crane_pav',
 		'vil_sm_inn', 'vil_tl_watermill', 'vil_tk_scroll_shop', 'vil_ts_hotspring_hut',
+		'hn_wooden_boat', 'vid_sm_wood_arch_bridge', 'vid_ts_ice_cave_arch', 'vid_mv_rune_stele',
+		'vid_tg_gold_rune_pillar', 'vid_sm_tea_table', 'vid_pink_lotus', 'vid_cloud_puff',
 	]) {
 		if (SAMPLE_ASSETS.obstacles?.[k] && !scene.textures.exists(k)) {
 			scene.load.image(k, SAMPLE_ASSETS.obstacles[k]);
@@ -2994,7 +3022,7 @@ export function attachSubzoneSystem(scene, zoneKey) {
 	if (!list.length) return;
 	if (list[0]) storyProgress.markSubzoneVisited(list[0].id);
 
-	const wrap = scene.add.container(640, 128).setScrollFactor(0).setDepth(9380).setAlpha(0);
+	const wrap = scene.add.container(640, 174).setScrollFactor(0).setDepth(9380).setAlpha(0);
 	const bg = scene.add.rectangle(0, 0, 560, 60, 0x1B1E2B, 0.92).setStrokeStyle(2, 0xC9A24B, 0.96);
 	const title = scene.add.text(0, -11, '', {
 		fontFamily: '"Noto Serif", Georgia, serif',
@@ -3011,13 +3039,13 @@ export function attachSubzoneSystem(scene, zoneKey) {
 	}).setOrigin(0.5);
 	wrap.add([bg, title, desc]);
 
-	let lastId = null;
+	let lastId = list[0]?.id || null;
 	const showSubBanner = (sz) => {
 		title.setText(`📍 ${sz.name} · ${sz.recLevel}`);
 		desc.setText(sz.desc);
 		scene.tweens.killTweensOf(wrap);
-		wrap.setAlpha(0).setY(120);
-		scene.tweens.add({ targets: wrap, alpha: 1, y: 128, duration: 260, ease: 'Cubic.out' });
+		wrap.setAlpha(0).setY(164);
+		scene.tweens.add({ targets: wrap, alpha: 1, y: 174, duration: 260, ease: 'Cubic.out' });
 		scene.tweens.add({ targets: wrap, alpha: 0, delay: 3000, duration: 500, ease: 'Cubic.in' });
 	};
 
