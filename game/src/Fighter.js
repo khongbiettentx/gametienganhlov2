@@ -21,6 +21,8 @@ const CHAR_SHEET_MAP = {
 	v3_mob_crypt_brute: 'ma_dao_thu',
 	solo_mob_v3_boss_bandit_lord: 'boss_bandit_lord',
 	v3_boss_bandit_lord: 'boss_bandit_lord',
+	solo_mob_v3_boss_stone_golem: 'boss_stone_golem',
+	v3_boss_stone_golem: 'boss_stone_golem',
 }
 
 export default class Fighter {
