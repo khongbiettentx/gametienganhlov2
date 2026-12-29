@@ -24,6 +24,12 @@ export default class Fighter {
 		this.retreatTimer = null
 
 		this.shadow = scene.add.image(x, feetY - 2, 'shadow').setDepth(9).setScale(1.35)
+		// Hào quang xanh bạc dưới chân Boss Nguyệt Giao (chỉ bật riêng cho Nguyệt Giao)
+		this.isMoonBoss = false
+		this.bossAuraOuter = scene.add.ellipse(x, feetY + 2, 168, 44, 0x38bdf8, 0.24).setStrokeStyle(2.5, 0xe0f2fe, 0.85).setBlendMode(Phaser.BlendModes.ADD).setDepth(8.82).setVisible(false)
+		this.bossAuraInner = scene.add.ellipse(x, feetY + 2, 108, 26, 0xe0f2fe, 0.30).setStrokeStyle(1.8, 0x7dd3fc, 0.92).setBlendMode(Phaser.BlendModes.ADD).setDepth(8.86).setVisible(false)
+		scene.tweens.add({ targets: this.bossAuraOuter, scaleX: 1.12, scaleY: 1.16, alpha: 0.38, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
+		scene.tweens.add({ targets: this.bossAuraInner, scaleX: 0.92, scaleY: 0.90, alpha: 0.45, duration: 860, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
 		this.sprite = scene.add.sprite(x, feetY, char.id).setOrigin(0.5, 1).setDepth(Math.round(feetY / 10))
 		// Mũi tên chọn mục tiêu (chỉ hiện trên quái đang được nhắm) & vòng sáng chân lượt đánh
 		this.targetArrow = scene.add
@@ -69,6 +75,13 @@ export default class Fighter {
 		if (this.nameTag) this.nameTag.setText(char.isBoss ? `👑 ${char.name}` : char.name)
 		if (this.targetArrow) this.targetArrow.y = this.feetY - targetH - 18
 		if (this.shieldGlow) this.shieldGlow.setVisible(false).setPosition(this.homeX, this.feetY - targetH * 0.5).setRadius(targetH * 0.48)
+		this.isMoonBoss = Boolean(
+			char?.catalogId === 'boss_nguyet_giao' ||
+			char?.id === 'solo_mob_boss_nguyet_giao' ||
+			/nguyệt giao/i.test(char?.name || '')
+		)
+		if (this.bossAuraOuter) this.bossAuraOuter.setVisible(this.isMoonBoss && this.sprite.visible).setPosition(this.homeX, this.feetY + 2)
+		if (this.bossAuraInner) this.bossAuraInner.setVisible(this.isMoonBoss && this.sprite.visible).setPosition(this.homeX, this.feetY + 2)
 		const aged = `${texKey}_${currentAge()}`
 		this.poseKey = this.scene.textures.exists(`${aged}_p0`) ? aged : texKey
 		this.posed = !char.soloSprite && [0, 1, 2, 3, 4, 5].every((p) => this.scene.textures.exists(`${texKey}_p${p}`))
@@ -168,6 +181,8 @@ export default class Fighter {
 		if (this.targetArrow) this.targetArrow.x = x
 		if (this.turnRing) this.turnRing.x = x
 		if (this.shieldGlow) this.shieldGlow.x = x
+		if (this.bossAuraOuter) this.bossAuraOuter.x = x
+		if (this.bossAuraInner) this.bossAuraInner.x = x
 	}
 
 	// ---------- tiện ích ----------
@@ -724,6 +739,11 @@ export default class Fighter {
 			if (this.targetArrow) this.targetArrow.setVisible(false)
 			if (this.turnRing) this.turnRing.setVisible(false)
 			if (this.shieldGlow) this.shieldGlow.setVisible(false)
+			if (this.bossAuraOuter) this.bossAuraOuter.setVisible(false)
+			if (this.bossAuraInner) this.bossAuraInner.setVisible(false)
+		} else {
+			if (this.bossAuraOuter) this.bossAuraOuter.setVisible(Boolean(this.isMoonBoss))
+			if (this.bossAuraInner) this.bossAuraInner.setVisible(Boolean(this.isMoonBoss))
 		}
 	}
 
@@ -732,6 +752,10 @@ export default class Fighter {
 		this.shadow.x = this.sprite.x + Math.sin(r) * this.charHeight * 0.5
 		const lift = Math.max(0, this.feetY - this.sprite.y)
 		this.shadow.setScale(Math.max(0.7, 1.65 - lift * 0.006)).setAlpha(Math.max(0.3, 1 - lift / 160))
+		if (this.isMoonBoss && this.bossAuraOuter && this.bossAuraInner && this.sprite.visible) {
+			this.bossAuraOuter.setPosition(this.sprite.x, this.feetY + 2)
+			this.bossAuraInner.setPosition(this.sprite.x, this.feetY + 2)
+		}
 		if (this._eqLayers?.length) {
 			for (const l of this._eqLayers) {
 				if (!l.sp?.active) continue

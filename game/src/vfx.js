@@ -245,6 +245,135 @@ function makeTextures(scene) {
 	}
 }
 
+// Phát hiệu ứng VFX cắt từ video AI (spritesheet ngang nền đen #000000 với BlendModes.ADD).
+// Nếu texture chưa được nạp, tự động dùng fallback VFX nước/ánh trăng bằng code Phaser để không báo lỗi thiếu asset.
+export function playVideoVfx(scene, key, x, y, options = {}) {
+	if (!scene || !scene.add) return null
+	const {
+		fps = 10,
+		scale = 2.2,
+		depth = 17.5,
+		flipX = false,
+		tint = null,
+		alpha = 1,
+		color = 0x38bdf8,
+		accentColor = 0xe0f2fe,
+	} = options
+
+	if (key && scene.textures?.exists(key)) {
+		const tex = scene.textures.get(key)
+		const total = Math.max(1, (tex.frameTotal || 1) - 1)
+		const animKey = `${key}_anim`
+		if (!scene.anims.exists(animKey)) {
+			scene.anims.create({
+				key: animKey,
+				frames: scene.anims.generateFrameNumbers(key, { start: 0, end: Math.max(0, total - 1) }),
+				frameRate: fps,
+				repeat: 0,
+			})
+		}
+		const spr = scene.add
+			.sprite(x, y, key, 0)
+			.setBlendMode(Phaser.BlendModes.ADD)
+			.setDepth(depth)
+			.setScale(scale)
+			.setFlipX(flipX)
+			.setAlpha(alpha)
+		if (tint != null) spr.setTint(tint)
+		const safeMs = Math.max(400, Math.round((total / Math.max(1, fps)) * 1000) + 180)
+		const timer = scene.time?.delayedCall(safeMs, () => {
+			if (spr.active) spr.destroy()
+		})
+		spr.once('animationcomplete', () => {
+			if (timer?.remove) timer.remove()
+			if (spr.active) spr.destroy()
+		})
+		spr.play(animKey)
+		return spr
+	}
+
+	// Fallback bằng code Phaser (sóng nước & ánh trăng nền trong suốt theo BlendModes.ADD)
+	const dir = flipX ? -1 : 1
+	const waveG = scene.add.graphics().setPosition(x - dir * 56, y + 6).setDepth(depth).setBlendMode(Phaser.BlendModes.ADD)
+	waveG.fillStyle(color, 0.42)
+	waveG.fillEllipse(0, 0, 128, 72)
+	waveG.fillStyle(accentColor, 0.62)
+	waveG.fillEllipse(dir * 16, -8, 86, 42)
+	waveG.lineStyle(4, accentColor, 0.95)
+	waveG.beginPath()
+	waveG.arc(dir * 6, 6, 56, -Math.PI * 0.72, Math.PI * 0.25, false)
+	waveG.strokePath()
+	scene.tweens.add({
+		targets: waveG,
+		x: x + dir * 24,
+		y: y - 6,
+		scaleX: 1.55,
+		scaleY: 1.38,
+		alpha: 0,
+		duration: 720,
+		ease: 'Cubic.out',
+		onComplete: () => waveG.destroy(),
+	})
+
+	// Hai vòng sóng triều lan rộng chồng lớp
+	for (const [delay, r, lw, col] of [
+		[0, 48, 4, accentColor],
+		[110, 62, 3, color],
+	]) {
+		const ring = scene.add
+			.ellipse(x, y + 8, r * 2, r * 0.9, col, 0.16)
+			.setStrokeStyle(lw, col, 0.92)
+			.setBlendMode(Phaser.BlendModes.ADD)
+			.setDepth(depth - 0.1)
+			.setScale(0.45)
+		scene.tweens.add({
+			targets: ring,
+			scaleX: 1.85,
+			scaleY: 1.65,
+			alpha: 0,
+			delay,
+			duration: 680,
+			ease: 'Cubic.out',
+			onComplete: () => ring.destroy(),
+		})
+	}
+
+	// Vòm bọt sóng dâng cao
+	const foamArc = scene.add
+		.ellipse(x, y - 16, 132, 38, accentColor, 0.32)
+		.setStrokeStyle(3, accentColor, 0.88)
+		.setBlendMode(Phaser.BlendModes.ADD)
+		.setDepth(depth + 0.1)
+		.setScale(0.55)
+	scene.tweens.add({
+		targets: foamArc,
+		y: y - 54,
+		scaleX: 1.48,
+		scaleY: 1.28,
+		alpha: 0,
+		duration: 560,
+		ease: 'Sine.out',
+		onComplete: () => foamArc.destroy(),
+	})
+
+	// Bổ sung vòng cổ ngữ ánh trăng từ atlas sẵn có nếu có
+	if (scene.vfx?.playAtlas) {
+		scene.vfx.playAtlas('magic-circle-cast', x, y + 36, {
+			scale: 1.85,
+			originX: 0.5,
+			originY: 0.85,
+			tint: 0x7dd3fc,
+			depth: depth - 0.2,
+			blend: Phaser.BlendModes.ADD,
+			alpha: 0.72,
+		})
+	}
+	if (scene.vfx?.burst) {
+		scene.vfx.burst(x, y, 22, { color: accentColor, speed: 340, size: 1.35, g: 380, up: 140 })
+	}
+	return waveG
+}
+
 export default class VFX {
 	constructor(scene) {
 		this.scene = scene
@@ -666,6 +795,11 @@ export default class VFX {
 		})
 		sp.play(animKey)
 		return sp
+	}
+
+	// Ủy quyền phát VFX cắt từ video AI (có fallback bằng code Phaser khi thiếu file .png)
+	playVideoVfx(key, x, y, options = {}) {
+		return playVideoVfx(this.scene, key, x, y, options)
 	}
 
 	// Đĩa năng lượng (energy-disc) bay từ người đánh sang mục tiêu

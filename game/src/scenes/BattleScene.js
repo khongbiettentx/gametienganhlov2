@@ -20,6 +20,7 @@ import { loadCustom } from '../vocab'
 const ALL_CHARS = [...HEROES, ...ENEMIES]
 // Danh sách file PNG có sẵn trong public/images/ do Vite truyền vào (tránh 404 console cho ảnh nền chưa thêm)
 const AVAILABLE_BG = new Set(typeof __PUBLIC_IMAGES__ !== 'undefined' ? __PUBLIC_IMAGES__ : [])
+const AVAILABLE_VFX = new Set(typeof __PUBLIC_VFX__ !== 'undefined' ? __PUBLIC_VFX__ : [])
 
 export default class BattleScene extends Phaser.Scene {
 	constructor() {
@@ -79,6 +80,13 @@ export default class BattleScene extends Phaser.Scene {
 		// Nạp toàn bộ sprite-sheet hiệu ứng từ public/vfx/
 		for (const v of VFX_ATLASES) {
 			this.load.atlas(`vfx_${v.name}`, `vfx/${v.name}.png`, `vfx/${v.name}.json`)
+		}
+		// Nạp có điều kiện spritesheet VFX cắt từ video AI (chỉ nạp khi file tồn tại để tránh 404)
+		if (AVAILABLE_VFX.has('vfx_nguyet_giao_wave')) {
+			this.load.spritesheet('vfx_nguyet_giao_wave', 'assets/vfx/vfx_nguyet_giao_wave.png', {
+				frameWidth: 160,
+				frameHeight: 160,
+			})
 		}
 	}
 

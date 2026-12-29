@@ -135,6 +135,299 @@ export function getHoNguyetTarget() {
 	return null
 }
 
+function ensureHoNguyetAmbientTextures(scene) {
+	if (!scene.textures.exists('hn_water_mist')) {
+		const t = scene.textures.createCanvas('hn_water_mist', 180, 48)
+		const c = t.context
+		const g = c.createRadialGradient(90, 24, 6, 90, 24, 86)
+		g.addColorStop(0, 'rgba(186,230,253,0.42)')
+		g.addColorStop(0.55, 'rgba(125,211,252,0.18)')
+		g.addColorStop(1, 'rgba(125,211,252,0)')
+		c.fillStyle = g
+		c.fillRect(0, 0, 180, 48)
+		t.refresh()
+	}
+	if (!scene.textures.exists('hn_firefly_dot')) {
+		const t = scene.textures.createCanvas('hn_firefly_dot', 14, 14)
+		const c = t.context
+		const g = c.createRadialGradient(7, 7, 1, 7, 7, 6.5)
+		g.addColorStop(0, 'rgba(224,242,254,1)')
+		g.addColorStop(0.45, 'rgba(94,234,212,0.85)')
+		g.addColorStop(1, 'rgba(56,189,248,0)')
+		c.fillStyle = g
+		c.fillRect(0, 0, 14, 14)
+		t.refresh()
+	}
+}
+
+function isNearWaterSurface(px, py, pad = 0) {
+	for (const z of HO_NGUYET_LAYOUT.shallowZones) {
+		const dx = (px - z.x) / (z.rx + pad)
+		const dy = (py - z.y) / (z.ry + pad)
+		if (dx * dx + dy * dy <= 1) return true
+	}
+	const ha = HO_NGUYET_LAYOUT.heartAltar
+	const hdx = (px - ha.x) / (210 + pad)
+	const hdy = (py - ha.y) / (125 + pad)
+	if (hdx * hdx + hdy * hdy <= 1) return true
+	const wc = HO_NGUYET_LAYOUT.waterCurrent
+	if (Math.abs(px - wc.x) <= wc.w / 2 + pad && Math.abs(py - wc.y) <= wc.h / 2 + pad) return true
+	const pier = HO_NGUYET_LAYOUT.pier
+	if (pad > 0 && Math.hypot(px - pier.x, py - (pier.y + 42)) <= 110 + pad) return true
+	// Hai dòng sông dọc của TangKinhCacScene: [5392..5552], [7456..7648]
+	const sway = Math.sin(py * 0.0022) * 10
+	if (Math.abs(px - (5472 + sway)) <= 80 + pad) return true
+	if (Math.abs(px - (7552 + sway)) <= 96 + pad) return true
+	return false
+}
+
+// Pool particle & ánh trăng nhẹ cho riêng Hồ Nguyệt — 100% Camera Culling để giữ FPS mượt
+function attachHoNguyetAmbientVfx(scene) {
+	ensureHoNguyetAmbientTextures(scene)
+
+	const inCam = (cam, x, y, pad = 120) => {
+		const v = cam.worldView
+		return x >= v.x - pad && x <= v.x + v.width + pad && y >= v.y - pad && y <= v.y + v.height + pad
+	}
+
+	// Pool 1: Gợn sóng lấp lánh trên Đầm Sen, Ven Đảo Trăng & Tâm Hồ
+	const basins = [
+		{ x: 5940, y: 7280, rx: 132, ry: 74 }, // Đầm Sen
+		{ x: 4120, y: 7040, rx: 102, ry: 60 }, // Ven Đảo Trăng
+		{ x: 7920, y: 7040, rx: 196, ry: 112 }, // Tâm Hồ
+		{ x: 6780, y: 7800, rx: 165, ry: 44 }, // Dòng nước đẩy Thác Ngân Hà
+	]
+	const waveBars = []
+	const waveGlints = []
+	for (let i = 0; i < 16; i++) {
+		const b = basins[i % basins.length]
+		const ang = (i * 2.399) % (Math.PI * 2)
+		const rad = 0.25 + ((i * 37) % 68) / 100
+		const ax = b.x + Math.cos(ang) * b.rx * rad
+		const ay = b.y + Math.sin(ang) * b.ry * rad
+		const bar = scene.add
+			.rectangle(ax, ay, 22 + (i % 3) * 10, 3, i % 2 ? 0x7dd3fc : 0xe0f2fe, 0.42)
+			.setBlendMode(Phaser.BlendModes.ADD)
+			.setDepth(4.2)
+			.setVisible(false)
+		waveBars.push({ spr: bar, ax, ay, ph: i * 0.9, drift: 10 + (i % 3) * 4 })
+	}
+	for (let i = 0; i < 12; i++) {
+		const b = basins[i % basins.length]
+		const ang = (i * 1.9 + 0.6) % (Math.PI * 2)
+		const rad = 0.18 + ((i * 53) % 72) / 100
+		const ax = b.x + Math.cos(ang) * b.rx * rad
+		const ay = b.y + Math.sin(ang) * b.ry * rad
+		const dot = scene.add
+			.circle(ax, ay, 2.2 + (i % 2) * 0.9, 0xe0f2fe, 0.78)
+			.setBlendMode(Phaser.BlendModes.ADD)
+			.setDepth(4.3)
+			.setVisible(false)
+		waveGlints.push({ spr: dot, ax, ay, ph: i * 1.37 })
+	}
+
+	// Pool 2: 12 vòng sóng loang tái sử dụng (bơi / chạy sát bờ / Ngự Kiếm lướt qua nước)
+	const ripplePool = []
+	for (let i = 0; i < 12; i++) {
+		const r = scene.add
+			.ellipse(0, 0, 24, 9, 0xbae6fd, 0.14)
+			.setStrokeStyle(1.8, 0xe0f2fe, 0.8)
+			.setBlendMode(Phaser.BlendModes.ADD)
+			.setDepth(4.5)
+			.setVisible(false)
+		ripplePool.push({ spr: r, active: false, t: 0, dur: 0.6, maxScale: 2.3, x: 0, y: 0 })
+	}
+	const spawnRipple = (x, y, { maxScale = 2.3, dur = 0.62, color = 0xe0f2fe, alpha = 0.82 } = {}) => {
+		const slot = ripplePool.find((s) => !s.active) || ripplePool[0]
+		slot.active = true
+		slot.t = 0
+		slot.dur = dur
+		slot.maxScale = maxScale
+		slot.x = x
+		slot.y = y
+		slot.spr
+			.setPosition(x, y)
+			.setScale(0.65)
+			.setStrokeStyle(1.8, color, alpha)
+			.setAlpha(alpha)
+			.setDepth(Math.max(4.4, y - 2))
+			.setVisible(true)
+	}
+
+	// Pool 3: Đom đóm xanh ngọc ban đêm (ẩn hoàn toàn ban ngày & ngoài camera)
+	const fireflyAnchors = [
+		{ x: 4704, y: 6220 },
+		{ x: 5940, y: 7260 },
+		{ x: 4120, y: 7020 },
+		{ x: 6020, y: 6880 },
+		{ x: 7920, y: 7020 },
+		{ x: 6920, y: 7800 },
+	]
+	const fireflies = []
+	for (let i = 0; i < 24; i++) {
+		const an = fireflyAnchors[i % fireflyAnchors.length]
+		const ax = an.x + (((i * 73) % 240) - 120)
+		const ay = an.y + (((i * 59) % 160) - 96)
+		const sp = scene.add
+			.image(ax, ay, 'hn_firefly_dot')
+			.setBlendMode(Phaser.BlendModes.ADD)
+			.setDepth(940)
+			.setScale(0.75 + (i % 3) * 0.28)
+			.setVisible(false)
+		fireflies.push({ spr: sp, ax, ay, ph: i * 1.13, rx: 14 + (i % 4) * 5, ry: 8 + (i % 3) * 4 })
+	}
+
+	// Pool 4: Tia phản sáng mảnh từ 3 trụ đá ánh trăng (chỉ hiện ban đêm, cull theo vị trí trụ)
+	const pillarRays = []
+	for (const mp of HO_NGUYET_LAYOUT.moonPillars) {
+		const rays = []
+		for (let k = -1; k <= 1; k++) {
+			const ray = scene.add
+				.rectangle(mp.x + k * 14, mp.y - 62, k === 0 ? 5 : 3, k === 0 ? 152 : 122, k === 0 ? 0xe0f2fe : 0x7dd3fc, 0.28)
+				.setOrigin(0.5, 0.85)
+				.setAngle(k * 12)
+				.setBlendMode(Phaser.BlendModes.ADD)
+				.setDepth(mp.y + 4)
+				.setVisible(false)
+			rays.push({ spr: ray, k })
+		}
+		const reflect = scene.add
+			.ellipse(mp.x, mp.y + 8, 92, 18, 0x7dd3fc, 0.24)
+			.setBlendMode(Phaser.BlendModes.ADD)
+			.setDepth(4.4)
+			.setVisible(false)
+		pillarRays.push({ mp, rays, reflect })
+	}
+
+	// Pool 5: Sương mỏng trôi chậm ngang mặt nước ban đêm
+	const mistAnchors = [
+		{ x: 5940, y: 7260 }, { x: 5940, y: 7330 },
+		{ x: 4120, y: 7030 }, { x: 4120, y: 7090 },
+		{ x: 6020, y: 6930 }, { x: 6920, y: 7820 },
+		{ x: 7920, y: 6990 }, { x: 7920, y: 7075 },
+		{ x: 4704, y: 6290 }, { x: 7180, y: 7860 },
+	]
+	const mists = mistAnchors.map((a, i) => {
+		const sp = scene.add
+			.image(a.x, a.y, 'hn_water_mist')
+			.setAlpha(0.18)
+			.setScale(1.15 + (i % 3) * 0.28, 0.9 + (i % 2) * 0.2)
+			.setDepth(880)
+			.setVisible(false)
+		return { spr: sp, ax: a.x, ay: a.y, spd: 8 + (i % 3) * 4, span: 110 + (i % 2) * 45, ph: i * 1.4 }
+	})
+
+	let isNight = (scene.__worldPhase || 'morning') === 'night'
+	const onPhase = ({ phase } = {}) => {
+		isNight = phase === 'night'
+	}
+	scene.events.on('world-time-weather', onPhase)
+
+	const onTick = (time, delta) => {
+		const cam = scene.cameras?.main
+		if (!cam) return
+		const t = (time || 0) * 0.001
+		const dt = Math.min(delta || 16, 100) / 1000
+
+		for (let i = 0; i < waveBars.length; i++) {
+			const b = waveBars[i]
+			const vis = inCam(cam, b.ax, b.ay, 120)
+			if (!vis) {
+				if (b.spr.visible) b.spr.setVisible(false)
+				continue
+			}
+			const x = b.ax + Math.sin(t * 1.1 + b.ph) * b.drift
+			const a = (isNight ? 0.42 : 0.28) + Math.sin(t * 2.2 + b.ph) * 0.14
+			b.spr.setPosition(x, b.ay).setAlpha(Math.max(0.08, a)).setVisible(true)
+		}
+
+		for (let i = 0; i < waveGlints.length; i++) {
+			const gl = waveGlints[i]
+			if (!inCam(cam, gl.ax, gl.ay, 110)) {
+				if (gl.spr.visible) gl.spr.setVisible(false)
+				continue
+			}
+			const pulse = Math.max(0, Math.sin(t * 3.4 + gl.ph))
+			const show = pulse > 0.18
+			gl.spr.setVisible(show)
+			if (show) {
+				gl.spr.setAlpha(pulse * (isNight ? 0.92 : 0.68)).setScale(0.6 + pulse * 0.65)
+			}
+		}
+
+		for (let i = 0; i < ripplePool.length; i++) {
+			const r = ripplePool[i]
+			if (!r.active) continue
+			r.t += dt
+			if (r.t >= r.dur) {
+				r.active = false
+				r.spr.setVisible(false)
+				continue
+			}
+			if (!inCam(cam, r.x, r.y, 110)) {
+				r.spr.setVisible(false)
+				continue
+			}
+			const k = r.t / r.dur
+			r.spr.setScale(0.65 + (r.maxScale - 0.65) * k).setAlpha((1 - k) * 0.78).setVisible(true)
+		}
+
+		for (let i = 0; i < fireflies.length; i++) {
+			const f = fireflies[i]
+			if (!isNight || !inCam(cam, f.ax, f.ay, 110)) {
+				if (f.spr.visible) f.spr.setVisible(false)
+				continue
+			}
+			const fx = f.ax + Math.sin(t * 0.9 + f.ph) * f.rx
+			const fy = f.ay + Math.cos(t * 1.25 + f.ph * 1.3) * f.ry
+			const a = 0.25 + 0.7 * Math.max(0, Math.sin(t * 2.6 + f.ph))
+			f.spr.setPosition(fx, fy).setAlpha(a).setVisible(true)
+		}
+
+		for (let i = 0; i < pillarRays.length; i++) {
+			const p = pillarRays[i]
+			const vis = isNight && inCam(cam, p.mp.x, p.mp.y, 190)
+			if (!vis) {
+				if (p.reflect.visible) p.reflect.setVisible(false)
+				for (const r of p.rays) if (r.spr.visible) r.spr.setVisible(false)
+				continue
+			}
+			const active = hoNguyetSecret.isPillarActive(p.mp.id)
+			const baseA = active ? 0.42 : 0.22
+			for (const r of p.rays) {
+				const pulse = 0.75 + Math.sin(t * 2.2 + i + r.k * 0.9) * 0.25
+				r.spr.setAlpha(baseA * pulse).setVisible(true)
+			}
+			p.reflect.setAlpha(baseA * (0.7 + Math.sin(t * 2.8 + i) * 0.25)).setScale(0.92 + Math.sin(t * 1.9 + i) * 0.08, 1).setVisible(true)
+		}
+
+		for (let i = 0; i < mists.length; i++) {
+			const m = mists[i]
+			if (!isNight || !inCam(cam, m.ax, m.ay, 240)) {
+				if (m.spr.visible) m.spr.setVisible(false)
+				continue
+			}
+			const mx = m.ax + Math.sin(t * 0.24 + m.ph) * m.span
+			const a = 0.14 + Math.sin(t * 0.65 + m.ph) * 0.06
+			m.spr.setPosition(mx, m.ay).setAlpha(Math.max(0.06, a)).setVisible(true)
+		}
+	}
+
+	scene.events.on('update', onTick)
+	scene.events.once('shutdown', () => {
+		scene.events.off('update', onTick)
+		scene.events.off('world-time-weather', onPhase)
+		waveBars.forEach((b) => b.spr.destroy())
+		waveGlints.forEach((g) => g.spr.destroy())
+		ripplePool.forEach((r) => r.spr.destroy())
+		fireflies.forEach((f) => f.spr.destroy())
+		pillarRays.forEach((p) => { p.rays.forEach((r) => r.spr.destroy()); p.reflect.destroy() })
+		mists.forEach((m) => m.spr.destroy())
+	})
+
+	return { spawnRipple }
+}
+
 export function attachHoNguyetSystem(scene) {
 	const notify = (msg) => {
 		if (scene.showNotice) scene.showNotice(msg)
@@ -498,7 +791,10 @@ export function attachHoNguyetSystem(scene) {
 		})
 	}
 
-	// 11. Vòng update thủy vực: bơi nước nông, dòng nước đẩy, phục kích Thủy Quỷ & bong bóng thoại NPC
+	// 11. Hiệu ứng môi trường thủy vực liên tục (Camera Culling) + vòng sóng loang pool
+	const ambientVfx = attachHoNguyetAmbientVfx(scene)
+
+	// 12. Vòng update thủy vực: bơi nước nông, sóng bờ/Ngự Kiếm, dòng nước đẩy, phục kích Thủy Quỷ & bong bóng thoại NPC
 	const swimBadge = scene.add
 		.text(640, 646, '🏊 Đang bơi nước nông', { fontFamily: '"Noto Serif", serif', fontSize: '13px', fontStyle: 'bold', color: '#e0f2fe', backgroundColor: 'rgba(12,74,110,0.88)', padding: { x: 10, y: 4 } })
 		.setOrigin(0.5, 1)
@@ -507,22 +803,35 @@ export function attachHoNguyetSystem(scene) {
 		.setVisible(false)
 	let rippleCd = 0
 	let bubbleCd = 6
+	let lastPx = scene.player?.x ?? 0
+	let lastPy = scene.player?.y ?? 0
 	scene.__hoNguyetUpdate = (dt) => {
 		if (!scene.player) return
 		const px = scene.player.x
 		const py = scene.player.y
+		const moved = Math.hypot(px - lastPx, py - lastPy) > 0.5
+		lastPx = px
+		lastPy = py
 		const inShallow = !scene.isFlyingSword && HO_NGUYET_LAYOUT.shallowZones.some((z) => {
 			const dx = (px - z.x) / z.rx
 			const dy = (py - z.y) / z.ry
 			return dx * dx + dy * dy <= 1
 		})
+		const flyingOverWater = Boolean(scene.isFlyingSword) && isNearWaterSurface(px, py, 16)
+		const nearShore = !inShallow && !scene.isFlyingSword && moved && isNearWaterSurface(px, py, 68)
 		swimBadge.setVisible(inShallow)
-		if (inShallow) {
-			rippleCd -= dt
-			if (rippleCd <= 0) {
-				rippleCd = 0.45
-				const rip = scene.add.ellipse(px, py + 2, 24, 9, 0xbae6fd, 0.14).setStrokeStyle(1.6, 0xe0f2fe, 0.72).setDepth(py - 1)
-				scene.tweens.add({ targets: rip, scaleX: 2.2, scaleY: 2.0, alpha: 0, duration: 600, onComplete: () => rip.destroy() })
+		rippleCd -= dt
+		if (rippleCd <= 0) {
+			if (flyingOverWater && moved) {
+				rippleCd = 0.18
+				ambientVfx.spawnRipple(px, py + 8, { maxScale: 2.9, dur: 0.52, color: 0x7dd3fc, alpha: 0.9 })
+				ambientVfx.spawnRipple(px, py + 8, { maxScale: 1.9, dur: 0.36, color: 0xe0f2fe, alpha: 0.86 })
+			} else if (inShallow) {
+				rippleCd = 0.34
+				ambientVfx.spawnRipple(px, py + 2, { maxScale: 2.25, dur: 0.6, color: 0xe0f2fe, alpha: 0.78 })
+			} else if (nearShore) {
+				rippleCd = 0.42
+				ambientVfx.spawnRipple(px, py + 6, { maxScale: 1.75, dur: 0.55, color: 0x7dd3fc, alpha: 0.55 })
 			}
 		}
 		if (!scene.isFlyingSword && Math.abs(px - wc.x) <= wc.w / 2 && Math.abs(py - wc.y) <= wc.h / 2) {

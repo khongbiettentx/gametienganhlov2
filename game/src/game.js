@@ -619,8 +619,26 @@ export default class Game {
 		unit.tu += TU_COSTS.enemy
 		const tx = heroTarget.fighter.sprite.x
 		const ty = heroTarget.fighter.feetY
+		const isNguyetGiao = Boolean(
+			unit.data.catalogId === 'boss_nguyet_giao' ||
+			unit.data.id === 'solo_mob_boss_nguyet_giao' ||
+			/nguyệt giao/i.test(unit.data.name || '')
+		)
 		const playElemVfx = () => {
-			if (fxProf === 'ice') {
+			if (isNguyetGiao) {
+				this.scene.vfx.playVideoVfx('vfx_nguyet_giao_wave', tx, ty - 52, {
+					scale: 2.3,
+					depth: 17.5,
+					tint: 0xe0f2fe,
+					fps: 10,
+				})
+				this.scene.vfx.shake(0.0085, 220)
+				this.scene.vfx.burst(tx, ty - 42, 34, { color: 0xe0f2fe, speed: 390, size: 1.5, g: 460, up: 165 })
+				this.scene.vfx.burst(tx, ty - 50, 22, { color: 0x38bdf8, speed: 320, size: 1.35, g: 420, up: 130 })
+				const foamRing = this.scene.add.ellipse(tx, ty + 2, 118, 34, 0x38bdf8, 0.25).setStrokeStyle(3, 0xe0f2fe, 0.96).setBlendMode(Phaser.BlendModes.ADD).setDepth(17.1)
+				this.scene.tweens.add({ targets: foamRing, scaleX: 1.85, scaleY: 1.7, alpha: 0, duration: 640, ease: 'Cubic.out', onComplete: () => foamRing.destroy() })
+				this.scene.vfx.skillName(tx, ty - 148, '🌊 Nguyệt Triều Sóng Lớn!', '#7dd3fc', -1, 'NGUYỆT GIAO')
+			} else if (fxProf === 'ice') {
 				this.scene.vfx.playAtlas('magic-circle-cast', tx, ty + 8, { scale: 1.95, originX: 0.5, originY: 0.9, tint: 0x38bdf8, depth: 16 })
 				this.scene.vfx.playAtlas('dagger-flurry', tx, ty - 56, { flipX: true, scale: 2.1, originX: 0.5, originY: 0.5, tint: 0xe0f2fe, depth: 16.5 })
 				this.scene.vfx.burst(tx, ty - 56, 28, { color: 0x7dd3fc, speed: 380, size: 1.45 })

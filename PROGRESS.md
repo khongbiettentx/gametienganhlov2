@@ -1,9 +1,9 @@
 # Tiến độ Phát triển Game: Kiếm Khách Chuyển Sinh – Bí Mật Cổ Ngữ
 
-- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K (`a6ff1e4`, `d45b801`), Polish World (`aa7eeb1`), UI Overhaul 5 màn hình (`ff3b515`), Cleanup (`963ca1d`), Nâng cấp 6/6 vùng (`aaa27b8`..`2625696`), Grand Architecture (`06665e3`), 4 Quy luật Bố cục Khế Linh Đạo (`3a23975`), Sửa 6 lỗi hiển thị & va chạm (`a93ee02`), 7 nâng cấp gameplay & thế giới sống (`5fe3ea3`), Sửa màn hình đen `Khiêu Chiến` & cụm làng/phố (`523bfee`), Đồ họa indie atmospheric & 4 nhà Flow mới (`0cd7393`), Trọn bộ 10 hệ thống thế giới mở (`ce5793f`), Phủ kín 10 hệ thống thế giới mở cho 6/6 vùng (`1f49d0f`), 20 PNG mở rộng & lấp kín 2 cụm Đông cho 6/6 vùng (`79ee21d`), Trúc Lâm `Bí Mật Sau Rừng Trúc` (`0065474`), **Đợt 3: `Hồ Nguyệt – Bí mật dưới mặt nước` tích hợp vào `Tàng Kinh Các · Hồ Nguyệt` (7 tiểu khu, bơi nước nông, thuyền gỗ 2 chiều, dòng nước đẩy, 3 trụ ánh trăng ban đêm, Thủy Cung Cổ, chuỗi 6 bước `Cung Điện Dưới Trăng`, 4 NPC, `Thủy Linh`/`Thủy Xà`/`Thủy Quỷ` + Boss `Nguyệt Giao`, kỹ năng khống chế `Hàn Thủy Trói Buộc`)**
-- `DANG_LAM_DO:` Không
-- `BUOC_TIEP_THEO:` Chơi thử `Tàng Kinh Các · Hồ Nguyệt` (`Bến Nguyệt` → thuyền sang `Đảo Trăng` → nhặt 3 `Nguyệt Thạch` → bật Đêm `[L]` sáng 3 trụ → giải `MOON → TIDE → MIRROR` → hạ `Nguyệt Giao` nhận `Bản Đồ Tuyết Sơn`); tạo 5 sheet riêng cho Hồ Nguyệt trong `CAN_VE.md` sau khi quota `gemini-nano-banana-3` reset (~4h38m)
-- `ASSET_MOI:` Đã sẵn sàng script `game/scripts/slice_ho_nguyet.py` & ghi trọn 5 prompt **Đợt 6 — Hồ Nguyệt** vào `CAN_VE.md`; tạm dùng biến thể sạch sẵn có do `image-generator` báo `HTTP 503/429` (`quota reset ~4h38m`) để không dừng tiến độ code
+- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K (`a6ff1e4`, `d45b801`), Polish World (`aa7eeb1`), UI Overhaul 5 màn hình (`ff3b515`), Cleanup (`963ca1d`), Nâng cấp 6/6 vùng (`aaa27b8`..`2625696`), Grand Architecture (`06665e3`), 4 Quy luật Bố cục Khế Linh Đạo (`3a23975`), Sửa 6 lỗi hiển thị & va chạm (`a93ee02`), 7 nâng cấp gameplay & thế giới sống (`5fe3ea3`), Sửa màn hình đen `Khiêu Chiến` & cụm làng/phố (`523bfee`), Đồ họa indie atmospheric & 4 nhà Flow mới (`0cd7393`), Trọn bộ 10 hệ thống thế giới mở (`ce5793f`), Phủ kín 10 hệ thống thế giới mở cho 6/6 vùng (`1f49d0f`), 20 PNG mở rộng & lấp kín 2 cụm Đông cho 6/6 vùng (`79ee21d`), Trúc Lâm `Bí Mật Sau Rừng Trúc` (`0065474`), Đợt 3: `Hồ Nguyệt – Bí mật dưới mặt nước` (`3bed6a0`), **VFX kép cho `Hồ Nguyệt` & Boss `Nguyệt Giao` (`playVideoVfx` + script `slice_vfx_video.py`, fallback sóng/ánh trăng ADD, hào quang xanh bạc dưới chân Boss, rung màn hình + bọt nước, pool particle + tia ánh trăng + đom đóm + sương có Camera Culling)**
+- `DANG_LAM_DO:` Chụp ảnh xác nhận trực quan trên `http://localhost:8000/` (tạm dừng do người dùng tiếp quản tab trình duyệt); tạo 5 sheet riêng Đợt 6 `Hồ Nguyệt` (Google Flow yêu cầu xác minh người dùng khi gửi tự động)
+- `BUOC_TIEP_THEO:` Người dùng kiểm tra nhanh cảnh đêm (`[L]` tại `Đầm Sen` / trụ đá `Bến Nguyệt`) và trận Boss `Nguyệt Giao` (`Tâm Hồ`) trên `http://localhost:8000/` đang chạy; nếu có `vfx_nguyet_giao_wave.mp4` thì chạy `python game/scripts/slice_vfx_video.py` để xuất spritesheet `160×160` ngang vào `game/public/assets/vfx/`
+- `ASSET_MOI:` Đã thêm `game/scripts/slice_vfx_video.py`, hỗ trợ nạp có điều kiện `__PUBLIC_VFX__` (`assets/vfx/*.png`) để không báo 404 khi chưa có file video cắt; `slice_ho_nguyet.py` & 5 prompt **Đợt 6 — Hồ Nguyệt** sẵn sàng trong `CAN_VE.md`
 - `TON_DONG:` Xem `CAN_VE.md` (`walk_N` của `thon_truong`/`tieu_thuong`, video Flow `24 tín dụng/clip`) và `BUGS.md` (6/6 đã sửa)
 
 > File ghi chú tiến độ chính thức của dự án (`Phaser 3 + Vite + Howler`). Mỗi khi hoàn thành tính năng hoặc giai đoạn mới, cập nhật thêm vào đây.
@@ -411,5 +411,27 @@
    - Phần thưởng: `+5 Thủy Tinh`, `+3 Ngọc Nguyệt`, **`Thủy Ngọc Chiến Bào`**, **`Bản Đồ Tuyết Sơn`** (mở khóa Tuyết Sơn) & kỹ năng khống chế **`Hàn Thủy Trói Buộc`** (`hn_water_bind`) trong `[K]` + `+1` điểm kỹ năng.
 5. **Tình trạng asset (`CAN_VE.md`, `slice_ho_nguyet.py`):**
    - Do `gemini-nano-banana-3` trả `HTTP 503/429` (`quota reset ~4h38m`), tạm dùng **biến thể sạch sẵn có** (0 lỗi 404), đã chuẩn bị sẵn `game/scripts/slice_ho_nguyet.py` & ghi trọn 5 prompt **Đợt 6 — Hồ Nguyệt** vào `CAN_VE.md`.
+
+---
+
+## 20. Kết Hợp VFX Kép Cho `Hồ Nguyệt` & Boss `Nguyệt Giao`
+1. **Pipeline VFX cắt từ video AI 3s + Fallback Phaser (`slice_vfx_video.py`, `vite.config.js`, `BattleScene.js`, `vfx.js`):**
+   - Chưa có file `vfx_nguyet_giao_wave.mp4` trong workspace và máy chưa cài `ffmpeg`; đã tạo sẵn script [slice_vfx_video.py](file:///d:/Downloads/project%20vibe%20code/game/game%20tu%20tien%20tieng%20anh/game/scripts/slice_vfx_video.py) (`fps=10`, `scale=160:160:flags=neighbor`, ghép 1 spritesheet ngang nền đen `#000000` xuất vào `game/public/assets/vfx/vfx_nguyet_giao_wave.png`).
+   - Thêm `__PUBLIC_VFX__` trong `game/vite.config.js` để `BattleScene.js` chỉ nạp `vfx_nguyet_giao_wave.png` (`frameWidth: 160, frameHeight: 160`) khi file tồn tại (0 lỗi 404).
+   - Export `playVideoVfx(scene, key, x, y, options)` & gắn method `vfx.playVideoVfx(...)` trong `game/src/vfx.js`: nếu có texture → phát với `BlendModes.ADD` & tự `destroy()` khi xong frame; nếu chưa có → chạy **fallback sóng nước & ánh trăng `ADD`** nhiều lớp + `magic-circle-cast` + hạt nước, tự `destroy()`.
+2. **Chiêu sóng nước & hào quang Boss `Nguyệt Giao` (`Fighter.js`, `game.js`):**
+   - `Fighter.js`: thêm **hào quang xanh bạc nhấp nháy dưới chân** (`bossAuraOuter`, `bossAuraInner`, `BlendModes.ADD`), chỉ bật riêng cho Boss **`Nguyệt Giao`**, tự ẩn với quái/tướng khác và đồng bộ vị trí/ẩn khi `defeat()`.
+   - `game.js`: khi `Nguyệt Giao` ra đòn → gọi `playVideoVfx('vfx_nguyet_giao_wave', ...)`, rung màn hình nhẹ (`shake(0.0085, 220)`), tung bọt nước 2 lớp + vòng bọt trắng xanh & callout `🌊 Nguyệt Triều Sóng Lớn!`.
+3. **VFX môi trường thủy vực `Hồ Nguyệt` có Camera Culling (`HoNguyetSecretModule.js`):**
+   - Pool 1 (gợn sóng & chấm lấp lánh trên `Đầm Sen`, `Ven Đảo Trăng`, `Tâm Hồ`, `Thác Ngân Hà`).
+   - Pool 2 (12 vòng sóng loang tái sử dụng 0 GC): tự tạo khi bơi nước nông, chạy sát bờ/sông, hoặc bay **`Ngự Kiếm [F]`** lướt qua mặt nước.
+   - Pool 3–5 (chỉ bật ban đêm `[L]`): **24 đom đóm xanh ngọc**, **tia phản sáng mảnh** + vệt phản chiếu dưới **3 trụ đá ánh trăng**, **10 dải sương mỏng** trôi chậm ngang mặt nước. Toàn bộ ẩn/bỏ qua cập nhật ngoài `cam.worldView` và dọn sạch khi `shutdown`.
+   - Không ảnh hưởng 5 vùng khác, giữ nguyên `ChunkManager` và `localStorage`.
+4. **Kiểm định:**
+   - `node --test scripts/test_battle_rules.mjs scripts/test_open_world_systems.mjs`: **19/19 PASS**.
+   - `node scripts/verify_world_layout.mjs all`: **6/6 PASS**.
+   - `npm.cmd run build`: **0 lỗi** (`69 modules`, `dist/assets/index.548c6ee1.js`).
+   - *Lưu ý:* Kiểm tra trực quan & chụp ảnh trên `http://localhost:8000/` tạm dừng khi người dùng tiếp quản tab trình duyệt; dev server Vite vẫn đang chạy để bạn xem trực tiếp.
+
 
 

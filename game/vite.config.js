@@ -18,6 +18,7 @@ export default defineConfig({
 		__PUBLIC_IMAGES__: JSON.stringify(listPublicFiles('images', '.webp')),
 		__PUBLIC_POSES__: JSON.stringify(listPublicFiles('images/poses', '.webp')),
 		__PUBLIC_SFX__: JSON.stringify(listPublicFiles('sfx', '.mp3')),
+		__PUBLIC_VFX__: JSON.stringify(listPublicFiles('assets/vfx', '.png')),
 	},
 	server: {
 		host: '0.0.0.0',
