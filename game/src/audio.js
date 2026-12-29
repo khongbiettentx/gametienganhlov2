@@ -209,6 +209,87 @@ const audio = {
 		tone('sine', 1650, 660, 0.32, 0.18, 0.04)
 	},
 
+	// SFX riêng theo 9 nhóm loài quái / Boss (M5)
+	monsterSfx(kind = 'blade') {
+		switch (kind) {
+			case 'boar':
+				tone('sawtooth', 130, 62, 0.24, 0.24)
+				noise('lowpass', 620, 120, 0.22, 0.42)
+				break
+			case 'claw':
+				noise('highpass', 2200, 5400, 0.11, 0.34, 0)
+				noise('highpass', 2400, 5800, 0.11, 0.32, 0.07)
+				tone('triangle', 680, 220, 0.16, 0.14, 0.03)
+				break
+			case 'slam':
+				tone('sine', 110, 28, 0.32, 0.36)
+				noise('lowpass', 950, 140, 0.3, 0.5)
+				break
+			case 'venom':
+				noise('bandpass', 1400, 650, 0.28, 0.32, 0, 3.5)
+				tone('sine', 460, 240, 0.24, 0.16, 0.04)
+				break
+			case 'water':
+				noise('bandpass', 700, 2600, 0.26, 0.34, 0, 1.8)
+				tone('sine', 520, 920, 0.12, 0.14, 0.04)
+				tone('sine', 640, 1080, 0.12, 0.12, 0.11)
+				break
+			case 'ice':
+				triangleChime()
+				break
+			case 'fire':
+				noise('lowpass', 1600, 280, 0.35, 0.46)
+				tone('sawtooth', 260, 95, 0.28, 0.18, 0.02)
+				break
+			case 'thunder':
+				tone('square', 1200, 180, 0.14, 0.2)
+				noise('lowpass', 2400, 120, 0.36, 0.48, 0.03)
+				break
+			case 'blade':
+			default:
+				noise('highpass', 1800, 6200, 0.2, 0.38)
+				tone('sawtooth', 1900, 580, 0.14, 0.12)
+				tone('triangle', 3400, 2600, 0.2, 0.08, 0.02)
+				break
+		}
+		function triangleChime() {
+			tone('triangle', 2600, 1700, 0.18, 0.2)
+			tone('sine', 3800, 2400, 0.22, 0.14, 0.05)
+			noise('highpass', 3200, 7200, 0.18, 0.26, 0.02)
+		}
+	},
+
+	// SFX kỹ năng theo nguyên tố tướng (M6)
+	iceSkill() {
+		tone('triangle', 2400, 3200, 0.2, 0.16)
+		tone('sine', 1800, 2800, 0.24, 0.12, 0.05)
+		noise('highpass', 3000, 6800, 0.2, 0.24)
+	},
+	thunderSkill() {
+		tone('square', 1600, 240, 0.16, 0.18)
+		noise('bandpass', 2600, 600, 0.24, 0.36, 0.02, 2.2)
+	},
+	fireSkill() {
+		noise('lowpass', 2000, 320, 0.3, 0.4)
+		tone('sawtooth', 320, 110, 0.26, 0.18, 0.03)
+	},
+	poisonSkill() {
+		tone('triangle', 1400, 820, 0.12, 0.14)
+		noise('bandpass', 1800, 700, 0.22, 0.28, 0.04, 3.0)
+	},
+	shieldCast() {
+		tone('sine', 540, 810, 0.32, 0.22)
+		tone('triangle', 1080, 1620, 0.38, 0.16, 0.04)
+	},
+	evade() {
+		noise('bandpass', 1600, 420, 0.16, 0.28, 0, 2.0)
+		tone('sine', 640, 260, 0.12, 0.1)
+	},
+	telegraph() {
+		tone('sawtooth', 190, 140, 0.22, 0.18, 0)
+		tone('sawtooth', 190, 130, 0.26, 0.2, 0.28)
+	},
+
 	uiHover() { tone('sine', 740, 820, 0.04, 0.05) },
 	uiClick() { tone('triangle', 520, 410, 0.06, 0.09) },
 	bagOpen() { noise('bandpass', 900, 1900, 0.09, 0.12) },

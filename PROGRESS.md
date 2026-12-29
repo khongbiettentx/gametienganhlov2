@@ -1,10 +1,39 @@
 # Tiến độ Phát triển Game: Kiếm Khách Chuyển Sinh – Bí Mật Cổ Ngữ
 
-- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K (`a6ff1e4`, `d45b801`), Polish World (`aa7eeb1`), UI Overhaul 5 màn hình (`ff3b515`), Cleanup (`963ca1d`), Nâng cấp 6/6 vùng (`aaa27b8`..`2625696`), Grand Architecture (`06665e3`), 4 Quy luật Bố cục Khế Linh Đạo (`3a23975`), Sửa 6 lỗi hiển thị & va chạm (`a93ee02`), 7 nâng cấp gameplay & thế giới sống (`5fe3ea3`), Sửa màn hình đen `Khiêu Chiến` & cụm làng/phố (`523bfee`), Đồ họa indie atmospheric & 4 nhà Flow mới (`0cd7393`), Trọn bộ 10 hệ thống thế giới mở (`ce5793f`), Phủ kín 10 hệ thống thế giới mở cho 6/6 vùng (`1f49d0f`), 20 PNG mở rộng & lấp kín 2 cụm Đông cho 6/6 vùng (`79ee21d`), Trúc Lâm `Bí Mật Sau Rừng Trúc` (`0065474`), Đợt 3: `Hồ Nguyệt – Bí mật dưới mặt nước` (`3bed6a0`), VFX kép cho `Hồ Nguyệt` & Boss `Nguyệt Giao` (`270303b`), Nền hữu cơ Trúc Lâm (`1d6f1c1`), Nền hữu cơ 6 vùng (`5702235`), `Scenic Map v2` (`0a4d962`), `Scenic Map v3` (`7efd185`), Cleanup (`acf6b69`), M1–M2 (`f6f8640`), **M3–M4 Pilot (`Ma Đao Thủ` & `Nữ Hiệp` 10/10 strip `64×64` cử động 5 trạng thái, bỏ dải sương trắng, dịu nền sàn đấu, căn đội hình không đè chữ, hit-stop `65–80 ms` + camera zoom mượt, thói quen đứng canh `!` ngoài map, kiểm định 5 ảnh lượt đánh `0` lỗi)**
-- `DANG_LAM_DO:` Chờ người dùng duyệt Pilot M3–M4 (`Ma Đao Thủ` + `Nữ Hiệp`) trước khi sản xuất hàng loạt quái/tướng còn lại
-- `BUOC_TIEP_THEO:` Sau khi duyệt Pilot → mở rộng sprite sheet cho toàn bộ quái/Boss & 4 tướng còn lại (M3–M4), sau đó M5 (VFX/SFX riêng + Khiên Cổ Ngữ Boss) → M6 (bộ chiêu 5 tướng) → M7 (làng sống) → M8 (Walkable Mask + `[F2]` editor) → M9 (tối ưu FPS)
-- `ASSET_MOI:` `game/public/assets/sheets/monsters/ma_dao_thu/{idle,walk,attack,hit,death}.png` (`256×64`, `384×64`, `384×64`, `128×64`, `384×64`), `game/public/assets/sheets/heroes/nu_hiep/{idle,walk,attack,hit,death}.png` (`256×64`, `384×64`, `384×64`, `128×64`, `384×64`), `game/scripts/process_pilot_sheets.py`
-- `TON_DONG:` Xem `CAN_VE.md` (`walk_N` của `thon_truong`/`tieu_thuong`, video Flow `24 tín dụng/clip`) và `BUGS.md` (6/6 đã sửa)
+- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K (`a6ff1e4`, `d45b801`), Polish World (`aa7eeb1`), UI Overhaul 5 màn hình (`ff3b515`), Cleanup (`963ca1d`), Nâng cấp 6/6 vùng (`aaa27b8`..`2625696`), Grand Architecture (`06665e3`), 4 Quy luật Bố cục Khế Linh Đạo (`3a23975`), Sửa 6 lỗi hiển thị & va chạm (`a93ee02`), 7 nâng cấp gameplay & thế giới sống (`5fe3ea3`), Sửa màn hình đen `Khiêu Chiến` & cụm làng/phố (`523bfee`), Đồ họa indie atmospheric & 4 nhà Flow mới (`0cd7393`), Trọn bộ 10 hệ thống thế giới mở (`ce5793f`), Phủ kín 10 hệ thống thế giới mở cho 6/6 vùng (`1f49d0f`), 20 PNG mở rộng & lấp kín 2 cụm Đông cho 6/6 vùng (`79ee21d`), Trúc Lâm `Bí Mật Sau Rừng Trúc` (`0065474`), Đợt 3: `Hồ Nguyệt – Bí mật dưới mặt nước` (`3bed6a0`), VFX kép cho `Hồ Nguyệt` & Boss `Nguyệt Giao` (`270303b`), Nền hữu cơ Trúc Lâm (`1d6f1c1`), Nền hữu cơ 6 vùng (`5702235`), `Scenic Map v2` (`0a4d962`), `Scenic Map v3` (`7efd185`), Cleanup (`acf6b69`), M1–M2 (`f6f8640`), M3–M4 Pilot (`9f511fc`), Batch `Kiếm Khách` + `Đạo Sĩ` (`55a2b6c`), **M5 (VFX/SFX riêng cho 9 nhóm loài quái/Boss, hiệu ứng chết riêng, Boss cảnh báo vùng đỏ `⚠ NGUY HIỂM!`, Khiên Cổ Ngữ Boss 50% HP bậc CEFR `A1–C1`) + M6 (bộ kỹ năng riêng đầy đủ cho 5 tướng, thanh kỹ năng động theo lượt, 15/15 unit test PASS, nghiệm thu live thắng `Ma Vương Liệt Diễm` `0` lỗi)**
+- `DANG_LAM_DO:` Chuyển sang M7 (làng sống 15–25 NPC, `>= 6` ngoại hình khác nhau, đồng nhất 3/4, camera culling)
+- `BUOC_TIEP_THEO:` M7 (làng sống & đồng nhất bản đồ) → M8 (Walkable Mask 7 panorama + `[F2]` editor + trượt mép) → M9 (FPS HUD & tối ưu `<= 50 ms`)
+- `ASSET_MOI:` `game/src/audio.js` (`monsterSfx` + skill SFX), `game/src/data/monsters.js` (`MONSTER_COMBAT_FX_ARCHETYPES` 9 nhóm loài), `game/src/characters.js` (kit 5 tướng), `game/src/battleRules.js` (CEFR, shield, heal+cleanse, freeze/boss TU, burn, poison detonate, splash), `game/src/vfx.js`, `game/src/Fighter.js` (`setTelegraphDanger` + `deathVfx`), `game/src/game.js`, `game/src/ui.js` (dynamic skill bar & status badges)
+- `TON_DONG:` Xem `CAN_VE.md` (Đợt 11: 2 tướng `Pháp Sư Cổ Ngữ`/`Ảnh Vệ`, 13 quái thường, 7 Boss chờ mở lại quota/CAPTCHA) và ghi chú nhỏ `#quiz` dài dòng khi câu hỏi đọc CEFR B2 có 5 dòng.
+
+---
+
+## 0B. Nâng cấp Toàn diện — Mục 5 & Mục 6 (Hoàn thành & Nghiệm thu trên trình duyệt)
+
+### M5 — Hiệu ứng & âm thanh riêng cho từng loại quái / Boss + Cảnh báo Boss + Khiên Cổ Ngữ CEFR
+- **`game/src/data/monsters.js`:** Khai báo `MONSTER_COMBAT_FX_ARCHETYPES` gồm **9 nhóm loài** (`boar`, `blade`, `claw`, `slam`, `venom`, `water`, `ice`, `fire`, `thunder`) với `{ archetype, attackVfx, projectile, hitVfx, deathVfx, sfx, color, style }` gắn rõ lên toàn bộ `MONSTERS`, `BOSS_THANH_TRUC_XA_VUONG`, `BOSS_NGUYET_GIAO` và `V3_VIDEO_ROSTER` (21/21).
+- **`game/src/audio.js`:** Thêm `monsterSfx(kind)` tổng hợp Web Audio riêng cho cả 9 nhóm loài + `iceSkill`, `thunderSkill`, `fireSkill`, `poisonSkill`, `shieldCast`, `evade`, `telegraph`.
+- **`game/src/vfx.js` & `game/src/Fighter.js`:** Thêm `playMonsterCombatFx()` (cỡ nhân vật, không che màn), `playDeathVfx()` riêng từng loài, `setTelegraphDanger()` vẽ vòng đỏ nhấp nháy + nhãn `⚠ NGUY HIỂM!` dưới chân mục tiêu trước đòn nặng của Boss, và `shieldShatter()` (hit-stop `110 ms` + rung camera + nổ vàng).
+- **`game/src/game.js` & `game/src/battleRules.js`:** Khi Boss `<= 50% HP` dựng Khiên Cổ Ngữ gắn nhãn **CEFR theo vùng** (`A1` Làng Khởi Đầu/Sơn Môn, `A2` Trúc Lâm, `B1` Hồ Nguyệt, `B2` Tuyết Sơn/Ma Vực, `C1` Thiên Giới). Trả lời đúng phá vỡ khiên, gây sát thương `15%` max HP và khựng Boss `+35 TU`. Đã dọn `setTelegraphDanger(false)` ngay trong `end()` khi trận kết thúc.
+
+### M6 — Bộ kỹ năng riêng đầy đủ cho 5 tướng & Thanh kỹ năng động
+- **`game/src/characters.js` & `game/src/battleRules.js`:** Cập nhật chuẩn `HERO_BALANCE` + đủ 3 chiêu (`2/3/5` Linh Khí) + 1 Tuyệt kỹ (`100%` Nộ) cho cả 5 tướng:
+  - **Kiếm Khách (Kiếm):** *Song Kiếm Hợp Bích* (2 nhát `1.3×`), *Vạn Kiếm Quy Tông* (`2.0×` chia đều), *Nhất Kiếm Đoạt Hồn* (`3.0×`, `<30% HP` `3.6×`), Ult *Thiên Ngoại Phi Tiên* (`4.5×`).
+  - **Đạo Sĩ (Lôi):** *Lôi Phù* (`1.3×`, `+10 TU`), *Bát Quái Hộ Trận* (khiên `20% HP` cả đội), *Cửu Thiên Lôi* (`3.0×`, lan `30%`), Ult *Thái Cực Sinh Sinh* (hồi `35% HP` cả đội + xóa Độc/Băng).
+  - **Nữ Hiệp (Băng):** *Hàn Mai Kiếm* (`1.3×`, `+15 TU`), *Băng Vũ* (`2.0×` chia đều, `+10 TU`), *Tuyết Liên Trảm* (`3.0×`, đóng băng 1 lượt / Boss `+20 TU`), Ult *Tuyết Nguyệt Vô Ngân* (`3.5×` chia đều, đội `-15 TU`).
+  - **Pháp Sư Cổ Ngữ (Hỏa):** *Hỏa Tự* (`1.3×`, cháy 2 lượt), *Liệt Diễm Trận* (`2.0×` chia đều), *Phần Thiên Chú* (`3.0×`, `3.5×` nếu đang cháy), Ult *Vạn Ngữ Thiên Hỏa* (`4.0×` chia đều).
+  - **Ảnh Vệ (Độc):** *Độc Nhận* (`1.3×`, độc 3 lượt), *Ảnh Bộ* (`2.0×` địch ít máu nhất, né đòn kế), *Đoạt Mệnh Liên Trảm* (5 nhát `3.0×` + nổ độc), Ult *Vô Ảnh Sát* (`4.0×`, hạ địch hồi `50%` Nộ).
+- **`game/src/ui.js` & `game/src/ui/styles.js`:** `setHeroKit()` cập nhật động tên/icon/chi phí/tooltip trên cả `#actionbar` (C1–C3) và `#ultbtn`, hiển thị đầy đủ huy hiệu trạng thái (`Khiên`, `Né đòn kế`, `Cháy`, `Độc`, `Đóng băng`).
+
+### Bằng chứng kiểm định trình duyệt (`http://127.0.0.1:8000/`)
+- `npm.cmd run build`: PASS (`65 modules`, `2064.87 KiB / gzip 517.25 KiB`).
+- `node --test scripts/test_battle_rules.mjs`: **`15/15 PASS`** (`138 ms`).
+- **Console errors: `0`**, **Uncaught exceptions: `0`**, **HTTP 404/500: `0`** (`50/50` requests OK).
+- **Trận thật Boss `Ma Vương Liệt Diễm` (`680/680 HP`):**
+  - Thanh kỹ năng đổi động chính xác qua 3 tướng (`Nữ Hiệp`, `Kiếm Khách`, `Đạo Sĩ`), không đè `#quiz`.
+  - `☯ Bát Quái Hộ Trận` tạo `🛡 Khiên (32)` và hấp thụ sát thương Boss còn `🛡 Khiên (5)` (`169/169 HP` nguyên vẹn).
+  - Boss dựng vòng cảnh báo đỏ `⚠ NGUY HIỂM!` trước đòn nặng.
+  - Ở `332/680 HP` (`<= 50%`), Khiên Cổ Ngữ `CEFR B2` bật → bấm `🛡 Phá Khiên Boss!` → trả lời đúng → phá vỡ khiên **`-102 HP`**, `+35 TU` stagger → thắng **`CHIẾN THẮNG`** (`Điểm 1820 · Combo max 6 · 11/20`).
 
 ---
 

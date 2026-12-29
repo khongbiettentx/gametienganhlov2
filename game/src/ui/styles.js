@@ -267,7 +267,7 @@ export const UI_CSS = `
 #arc-portrait{position:absolute;right:12px;bottom:14px;width:112px;height:112px;border-radius:50%;border:3px solid #e6be5c;background:radial-gradient(circle,#1e293b 0%,#090e1a 100%);box-shadow:0 0 22px rgba(251,191,36,.45),inset 0 0 14px rgba(0,0,0,.85);overflow:hidden;display:grid;place-items:center}
 #arc-portrait img{width:96px;height:96px;object-fit:contain}
 #arc-spirit{position:absolute;right:26px;bottom:4px;padding:3px 12px;border-radius:14px;background:linear-gradient(180deg,#7c3aed,#4c1d95);border:2px solid #f5d0fe;color:#ffffff;font-size:13px;font-weight:800;box-shadow:0 0 14px rgba(168,85,247,.75);z-index:3}
-.spbtn{position:absolute;pointer-events:auto;padding:6px 12px;border-radius:16px;border:2px solid #e6be5c;background:linear-gradient(180deg,rgba(26,38,58,.96),rgba(12,18,30,.96));color:#fef3c7;font-size:12px;font-weight:800;box-shadow:0 4px 12px rgba(0,0,0,.7);cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:6px;transition:transform .14s,opacity .14s}
+.spbtn{position:absolute;pointer-events:auto;padding:5px 10px;border-radius:16px;border:2px solid #e6be5c;background:linear-gradient(180deg,rgba(26,38,58,.96),rgba(12,18,30,.96));color:#fef3c7;font-size:11.5px;font-weight:800;box-shadow:0 4px 12px rgba(0,0,0,.7);cursor:pointer;white-space:nowrap;max-width:215px;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:5px;transition:transform .14s,opacity .14s}
 .spbtn:hover:not(:disabled){transform:scale(1.06);border-color:#fff0a6;background:#3b2b14}
 .spbtn:disabled{opacity:.36;filter:grayscale(70%);cursor:not-allowed}
 .spbtn .sp-cost{padding:1px 6px;border-radius:8px;background:#581c87;border:1px solid #d8b4fe;color:#fae8ff;font-size:11px}

@@ -152,6 +152,52 @@ export default class Fighter {
 		if (this.shieldGlow) this.shieldGlow.setVisible(Boolean(on && this.sprite.visible))
 	}
 
+	setTelegraphDanger(on) {
+		if (!on) {
+			if (this.telegraphTween) {
+				this.telegraphTween.stop()
+				this.telegraphTween.remove()
+				this.telegraphTween = null
+			}
+			if (this.telegraphRing) this.telegraphRing.setVisible(false)
+			if (this.telegraphLabel) this.telegraphLabel.setVisible(false)
+			return
+		}
+		if (!this.telegraphRing) {
+			this.telegraphRing = this.scene.add
+				.ellipse(this.homeX, this.feetY + 4, 128, 38, 0xef4444, 0.28)
+				.setStrokeStyle(3, 0xfca5a5, 0.98)
+				.setDepth(8.8)
+		}
+		if (!this.telegraphLabel) {
+			this.telegraphLabel = this.scene.add
+				.text(this.homeX, this.feetY - 156, '⚠ NGUY HIỂM!', {
+					fontFamily: '"Noto Serif", Georgia, serif',
+					fontSize: '15px',
+					fontStyle: 'bold',
+					color: '#fee2e2',
+					stroke: '#7f1d1d',
+					strokeThickness: 4,
+				})
+				.setOrigin(0.5)
+				.setDepth(19)
+		}
+		this.telegraphRing.setPosition(this.homeX, this.feetY + 4).setVisible(true).setAlpha(0.95).setScale(1)
+		this.telegraphLabel.setPosition(this.homeX, this.feetY - this.charHeight - 36).setVisible(true).setAlpha(1)
+		if (this.telegraphTween) {
+			this.telegraphTween.stop()
+			this.telegraphTween.remove()
+		}
+		this.telegraphTween = this.scene.tweens.add({
+			targets: [this.telegraphRing, this.telegraphLabel],
+			alpha: 0.45,
+			duration: 360,
+			yoyo: true,
+			repeat: -1,
+			ease: 'Sine.inOut',
+		})
+	}
+
 	setEquipVisual({ auraColor = null } = {}) {
 		this.equipTint = null
 		this.sprite.clearTint()
@@ -179,6 +225,8 @@ export default class Fighter {
 		if (this.shieldGlow) this.shieldGlow.x = x
 		if (this.bossAuraOuter) this.bossAuraOuter.x = x
 		if (this.bossAuraInner) this.bossAuraInner.x = x
+		if (this.telegraphRing) this.telegraphRing.x = x
+		if (this.telegraphLabel) this.telegraphLabel.x = x
 	}
 
 	// ---------- tiện ích ----------
@@ -743,16 +791,18 @@ export default class Fighter {
 	}
 
 	// ---------- Defeat: nghiêng/hạ thấp, mờ dần kèm hiệu ứng tan biến ----------
-	async defeat() {
+	async defeat(deathVfx = 'dark_smoke') {
 		const token = ++this.actionId
+		this.setTelegraphDanger(false)
 		this.setState('defeat')
 		const s = this.sprite
 		const bs = this.baseScale
 		audio.wrong()
+		if (this.vfx?.playDeathVfx) this.vfx.playDeathVfx(s.x, this.feetY, this.centerY, deathVfx, this.tint)
 		if (this.sheetPrefix && this.scene.anims.exists(`anim_${this.sheetPrefix}_death`)) {
 			s.setAlpha(1).setAngle(0).setScale(bs).play(`anim_${this.sheetPrefix}_death`, true)
-			this.vfx.motes(s.x, this.centerY, 14, { color: this.tint, spread: 70 })
-			this.vfx.groundDust(s.x, this.feetY, -this.dir, 10)
+			this.vfx.motes(s.x, this.centerY, 12, { color: this.tint, spread: 70 })
+			this.vfx.groundDust(s.x, this.feetY, -this.dir, 8)
 			this.vfx.shake(0.006, 120)
 			await this.wait(720)
 			if (this.actionId !== token) return
@@ -766,8 +816,8 @@ export default class Fighter {
 			if (this.actionId === token) s.clearTint()
 		})
 		this.vfx.playAtlas('halo', s.x, this.feetY, { scale: 1.1, alpha: 0.72, depth: 15 })
-		this.vfx.motes(s.x, this.centerY, 16, { color: this.tint, spread: 80 })
-		this.vfx.groundDust(s.x, this.feetY, -this.dir, 10)
+		this.vfx.motes(s.x, this.centerY, 14, { color: this.tint, spread: 80 })
+		this.vfx.groundDust(s.x, this.feetY, -this.dir, 8)
 		this.vfx.shake(0.006, 120)
 		await this.tw(
 			s,
@@ -787,6 +837,7 @@ export default class Fighter {
 
 	reset() {
 		this.actionId++
+		this.setTelegraphDanger(false)
 		this.setState('idle')
 	}
 
@@ -805,6 +856,7 @@ export default class Fighter {
 			if (this.shieldGlow) this.shieldGlow.setVisible(false)
 			if (this.bossAuraOuter) this.bossAuraOuter.setVisible(false)
 			if (this.bossAuraInner) this.bossAuraInner.setVisible(false)
+			this.setTelegraphDanger(false)
 		} else {
 			if (this.bossAuraOuter) this.bossAuraOuter.setVisible(Boolean(this.isMoonBoss))
 			if (this.bossAuraInner) this.bossAuraInner.setVisible(Boolean(this.isMoonBoss))

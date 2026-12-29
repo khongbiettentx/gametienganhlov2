@@ -4,6 +4,7 @@ import Phaser from 'phaser'
 import { GAME_W, GAME_H, GROUND_Y } from './config'
 import { PIXELFX_TIMING } from './pixelfxTiming'
 import { hexToInt } from './characters'
+import audio from './audio'
 
 const PX = 4
 const MAX_GLOW_PARTS = 340
@@ -1812,6 +1813,306 @@ export default class VFX {
 			onComplete: () => beam.destroy(),
 		})
 		this.burst(x, feetY - 140, 22, { color, speed: 340, life: 0.7, size: 1.4, g: 180, up: 120 })
+	}
+
+	// =========================================================================
+	// 8. M5 & M6: VFX RIÊNG THEO 9 LOÀI QUÁI, HIỆU ỨNG CHẾT, PHÁ KHIÊN & 5 TƯỚNG
+	// =========================================================================
+	playMonsterCombatFx(attackerFighter, targetFighter, combatFx = {}) {
+		const arch = combatFx?.archetype || 'blade'
+		const sfxKind = combatFx?.sfx || arch
+		const tint = hexToInt(combatFx?.color || '#dc2626')
+		const ax = attackerFighter?.sprite?.x ?? 380
+		const ay = attackerFighter?.centerY ?? 380
+		const tx = targetFighter?.sprite?.x ?? 900
+		const tFeet = targetFighter?.feetY ?? 480
+		const ty = targetFighter?.centerY ?? (tFeet - 60)
+		const dir = attackerFighter?.dir ?? 1
+
+		if (audio?.monsterSfx) audio.monsterSfx(sfxKind)
+
+		switch (arch) {
+			case 'boar': {
+				this.playAtlas('dash-strike', tx - dir * 18, tFeet + 4, { flipX: dir < 0, scale: 1.65, tint: 0xc28554, depth: 16.2 })
+				this.groundDust(tx, tFeet, dir, 12)
+				this.burst(tx, ty + 18, 16, { color: 0xa16207, speed: 310, size: 1.25, g: 580, up: 90 })
+				break
+			}
+			case 'blade': {
+				this.playAtlas('heavy-cleave', tx - dir * 12, tFeet + 4, { flipX: dir < 0, scale: 1.7, tint: 0xdc2626, depth: 16.2 })
+				this.slash(tx, ty, { dir, crit: false, color: 0xe5e7eb, mode: 'diag_down', scale: 0.95 })
+				this.playAtlas('hit-spark', tx, ty, { scale: 1.5, tint: 0xfef08a, depth: 16.6 })
+				this.burst(tx, ty, 14, { color: 0xfde047, speed: 340, size: 1.15 })
+				break
+			}
+			case 'claw': {
+				this.slash(tx - 10, ty - 14, { dir, crit: false, color: 0xbae6fd, mode: 'diag_down', scale: 0.85 })
+				this.slash(tx + 12, ty + 6, { dir, crit: false, color: 0xffffff, mode: 'diag_up', scale: 0.85 })
+				this.burst(tx, ty, 16, { color: 0xe0f2fe, speed: 330, size: 1.2, g: 240 })
+				this.groundDust(tx, tFeet, dir, 7)
+				break
+			}
+			case 'slam': {
+				this.playAtlas('heavy-cleave', tx, tFeet + 4, { scale: 1.65, tint: 0xd6b27c, depth: 16 })
+				const wave = this.scene.add.ellipse(tx, tFeet + 2, 72, 22, 0xa8a29e, 0.22).setStrokeStyle(3, 0xfef3c7, 0.9).setDepth(15.5)
+				this.scene.tweens.add({ targets: wave, scaleX: 2.1, scaleY: 1.7, alpha: 0, duration: 420, ease: 'Cubic.out', onComplete: () => wave.destroy() })
+				for (let i = 0; i < 8; i++) {
+					const r = this.scene.add.rectangle(tx + (Math.random() - 0.5) * 44, tFeet - 8, 8, 8, i % 2 ? 0x78716c : 0xd6d3d1).setDepth(16.4)
+					this.scene.tweens.add({
+						targets: r,
+						x: r.x + (Math.random() - 0.5) * 110,
+						y: tFeet - 42 - Math.random() * 48,
+						angle: 180 + Math.random() * 180,
+						alpha: 0,
+						duration: 460,
+						ease: 'Cubic.out',
+						onComplete: () => r.destroy(),
+					})
+				}
+				this.shake(0.009, 170)
+				break
+			}
+			case 'venom': {
+				this.flyDisc(ax + dir * 28, ay, tx, ty, { dir, crit: false, tint: 0x84cc16 })
+				this.playAtlas('poison-cloud', tx, tFeet + 6, { scale: 1.45, originX: 0.5, originY: 0.9, tint: 0x4ade80, depth: 16.2 })
+				this.scene.time.delayedCall(260, () => {
+					this.playAtlas('poison-cloud', tx + 8, tFeet + 4, { scale: 1.15, originX: 0.5, originY: 0.9, tint: 0xa855f7, depth: 16.1, alpha: 0.8 })
+				})
+				this.motes(tx, ty, 12, { color: 0x84cc16, spread: 64, life: 0.8 })
+				break
+			}
+			case 'water': {
+				const isNguyet = /nguyệt giao/i.test(attackerFighter?.nameTag?.text || '')
+				if (isNguyet) {
+					this.playVideoVfx('vfx_nguyet_giao_wave', tx, tFeet - 48, { scale: 1.85, depth: 16.8, tint: 0xe0f2fe, fps: 10 })
+				} else {
+					this.flyDisc(ax + dir * 28, ay, tx, ty, { dir, crit: false, tint: 0x2dd4bf })
+				}
+				for (const [delay, w] of [[0, 66], [110, 90]]) {
+					const ring = this.scene.add.ellipse(tx, tFeet + 2, w, 24, 0x2dd4bf, 0.16).setStrokeStyle(2.5, 0x99f6e4, 0.92).setDepth(15.6).setScale(0.5)
+					this.scene.tweens.add({ targets: ring, scaleX: 1.85, scaleY: 1.65, alpha: 0, delay, duration: 480, ease: 'Cubic.out', onComplete: () => ring.destroy() })
+				}
+				this.burst(tx, ty, 16, { color: 0x5eead4, speed: 290, size: 1.15, g: 380, up: 120 })
+				break
+			}
+			case 'ice': {
+				this.playAtlas('dagger-flurry', tx, ty, { flipX: dir < 0, scale: 1.65, tint: 0x7dd3fc, depth: 16.2 })
+				for (const [ox, ang] of [[-22, -16], [0, 0], [22, 16]]) {
+					const shard = this.scene.add.triangle(tx + ox, tFeet - 6, 0, 44, 10, 0, 20, 44, 0xbae6fd, 0.9).setStrokeStyle(1.8, 0x0284c7, 0.95).setAngle(ang).setDepth(16.6)
+					this.scene.tweens.add({ targets: shard, y: tFeet - 38, scaleY: 1.15, alpha: 0, duration: 540, ease: 'Cubic.out', onComplete: () => shard.destroy() })
+				}
+				this.burst(tx, ty, 14, { color: 0xbae6fd, speed: 300, size: 1.15 })
+				break
+			}
+			case 'fire': {
+				this.playAtlas('fire-ring', tx, tFeet + 8, { scale: 1.55, originX: 0.5, originY: 0.92, tint: 0xf97316, depth: 16.2, blend: Phaser.BlendModes.ADD })
+				this.motes(tx, tFeet - 16, 14, { color: 0xfb923c, spread: 72, life: 0.75 })
+				this.burst(tx, ty, 16, { color: 0xfde047, speed: 340, size: 1.25 })
+				break
+			}
+			case 'thunder': {
+				this.playAtlas('lightning-strike', tx, tFeet + 6, { scale: 1.75, originX: 0.5, originY: 0.94, tint: 0xfef08a, depth: 16.5, blend: Phaser.BlendModes.ADD })
+				this.playAtlas('magic-circle-cast', tx, tFeet + 8, { scale: 1.25, originX: 0.5, originY: 0.85, tint: 0xfbbf24, depth: 15.6, blend: Phaser.BlendModes.ADD })
+				this.burst(tx, ty - 14, 16, { color: 0xfde047, speed: 360, size: 1.2 })
+				break
+			}
+			default:
+				this.playAtlas('hit-spark', tx, ty, { scale: 1.5, tint, depth: 16.4 })
+		}
+	}
+
+	playDeathVfx(x, feetY, centerY, deathVfx = 'dark_smoke', tint = 0xffffff) {
+		switch (deathVfx) {
+			case 'crystal_shatter':
+				this.burst(x, centerY, 22, { color: 0x7dd3fc, speed: 380, size: 1.3 })
+				this.motes(x, centerY, 12, { color: 0xe0f2fe, spread: 70, life: 0.8 })
+				break
+			case 'ember_ash':
+				this.playAtlas('fire-ring', x, feetY + 4, { scale: 1.15, tint: 0xf97316, depth: 15.4, blend: Phaser.BlendModes.ADD })
+				this.motes(x, centerY, 18, { color: 0xfb923c, spread: 80, life: 0.9 })
+				this.inkSplash(x, centerY, 10, { color: 0x374151, speed: 180, size: 0.7 })
+				break
+			case 'water_bubbles': {
+				const ring = this.scene.add.ellipse(x, feetY + 2, 74, 24, 0x2dd4bf, 0.2).setStrokeStyle(2.5, 0x99f6e4, 0.9).setDepth(15.2)
+				this.scene.tweens.add({ targets: ring, scaleX: 1.8, scaleY: 1.6, alpha: 0, duration: 480, onComplete: () => ring.destroy() })
+				this.motes(x, centerY, 16, { color: 0x5eead4, spread: 72, life: 0.85 })
+				break
+			}
+			case 'gold_sparks':
+				this.playAtlas('holy-pillar', x, feetY + 6, { scale: 1.25, originX: 0.5, originY: 0.94, tint: 0xfde047, depth: 15.6, blend: Phaser.BlendModes.ADD })
+				this.burst(x, centerY, 20, { color: 0xfef08a, speed: 350, size: 1.3 })
+				break
+			case 'poison_mist':
+				this.playAtlas('poison-cloud', x, feetY + 4, { scale: 1.3, originX: 0.5, originY: 0.9, tint: 0x4ade80, depth: 15.4 })
+				this.motes(x, centerY, 14, { color: 0xa3e635, spread: 75, life: 0.9 })
+				break
+			case 'rock_shards':
+			case 'dust_burst':
+			case 'frost_dust':
+				this.groundDust(x, feetY, 1, 14)
+				this.burst(x, centerY, 16, { color: deathVfx === 'frost_dust' ? 0xe0f2fe : 0xa8a29e, speed: 290, size: 1.15, g: 520 })
+				break
+			case 'dark_smoke':
+			default:
+				this.playAtlas('dark-explosion', x, feetY + 2, { scale: 1.3, originX: 0.5, originY: 0.85, depth: 15.6 })
+				this.inkSplash(x, centerY, 14, { color: 0x111827, accent: tint, speed: 260, size: 0.9 })
+				break
+		}
+	}
+
+	shieldShatter(x, feetY, centerY) {
+		audio.shieldBreak?.()
+		this.hitstop(110)
+		this.shake(0.016, 260)
+		this.playAtlas('divine-shield', x, centerY, { scale: 1.9, tint: 0xfde047, depth: 18, blend: Phaser.BlendModes.ADD })
+		this.playAtlas('crit-hit', x, centerY, { scale: 1.85, tint: 0xfef08a, depth: 18.2 })
+		this.burst(x, centerY, 28, { color: 0xfde047, speed: 460, size: 1.4, g: 480, up: 130 })
+		this.skillName(x, feetY - 165, '💥 PHÁ VỠ KHIÊN!', '#fde047', 1, 'CỔ NGỮ')
+	}
+
+	playHeroSkillVfx(heroId, skill, attackerFighter, primaryTargetFighter, targetUnits = [], partyUnits = []) {
+		if (!skill) return
+		const ax = attackerFighter?.sprite?.x ?? 900
+		const ay = attackerFighter?.centerY ?? 380
+		const aFeet = attackerFighter?.feetY ?? 480
+		const tx = primaryTargetFighter?.sprite?.x ?? 380
+		const ty = primaryTargetFighter?.centerY ?? 380
+		const tFeet = primaryTargetFighter?.feetY ?? 480
+		const dir = attackerFighter?.dir ?? -1
+		const targets = targetUnits.length ? targetUnits : (primaryTargetFighter ? [{ fighter: primaryTargetFighter }] : [])
+
+		if (skill.sfx && typeof audio[skill.sfx] === 'function') {
+			audio[skill.sfx]()
+		}
+
+		// Đạo Sĩ: hỗ trợ khiên/hồi máu
+		if (skill.id === 'ds_c2') {
+			this.playAtlas('magic-circle-cast', ax, aFeet + 8, { scale: 1.65, originX: 0.5, originY: 0.85, tint: 0xffe680, depth: 14, blend: Phaser.BlendModes.ADD })
+			for (const u of partyUnits) {
+				if (!u?.alive || !u.fighter) continue
+				this.playAtlas('divine-shield', u.fighter.sprite.x, u.fighter.feetY + 2, { scale: 1.35, originX: 0.5, originY: 0.88, tint: 0xfde68a, depth: 16.2, blend: Phaser.BlendModes.ADD })
+			}
+			return
+		}
+		if (skill.id === 'ds_ult') {
+			for (const u of partyUnits) {
+				if (!u?.alive || !u.fighter) continue
+				this.playAtlas('heal-aoe', u.fighter.sprite.x, u.fighter.feetY + 4, { scale: 1.35, originX: 0.5, originY: 0.88, tint: 0x6bff95, depth: 16, blend: Phaser.BlendModes.ADD })
+			}
+			return
+		}
+
+		// Kiếm Khách
+		if (skill.id === 'kk_c1') {
+			this.slash(tx, ty - 10, { dir, crit: false, color: 0xe2f4ff, mode: 'diag_down', scale: 0.95 })
+			this.scene.time.delayedCall(90, () => {
+				this.slash(tx, ty + 6, { dir: -dir, crit: false, color: 0xffffff, mode: 'diag_up', scale: 0.95 })
+			})
+			return
+		}
+		if (skill.id === 'kk_c2') {
+			for (const u of targets) {
+				if (!u?.fighter) continue
+				this.swordBarrage(ax, ay - 30, u.fighter.sprite.x, u.fighter.centerY, { dir, crit: false, tint: 0x7fe3ff })
+			}
+			return
+		}
+		if (skill.id === 'kk_c3') {
+			this.darken(true, 0.56)
+			this.critSlashFlash(0xffffff)
+			this.scene.time.delayedCall(190, () => this.darken(false))
+			return
+		}
+		if (skill.id === 'kk_ult') {
+			this.playAtlas('holy-pillar', tx, tFeet + 8, { scale: 1.85, originX: 0.5, originY: 0.94, tint: 0xffd34a, depth: 16.5, blend: Phaser.BlendModes.ADD })
+			return
+		}
+
+		// Nữ Hiệp (Băng)
+		if (skill.id === 'nh_c1') {
+			this.petals(tx, ty, 12, { dir, spread: 90, speed: 210 })
+			this.playAtlas('leaf-storm', tx, tFeet + 4, { flipX: dir < 0, scale: 1.55, originX: 0.5, originY: 0.88, tint: 0xbae6fd, depth: 16.2 })
+			return
+		}
+		if (skill.id === 'nh_c2' || skill.id === 'nh_ult') {
+			for (const u of targets) {
+				if (!u?.fighter) continue
+				this.playAtlas('dagger-flurry', u.fighter.sprite.x, u.fighter.centerY, { flipX: dir < 0, scale: 1.55, tint: 0x7dd3fc, depth: 16.3 })
+				this.burst(u.fighter.sprite.x, u.fighter.centerY, 10, { color: 0xbae6fd, speed: 260, size: 1.05 })
+			}
+			if (skill.id === 'nh_ult') {
+				this.playAtlas('magic-circle-cast', tx, tFeet + 8, { scale: 1.75, tint: 0xa5f3fc, depth: 15.6, blend: Phaser.BlendModes.ADD })
+			}
+			return
+		}
+		if (skill.id === 'nh_c3') {
+			this.playAtlas('magic-circle-cast', tx, tFeet + 8, { scale: 1.55, originX: 0.5, originY: 0.88, tint: 0xe0f2fe, depth: 16.2, blend: Phaser.BlendModes.ADD })
+			this.playAtlas('crit-hit', tx, ty, { scale: 1.7, tint: 0x7dd3fc, depth: 16.5 })
+			this.burst(tx, ty, 20, { color: 0xe0f2fe, speed: 340, size: 1.2 })
+			return
+		}
+
+		// Đạo Sĩ (Lôi)
+		if (skill.id === 'ds_c1') {
+			this.flyDisc(ax, ay, tx, ty, { dir, crit: false, tint: 0xfde047 })
+			this.playAtlas('lightning-strike', tx, tFeet + 6, { scale: 1.5, originX: 0.5, originY: 0.94, tint: 0xfef08a, depth: 16.4, blend: Phaser.BlendModes.ADD })
+			return
+		}
+		if (skill.id === 'ds_c3') {
+			targets.forEach((u, i) => {
+				if (!u?.fighter) return
+				this.scene.time.delayedCall(i * 95, () => {
+					this.playAtlas('lightning-strike', u.fighter.sprite.x, u.fighter.feetY + 6, { scale: i === 0 ? 1.85 : 1.35, originX: 0.5, originY: 0.94, tint: 0xfde047, depth: 16.5, blend: Phaser.BlendModes.ADD })
+				})
+			})
+			return
+		}
+
+		// Pháp Sư Cổ Ngữ (Hỏa)
+		if (skill.id === 'ps_c1') {
+			this.flyDisc(ax, ay, tx, ty, { dir, crit: false, tint: 0xfb923c })
+			this.motes(tx, ty, 12, { color: 0xf97316, spread: 64, life: 0.7 })
+			return
+		}
+		if (skill.id === 'ps_c2' || skill.id === 'ps_ult') {
+			if (skill.id === 'ps_ult') {
+				this.playAtlas('magic-circle-cast', tx, tFeet - 110, { scale: 1.75, tint: 0xfbbf24, depth: 16.8, blend: Phaser.BlendModes.ADD })
+			}
+			for (const u of targets) {
+				if (!u?.fighter) continue
+				this.playAtlas('fire-ring', u.fighter.sprite.x, u.fighter.feetY + 8, { scale: 1.45, originX: 0.5, originY: 0.92, tint: 0xf97316, depth: 16, blend: Phaser.BlendModes.ADD })
+			}
+			return
+		}
+		if (skill.id === 'ps_c3') {
+			this.playAtlas('fire-tornado', tx, tFeet + 6, { scale: 1.75, originX: 0.5, originY: 0.9, tint: 0xef4444, depth: 16.5, blend: Phaser.BlendModes.ADD })
+			return
+		}
+
+		// Ảnh Vệ (Độc)
+		if (skill.id === 'av_c1') {
+			this.playAtlas('dagger-flurry', tx, ty, { flipX: dir < 0, scale: 1.5, tint: 0xa3e635, depth: 16.2 })
+			this.playAtlas('poison-cloud', tx, tFeet + 4, { scale: 1.25, originX: 0.5, originY: 0.9, tint: 0xa855f7, depth: 16.1 })
+			return
+		}
+		if (skill.id === 'av_c2') {
+			if (attackerFighter?.sprite) this.afterimage(attackerFighter.sprite, 0xc084fc, 0.75, 280)
+			this.playAtlas('dash-strike', tx, tFeet + 4, { flipX: dir < 0, scale: 1.65, tint: 0xc084fc, depth: 16.4 })
+			return
+		}
+		if (skill.id === 'av_c3') {
+			for (let i = 0; i < 5; i++) {
+				this.scene.time.delayedCall(i * 55, () => {
+					this.slash(tx + (Math.random() - 0.5) * 36, ty + (Math.random() - 0.5) * 34, { dir: i % 2 ? -dir : dir, crit: i === 4, color: i % 2 ? 0xa855f7 : 0x4ade80, mode: i % 2 ? 'diag_up' : 'diag_down', scale: 0.85 })
+				})
+			}
+			this.playAtlas('poison-cloud', tx, tFeet + 4, { scale: 1.45, tint: 0xa855f7, depth: 16.3 })
+			return
+		}
+		if (skill.id === 'av_ult') {
+			this.playAtlas('dark-explosion', tx, tFeet + 4, { scale: 1.75, originX: 0.5, originY: 0.88, tint: 0x9333ea, depth: 16.4 })
+			this.playAtlas('crit-hit', tx, ty, { scale: 1.75, tint: 0xc084fc, depth: 16.6 })
+		}
 	}
 
 	// ---------- camera ----------

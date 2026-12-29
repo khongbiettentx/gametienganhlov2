@@ -349,23 +349,47 @@ export default class UI {
 		this.arcPortraitImg.alt = hero.name
 	}
 
-	setHeroStatuses({ poisoned = false, ward = false, guard = false, shield = false } = {}) {
+	setHeroStatuses({ poisoned = false, poisonTurns = 0, burnTurns = 0, frozenTurns = 0, shieldHp = 0, evade = false, ward = false, guard = false, shield = false } = {}) {
 		this.statusesEl.replaceChildren()
-		if (poisoned) this.statusesEl.append(h('span', 'stbadge poison', '☠ Trúng độc (-4~5 HP/lượt)'))
-		if (ward) this.statusesEl.append(h('span', 'stbadge ward', '🧿 Bùa Miễn Ngã đang bật'))
-		if (guard) this.statusesEl.append(h('span', 'stbadge ward', '🛡️ Phòng thủ (-50% ST)'))
-		if (shield) this.statusesEl.append(h('span', 'stbadge poison', '🛡️ Boss Khiên Cổ Ngữ'))
+		if (shieldHp > 0) this.statusesEl.append(h('span', 'stbadge ward', `🛡 Khiên (${shieldHp})`))
+		if (evade) this.statusesEl.append(h('span', 'stbadge ward', '💨 Né đòn kế'))
+		if (burnTurns > 0) this.statusesEl.append(h('span', 'stbadge poison', `🔥 Cháy (${burnTurns})`))
+		if (poisoned || poisonTurns > 0) this.statusesEl.append(h('span', 'stbadge poison', poisonTurns > 0 ? `☠ Độc (${poisonTurns})` : '☠ Trúng độc'))
+		if (frozenTurns > 0) this.statusesEl.append(h('span', 'stbadge ward', `❄ Đóng băng (${frozenTurns})`))
+		if (ward) this.statusesEl.append(h('span', 'stbadge ward', '🧿 Bùa Miễn Ngã'))
+		if (guard) this.statusesEl.append(h('span', 'stbadge ward', '🛡 Phòng thủ (-50%)'))
+		if (shield) this.statusesEl.append(h('span', 'stbadge poison', '🛡 Boss Khiên Cổ Ngữ'))
 	}
 
 	setHeroKit(hero) {
-		if (!this.skillBarEl || !hero) return
+		if (!hero) return
+		const skills = hero.skills || []
+		// Cập nhật động nút Chiêu 1–3 theo từng tướng đang tới lượt (M6)
+		;(this.skillBtns || []).forEach(({ id, btn, cost }) => {
+			const idx = id === 'skill_1' ? 0 : id === 'skill_2' ? 1 : id === 'skill_3' ? 2 : -1
+			if (idx < 0 || !skills[idx]) return
+			const sk = skills[idx]
+			const label = `${sk.icon || '⚔'} ${sk.name}`
+			const costTxt = `-${sk.cost ?? cost}`
+			btn.replaceChildren(document.createTextNode(label), h('span', 'sp-cost', costTxt))
+			btn.title = `${sk.name} (-${sk.cost ?? cost} Linh Khí): ${sk.desc || ''}`
+		})
+		if (this.ultBtn && hero.ultimate) {
+			this.ultBtn.textContent = `${hero.ultimate.icon || '⚡'} ${hero.ultimate.name}`
+			this.ultBtn.title = `Tuyệt kỹ (100% Nộ): ${hero.ultimate.desc || ''}`
+		}
+		if (!this.skillBarEl) return
 		this.skillBarEl.replaceChildren()
 		const actRow = h('div', 'skrow')
-		;(hero.skills || []).forEach((s, i) => {
-			actRow.append(h('span', 'skchip', `⚔ ${i + 1}. ${s.name}`))
+		skills.forEach((s, i) => {
+			const chip = h('span', 'skchip', `${s.icon || '⚔'} ${i + 1}. ${s.name} (-${s.cost ?? '?'})`)
+			if (s.desc) chip.title = s.desc
+			actRow.append(chip)
 		})
 		if (hero.ultimate) {
-			actRow.append(h('span', 'skchip ult', `⚡ ${hero.ultimate.name}`))
+			const uChip = h('span', 'skchip ult', `${hero.ultimate.icon || '⚡'} ${hero.ultimate.name}`)
+			if (hero.ultimate.desc) uChip.title = hero.ultimate.desc
+			actRow.append(uChip)
 		}
 		const pasRow = h('div', 'skrow')
 		;(hero.passives || []).forEach((p) => {

@@ -51,10 +51,23 @@ test('auto picks highest affordable skill and falls back to basic (never answers
 	assert.equal(TU_COSTS.guard, 60)
 })
 
-import { MONSTERS_BY_ZONE } from '../src/data/monsters.js'
+import { MONSTERS, MONSTERS_BY_ZONE, V3_VIDEO_ROSTER, MONSTER_COMBAT_FX_ARCHETYPES } from '../src/data/monsters.js'
+import { HEROES } from '../src/characters.js'
 import { ZONE_VOCAB, pickSmartDistractors } from '../src/zoneVocab.js'
 import { nextLeitnerState, buildMixedDeck } from '../src/leitner.js'
-import { chooseEnemyAction } from '../src/battleRules.js'
+import {
+	chooseEnemyAction,
+	getZoneCefrLevel,
+	resolveSkillMultiplier,
+	applyShieldAbsorb,
+	applyTeamShield,
+	applyTeamHealAndCleanse,
+	applyFreezeOrDelay,
+	tickUnitStatuses,
+	detonatePoison,
+	computeSplashTargets,
+	computeBossShieldBreakDamage,
+} from '../src/battleRules.js'
 
 test('all 5 combat zones have 20 monsters including 1 boss with valid HD sprite path', () => {
 	for (const zone of ['truc_lam', 'tang_kinh_cac', 'tuyet_son', 'ma_vuc', 'thien_gioi']) {
@@ -118,4 +131,121 @@ test('role-based enemy AI supports guard, heal, low-DEF target, and telegraph', 
 	const boss = { id: 'b1', alive: true, data: { role: 'Boss', isBoss: true } }
 	assert.equal(chooseEnemyAction(boss, [boss], heroes, () => 0.1).action, 'telegraph')
 	assert.equal(chooseEnemyAction(boss, [boss], heroes, () => 0.9).action, 'heavy')
+})
+
+test('M5: every monster & Boss has explicit combatFx across all 9 species archetypes', () => {
+	const seenArch = new Set()
+	const allMobs = [...MONSTERS, ...Object.values(V3_VIDEO_ROSTER)]
+	assert.ok(allMobs.length >= 120)
+	for (const m of allMobs) {
+		assert.ok(m.combatFx && m.combatFx.archetype, `${m.id} missing combatFx.archetype`)
+		assert.ok(m.combatFx.attackVfx && m.combatFx.hitVfx && m.combatFx.deathVfx && m.combatFx.sfx, `${m.id} incomplete combatFx`)
+		assert.ok(MONSTER_COMBAT_FX_ARCHETYPES[m.combatFx.archetype], `${m.id} unknown archetype ${m.combatFx.archetype}`)
+		seenArch.add(m.combatFx.archetype)
+	}
+	assert.equal(seenArch.size, 9, `expected all 9 archetypes used, got: ${[...seenArch].join(', ')}`)
+})
+
+test('M6: all 5 heroes have distinct 2/3/5 Spirit skill kits and ultimates', () => {
+	assert.equal(HEROES.length, 5)
+	const seenNames = new Set()
+	for (const h of HEROES) {
+		assert.equal(h.skills.length, 3, `${h.id} must have 3 active skills`)
+		assert.deepEqual(h.skills.map((s) => s.cost), [2, 3, 5], `${h.id} costs must be 2/3/5`)
+		for (const s of [...h.skills, h.ultimate]) {
+			assert.ok(s && s.name && s.icon && s.desc && s.sfx && s.fx, `${h.id}/${s?.name} missing metadata`)
+			assert.ok(!seenNames.has(s.name), `duplicate skill name: ${s.name}`)
+			seenNames.add(s.name)
+		}
+	}
+})
+
+test('M6: Kiếm Khách execute (<30% HP), AoE split, and 4.5x ult multiplier', () => {
+	const kk = HEROES.find((h) => h.id === 'hero_1')
+	assert.equal(resolveSkillMultiplier(kk.skills[0], { hp: 100, maxHp: 100 }, 2), 1.3)
+	assert.equal(resolveSkillMultiplier(kk.skills[1], { hp: 100, maxHp: 100 }, 4), 0.5)
+	assert.equal(resolveSkillMultiplier(kk.skills[2], { hp: 50, maxHp: 100 }, 1), 3.0)
+	assert.equal(resolveSkillMultiplier(kk.skills[2], { hp: 25, maxHp: 100 }, 1), 3.6)
+	assert.equal(resolveSkillMultiplier(kk.ultimate, { hp: 100, maxHp: 100 }, 3), 4.5)
+})
+
+test('M6: Nữ Hiệp freeze vs Boss TU delay and team TU advance', () => {
+	const nh = HEROES.find((h) => h.id === 'hero_3')
+	const mob = { alive: true, tu: 10, data: { isBoss: false } }
+	const boss = { alive: true, tu: 10, data: { isBoss: true } }
+	const rMob = applyFreezeOrDelay(mob, nh.skills[2].freezeTurns, nh.skills[2].bossTuDelay)
+	assert.equal(rMob.frozen, true)
+	assert.equal(mob.frozenTurns, 1)
+	const rBoss = applyFreezeOrDelay(boss, nh.skills[2].freezeTurns, nh.skills[2].bossTuDelay)
+	assert.equal(rBoss.frozen, false)
+	assert.equal(rBoss.tuAdded, 20)
+	assert.equal(boss.tu, 30)
+	assert.equal(nh.ultimate.teamTuAdvance, 15)
+})
+
+test('M6: Đạo Sĩ team shield absorb, 30% adjacent splash, and team heal + cleanse', () => {
+	const party = [
+		{ id: 'h1', alive: true, hp: 50, maxHp: 100, shieldHp: 0, poisoned: true, poisonTurns: 2, frozenTurns: 1, burnTurns: 0 },
+		{ id: 'h2', alive: true, hp: 100, maxHp: 200, shieldHp: 0, poisoned: false, poisonTurns: 0, frozenTurns: 0, burnTurns: 0 },
+	]
+	const shields = applyTeamShield(party, 0.2)
+	assert.equal(shields[0].amount, 20)
+	assert.equal(shields[1].amount, 40)
+	const absorb1 = applyShieldAbsorb(party[0], 15)
+	assert.equal(absorb1.absorbed, 15)
+	assert.equal(absorb1.hpDamage, 0)
+	assert.equal(party[0].shieldHp, 5)
+	const absorb2 = applyShieldAbsorb(party[0], 18)
+	assert.equal(absorb2.absorbed, 5)
+	assert.equal(absorb2.hpDamage, 13)
+	assert.equal(party[0].shieldHp, 0)
+
+	const enemies = [
+		{ idx: 0, alive: true },
+		{ idx: 1, alive: true },
+		{ idx: 2, alive: true },
+	]
+	const splash = computeSplashTargets(enemies, enemies[1])
+	assert.deepEqual(splash.map((e) => e.idx), [0, 2])
+
+	const heals = applyTeamHealAndCleanse(party, 0.35, true)
+	assert.equal(heals[0].amount, 35)
+	assert.equal(party[0].hp, 85)
+	assert.equal(heals[0].cleansed, true)
+	assert.equal(party[0].poisoned, false)
+	assert.equal(party[0].frozenTurns, 0)
+})
+
+test('M6: Pháp Sư burn bonus (3.5x) & DoT tick, Ảnh Vệ poison detonate & rage refund', () => {
+	const ps = HEROES.find((h) => h.id === 'hero_4')
+	const av = HEROES.find((h) => h.id === 'hero_5')
+	const target = { alive: true, hp: 200, maxHp: 200, burnTurns: 2, poisonTurns: 0, poisoned: false, frozenTurns: 0 }
+	assert.equal(resolveSkillMultiplier(ps.skills[2], { burnTurns: 0 }, 1), 3.0)
+	assert.equal(resolveSkillMultiplier(ps.skills[2], target, 1), 3.5)
+	const bTick = tickUnitStatuses(target)
+	assert.equal(bTick.burnDmg, 12)
+	assert.equal(target.burnTurns, 1)
+	assert.equal(target.hp, 188)
+
+	target.poisoned = true
+	target.poisonTurns = 3
+	const pBurst = detonatePoison(target)
+	assert.equal(pBurst, 36)
+	assert.equal(target.poisonTurns, 0)
+	assert.equal(target.poisoned, false)
+	assert.equal(av.ultimate.killRageRefund, 50)
+})
+
+test('M5: Boss CEFR level mapping and Rune Shield shatter damage/stagger', () => {
+	assert.equal(getZoneCefrLevel('', 'Làng Khởi Đầu'), 'A1')
+	assert.equal(getZoneCefrLevel('son_mon', 'Sơn Môn'), 'A1')
+	assert.equal(getZoneCefrLevel('truc_lam', 'Trúc Lâm'), 'A2')
+	assert.equal(getZoneCefrLevel('tang_kinh_cac', 'Hồ Nguyệt'), 'B1')
+	assert.equal(getZoneCefrLevel('tuyet_son', 'Tuyết Sơn'), 'B2')
+	assert.equal(getZoneCefrLevel('ma_vuc', 'Ma Vực'), 'B2')
+	assert.equal(getZoneCefrLevel('thien_gioi', 'Thiên Giới'), 'C1')
+
+	const res = computeBossShieldBreakDamage({ maxHp: 680 })
+	assert.equal(res.damage, Math.round(680 * 0.15))
+	assert.equal(res.tuStagger, 35)
 })

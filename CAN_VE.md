@@ -124,3 +124,17 @@
   - `monsters/` (7): `bandit`, `bamboo_snake`, `giant_spider`, `ice_golem`, `fire_imp`, `skeleton_knight`, `crypt_brute`.
   - `bosses/` (7): `bandit_lord`, `stone_golem`, `white_tiger`, `moon_dragon`, `ice_yeti`, `demon_lord`, `golden_dragon` (1 đầu).
 - **14/14 atlas VFX pixel-art thật** xuất từ `tools/pixelfx-main` vào `game/public/vfx/world/`.
+
+## Đợt 11 — Sprite Sheet Chiến Đấu 5 Trạng Thái (M3: `idle` 4f / `walk` 6f / `attack` 6f / `hit` 2f / `death` 6f)
+*(Quy chuẩn: `64×64` cho Tướng & quái thường, `128×128` cho Boss, neo `foot_y=60`, `alpha=[0,255]`, `magenta_px=0`, `NEAREST`, hậu kỳ qua `game/scripts/process_battle_sheets.py`)*
+
+- ✅ **ĐÃ HOÀN TẤT (20 strip PNG sạch):**
+  - `game/public/assets/sheets/monsters/ma_dao_thu/{idle,walk,attack,hit,death}.png` (`Ma Đao Thủ`, pilot)
+  - `game/public/assets/sheets/heroes/nu_hiep/{idle,walk,attack,hit,death}.png` (`Nữ Hiệp`, pilot)
+  - `game/public/assets/sheets/heroes/kiem_khach/{idle,walk,attack,hit,death}.png` (`Kiếm Khách`)
+  - `game/public/assets/sheets/heroes/dao_si/{idle,walk,attack,hit,death}.png` (`Đạo Sĩ`)
+- ⏳ **CHỜ QUOTA / CAPTCHA (Google Flow chặn reCAPTCHA Enterprise & `image-generator` hết quota HTTP 429):**
+  - **2 Tướng còn lại (`64×64`):** `Pháp Sư Cổ Ngữ` (`phap_su`), `Ảnh Vệ` (`anh_ve`).
+  - **13 Quái thường còn lại (`64×64`):** `Lợn Rừng`, `Sơn Tặc`, `Sói Xám`, `Hầu Yêu`, `Rắn Lục Trúc Lâm`, `Nhện Độc`, `Cua Tinh`, `Thủy Hồn`, `Sói Tuyết`, `Băng Cự Nhân`, `Hỏa Quỷ`, `Cốt Kỵ Binh`, `Kim Giáp Thần Binh`.
+  - **7 Boss (`128×128`):** `Thủ Lĩnh Sơn Tặc`, `Thạch Khổng Lồ`, `Bạch Hổ Linh Vương`, `Nguyệt Giao Long`, `Tuyết Quái Vương`, `Ma Vương Liệt Diễm`, `Cổ Ngữ Thần Long`.
+  - Khi quota mở lại, chỉ cần xuất ảnh ngang nền `#FF00FF` rồi chạy `game/scripts/process_battle_sheets.py` để cắt & gắn vào `assetsManifest.js` + `Fighter.js` (`CHAR_SHEET_MAP`).
