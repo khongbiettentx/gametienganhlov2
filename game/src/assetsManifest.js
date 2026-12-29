@@ -400,6 +400,28 @@ export const SAMPLE_ASSETS = {
 				death: { path: 'assets/sheets/monsters/giant_spider/death.png', frames: 6, fps: 9, repeat: 0 },
 			},
 		},
+		lake_crab: {
+			frameWidth: 64,
+			frameHeight: 64,
+			states: {
+				idle: { path: 'assets/sheets/monsters/lake_crab/idle.png', frames: 4, fps: 6, repeat: -1 },
+				walk: { path: 'assets/sheets/monsters/lake_crab/walk.png', frames: 6, fps: 10, repeat: -1 },
+				attack: { path: 'assets/sheets/monsters/lake_crab/attack.png', frames: 6, fps: 12, repeat: 0 },
+				hit: { path: 'assets/sheets/monsters/lake_crab/hit.png', frames: 2, fps: 10, repeat: 0 },
+				death: { path: 'assets/sheets/monsters/lake_crab/death.png', frames: 6, fps: 9, repeat: 0 },
+			},
+		},
+		water_wraith: {
+			frameWidth: 64,
+			frameHeight: 64,
+			states: {
+				idle: { path: 'assets/sheets/monsters/water_wraith/idle.png', frames: 4, fps: 6, repeat: -1 },
+				walk: { path: 'assets/sheets/monsters/water_wraith/walk.png', frames: 6, fps: 9, repeat: -1 },
+				attack: { path: 'assets/sheets/monsters/water_wraith/attack.png', frames: 6, fps: 12, repeat: 0 },
+				hit: { path: 'assets/sheets/monsters/water_wraith/hit.png', frames: 2, fps: 10, repeat: 0 },
+				death: { path: 'assets/sheets/monsters/water_wraith/death.png', frames: 6, fps: 9, repeat: 0 },
+			},
+		},
 		boss_bandit_lord: {
 			frameWidth: 128,
 			frameHeight: 128,
