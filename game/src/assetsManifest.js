@@ -23,8 +23,16 @@ export const SAMPLE_ASSETS = {
 	},
 	v3NpcAnim: {
 		// Multi-frame action sprite sheets (96x96 cells, horizontal strips) processed via game/scripts/process_v3_npc_anim.py
+		blacksmith: { key: 'v3_npc_blacksmith_anim', path: 'assets/v3/npc/anim/v3_npc_blacksmith_anim.png', frameWidth: 96, frameHeight: 96, frames: 6, frameRate: 7 },
 		martial: { key: 'v3_npc_martial_anim', path: 'assets/v3/npc/anim/v3_npc_martial_anim.png', frameWidth: 96, frameHeight: 96, frames: 6, frameRate: 8 },
-		// Pending 9 roles (quota/Flow): blacksmith(6f), farmer(6f), fisherman(6f), miner(6f), tea_vendor(4f), mage(4f), chess_elder(4f), peach_fairy(4f), cultist(4f)
+		farmer: { key: 'v3_npc_farmer_anim', path: 'assets/v3/npc/anim/v3_npc_farmer_anim.png', frameWidth: 96, frameHeight: 96, frames: 6, frameRate: 6 },
+		fisherman: { key: 'v3_npc_fisherman_anim', path: 'assets/v3/npc/anim/v3_npc_fisherman_anim.png', frameWidth: 96, frameHeight: 96, frames: 6, frameRate: 6 },
+		miner: { key: 'v3_npc_miner_anim', path: 'assets/v3/npc/anim/v3_npc_miner_anim.png', frameWidth: 96, frameHeight: 96, frames: 6, frameRate: 7 },
+		tea_vendor: { key: 'v3_npc_tea_vendor_anim', path: 'assets/v3/npc/anim/v3_npc_tea_vendor_anim.png', frameWidth: 96, frameHeight: 96, frames: 4, frameRate: 5 },
+		mage: { key: 'v3_npc_mage_anim', path: 'assets/v3/npc/anim/v3_npc_mage_anim.png', frameWidth: 96, frameHeight: 96, frames: 4, frameRate: 5 },
+		chess_elder: { key: 'v3_npc_chess_elder_anim', path: 'assets/v3/npc/anim/v3_npc_chess_elder_anim.png', frameWidth: 96, frameHeight: 96, frames: 4, frameRate: 4 },
+		peach_fairy: { key: 'v3_npc_peach_fairy_anim', path: 'assets/v3/npc/anim/v3_npc_peach_fairy_anim.png', frameWidth: 96, frameHeight: 96, frames: 4, frameRate: 5 },
+		// Pending 1 role (Flow human verification): cultist(4f)
 	},
 	v3Wildlife: {
 		wild_boar: 'assets/v3/wildlife/v3_wild_boar.png',

@@ -170,8 +170,10 @@ test('M7+: all non-flying NPCs stand & patrol strictly on walkable cells with cl
 
 test('M7+: wired v3NpcAnim sprite sheets exist with valid PNG headers and exact dimensions', () => {
 	const entries = Object.entries(SAMPLE_ASSETS.v3NpcAnim || {})
-	assert.ok(entries.length >= 1, 'Expected at least 1 wired v3NpcAnim sheet (martial)')
-	assert.ok(SAMPLE_ASSETS.v3NpcAnim?.martial, 'Expected v3NpcAnim.martial to be wired')
+	assert.ok(entries.length >= 9, `Expected at least 9 wired v3NpcAnim sheets, got ${entries.length}`)
+	for (const role of ['blacksmith', 'martial', 'farmer', 'fisherman', 'miner', 'tea_vendor', 'mage', 'chess_elder', 'peach_fairy']) {
+		assert.ok(SAMPLE_ASSETS.v3NpcAnim?.[role], `Expected v3NpcAnim.${role} to be wired`)
+	}
 	for (const [role, cfg] of entries) {
 		const fp = path.join(PUBLIC_DIR, cfg.path)
 		assert.ok(fs.existsSync(fp), `v3NpcAnim.${role}: missing file ${cfg.path}`)
