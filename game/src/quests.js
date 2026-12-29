@@ -1,6 +1,7 @@
 // Quản lý cốt truyện chuyển sinh & hệ thống nhiệm vụ Sơn Môn (lưu localStorage)
 import progress from './progress'
 import trucLamSecret from './data/trucLamSecret'
+import hoNguyetSecret from './data/hoNguyetSecret'
 
 const KEY = 'kktv_quests_v1'
 
@@ -465,6 +466,17 @@ const QUEST_DEFS = [
 		coins: 150,
 	},
 	{
+		id: 'hn_moon_palace',
+		zone: 'tang_kinh_cac',
+		type: 'Chính',
+		category: 'Giải đố',
+		title: 'Cung Điện Dưới Trăng',
+		desc: 'Tìm 3 Nguyệt Thạch, bật 3 trụ đá ánh trăng ban đêm, giải mật mã Thủy Cung Cổ & hạ Nguyệt Giao.',
+		event: 'hn_palace_done',
+		xp: 260,
+		coins: 220,
+	},
+	{
 		id: 'tg_puz_stele',
 		zone: 'thien_gioi',
 		type: 'Giải đố',
@@ -495,6 +507,7 @@ function defaultState() {
 			tl_exp_cave: 'active',
 			tl_puz_stele: 'active',
 			tl_secret_bamboo: 'active',
+			hn_moon_palace: 'active',
 			tk_exp_cave: 'active',
 			ts_exp_cave: 'active',
 			ts_puz_stele: 'active',
@@ -564,6 +577,17 @@ const quests = {
 				type: 'Chính',
 				status: 'active',
 				title: `Bí Mật Sau Rừng Trúc (Bước ${info.step}/${info.total})`,
+				desc: `${info.title} — ${info.short}`,
+			}
+		}
+		if (zoneKey === 'tang_kinh_cac' && !hoNguyetSecret.isCompleted()) {
+			const info = hoNguyetSecret.getCurrentStepInfo()
+			return {
+				id: 'hn_moon_palace',
+				zone: 'tang_kinh_cac',
+				type: 'Chính',
+				status: 'active',
+				title: `Cung Điện Dưới Trăng (Bước ${info.step}/${info.total})`,
 				desc: `${info.title} — ${info.short}`,
 			}
 		}

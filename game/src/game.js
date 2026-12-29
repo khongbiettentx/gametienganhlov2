@@ -22,6 +22,7 @@ import skillTree from './skillTree'
 import equipment from './equipment'
 import pets from './pets'
 import trucLamSecret from './data/trucLamSecret'
+import hoNguyetSecret from './data/hoNguyetSecret'
 import { allWords } from './library'
 import { best } from './modes'
 import { ACADEMY_BANK } from './academy'
@@ -1344,6 +1345,20 @@ export default class Game {
 					quests.recordEvent('tl_serpent_boss_win')
 				} else if (this.level === 'solo_monster') {
 					trucLamSecret.markBeastInvestigated()
+				}
+			}
+			if (this.currentZone === 'tang_kinh_cac' && this.soloMonster?.id === 'boss_nguyet_giao') {
+				hoNguyetSecret.markNguyetGiaoDefeated()
+				const claim = hoNguyetSecret.claimCompletionRewards()
+				if (claim.ok) {
+					equipment.addItem('thuy_tinh', 5)
+					equipment.addItem('ngoc_nguyet', 3)
+					equipment.addItem('ao_thuy_ngoc', 1)
+					equipment.addItem('ban_do_tuyet_son', 1)
+					skillTree.unlockQuestSkill('hn_palace_done', 'hero_1', 'hn_water_bind')
+					quests.recordEvent('hn_palace_done')
+					quests.recordEvent('boss_tang_kinh_cac_win')
+					note = note ? `${note} · Mở khóa Hàn Thủy Trói Buộc & Bản Đồ Tuyết Sơn!` : '🎁 Thưởng Cung Điện Dưới Trăng: Thủy Ngọc Chiến Bào, Bản Đồ Tuyết Sơn & kỹ năng Hàn Thủy Trói Buộc!'
 				}
 			}
 			const activePet = pets.getActivePetDef()

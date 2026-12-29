@@ -147,14 +147,19 @@ ZONE_DEFS.forEach((z, zIdx) => {
 		const type = z.types[Math.floor((i - 1) / 4) % z.types.length];
 		const elem = resolveElementForMonster(ELEMENTS[(zIdx + i) % ELEMENTS.length], prefix, type, z.zone);
 		const isTL = z.zone === 'truc_lam';
-		const pixelId = isTL ? String(i).padStart(2, '0') : (i % 2 === 0 ? '02' : '01');
+		const isTK = z.zone === 'tang_kinh_cac';
+		const pixelId = isTL ? String(i).padStart(2, '0') : (isTK && i === 2 ? '02' : isTK && i === 8 ? '01' : (i % 2 === 0 ? '02' : '01'));
 		const hdSprite = isTL
 			? (TRUC_LAM_HD_SPRITES[i] || z.sprites[(i - 1) % z.sprites.length])
-			: z.sprites[(i - 1) % z.sprites.length];
-		const pixelPath = `assets/monsters/quai_v2/${z.zone}/${pixelId}/di_chuyen.png`;
+			: (isTK && i === 2 ? 'assets/monsters/ink_slime.png' : isTK && i === 5 ? 'assets/monsters/bamboo_snake.png' : isTK && i === 8 ? 'assets/monsters/scroll_spirit.png' : z.sprites[(i - 1) % z.sprites.length]);
+		const pixelPath = isTK && i === 5
+			? 'assets/monsters/quai_v2/truc_lam/04/di_chuyen.png'
+			: `assets/monsters/quai_v2/${z.zone}/${pixelId}/di_chuyen.png`;
+		let mobName = isTL ? TRUC_LAM_V2_NAMES[i - 1] : `${prefix} ${type} ${i}`;
 		let aiPattern = AI_PATTERNS[(i - 1) % AI_PATTERNS.length];
 		let finalElem = elem;
 		let finalRole = aiPattern === 'ranged' ? 'Đánh xa' : aiPattern === 'healer' ? 'Hồi phục' : aiPattern === 'tank' ? 'Hộ vệ' : 'Áp sát';
+		let customSkill = null;
 		const zMat = ZONE_LOOT_MATS[z.zone] || ZONE_LOOT_MATS.truc_lam;
 		let lootTable = {
 			material: [zMat.id, zMat.name],
@@ -176,11 +181,32 @@ ZONE_DEFS.forEach((z, zIdx) => {
 			finalElem = 'Độc';
 			finalRole = 'Hỗ trợ';
 			lootTable = { material: ['go_linh', 'Gỗ Linh'], bonusItem: ['nl_truc_linh', 'Trúc Linh'], dropChance: 0.65, vocabCrystal: true };
+		} else if (isTK && i === 2) {
+			mobName = 'Thủy Linh';
+			aiPattern = 'healer';
+			finalElem = 'Băng';
+			finalRole = 'Hồi phục';
+			customSkill = 'Thủy Liệu Hồi Xuân';
+			lootTable = { material: ['thuy_tinh', 'Thủy Tinh'], bonusItem: ['ngoc_nguyet', 'Ngọc Nguyệt'], dropChance: 0.62, vocabCrystal: false };
+		} else if (isTK && i === 5) {
+			mobName = 'Thủy Xà';
+			aiPattern = 'ranged';
+			finalElem = 'Băng';
+			finalRole = 'Đánh nhanh';
+			customSkill = 'Thủy Tiễn Làm Chậm';
+			lootTable = { material: ['thuy_tinh', 'Thủy Tinh'], bonusItem: ['dan_hoi_xuan', 'Hồi Xuân Đan'], dropChance: 0.58, vocabCrystal: false };
+		} else if (isTK && i === 8) {
+			mobName = 'Thủy Quỷ';
+			aiPattern = 'melee';
+			finalElem = 'Độc';
+			finalRole = 'Phục kích';
+			customSkill = 'Ám Triều Trói Chân';
+			lootTable = { material: ['ngoc_nguyet', 'Ngọc Nguyệt'], bonusItem: ['tinh_the_co_ngu', 'Tinh Thể Cổ Ngữ'], dropChance: 0.68, vocabCrystal: true };
 		}
-		const fxProfile = resolveFxProfile(finalElem, z.zone);
+		const fxProfile = isTK && i === 8 ? 'shadow' : resolveFxProfile(finalElem, z.zone);
 		MONSTERS.push({
 			id: `${z.zone}_m${i}`,
-			name: isTL ? TRUC_LAM_V2_NAMES[i - 1] : `${prefix} ${type} ${i}`,
+			name: mobName,
 			zone: z.zone,
 			zoneName: z.zoneName,
 			tier: zIdx + 1,
@@ -195,7 +221,7 @@ ZONE_DEFS.forEach((z, zIdx) => {
 			speed: (ZONE_SPEED[z.zone]?.base || 85) + (i % 6) * 4,
 			expReward: 18 + zIdx * 10 + i * 2,
 			stoneReward: 10 + zIdx * 6 + i,
-			skillName: fxProfile === 'ice' ? 'Băng Trùy Kích' : fxProfile === 'fire' ? 'Hỏa Cầu Bạo' : fxProfile === 'lightning' ? 'Thiên Lôi Giáng' : fxProfile === 'poison' ? 'Độc Diệp Trận' : 'Ảnh Kiếm Trảm',
+			skillName: customSkill || (fxProfile === 'ice' ? 'Băng Trùy Kích' : fxProfile === 'fire' ? 'Hỏa Cầu Bạo' : fxProfile === 'lightning' ? 'Thiên Lôi Giáng' : fxProfile === 'poison' ? 'Độc Diệp Trận' : 'Ảnh Kiếm Trảm'),
 			sprite: hdSprite,
 			hdSprite,
 			pixelId,
@@ -276,5 +302,39 @@ export const BOSS_THANH_TRUC_XA_VUONG = {
 	hdSprite: 'assets/monsters/boss_thanh_truc_xa_vuong.png',
 	pixelId: '20',
 	pixelPath: 'assets/monsters/quai_v2/truc_lam/20/di_chuyen.png',
+	pixelSize: 128,
+};
+
+// Boss đặc biệt của Tâm Hồ (Hồ Nguyệt — tách riêng giữ nguyên MONSTERS_BY_ZONE.tang_kinh_cac.length === 20)
+export const BOSS_NGUYET_GIAO = {
+	id: 'boss_nguyet_giao',
+	name: 'Nguyệt Giao',
+	zone: 'tang_kinh_cac',
+	zoneName: 'Tàng Kinh Các · Hồ Nguyệt',
+	tier: 3,
+	isBoss: true,
+	element: 'Băng',
+	role: 'Boss Sóng & Ảo Ảnh',
+	aiPattern: 'boss',
+	fxProfile: 'ice',
+	specialSkill: 'Sóng Diện Rộng & Ảo Ảnh',
+	skillName: 'Nguyệt Triều Ảo Ảnh',
+	hasHalfHpShield: true,
+	hp: 620,
+	attack: 32,
+	atk: 32,
+	speed: 108,
+	expReward: 320,
+	stoneReward: 210,
+	lootTable: {
+		material: ['ngoc_nguyet', 'Ngọc Nguyệt'],
+		bonusItem: ['ao_thuy_ngoc', 'Thủy Ngọc Chiến Bào'],
+		dropChance: 1.0,
+		vocabCrystal: true,
+	},
+	sprite: 'assets/monsters/boss_bang_long.png',
+	hdSprite: 'assets/monsters/boss_bang_long.png',
+	pixelId: '20',
+	pixelPath: 'assets/monsters/quai_v2/tang_kinh_cac/20/di_chuyen.png',
 	pixelSize: 128,
 };

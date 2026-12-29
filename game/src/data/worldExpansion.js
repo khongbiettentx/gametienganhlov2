@@ -191,9 +191,9 @@ export const WORLD_EXPANSION = {
 			{ id: 'tk_ch_6', x: 7860, y: 7092, label: 'Huyền Quyển Thảo' },
 		],
 		patrolSpots: [
-			{ x: 8820, y: 5420, patrolDx: 65 },
-			{ x: 8860, y: 5960, patrolDx: -65 },
-			{ x: 8680, y: 5180, patrolDx: 65 },
+			{ x: 8820, y: 5420, patrolDx: 65, monsterIds: ['tang_kinh_cac_m2', 'tang_kinh_cac_m5', 'tang_kinh_cac_m2'] },
+			{ x: 8860, y: 5960, patrolDx: -65, monsterIds: ['tang_kinh_cac_m5', 'tang_kinh_cac_m8', 'tang_kinh_cac_m2'] },
+			{ x: 8680, y: 5180, patrolDx: 65, monsterIds: ['tang_kinh_cac_m8', 'tang_kinh_cac_m2', 'tang_kinh_cac_m5'] },
 			{ x: 8420, y: 5160, patrolDx: 65, bossOnly: true },
 		],
 	},

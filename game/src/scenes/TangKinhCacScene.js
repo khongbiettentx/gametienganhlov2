@@ -31,6 +31,7 @@ import ChunkManager, { OW_WORLD_W, OW_WORLD_H } from './ChunkManager'
 import { ZONE_SUBZONES, getZoneRoads, getZoneCourtyards, getZoneRivers } from '../data/subzones'
 import { WORLD_EXPANSION } from '../data/worldExpansion'
 import { playZoneIntroCutscene } from '../ui/cutscenes'
+import { preloadHoNguyetAssets, attachHoNguyetSystem, getHoNguyetTarget } from './HoNguyetSecretModule'
 import audio from '../audio'
 import { HEROES } from '../characters'
 import { GAME_W, GAME_H } from '../config'
@@ -69,6 +70,7 @@ export default class TangKinhCacScene extends Phaser.Scene {
 		}
 		preloadGrandAssets(this, ['grand_tk_imperial_hall', 'grand_tk_water_pavilion', 'grand_tk_secret_vault', 'grand_tk_bridge'])
 		preloadHeroSpritesheets(this)
+		preloadHoNguyetAssets(this)
 		this.load.atlas('vfx_halo', 'vfx/halo.png', 'vfx/halo.json')
 		this.load.atlas('vfx_magic-circle-cast', 'vfx/magic-circle-cast.png', 'vfx/magic-circle-cast.json')
 	}
@@ -254,9 +256,10 @@ export default class TangKinhCacScene extends Phaser.Scene {
 		this.keyE = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.E)
 		this.keySpace = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE)
 
-		this.zoneHud = attachZoneHudAndQuestCard(this, { zoneKey: 'tang_kinh_cac', zoneName: '📚 Tàng Kinh Các' })
+		this.zoneHud = attachZoneHudAndQuestCard(this, { zoneKey: 'tang_kinh_cac', zoneName: '📚 Tàng Kinh Các · Hồ Nguyệt' })
 		this.promptText = this.add.text(GAME_W / 2, 692, '', { font: 'bold 16px "Noto Serif", serif', color: '#fff6d6', backgroundColor: '#24150cee', padding: { x: 14, y: 7 } }).setOrigin(0.5, 1).setScrollFactor(0).setDepth(1005).setVisible(false).setInteractive({ useHandCursor: true })
 		this.promptText.on('pointerdown', () => { if (this.activeInteractable) this.activeInteractable.onTrigger() })
+		this.noticeText = this.add.text(GAME_W / 2, 108, '', { font: 'bold 16px "Noto Serif", serif', color: '#bae6fd', backgroundColor: '#0e1722e8', padding: { x: 16, y: 8 } }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(2450).setVisible(false)
 
 		const backBtn = this.add.text(GAME_W - 20, 12, '⛩ Về Sảnh', { font: 'bold 13px "Noto Serif", serif', color: '#ffe3a0', backgroundColor: '#1B1E2B', padding: { x: 10, y: 6 } }).setOrigin(1, 0).setScrollFactor(0).setDepth(9200).setInteractive({ useHandCursor: true })
 		backBtn.on('pointerdown', () => this.exitToLobby())
@@ -278,7 +281,12 @@ export default class TangKinhCacScene extends Phaser.Scene {
 
 		// Mở rộng Tàng Kinh Các: 13 công trình, 11 NPC bám công trình, sân gỗ chữ nhật & vệt sáng vàng
 		spawnZoneBuildingsAndExpansion(this, 'tang_kinh_cac', { colliderMode: 'center' })
-		attachGroundQuestTrail(this, 'tang_kinh_cac', () => ({ x: h4.x, y: h4.y, label: 'Tầng Mật Kinh Văn' }))
+		attachHoNguyetSystem(this)
+		attachGroundQuestTrail(this, 'tang_kinh_cac', () => {
+			const hnT = getHoNguyetTarget()
+			if (hnT) return hnT
+			return { x: h4.x, y: h4.y, label: 'Tầng Mật Kinh Văn' }
+		})
 
 		// Quái tuần tra chỉ đặt NGOÀI mọi khu an toàn (đã gỡ khỏi tk_east_wing!) & tại Tầng Mật
 		spawnPatrolMonsters(this, 'tang_kinh_cac', WORLD_EXPANSION.tang_kinh_cac.patrolSpots)
@@ -358,6 +366,13 @@ export default class TangKinhCacScene extends Phaser.Scene {
 		if (dy !== 0 && !this.overlapsCollider(this.player.x, this.player.y + dy)) this.player.y += dy
 	}
 
+	showNotice(msg) {
+		if (!this.noticeText) return
+		this.noticeText.setText(msg).setVisible(true)
+		if (this.noticeTimer) this.noticeTimer.remove()
+		this.noticeTimer = this.time.delayedCall(2600, () => this.noticeText?.setVisible(false))
+	}
+
 	openReading() {
 		const uiEl = document.getElementById('ui')
 		if (uiEl) uiEl.style.display = ''
@@ -414,10 +429,12 @@ export default class TangKinhCacScene extends Phaser.Scene {
 		}
 
 		updateHeroDirectionalState(this, vx, vy, performance.now())
+		this.__hoNguyetUpdate?.(dt)
 
 		let nearest = null
 		let bestDist = Infinity
 		for (const item of this.interactables) {
+			if (item.collected) continue
 			const d = Phaser.Math.Distance.Between(this.player.x, this.player.y, item.x, item.y)
 			if (item.labelObj) item.labelObj.setVisible(d <= 165)
 			if (d <= item.radius && d < bestDist) { bestDist = d; nearest = item }

@@ -358,6 +358,18 @@ export const SAMPLE_ASSETS = {
 		tl_sec_glow_bamboo: 'assets/maps/truclam_secret/tl_sec_glow_bamboo.png',
 		tl_sec_rune_altar: 'assets/maps/truclam_secret/tl_sec_rune_altar.png',
 		tl_sec_ma_ngu_shard: 'assets/maps/truclam_secret/tl_sec_ma_ngu_shard.png',
+		// Hồ Nguyệt — Cung Điện Dưới Trăng (tạm dùng biến thể sạch sẵn có do Nano Banana 503/429 — prompt đầy đủ trong CAN_VE.md)
+		hn_pier_ben_nguyet: 'assets/maps/areas/wooden_bridge.png',
+		hn_palace_gate: 'assets/maps/grand/grand_tk_secret_vault.png',
+		hn_water_cave: 'assets/maps/truclam_secret/tl_sec_cave_nameless.png',
+		hn_moon_pillar_day: 'assets/maps/truclam_secret/tl_sec_pillar_off.png',
+		hn_moon_pillar_night: 'assets/maps/truclam_secret/tl_sec_pillar_on.png',
+		hn_glow_lotus: 'assets/maps/areas/lotus_pad.png',
+		hn_moon_stone: 'assets/maps/areas/ice_crystal.png',
+		hn_ore_crystal: 'assets/maps/areas/ts_flora_crystals.png',
+		hn_ore_moonjade: 'assets/maps/areas/lm_crystal_boulder.png',
+		hn_stepping_stones: 'assets/maps/areas/lm_bridge_jade.png',
+		hn_heart_altar: 'assets/maps/areas/frost_altar.png',
 	},
 	npcStand: {
 		// Đợt 1 — Sơn Môn & Trúc Lâm (hướng S, 64×64 neo foot_y=60)
@@ -407,6 +419,10 @@ export const SAMPLE_ASSETS = {
 		tl_sec_npc_lac_son: 'assets/npc/tl_sec_npc_lac_son.png',
 		tl_sec_npc_gac_mieu: 'assets/npc/tl_sec_npc_gac_mieu.png',
 		tl_sec_npc_tho_san_vuong: 'assets/npc/tl_sec_npc_tho_san_vuong.png',
+		hn_npc_ngu_ong: 'assets/npc/tl_npc_ongcauca_s.png',
+		hn_npc_thuy_linh_co: 'assets/npc/tg_npc_giuvuon_s.png',
+		hn_npc_thuong_nhan: 'assets/npc/mv_npc_laibuon_s.png',
+		hn_npc_hoc_gia: 'assets/npc/tk_npc_hocgia_s.png',
 	},
 	pets: {
 		pet_shiba: { key: 'pet_shiba_walk', path: 'assets/pets/pet_shiba_walk.png', frameWidth: 48, frameHeight: 48 },
@@ -442,6 +458,10 @@ export const SAMPLE_ASSETS = {
 		tl_mob_nhen_doc: 'assets/monsters/tl_mob_nhen_doc.png',
 		tl_mob_moc_linh: 'assets/monsters/tl_mob_moc_linh.png',
 		boss_thanh_truc_xa_vuong: 'assets/monsters/boss_thanh_truc_xa_vuong.png',
+		hn_mob_thuy_linh: 'assets/monsters/ink_slime.png',
+		hn_mob_thuy_xa: 'assets/monsters/bamboo_snake.png',
+		hn_mob_thuy_quy: 'assets/monsters/scroll_spirit.png',
+		boss_nguyet_giao: 'assets/monsters/boss_bang_long.png',
 	},
 	items: {
 		kiem: 'assets/items/kiem.png',
@@ -636,6 +656,10 @@ export const SAMPLE_ASSETS = {
 		tl_sec_npc_lac_son: { key: 'tl_sec_npc_lac_son_anim', path: 'assets/npc/anim/tl_sec_npc_lac_son_anim.png', frameWidth: 64, frameHeight: 64, mode: 'strip4', frameRate: 5 },
 		tl_sec_npc_gac_mieu: { key: 'tl_sec_npc_gac_mieu_anim', path: 'assets/npc/anim/tl_sec_npc_gac_mieu_anim.png', frameWidth: 64, frameHeight: 64, mode: 'strip4', frameRate: 4 },
 		tl_sec_npc_tho_san_vuong: { key: 'tl_sec_npc_tho_san_vuong_anim', path: 'assets/npc/anim/tl_sec_npc_tho_san_vuong_anim.png', frameWidth: 64, frameHeight: 64, mode: 'strip4', frameRate: 5 },
+		hn_npc_ngu_ong: { key: 'hn_npc_ngu_ong_anim', path: 'assets/npc/anim/tl_npc_ongcauca_s_anim.png', frameWidth: 64, frameHeight: 64, mode: 'strip4', frameRate: 4 },
+		hn_npc_thuy_linh_co: { key: 'hn_npc_thuy_linh_co_anim', path: 'assets/npc/anim/tg_npc_giuvuon_s_anim.png', frameWidth: 64, frameHeight: 64, mode: 'strip4', frameRate: 4 },
+		hn_npc_thuong_nhan: { key: 'hn_npc_thuong_nhan_anim', path: 'assets/npc/anim/mv_npc_laibuon_s_anim.png', frameWidth: 64, frameHeight: 64, mode: 'strip4', frameRate: 5 },
+		hn_npc_hoc_gia: { key: 'hn_npc_hoc_gia_anim', path: 'assets/npc/anim/tk_npc_hocgia_s_anim.png', frameWidth: 64, frameHeight: 64, mode: 'strip4', frameRate: 4 },
 	},
 	animatedPropSheets: {
 		wf_grand_jade: { key: 'anim_wf_grand_jade', path: 'assets/maps/anim/wf_grand_jade_anim.png', frameWidth: 520, frameHeight: 135, frames: 4, frameRate: 7 },

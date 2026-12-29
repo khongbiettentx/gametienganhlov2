@@ -271,3 +271,95 @@ test('Trúc Lâm secret assets (27 PNGs) exist and all interactive coords respec
 		}
 	}
 })
+
+import hoNguyetSecret, {
+	HO_NGUYET_SEVEN_ZONES,
+	PALACE_QUEST_STEPS,
+	HO_NGUYET_LAYOUT,
+} from '../src/data/hoNguyetSecret.js'
+import { BOSS_NGUYET_GIAO } from '../src/data/monsters.js'
+import { SAMPLE_ASSETS } from '../src/assetsManifest.js'
+
+test('Hồ Nguyệt upgrade: 7 zones, 6 steps, night-gated pillars, cipher lifecycle, and Boss export', () => {
+	assert.equal(HO_NGUYET_SEVEN_ZONES.length, 7)
+	assert.equal(PALACE_QUEST_STEPS.length, 6)
+	assert.equal(HO_NGUYET_LAYOUT.moonStones.length, 3)
+	assert.equal(HO_NGUYET_LAYOUT.moonPillars.length, 3)
+	assert.equal(HO_NGUYET_LAYOUT.npcs.length, 4)
+	assert.equal(BOSS_NGUYET_GIAO.id, 'boss_nguyet_giao')
+
+	hoNguyetSecret.resetForTest()
+	assert.equal(hoNguyetSecret.getStep(), 0)
+	assert.equal(hoNguyetSecret.learnLegend(), true)
+	assert.equal(hoNguyetSecret.getStep(), 2)
+	hoNguyetSecret.collectMoonStone('ms_lotus')
+	hoNguyetSecret.collectMoonStone('ms_island')
+	hoNguyetSecret.collectMoonStone('ms_cave')
+	assert.equal(hoNguyetSecret.allStonesFound(), true)
+	assert.equal(hoNguyetSecret.getStep(), 3)
+	// Ban ngày không thể kích hoạt trụ ánh trăng
+	assert.equal(hoNguyetSecret.activateMoonPillar('moon', false).reason, 'need_night')
+	// Ban đêm kích hoạt được cả 3 trụ
+	assert.equal(hoNguyetSecret.activateMoonPillar('moon', true).ok, true)
+	assert.equal(hoNguyetSecret.activateMoonPillar('tide', true).ok, true)
+	assert.equal(hoNguyetSecret.activateMoonPillar('mirror', true).ok, true)
+	assert.equal(hoNguyetSecret.getStep(), 4)
+	assert.equal(hoNguyetSecret.enterAncientPalace(), true)
+	assert.equal(hoNguyetSecret.getStep(), 5)
+	assert.equal(hoNguyetSecret.solvePalaceCipher(['MIRROR', 'MOON', 'TIDE']).ok, false)
+	assert.equal(hoNguyetSecret.solvePalaceCipher(['MOON', 'TIDE', 'MIRROR']).ok, true)
+	assert.equal(hoNguyetSecret.getStep(), 6)
+	hoNguyetSecret.markNguyetGiaoDefeated()
+	assert.equal(hoNguyetSecret.claimCompletionRewards().ok, true)
+	assert.equal(hoNguyetSecret.isCompleted(), true)
+	assert.equal(hoNguyetSecret.claimCompletionRewards().ok, false)
+	hoNguyetSecret.resetForTest()
+})
+
+test('Hồ Nguyệt assets resolve cleanly on disk and all coords avoid rivers & SAFE_ZONE_RADIUS', () => {
+	const obsKeys = [
+		'hn_pier_ben_nguyet', 'hn_palace_gate', 'hn_water_cave',
+		'hn_moon_pillar_day', 'hn_moon_pillar_night', 'hn_glow_lotus',
+		'hn_moon_stone', 'hn_ore_crystal', 'hn_ore_moonjade',
+		'hn_stepping_stones', 'hn_heart_altar',
+	]
+	for (const k of obsKeys) {
+		const rel = SAMPLE_ASSETS.obstacles[k]
+		assert.ok(rel && fs.existsSync(path.join(PUB, rel)), `Missing Hồ Nguyệt obstacle ${k}: ${rel}`)
+	}
+	for (const n of HO_NGUYET_LAYOUT.npcs) {
+		const rel = SAMPLE_ASSETS.npcStand[n.key]
+		const anim = SAMPLE_ASSETS.animatedNpcSheets[n.key]?.path
+		assert.ok(rel && fs.existsSync(path.join(PUB, rel)), `Missing Hồ Nguyệt NPC ${n.key}`)
+		assert.ok(anim && fs.existsSync(path.join(PUB, anim)), `Missing Hồ Nguyệt NPC anim ${n.key}`)
+	}
+	for (const mk of ['hn_mob_thuy_linh', 'hn_mob_thuy_xa', 'hn_mob_thuy_quy', 'boss_nguyet_giao']) {
+		const rel = SAMPLE_ASSETS.monsters[mk]
+		assert.ok(rel && fs.existsSync(path.join(PUB, rel)), `Missing Hồ Nguyệt monster ${mk}: ${rel}`)
+	}
+
+	const patrols = WORLD_EXPANSION.tang_kinh_cac?.patrolSpots || []
+	const pts = [
+		HO_NGUYET_LAYOUT.pier,
+		HO_NGUYET_LAYOUT.pierBoat,
+		HO_NGUYET_LAYOUT.islandBoat,
+		HO_NGUYET_LAYOUT.palaceGate,
+		HO_NGUYET_LAYOUT.steppingStones,
+		HO_NGUYET_LAYOUT.waterCave,
+		HO_NGUYET_LAYOUT.heartAltar,
+		HO_NGUYET_LAYOUT.ambushWraith,
+		...HO_NGUYET_LAYOUT.moonStones,
+		...HO_NGUYET_LAYOUT.moonPillars,
+		...HO_NGUYET_LAYOUT.glowLotuses,
+		...HO_NGUYET_LAYOUT.ores,
+		...HO_NGUYET_LAYOUT.npcs,
+	]
+	for (const pt of pts) {
+		assert.ok(Math.abs(pt.x - 5472) > 80, `Point (${pt.x},${pt.y}) inside west river`)
+		assert.ok(Math.abs(pt.x - 7552) > 96, `Point (${pt.x},${pt.y}) inside east river`)
+		for (const p of patrols) {
+			const d = Math.hypot(p.x - pt.x, p.y - pt.y)
+			assert.ok(d >= 420, `Patrol (${p.x},${p.y}) too close to (${pt.x},${pt.y}): ${Math.round(d)}px < 420px`)
+		}
+	}
+})

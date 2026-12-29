@@ -193,10 +193,11 @@ export function renderSkillTreeModal(root, initialHeroId = 'hero_1', onClose = n
 			h('div', 'blasp-lore', selDef.lore ? `“${selDef.lore}”` : 'Bí kíp gia truyền tăng cường nội lực tu tiên.')
 		)
 		const isQuestLocked = Boolean(selDef.questUnlock && !skillTree.isQuestSkillUnlocked(selDef.questUnlock))
+		const questLockLabel = selDef.questUnlock === 'hn_palace_done' ? 'Cung Điện Dưới Trăng' : 'Bí Mật Sau Rừng Trúc'
 		if (selLv >= selDef.maxLv) {
 			descContent.append(h('div', 'blasp-cond ok', '✦ Kỹ năng đã tu luyện tới đỉnh phong!'))
 		} else if (isQuestLocked) {
-			descContent.append(h('div', 'blasp-cond warn', '🔒 Hoàn thành Bí Mật Sau Rừng Trúc để mở khóa'))
+			descContent.append(h('div', 'blasp-cond warn', `🔒 Hoàn thành ${questLockLabel} để mở khóa`))
 		} else if (!isReqMet) {
 			descContent.append(h('div', 'blasp-cond warn', `🔒 Yêu cầu mở trước: ${reqNames.join(' hoặc ')}`))
 		} else if (skillTree.getPoints() <= 0) {
@@ -211,7 +212,7 @@ export function renderSkillTreeModal(root, initialHeroId = 'hero_1', onClose = n
 			upBtn.textContent = '✓ Đã đạt cấp tối đa'
 			upBtn.disabled = true
 		} else if (isQuestLocked) {
-			upBtn.textContent = '🔒 Cần hoàn thành Bí Mật Rừng Trúc'
+			upBtn.textContent = `🔒 Cần hoàn thành ${questLockLabel}`
 			upBtn.disabled = true
 		} else if (!isReqMet) {
 			upBtn.textContent = '🔒 Cần mở kỹ năng trước'

@@ -15,9 +15,24 @@ const QUEST_SKILL_BAMBOO = {
 	bonus: (lv) => ({ atk: lv * 10, hp: lv * 25, crit: lv * 4 }),
 }
 
+const QUEST_SKILL_WATER_BIND = {
+	id: 'hn_water_bind',
+	name: 'Hàn Thủy Trói Buộc',
+	row: 0,
+	col: 2,
+	maxLv: 2,
+	require: ['root'],
+	questUnlock: 'hn_palace_done',
+	icon: 'assets/items/flow_icon_potion_blue.png',
+	desc: '+12 Tốc độ, +8 Thủ & +6% Chí mạng/cấp — Khống chế làm chậm địch (Mở từ Cung Điện Dưới Trăng)',
+	lore: 'Tuyệt học Thủy Cung Cổ khóa chặt bước chân ma vật bằng hàn triều ánh trăng.',
+	bonus: (lv) => ({ spd: lv * 12, def: lv * 8, crit: lv * 6 }),
+}
+
 export const HERO_SKILL_TREES = {
 	hero_1: [
 		{ id: 'root', name: 'Kiếm Pháp Nhập Môn', row: 0, col: 1, maxLv: 3, require: [], icon: 'assets/items/flow_icon_sword_steel.png', desc: '+4% Công mỗi cấp', lore: 'Khởi thức căn bản của Sơn Môn kiếm đạo, lấy tĩnh chế động.', bonus: (lv) => ({ atkPct: lv * 0.04 }) },
+		QUEST_SKILL_WATER_BIND,
 		{ id: 'left_mid', name: 'Kiếm Khí', row: 1, col: 0, maxLv: 3, require: ['root'], icon: 'assets/items/flow_icon_sword_bamboo.png', desc: '+6 Công & +2% Chí mạng/cấp', lore: 'Ngưng tụ linh khí nơi lưỡi kiếm thành tia sắc lạnh.', bonus: (lv) => ({ atk: lv * 6, crit: lv * 2 }) },
 		QUEST_SKILL_BAMBOO,
 		{ id: 'right_mid', name: 'Linh Giáp Hộ Thể', row: 1, col: 2, maxLv: 3, require: ['root'], icon: 'assets/items/flow_icon_armor_bamboo.png', desc: '+22 HP & +3 Thủ/cấp', lore: 'Kiếm ý xoay tròn hộ thân, hóa giải sát thương địch.', bonus: (lv) => ({ hp: lv * 22, def: lv * 3 }) },

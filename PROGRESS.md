@@ -1,9 +1,9 @@
 # Tiến độ Phát triển Game: Kiếm Khách Chuyển Sinh – Bí Mật Cổ Ngữ
 
-- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K (`a6ff1e4`, `d45b801`), Polish World (`aa7eeb1`), UI Overhaul 5 màn hình (`ff3b515`), Cleanup (`963ca1d`), Nâng cấp 6/6 vùng (`aaa27b8`..`2625696`), Grand Architecture (`06665e3`), 4 Quy luật Bố cục Khế Linh Đạo (`3a23975`), Sửa 6 lỗi hiển thị & va chạm (`a93ee02`), 7 nâng cấp gameplay & thế giới sống (`5fe3ea3`), Sửa màn hình đen `Khiêu Chiến` & cụm làng/phố (`523bfee`), Đồ họa indie atmospheric & 4 nhà Flow mới (`0cd7393`), Trọn bộ 10 hệ thống thế giới mở (`ce5793f`), Phủ kín 10 hệ thống thế giới mở cho 6/6 vùng (`1f49d0f`), 20 PNG mở rộng & lấp kín 2 cụm Đông cho 6/6 vùng (`79ee21d`), **Nâng cấp trọn vẹn Trúc Lâm (Cấp 5–15) — `Bí Mật Sau Rừng Trúc` (27 PNG mới, 7 tiểu khu, 6 cơ chế, 4 NPC, 3 quái + Boss `Thanh Trúc Xà Vương`, chuỗi 7 bước, kỹ năng `Thanh Trúc Tâm Pháp`, đồng bộ cấp & tài nguyên 6 vùng)**
+- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K (`a6ff1e4`, `d45b801`), Polish World (`aa7eeb1`), UI Overhaul 5 màn hình (`ff3b515`), Cleanup (`963ca1d`), Nâng cấp 6/6 vùng (`aaa27b8`..`2625696`), Grand Architecture (`06665e3`), 4 Quy luật Bố cục Khế Linh Đạo (`3a23975`), Sửa 6 lỗi hiển thị & va chạm (`a93ee02`), 7 nâng cấp gameplay & thế giới sống (`5fe3ea3`), Sửa màn hình đen `Khiêu Chiến` & cụm làng/phố (`523bfee`), Đồ họa indie atmospheric & 4 nhà Flow mới (`0cd7393`), Trọn bộ 10 hệ thống thế giới mở (`ce5793f`), Phủ kín 10 hệ thống thế giới mở cho 6/6 vùng (`1f49d0f`), 20 PNG mở rộng & lấp kín 2 cụm Đông cho 6/6 vùng (`79ee21d`), Trúc Lâm `Bí Mật Sau Rừng Trúc` (`0065474`), **Đợt 3: `Hồ Nguyệt – Bí mật dưới mặt nước` tích hợp vào `Tàng Kinh Các · Hồ Nguyệt` (7 tiểu khu, bơi nước nông, thuyền gỗ 2 chiều, dòng nước đẩy, 3 trụ ánh trăng ban đêm, Thủy Cung Cổ, chuỗi 6 bước `Cung Điện Dưới Trăng`, 4 NPC, `Thủy Linh`/`Thủy Xà`/`Thủy Quỷ` + Boss `Nguyệt Giao`, kỹ năng khống chế `Hàn Thủy Trói Buộc`)**
 - `DANG_LAM_DO:` Không
-- `BUOC_TIEP_THEO:` Chơi thử trọn mạch `Bí Mật Sau Rừng Trúc` từ Sư phụ Huyền Chân (Sơn Môn) → Trúc Lâm (`[M]` xem 7 tiểu khu & Bước X/7, chặt `Gỗ linh`, sửa cầu hỏng, bật 3 cột đá, ghép `WIND → WOOD → SPIRIT`, hạ `Thanh Trúc Xà Vương`, nhận `Ma Ngữ` & kỹ năng `Thanh Trúc Tâm Pháp` `[K]`)
-- `ASSET_MOI:` **27 PNG mới** cho Trúc Lâm (`slice_truclam_secret.py`, **0 tín dụng Flow/Veo3**): 12 đạo cụ/công trình (`tl_sec_*`), 4 NPC + 4 anim (`Lâm Dược Sư`, `Đệ tử Lạc Sơn`, `Người Gác Miếu`, `Thợ Săn Vương`), 3 quái + 3 dải đi tuần (`Sói Trúc`, `Nhện Độc`, `Mộc Linh`) & Boss `Thanh Trúc Xà Vương` — **`TOTAL_BAD=0`, `mag=0`, `half=0`**
+- `BUOC_TIEP_THEO:` Chơi thử `Tàng Kinh Các · Hồ Nguyệt` (`Bến Nguyệt` → thuyền sang `Đảo Trăng` → nhặt 3 `Nguyệt Thạch` → bật Đêm `[L]` sáng 3 trụ → giải `MOON → TIDE → MIRROR` → hạ `Nguyệt Giao` nhận `Bản Đồ Tuyết Sơn`); tạo 5 sheet riêng cho Hồ Nguyệt trong `CAN_VE.md` sau khi quota `gemini-nano-banana-3` reset (~4h38m)
+- `ASSET_MOI:` Đã sẵn sàng script `game/scripts/slice_ho_nguyet.py` & ghi trọn 5 prompt **Đợt 6 — Hồ Nguyệt** vào `CAN_VE.md`; tạm dùng biến thể sạch sẵn có do `image-generator` báo `HTTP 503/429` (`quota reset ~4h38m`) để không dừng tiến độ code
 - `TON_DONG:` Xem `CAN_VE.md` (`walk_N` của `thon_truong`/`tieu_thuong`, video Flow `24 tín dụng/clip`) và `BUGS.md` (6/6 đã sửa)
 
 > File ghi chú tiến độ chính thức của dự án (`Phaser 3 + Vite + Howler`). Mỗi khi hoàn thành tính năng hoặc giai đoạn mới, cập nhật thêm vào đây.
@@ -393,5 +393,23 @@
    - Phần thưởng: `+5 Trúc Linh`, `+3 Gỗ Linh`, `Thanh Trúc Kiếm`, `Mảnh Cổ Ngữ Đầu Tiên`, mở khóa kỹ năng mới **`Thanh Trúc Tâm Pháp`** (`tl_bamboo_secret`) trong Cây Kỹ Năng `[K]` + `+1` điểm kỹ năng.
 4. **Đồng bộ cấp đề xuất & tài nguyên 6 vùng (`MapNavigation.js`, `bagAndBestiary.js` — giữ nguyên tên vùng 3 là `Tàng Kinh Các`):**
    - `Sơn Môn` (1–5), `Trúc Lâm` (5–15 · `Linh thảo, Gỗ linh`), `Tàng Kinh Các` (15–25 · `Thủy tinh, Ngọc nguyệt / Cổ thư`), `Tuyết Sơn` (25–35 · `Hàn thiết, Băng tinh`), `Ma Vực` (35–50 · `Ma tinh, Hồn thạch`), `Thiên Giới` (50+ · `Thiên tinh, Cổ văn`).
+
+---
+
+## 19. Đợt 3: `Hồ Nguyệt – Bí Mật Dưới Mặt Nước` (`Tàng Kinh Các · Hồ Nguyệt`, Cấp 15–25)
+1. **7 tiểu khu & tích hợp giữ nguyên dữ liệu cũ (`hoNguyetSecret.js`, `HoNguyetSecretModule.js`, `TangKinhCacScene.js`):**
+   - Giữ nguyên scene key `TangKinhCacScene`, zone key `tang_kinh_cac` và khóa lưu cũ; hiển thị tên **`Tàng Kinh Các · Hồ Nguyệt`**.
+   - Đủ **7 tiểu khu** trên hiện trường & cột phải `[M]`: `Bến Nguyệt`, `Đầm Sen`, `Đảo Trăng`, `Thác Ngân Hà`, `Thủy Động`, `Thủy Cung Cổ`, `Tâm Hồ`.
+2. **Cơ chế thủy vực & ánh trăng (lưu bền `kktv_ho_nguyet_v1`):**
+   - Bơi vùng nước nông có gợn sóng (`shallowZones`, không phá collider sông), vùng nước sâu & bậc đá nổi (`hn_stepping_stones`, mở bằng 3 trụ đá hoặc `Bình Hô Hấp Thủy Linh` từ `Thủy Linh Cô`), thuyền gỗ tương tác `[E]` hai chiều **`Bến Nguyệt ↔ Đảo Trăng`**, dòng nước đẩy nhẹ từ `Thác Ngân Hà` tới `Thủy Động`.
+   - 3 trụ đá ánh trăng ngủ ban ngày & chỉ sáng ký hiệu Cổ Ngữ **ban đêm `[L]`** (`MOON` · `TIDE` · `MIRROR`); mỏ `Thủy tinh` & `Ngọc nguyệt` + 3 viên `Nguyệt Thạch` + cụm sen phát sáng.
+3. **4 NPC, 3 quái thủy vực & Boss `Nguyệt Giao` (`monsters.js`, `worldExpansion.js`):**
+   - 4 NPC anim 4 khung + bong bóng thoại (`Ngư Ông`, `Thủy Linh Cô`, `Thương Nhân Bến Nguyệt`, `Học Giả Cổ Văn`).
+   - 3 quái mới (`Thủy Linh` hồi phục, `Thủy Xà` làm chậm, `Thủy Quỷ` phục kích trồi lên dưới nước) và Boss **`Nguyệt Giao`** (`BOSS_NGUYET_GIAO`) tại `Tâm Hồ`.
+4. **Chuỗi 6 bước `Cung Điện Dưới Trăng` & Phần thưởng (`quests.js`, `game.js`, `equipment.js`, `skillTree.js`, `progressionScreens.js`):**
+   - Truyền thuyết (Bước 1) → 3 `Nguyệt Thạch` (Bước 2) → 3 trụ đá ban đêm (Bước 3) → Lối xuống `Thủy Cung Cổ` (Bước 4) → Giải mật mã `MOON → TIDE → MIRROR` (Bước 5) → Hạ **`Nguyệt Giao`** (Bước 6).
+   - Phần thưởng: `+5 Thủy Tinh`, `+3 Ngọc Nguyệt`, **`Thủy Ngọc Chiến Bào`**, **`Bản Đồ Tuyết Sơn`** (mở khóa Tuyết Sơn) & kỹ năng khống chế **`Hàn Thủy Trói Buộc`** (`hn_water_bind`) trong `[K]` + `+1` điểm kỹ năng.
+5. **Tình trạng asset (`CAN_VE.md`, `slice_ho_nguyet.py`):**
+   - Do `gemini-nano-banana-3` trả `HTTP 503/429` (`quota reset ~4h38m`), tạm dùng **biến thể sạch sẵn có** (0 lỗi 404), đã chuẩn bị sẵn `game/scripts/slice_ho_nguyet.py` & ghi trọn 5 prompt **Đợt 6 — Hồ Nguyệt** vào `CAN_VE.md`.
 
 
