@@ -455,6 +455,28 @@ export const SAMPLE_ASSETS = {
 				death: { path: 'assets/sheets/monsters/fire_imp/death.png', frames: 6, fps: 9, repeat: 0 },
 			},
 		},
+		skeleton_knight: {
+			frameWidth: 64,
+			frameHeight: 64,
+			states: {
+				idle: { path: 'assets/sheets/monsters/skeleton_knight/idle.png', frames: 4, fps: 6, repeat: -1 },
+				walk: { path: 'assets/sheets/monsters/skeleton_knight/walk.png', frames: 6, fps: 10, repeat: -1 },
+				attack: { path: 'assets/sheets/monsters/skeleton_knight/attack.png', frames: 6, fps: 12, repeat: 0 },
+				hit: { path: 'assets/sheets/monsters/skeleton_knight/hit.png', frames: 2, fps: 10, repeat: 0 },
+				death: { path: 'assets/sheets/monsters/skeleton_knight/death.png', frames: 6, fps: 9, repeat: 0 },
+			},
+		},
+		golden_guard: {
+			frameWidth: 64,
+			frameHeight: 64,
+			states: {
+				idle: { path: 'assets/sheets/monsters/golden_guard/idle.png', frames: 4, fps: 6, repeat: -1 },
+				walk: { path: 'assets/sheets/monsters/golden_guard/walk.png', frames: 6, fps: 10, repeat: -1 },
+				attack: { path: 'assets/sheets/monsters/golden_guard/attack.png', frames: 6, fps: 12, repeat: 0 },
+				hit: { path: 'assets/sheets/monsters/golden_guard/hit.png', frames: 3, fps: 10, repeat: 0 },
+				death: { path: 'assets/sheets/monsters/golden_guard/death.png', frames: 6, fps: 9, repeat: 0 },
+			},
+		},
 		boss_bandit_lord: {
 			frameWidth: 128,
 			frameHeight: 128,

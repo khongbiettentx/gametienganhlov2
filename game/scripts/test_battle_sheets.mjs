@@ -26,7 +26,7 @@ function readPngSize(filePath) {
 test('battleSheets: all registered units have 5 valid PNG strips with exact dimensions', () => {
 	const sheets = SAMPLE_ASSETS.battleSheets || {}
 	const keys = Object.keys(sheets)
-	assert.ok(keys.length >= 7, `Expected >= 7 battleSheet units, got ${keys.length}`)
+	assert.equal(keys.length, 26, `Expected exactly 26 battleSheet units, got ${keys.length}`)
 
 	let totalPngs = 0
 	for (const key of keys) {
@@ -45,7 +45,7 @@ test('battleSheets: all registered units have 5 valid PNG strips with exact dime
 			totalPngs++
 		}
 	}
-	assert.equal(totalPngs, keys.length * REQUIRED_STATES.length)
+	assert.equal(totalPngs, 130, `Expected 130 total PNG strips (26x5), got ${totalPngs}`)
 })
 
 test('battleSheets: Fighter.js maps every battleSheet key and scales by sprite.height', () => {
