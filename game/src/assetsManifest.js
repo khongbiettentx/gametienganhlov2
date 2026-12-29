@@ -301,6 +301,28 @@ export const SAMPLE_ASSETS = {
 				death: { path: 'assets/sheets/heroes/nu_hiep/death.png', frames: 6, fps: 9, repeat: 0 },
 			},
 		},
+		phap_su: {
+			frameWidth: 64,
+			frameHeight: 64,
+			states: {
+				idle: { path: 'assets/sheets/heroes/phap_su/idle.png', frames: 4, fps: 7, repeat: -1 },
+				walk: { path: 'assets/sheets/heroes/phap_su/walk.png', frames: 6, fps: 10, repeat: -1 },
+				attack: { path: 'assets/sheets/heroes/phap_su/attack.png', frames: 6, fps: 13, repeat: 0 },
+				hit: { path: 'assets/sheets/heroes/phap_su/hit.png', frames: 2, fps: 10, repeat: 0 },
+				death: { path: 'assets/sheets/heroes/phap_su/death.png', frames: 6, fps: 9, repeat: 0 },
+			},
+		},
+		anh_ve: {
+			frameWidth: 64,
+			frameHeight: 64,
+			states: {
+				idle: { path: 'assets/sheets/heroes/anh_ve/idle.png', frames: 4, fps: 7, repeat: -1 },
+				walk: { path: 'assets/sheets/heroes/anh_ve/walk.png', frames: 6, fps: 11, repeat: -1 },
+				attack: { path: 'assets/sheets/heroes/anh_ve/attack.png', frames: 6, fps: 13, repeat: 0 },
+				hit: { path: 'assets/sheets/heroes/anh_ve/hit.png', frames: 2, fps: 10, repeat: 0 },
+				death: { path: 'assets/sheets/heroes/anh_ve/death.png', frames: 6, fps: 9, repeat: 0 },
+			},
+		},
 		ma_dao_thu: {
 			frameWidth: 64,
 			frameHeight: 64,

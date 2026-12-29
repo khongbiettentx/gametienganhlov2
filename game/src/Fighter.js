@@ -15,6 +15,8 @@ const CHAR_SHEET_MAP = {
 	hero_1: 'kiem_khach',
 	hero_2: 'dao_si',
 	hero_3: 'nu_hiep',
+	hero_4: 'phap_su',
+	hero_5: 'anh_ve',
 	solo_mob_v3_mob_crypt_brute: 'ma_dao_thu',
 	v3_mob_crypt_brute: 'ma_dao_thu',
 }
@@ -80,8 +82,8 @@ export default class Fighter {
 		if (this.sheetPrefix) {
 			const idleTex = `sheet_${this.sheetPrefix}_idle`
 			this.sprite.setTexture(idleTex, 0).setOrigin(0.5, 60 / 64).setAlpha(1).setAngle(0).clearTint().setDepth(Math.round(this.feetY / 10))
-			targetH = char.isBoss ? 192 : 148
-			this.baseScale = targetH / 64
+			targetH = char.isBoss ? 220 : 148
+			this.baseScale = targetH / Math.max(1, this.sprite.height)
 			// Toàn bộ sprite sheet pilot đều vẽ hướng PHẢI: phe ta (dir=-1) lật sang TRÁI, phe địch (dir=+1) quay PHẢI
 			this.sprite.setFlipX(this.dir < 0)
 			this.posed = false
