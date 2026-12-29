@@ -358,6 +358,12 @@ export const SAMPLE_ASSETS = {
 		tl_sec_glow_bamboo: 'assets/maps/truclam_secret/tl_sec_glow_bamboo.png',
 		tl_sec_rune_altar: 'assets/maps/truclam_secret/tl_sec_rune_altar.png',
 		tl_sec_ma_ngu_shard: 'assets/maps/truclam_secret/tl_sec_ma_ngu_shard.png',
+		// Trúc Lâm — Bộ nền & thực vật 3 lớp hữu cơ (dịu màu kiểu Người Gác Đèn)
+		tl_fg_canopy_a: 'assets/maps/truclam_terrain/tl_fg_canopy_a.png',
+		tl_fg_canopy_b: 'assets/maps/truclam_terrain/tl_fg_canopy_b.png',
+		tl_clump_fern_flowers: 'assets/maps/truclam_terrain/tl_clump_fern_flowers.png',
+		tl_clump_reeds_pebbles: 'assets/maps/truclam_terrain/tl_clump_reeds_pebbles.png',
+		tl_leaf_carpet: 'assets/maps/truclam_terrain/tl_leaf_carpet.png',
 		// Hồ Nguyệt — Cung Điện Dưới Trăng (tạm dùng biến thể sạch sẵn có do Nano Banana 503/429 — prompt đầy đủ trong CAN_VE.md)
 		hn_pier_ben_nguyet: 'assets/maps/areas/wooden_bridge.png',
 		hn_palace_gate: 'assets/maps/grand/grand_tk_secret_vault.png',

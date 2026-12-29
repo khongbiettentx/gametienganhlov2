@@ -119,6 +119,9 @@ export default class ChunkManager {
 	}
 
 	riverCenterX(river, wy) {
+		if (this.zoneKey === 'truc_lam') {
+			return river.x + Math.sin(wy * 0.0020) * 16 + Math.sin(wy * 0.0046) * 7
+		}
 		return river.x + Math.sin(wy * 0.0022) * 10
 	}
 
@@ -229,6 +232,21 @@ export default class ChunkManager {
 	}
 
 	getTileIdAt(wx, wy) {
+		if (this.zoneKey === 'truc_lam') {
+			// 1. Nền tile chỉ dùng 3 sắc độ cỏ rêu/lá trúc đồng điệu (0, 1, 2) + nước 4 lùi sâu bên trong dải bờ cong vẽ mượt
+			//    => XÓA 100% mọi vết bậc thang/đường cắt 32×32 cứng trên toàn bản đồ Trúc Lâm!
+			for (const river of this.rivers) {
+				const rx = this.riverCenterX(river, wy)
+				const modHw = river.halfW + Math.sin(wy * 0.009) * 10 + Math.cos(wy * 0.019) * 5
+				if (Math.abs(wx - rx) <= Math.max(24, modHw - 12)) return this.tiles.water
+			}
+			const f1 = Math.sin(wx * 0.0045 + wy * 0.0031) * Math.cos(wy * 0.0042 - wx * 0.0023)
+			const f2 = (hashSeed(this.seed + 31, Math.floor(wx / 64), Math.floor(wy / 64)) % 100) / 100
+			if (f1 > 0.28 || (f1 > 0.08 && f2 > 0.68)) return this.tiles.leaf ?? 2
+			if (f1 < -0.18 || f2 < 0.34) return this.tiles.alt ?? 1
+			return this.tiles.base
+		}
+
 		// 1. Sông dọc thẳng gọn có bờ — LUÔN chảy liên tục NGAY DƯỚI mọi cây cầu (không ngắt nước dưới cầu!)
 		for (const river of this.rivers) {
 			const rx = this.riverCenterX(river, wy)
@@ -263,7 +281,258 @@ export default class ChunkManager {
 		return this.tiles.base
 	}
 
+	drawTrucLamOrganicOverlays(originX, originY) {
+		const g = this.scene.add.graphics().setDepth(2.6)
+		const cx0 = originX
+		const cy0 = originY
+		const cx1 = originX + CHUNK_SIZE
+		const cy1 = originY + CHUNK_SIZE
+		const rng = mulberry32(hashSeed(this.seed + 8821, originX >> 10, originY >> 10))
+
+		// 1. Mảng rêu đậm, đất ẩm, thảm lá trúc rụng & đá cuội nhỏ theo cụm
+		for (let i = 0; i < 36; i++) {
+			const bx = cx0 + 32 + rng() * (CHUNK_SIZE - 64)
+			const by = cy0 + 32 + rng() * (CHUNK_SIZE - 64)
+			if (this.isInRiver(bx, by, 38)) continue
+			const kind = rng()
+			if (kind < 0.36) {
+				// Mảng đất ẩm & rêu xanh ngọc dịu
+				const rx = 28 + rng() * 34
+				const ry = 18 + rng() * 20
+				g.fillStyle(rng() < 0.5 ? 0x3b5741 : 0x5c5340, 0.20 + rng() * 0.14)
+				g.fillEllipse(bx, by, rx * 2, ry * 2)
+			} else if (kind < 0.72) {
+				// Cụm lá trúc rụng vàng-lục
+				const n = 5 + Math.floor(rng() * 6)
+				for (let k = 0; k < n; k++) {
+					const lx = bx + (rng() - 0.5) * 58
+					const ly = by + (rng() - 0.5) * 34
+					g.fillStyle(k % 2 ? 0xa59a5c : 0x86814d, 0.62)
+					g.fillEllipse(lx, ly, 6 + rng() * 4, 2.5)
+				}
+			} else {
+				// Cụm cỏ mềm + đá cuội + hoa dại vàng/trắng
+				for (let k = 0; k < 4; k++) {
+					g.fillStyle(k % 2 ? 0x4b7048 : 0x628a58, 0.54)
+					g.fillRect(bx + (rng() - 0.5) * 38, by + (rng() - 0.5) * 24, 3, 5 + rng() * 3)
+				}
+				if (rng() < 0.62) {
+					const fc = rng() < 0.5 ? 0xfef08a : 0xf8faf0
+					g.fillStyle(fc, 0.84)
+					g.fillCircle(bx + (rng() - 0.5) * 26, by + (rng() - 0.5) * 16, 2.1)
+				}
+				if (rng() < 0.45) {
+					g.fillStyle(0x7c857d, 0.75)
+					g.fillEllipse(bx + (rng() - 0.5) * 22, by + (rng() - 0.5) * 14, 6, 4)
+				}
+			}
+		}
+
+		// 1b. Sân làng/phân khu đất nện ấm bo tròn viền mờ (4 lớp feathered alpha, KHÔNG cắt ô 32×32!)
+		for (let i = 0; i < this.allPlazas.length; i++) {
+			const c = this.allPlazas[i]
+			if (c.x1 < cx0 - 80 || c.x0 > cx1 + 80 || c.y1 < cy0 - 80 || c.y0 > cy1 + 80) continue
+			const w = c.x1 - c.x0
+			const h = c.y1 - c.y0
+			const passes = [
+				{ inset: -16, rad: 112, col: 0x5b6a48, a: 0.22 },
+				{ inset: 12, rad: 100, col: 0x756c4e, a: 0.38 },
+				{ inset: 38, rad: 88, col: 0x8c7c5d, a: 0.62 },
+				{ inset: 66, rad: 76, col: 0x9b8a6a, a: 0.42 },
+			]
+			for (const p of passes) {
+				const rw = Math.max(40, w - p.inset * 2)
+				const rh = Math.max(40, h - p.inset * 2)
+				g.fillStyle(p.col, p.a)
+				g.fillRoundedRect(c.x0 + p.inset, c.y0 + p.inset, rw, rh, Math.min(p.rad, rw * 0.45, rh * 0.45))
+			}
+			// Bụi rêu, đá cuội & lá rụng mềm rải quanh viền sân
+			for (let k = 0; k < 22; k++) {
+				const side = k % 4
+				const sx = side < 2 ? c.x0 + 28 + rng() * Math.max(10, w - 56) : (side === 2 ? c.x0 + 18 + rng() * 32 : c.x1 - 50 + rng() * 32)
+				const sy = side >= 2 ? c.y0 + 28 + rng() * Math.max(10, h - 56) : (side === 0 ? c.y0 + 16 + rng() * 30 : c.y1 - 46 + rng() * 30)
+				if (sx < cx0 - 20 || sx > cx1 + 20 || sy < cy0 - 20 || sy > cy1 + 20) continue
+				g.fillStyle(k % 3 === 0 ? 0x4e7048 : (k % 3 === 1 ? 0x7f887d : 0xa59a5c), 0.44)
+				g.fillEllipse(sx, sy, 14 + rng() * 14, 8 + rng() * 7)
+			}
+		}
+
+		// 2. Đường mòn đất uốn lượn viền mờ (feathered alpha) nối 7 tiểu khu Trúc Lâm — XÓA đường cắt vuông!
+		const trailSegs = [
+			...this.roads,
+			[4512, 5792, 5860, 6540], // Ngoại Vi → Cầu gỗ hỏng
+			[5860, 6540, 6464, 7200], // Cầu gỗ hỏng → Đầm Sương
+			[6496, 5824, 6940, 7340], // Suối Thanh Tuyền → Hang Yêu Thú
+			[6464, 7200, 7920, 7320], // Đầm Sương → Bãi Đá Linh
+			[7920, 7320, 8384, 5792], // Bãi Đá Linh → Miếu Cổ
+			[6400, 4544, 5220, 4780], // Rừng Trúc Sâu → Động Phủ Vô Danh
+			[4512, 5792, 5220, 4780], // Ngoại Vi → Động Phủ Vô Danh
+		]
+		for (let si = 0; si < trailSegs.length; si++) {
+			const [x1, y1, x2, y2] = trailSegs[si]
+			const minX = Math.min(x1, x2) - 160
+			const maxX = Math.max(x1, x2) + 160
+			const minY = Math.min(y1, y2) - 160
+			const maxY = Math.max(y1, y2) + 160
+			if (maxX < cx0 || minX > cx1 || maxY < cy0 || minY > cy1) continue
+			const dx = x2 - x1
+			const dy = y2 - y1
+			const len = Math.max(1, Math.hypot(dx, dy))
+			const nx = -dy / len
+			const ny = dx / len
+			const steps = Math.max(8, Math.ceil(len / 72))
+			const pts = []
+			for (let k = 0; k <= steps; k++) {
+				const t = k / steps
+				const bx = x1 + dx * t
+				const by = y1 + dy * t
+				// Giảm độ uốn gần cầu để đi đúng tâm cầu!
+				let taper = Math.sin(t * Math.PI)
+				for (const rv of this.rivers) {
+					if (Math.abs(bx - rv.x) < rv.halfW + 130) taper *= 0.15
+				}
+				const sway = (Math.sin(t * Math.PI * 2 + si * 1.7) * 18 + Math.cos(t * Math.PI * 3 + si * 0.9) * 9) * taper
+				pts.push({ x: bx + nx * sway, y: by + ny * sway })
+			}
+			const strokeW = (w, col, a) => {
+				g.lineStyle(w, col, a)
+				g.beginPath()
+				g.moveTo(pts[0].x, pts[0].y)
+				for (let k = 1; k < pts.length; k++) g.lineTo(pts[k].x, pts[k].y)
+				g.strokePath()
+			}
+			const isMain = si < this.roads.length
+			strokeW(isMain ? 142 : 96, 0x4b6342, 0.22)
+			strokeW(isMain ? 114 : 74, 0x6d6148, 0.42)
+			strokeW(isMain ? 86 : 52, 0x8d7b5c, 0.78)
+			strokeW(isMain ? 52 : 30, 0xa2906f, 0.54)
+			// Cỏ, lá rụng & đá cuội nhỏ mọc chen mép đường mòn
+			for (let k = 1; k < pts.length; k++) {
+				const p = pts[k]
+				if (p.x < cx0 - 60 || p.x > cx1 + 60 || p.y < cy0 - 60 || p.y > cy1 + 60) continue
+				if (this.isInRiver(p.x, p.y, 18)) continue
+				const edgeOff = (isMain ? 48 : 30)
+				for (const side of [-1, 1]) {
+					const ex = p.x + nx * side * (edgeOff + (rng() - 0.5) * 16)
+					const ey = p.y + ny * side * (edgeOff + (rng() - 0.5) * 16)
+					g.fillStyle(rng() < 0.6 ? 0x486e46 : 0x648b58, 0.66)
+					g.fillRect(ex, ey, 4, 5)
+					if (rng() < 0.4) {
+						g.fillStyle(0xa69b5c, 0.64)
+						g.fillEllipse(ex + (rng() - 0.5) * 10, ey + (rng() - 0.5) * 8, 6, 2.5)
+					}
+				}
+			}
+		}
+
+		// 3. Viền mềm hữu cơ quanh sân làng (xóa hẳn góc vuông cứng!)
+		for (let i = 0; i < this.allPlazas.length; i++) {
+			const c = this.allPlazas[i]
+			if (c.x1 < cx0 - 48 || c.x0 > cx1 + 48 || c.y1 < cy0 - 48 || c.y0 > cy1 + 48) continue
+			for (let x = Math.max(c.x0, cx0); x <= Math.min(c.x1, cx1); x += 44) {
+				for (const ey of [c.y0 + 18, c.y1 - 18]) {
+					if (ey < cy0 - 40 || ey > cy1 + 40) continue
+					g.fillStyle(rng() < 0.5 ? 0x526e49 : 0x73684d, 0.30)
+					g.fillEllipse(x + (rng() - 0.5) * 18, ey + (rng() - 0.5) * 14, 54, 28)
+				}
+			}
+		}
+
+		// 4. Bờ suối cong tự nhiên kèm sỏi cuội, đất ẩm, bọt nước & lau sậy — che phủ hoàn toàn mép tile 4!
+		for (const river of this.rivers) {
+			if (river.x + river.halfW + 92 < cx0 || river.x - river.halfW - 92 > cx1) continue
+			for (let wy = cy0; wy < cy1; wy += 16) {
+				const rx = this.riverCenterX(river, wy)
+				const hw = river.halfW + Math.sin(wy * 0.009) * 10 + Math.cos(wy * 0.019) * 5
+				// Vai cỏ rêu ẩm mờ dần ngoài cùng
+				g.fillStyle(0x465e3f, 0.34)
+				g.fillRect(rx - hw - 44, wy, 46, 18)
+				g.fillRect(rx + hw - 2, wy, 46, 18)
+				g.fillStyle(0x465e3f, 0.62)
+				g.fillRect(rx - hw - 26, wy, 28, 18)
+				g.fillRect(rx + hw - 2, wy, 28, 18)
+				// Viền đất ẩm tối
+				g.fillStyle(0x5c5340, 0.86)
+				g.fillRect(rx - hw - 14, wy, 18, 18)
+				g.fillRect(rx + hw - 4, wy, 18, 18)
+				// Nước nông xanh ngọc & nước sâu trung tâm
+				g.fillStyle(0x429694, 0.96)
+				g.fillRect(rx - hw + 2, wy, hw * 2 - 4, 18)
+				g.fillStyle(0x266a70, 0.94)
+				g.fillRect(rx - hw + 22, wy, Math.max(24, hw * 2 - 44), 18)
+				// Vệt sóng nhẹ theo dòng
+				if (((Math.floor(wy / 16) + Math.floor(rx / 18)) % 4) === 0) {
+					g.fillStyle(0x88ded7, 0.42)
+					g.fillRect(rx - hw * 0.45, wy + 5, hw * 0.65, 3)
+				}
+				// Sỏi cuội rải dọc mép nước (không đè lên lòng cầu)
+				if (wy % 32 === 0 && !river.bridgeYs.some((by) => Math.abs(wy - by) < 58)) {
+					g.fillStyle(rng() < 0.5 ? 0x8f978d : 0x677068, 0.92)
+					g.fillEllipse(rx - hw - 6 + rng() * 6, wy + 8, 8 + rng() * 4, 5)
+					g.fillEllipse(rx + hw + 2 + rng() * 6, wy + 8, 8 + rng() * 4, 5)
+					if (rng() < 0.55) {
+						g.fillStyle(0x3f6e40, 0.84)
+						g.fillRect(rx - hw - 10, wy, 4, 10)
+						g.fillRect(rx + hw + 8, wy, 4, 10)
+					}
+				}
+			}
+		}
+
+		// 5. Điểm nhấn sinh cảnh: Hang Yêu Thú, Động Phủ Vô Danh (5 lớp feathered alpha mềm) & Bãi Đá Linh (4 lớp đá rêu)
+		const cavePools = [
+			{ x: 6940, y: 7340, rx: 225, ry: 158 },
+			{ x: 5220, y: 4780, rx: 245, ry: 170 },
+		]
+		for (const cp of cavePools) {
+			if (cp.x + cp.rx * 1.65 < cx0 || cp.x - cp.rx * 1.65 > cx1 || cp.y + cp.ry * 1.65 < cy0 || cp.y - cp.ry * 1.65 > cy1) continue
+			for (const [sc, col, a] of [
+				[1.55, 0x222c2b, 0.14],
+				[1.32, 0x1e2827, 0.22],
+				[1.10, 0x1b2424, 0.32],
+				[0.90, 0x192121, 0.44],
+				[0.72, 0x161d1d, 0.56],
+			]) {
+				g.fillStyle(col, a)
+				g.fillEllipse(cp.x, cp.y, cp.rx * 2 * sc, cp.ry * 2 * sc)
+			}
+			for (let k = 0; k < 20; k++) {
+				const ang = (k / 20) * Math.PI * 2 + 0.3
+				const rad = 68 + (k % 4) * 38
+				const mx = cp.x + Math.cos(ang) * rad
+				const my = cp.y + Math.sin(ang) * rad * 0.7
+				if (mx < cx0 || mx > cx1 || my < cy0 || my > cy1) continue
+				g.fillStyle(k % 2 ? 0x34d399 : 0x5eead4, 0.34 + (k % 3) * 0.06)
+				g.fillCircle(mx, my, 3.2 + (k % 3) * 1.4)
+			}
+		}
+		if (7920 + 400 >= cx0 && 7920 - 400 <= cx1 && 7320 + 300 >= cy0 && 7320 - 300 <= cy1) {
+			for (const [rx, ry, col, a] of [
+				[380, 260, 0x4d5a52, 0.18],
+				[315, 215, 0x55635a, 0.30],
+				[252, 174, 0x5b685f, 0.42],
+				[190, 130, 0x627067, 0.50],
+			]) {
+				g.fillStyle(col, a)
+				g.fillEllipse(7920, 7320, rx * 2, ry * 2)
+			}
+			// Đá phiến rêu bất đối xứng & vòng cổ ngữ mờ
+			for (let k = 0; k < 14; k++) {
+				const ang = (k / 14) * Math.PI * 2 + 0.4
+				const sx = 7920 + Math.cos(ang) * (135 + (k % 3) * 52)
+				const sy = 7320 + Math.sin(ang) * (95 + (k % 2) * 36)
+				g.fillStyle(k % 2 ? 0x6c7770 : 0x4e5c54, 0.62)
+				g.fillEllipse(sx, sy, 34 + (k % 3) * 12, 20 + (k % 2) * 8)
+			}
+			g.lineStyle(3.5, 0x738279, 0.34)
+			g.strokeEllipse(7920, 7320, 390, 256)
+		}
+
+		return g
+	}
+
 	drawChunkOverlays(originX, originY) {
+		if (this.zoneKey === 'truc_lam') return this.drawTrucLamOrganicOverlays(originX, originY)
 		const g = this.scene.add.graphics().setDepth(3)
 		const cx0 = originX
 		const cy0 = originY
@@ -538,27 +807,85 @@ export default class ChunkManager {
 			}
 		}
 
-		// 4. Rừng cây/tre/hoa tự nhiên phủ đều mọi hành lang, ven sông & giữa các phân khu (bỏ giới hạn <= 280px quanh sân!)
+		// 4. Rừng cây/tre/hoa tự nhiên phủ đều mọi hành lang, ven sông & giữa các phân khu (riêng Trúc Lâm phối 3 lớp bất đối xứng!)
 		if (this.floraKeys.length) {
-			const attempts = 56
-			const target = Math.max(20, Math.min(26, Math.round(this.density * 1.9)))
-			let count = 0
-			for (let a = 0; a < attempts && count < target; a++) {
-				const wx = originX + 64 + rng() * (CHUNK_SIZE - 128)
-				const wy = originY + 84 + rng() * (CHUNK_SIZE - 156)
-				if (this.isInCourtyard(wx, wy, 56) || this.isOnRoad(wx, wy, this.roadHalfW + 38) || this.isInRiver(wx, wy, 52) || this.isNearBridge(wx, wy, 140) || this.isExcluded(wx, wy, 64)) continue
-				const minSpacing = this.distOutsideEstate(wx, wy) > 0 ? 96 : 88
-				if (!canPlaceLocal(wx, wy, minSpacing)) continue
-				const key = this.floraKeys[Math.floor(rng() * this.floraKeys.length)]
-				const sc = 0.86 + rng() * 0.22
-				const isSolid = /tree|pine|bamboo_tall|banyan|maple/.test(key)
-				const sh = addContactShadow(this.scene, wx, wy - 2, 66 * sc, 16 * sc, wy - 3)
-				const sp = this.scene.add.image(wx, wy, key).setOrigin(0.5, 1).setScale(sc).setFlipX(rng() > 0.5).setDepth(wy)
-				objects.push(sh, sp)
-				if (windRe.test(key)) trackWind(sp, wx, wy)
-				if (isSolid) colliders.push({ x: wx, y: wy - 12, hw: 20 * sc, hh: 10 })
-				placed.push({ x: wx, y: wy, r: minSpacing })
-				count++
+			if (this.zoneKey === 'truc_lam') {
+				const companions = ['tl_clump_fern_flowers', 'tl_flora_fern', 'tl_flora_flowers', 'tl_flora_shoots', 'tl_flora_grass'].filter((k) => this.scene.textures.exists(k))
+				const hasLeaf = this.scene.textures.exists('tl_leaf_carpet')
+				const hasReeds = this.scene.textures.exists('tl_clump_reeds_pebbles') || this.scene.textures.exists('tl_flora_reeds')
+				const reedKey = this.scene.textures.exists('tl_clump_reeds_pebbles') ? 'tl_clump_reeds_pebbles' : 'tl_flora_reeds'
+				const attempts = 62
+				const target = 24
+				let count = 0
+				for (let a = 0; a < attempts && count < target; a++) {
+					const wx = originX + 64 + rng() * (CHUNK_SIZE - 128)
+					const wy = originY + 84 + rng() * (CHUNK_SIZE - 156)
+					if (this.isInCourtyard(wx, wy, 56) || this.isOnRoad(wx, wy, this.roadHalfW + 36) || this.isInRiver(wx, wy, 54) || this.isNearBridge(wx, wy, 145) || this.isExcluded(wx, wy, 64)) continue
+					if (Math.hypot(wx - 6940, wy - 7340) < 190 || Math.hypot(wx - 5220, wy - 4780) < 200) continue
+					const minSpacing = 92
+					if (!canPlaceLocal(wx, wy, minSpacing)) continue
+					const key = this.floraKeys[Math.floor(rng() * this.floraKeys.length)]
+					const sc = 0.84 + rng() * 0.28
+					const isSolid = /tree|pine|bamboo_tall|banyan|maple/.test(key)
+					const sh = addContactShadow(this.scene, wx, wy - 2, 66 * sc, 16 * sc, wy - 3)
+					const sp = this.scene.add.image(wx, wy, key).setOrigin(0.5, 1).setScale(sc).setFlipX(rng() > 0.5).setDepth(wy)
+					objects.push(sh, sp)
+					if (windRe.test(key)) trackWind(sp, wx, wy)
+					if (isSolid) colliders.push({ x: wx, y: wy - 12, hw: 20 * sc, hh: 10 })
+					// Lớp phụ bất đối xứng: dương xỉ / hoa dại / măng tre + thảm lá trúc rụng dưới gốc
+					if (companions.length && rng() < 0.82) {
+						const ck = companions[Math.floor(rng() * companions.length)]
+						const ox = (rng() < 0.5 ? -1 : 1) * (28 + rng() * 34)
+						const oy = 6 + rng() * 20
+						const cs = this.scene.add.image(wx + ox, wy + oy, ck).setOrigin(0.5, 0.92).setScale(0.72 + rng() * 0.28).setFlipX(rng() > 0.5).setDepth(wy + oy)
+						objects.push(cs)
+						trackWind(cs, wx + ox, wy + oy)
+					}
+					if (hasLeaf && rng() < 0.52) {
+						const lf = this.scene.add.image(wx + (rng() - 0.5) * 48, wy + 12, 'tl_leaf_carpet').setOrigin(0.5, 0.5).setScale(0.76 + rng() * 0.34).setAlpha(0.74).setDepth(2.9)
+						objects.push(lf)
+					}
+					placed.push({ x: wx, y: wy, r: minSpacing })
+					count++
+				}
+				// Bụi lau sậy mọc tự nhiên dọc bờ suối cong (tránh mặt cầu ±95px!)
+				if (hasReeds) {
+					for (const river of this.rivers) {
+						for (let ry = originY + 48; ry < originY + CHUNK_SIZE - 48; ry += 168) {
+							const rx = this.riverCenterX(river, ry)
+							if (rx < originX - 180 || rx > originX + CHUNK_SIZE + 180) continue
+							if (river.bridgeYs.some((by) => Math.abs(ry - by) < 98)) continue
+							const hw = river.halfW + Math.sin(ry * 0.009) * 10 + Math.cos(ry * 0.019) * 5
+							const side = rng() < 0.5 ? -1 : 1
+							const px = rx + side * (hw + 14 + rng() * 14)
+							if (px < originX + 20 || px > originX + CHUNK_SIZE - 20) continue
+							const rs = this.scene.add.image(px, ry, reedKey).setOrigin(0.5, 0.9).setScale(0.76 + rng() * 0.22).setFlipX(side > 0).setDepth(ry)
+							objects.push(rs)
+							trackWind(rs, px, ry)
+						}
+					}
+				}
+			} else {
+				const attempts = 56
+				const target = Math.max(20, Math.min(26, Math.round(this.density * 1.9)))
+				let count = 0
+				for (let a = 0; a < attempts && count < target; a++) {
+					const wx = originX + 64 + rng() * (CHUNK_SIZE - 128)
+					const wy = originY + 84 + rng() * (CHUNK_SIZE - 156)
+					if (this.isInCourtyard(wx, wy, 56) || this.isOnRoad(wx, wy, this.roadHalfW + 38) || this.isInRiver(wx, wy, 52) || this.isNearBridge(wx, wy, 140) || this.isExcluded(wx, wy, 64)) continue
+					const minSpacing = this.distOutsideEstate(wx, wy) > 0 ? 96 : 88
+					if (!canPlaceLocal(wx, wy, minSpacing)) continue
+					const key = this.floraKeys[Math.floor(rng() * this.floraKeys.length)]
+					const sc = 0.86 + rng() * 0.22
+					const isSolid = /tree|pine|bamboo_tall|banyan|maple/.test(key)
+					const sh = addContactShadow(this.scene, wx, wy - 2, 66 * sc, 16 * sc, wy - 3)
+					const sp = this.scene.add.image(wx, wy, key).setOrigin(0.5, 1).setScale(sc).setFlipX(rng() > 0.5).setDepth(wy)
+					objects.push(sh, sp)
+					if (windRe.test(key)) trackWind(sp, wx, wy)
+					if (isSolid) colliders.push({ x: wx, y: wy - 12, hw: 20 * sc, hh: 10 })
+					placed.push({ x: wx, y: wy, r: minSpacing })
+					count++
+				}
 			}
 		}
 

@@ -38,7 +38,7 @@ export const ZONE_FRAMING_KIT = {
 		medallionGold: 0xc9a24b,
 		curbColor: 0x7a7b66,
 		curbOuterColor: 0x3e592c,
-		tiles: { base: 0, alt: 0, road: 3, plaza: 3, plazaBorder: 3, water: 4, bank: 5 },
+		tiles: { base: 0, alt: 1, leaf: 2, road: 3, plaza: 7, plazaBorder: 0, water: 4, bank: 0, mossStone: 5, caveStone: 6 },
 	},
 	tang_kinh_cac: {
 		treeKey: 'tk_dec_bonsai_pine',
@@ -221,8 +221,8 @@ export function decorateCourtyardFramework(scene, zoneKey) {
 		const c = subs[si].courtyard
 		if (!c) continue
 
-		// Hàng rào/lan can mép Bắc & Nam (bỏ qua đoạn đường trục chạy qua)
-		if (fenceH) {
+		// Hàng rào/lan can mép Bắc & Nam (bỏ qua đoạn đường trục chạy qua; riêng Trúc Lâm bỏ tường rào thẳng cứng)
+		if (fenceH && zoneKey !== 'truc_lam') {
 			for (const edgeY of [c.y0 + 6, c.y1 - 2]) {
 				for (let x = c.x0 + 96; x <= c.x1 - 96; x += 156) {
 					if (isOnAnyRoad(x, edgeY, 102) || !guard.canPlace(x, edgeY, 26, 8)) continue
@@ -231,8 +231,19 @@ export function decorateCourtyardFramework(scene, zoneKey) {
 					guard.reserve(x, edgeY, 22, 'fence_h')
 				}
 			}
+		} else if (fenceH && zoneKey === 'truc_lam') {
+			// Chỉ đặt vài đoạn rào tre ngắn điểm xuyết gần 4 góc (chừa thoáng toàn bộ lối đi tự nhiên)
+			for (const [fx, fy] of [
+				[c.x0 + 130, c.y0 + 8], [c.x1 - 130, c.y0 + 8],
+				[c.x0 + 130, c.y1 - 2], [c.x1 - 130, c.y1 - 2],
+			]) {
+				if (isOnAnyRoad(fx, fy, 118) || !guard.canPlace(fx, fy, 28, 8)) continue
+				const f = scene.add.image(fx, fy, fenceH).setOrigin(0.5, 1).setScale(0.9).setDepth(fy - 1)
+				if (scene.cullables) scene.cullables.push(f)
+				guard.reserve(fx, fy, 24, 'fence_h_tl')
+			}
 		}
-		if (fenceV) {
+		if (fenceV && zoneKey !== 'truc_lam') {
 			for (const edgeX of [c.x0 + 12, c.x1 - 12]) {
 				for (let y = c.y0 + 96; y <= c.y1 - 96; y += 168) {
 					if (isOnAnyRoad(edgeX, y, 102) || !guard.canPlace(edgeX, y, 22, 8)) continue
@@ -261,8 +272,44 @@ export function decorateCourtyardFramework(scene, zoneKey) {
 			})
 		}
 
-		// Dải cây đóng khung bên ngoài 4 viền sân (khung nhìn 1280×720 luôn có tán cây/đá bao quanh!)
-		if (frameTrees.length) {
+		// Dải cây đóng khung bên ngoài 4 viền sân (riêng Trúc Lâm phối cụm bất đối xứng kèm dương xỉ & thảm lá rụng)
+		if (frameTrees.length && zoneKey === 'truc_lam') {
+			const hasClump = scene.textures.exists('tl_clump_fern_flowers')
+			const hasLeaf = scene.textures.exists('tl_leaf_carpet')
+			const jit = (a, b) => (((Math.sin(a * 0.017 + b * 0.023 + si) * 43758.5453) % 1) + 1) % 1
+			const placeClump = (cx, cy, idxSeed) => {
+				const ox = (jit(cx, idxSeed) - 0.5) * 68
+				const oy = (jit(cy, idxSeed + 19) - 0.5) * 48
+				const tx = cx + ox
+				const ty = cy + oy
+				if (isOnAnyRoad(tx, ty, 118) || isInAnyRiver(tx, ty, 62) || !guard.canPlace(tx, ty, 44, 18)) return
+				const tk = frameTrees[Math.floor(jit(tx, ty) * frameTrees.length)]
+				const sc = 0.82 + jit(ty, tx) * 0.30
+				const sh = addContactShadow(scene, tx, ty - 2, 72 * sc, 17 * sc, ty - 3)
+				const sp = scene.add.image(tx, ty, tk).setOrigin(0.5, 1).setScale(sc).setFlipX(jit(tx, 7) > 0.5).setDepth(ty)
+				if (scene.cullables) scene.cullables.push(sh, sp)
+				registerWindFlora(scene, sp, { amp: 0.028 })
+				if (hasClump && jit(tx, ty + 3) > 0.25) {
+					const cs = scene.add.image(tx + (jit(ty, 5) - 0.5) * 52, ty + 10 + jit(tx, 11) * 14, 'tl_clump_fern_flowers')
+						.setOrigin(0.5, 0.9).setScale(0.72 + jit(tx, 13) * 0.26).setFlipX(jit(ty, 17) > 0.5).setDepth(ty + 6)
+					if (scene.cullables) scene.cullables.push(cs)
+				}
+				if (hasLeaf && jit(tx + 9, ty) > 0.45) {
+					const lf = scene.add.image(tx + (jit(tx, 23) - 0.5) * 58, ty + 16, 'tl_leaf_carpet')
+						.setOrigin(0.5, 0.5).setScale(0.78 + jit(ty, 29) * 0.32).setAlpha(0.76).setDepth(2.9)
+					if (scene.cullables) scene.cullables.push(lf)
+				}
+				guard.reserve(tx, ty, 44, 'tl_clump_frame')
+			}
+			for (let x = c.x0 + 48; x <= c.x1 - 48; x += 268) {
+				placeClump(x, c.y0 - 46, x * 0.1)
+				placeClump(x + 28, c.y1 + 92, x * 0.1 + 7)
+			}
+			for (let y = c.y0 + 72; y <= c.y1 - 48; y += 276) {
+				placeClump(c.x0 - 68, y, y * 0.1 + 3)
+				placeClump(c.x1 + 68, y + 18, y * 0.1 + 11)
+			}
+		} else if (frameTrees.length) {
 			const stepX = 240
 			for (let x = c.x0 + 48; x <= c.x1 - 48; x += stepX) {
 				for (const fy of [c.y0 - 44, c.y1 + 88]) {
@@ -736,7 +783,7 @@ export function spawnVillageClusters(scene, zoneKey, guard) {
 
 const FOREGROUND_FRAMING_SPECS = {
 	son_mon: { keys: ['sm_flora_peach', 'peach_tree'], scale: 1.08, tint: 0xffd6e5 },
-	truc_lam: { keys: ['tl_flora_bamboo_tall', 'bamboo_dense'], scale: 1.12, tint: 0xb7e4c7 },
+	truc_lam: { keys: ['tl_fg_canopy_a', 'tl_fg_canopy_b', 'tl_flora_bamboo_tall'], scale: 1.24, tint: 0xb7e4c7 },
 	tang_kinh_cac: { keys: ['tk_dec_bonsai_plum', 'tk_dec_bonsai_pine'], scale: 1.02, tint: 0xfde68a },
 	tuyet_son: { keys: ['ts_flora_pine_tall', 'pine_snow'], scale: 1.1, tint: 0xe0f2fe },
 	ma_vuc: { keys: ['mv_flora_dead_tree_1', 'mv_flora_dead_tree_2'], scale: 1.06, tint: 0xfca5a5 },
@@ -758,31 +805,55 @@ export function attachForegroundFraming(scene, zoneKey, guard) {
 		const c = subs[si].courtyard
 		if (!c) continue
 		// Đặt tán tiền cảnh ở 2 góc dưới mỗi sân để tạo khung nhìn sâu kiểu indie atmospheric
-		const spots = [
-			{ x: c.x0 + 48, y: c.y1 + 54 },
-			{ x: c.x1 - 48, y: c.y1 + 54 },
-			{ x: (c.x0 + c.x1) * 0.5 - 240, y: c.y1 + 66 },
-			{ x: (c.x0 + c.x1) * 0.5 + 240, y: c.y1 + 66 },
-		]
+		const spots = zoneKey === 'truc_lam'
+			? [
+				{ x: c.x0 + 36, y: c.y1 + 68, k: 'tl_fg_canopy_a', fl: false },
+				{ x: c.x1 - 36, y: c.y1 + 68, k: 'tl_fg_canopy_b', fl: false },
+				{ x: (c.x0 + c.x1) * 0.5 - 248, y: c.y1 + 88, k: 'tl_fg_canopy_a', fl: false },
+				{ x: (c.x0 + c.x1) * 0.5 + 248, y: c.y1 + 88, k: 'tl_fg_canopy_b', fl: false },
+			]
+			: [
+				{ x: c.x0 + 48, y: c.y1 + 54 },
+				{ x: c.x1 - 48, y: c.y1 + 54 },
+				{ x: (c.x0 + c.x1) * 0.5 - 240, y: c.y1 + 66 },
+				{ x: (c.x0 + c.x1) * 0.5 + 240, y: c.y1 + 66 },
+			]
 		spots.forEach((pt, idx) => {
 			if (isOnAnyRoad(pt.x, pt.y, 92) || isInAnyRiver(pt.x, pt.y, 56)) return
-			if (guard && !guard.canPlace(pt.x, pt.y, 34, 8)) return
-			const key = keys[(si + idx) % keys.length]
+			if (zoneKey !== 'truc_lam' && guard && !guard.canPlace(pt.x, pt.y, 34, 8)) return
+			const key = (pt.k && scene.textures.exists(pt.k)) ? pt.k : keys[(si + idx) % keys.length]
 			const spr = scene.add
 				.image(pt.x, pt.y, key)
 				.setOrigin(0.5, 0.92)
 				.setScale(spec.scale)
-				.setFlipX(idx % 2 === 1)
+				.setFlipX(pt.fl ?? idx % 2 === 1)
 				.setTint(spec.tint)
 				.setAlpha(0.92)
-				.setDepth(pt.y + 260)
+				.setDepth(zoneKey === 'truc_lam' ? 8600 : pt.y + 260)
 			if (scene.cullables) scene.cullables.push(spr)
-			if (/pine|peach|bamboo|bonsai|tree/i.test(key)) registerWindFlora(scene, spr, { amp: 0.032 })
+			if (/pine|peach|bamboo|bonsai|tree|canopy/i.test(key)) registerWindFlora(scene, spr, { amp: 0.026 })
 			fgList.push(spr)
 		})
 	}
+	if (zoneKey === 'truc_lam') {
+		// Thêm tán trúc tiền cảnh ở các điểm nhấn phụ (Bãi Đá Linh, Hang Yêu Thú, Động Phủ Vô Danh)
+		const extraFg = [
+			[7810, 7440, 'tl_fg_canopy_a'], [8040, 7440, 'tl_fg_canopy_b'],
+			[6810, 7450, 'tl_fg_canopy_a'], [7070, 7450, 'tl_fg_canopy_b'],
+			[5090, 4910, 'tl_fg_canopy_a'], [5350, 4910, 'tl_fg_canopy_b'],
+		]
+		for (const [ex, ey, ek] of extraFg) {
+			if (!scene.textures.exists(ek)) continue
+			const spr = scene.add.image(ex, ey, ek).setOrigin(0.5, 0.92).setScale(1.18).setTint(spec.tint).setAlpha(0.9).setDepth(8600)
+			if (scene.cullables) scene.cullables.push(spr)
+			registerWindFlora(scene, spr, { amp: 0.026 })
+			fgList.push(spr)
+		}
+	}
 	if (!fgList.length) return
 	let acc = 0
+	const fadeDist = zoneKey === 'truc_lam' ? 155 : 145
+	const minAlpha = zoneKey === 'truc_lam' ? 0.24 : 0.30
 	const onFgTick = (_t, delta) => {
 		if (!scene.player) return
 		acc += delta || 16
@@ -794,7 +865,7 @@ export function attachForegroundFraming(scene, zoneKey, guard) {
 			const spr = fgList[i]
 			if (!spr?.active || !spr.visible) continue
 			const d = Math.hypot(px - spr.x, py - (spr.y - 44))
-			const targetAlpha = d <= 145 ? 0.30 : 0.92
+			const targetAlpha = d <= fadeDist ? minAlpha : 0.92
 			if (Math.abs(spr.alpha - targetAlpha) > 0.02) {
 				spr.setAlpha(spr.alpha + (targetAlpha - spr.alpha) * 0.28)
 			}

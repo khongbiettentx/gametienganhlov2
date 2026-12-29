@@ -69,6 +69,7 @@ export default class TrucLamScene extends Phaser.Scene {
 			'tl_flora_bamboo_tall', 'tl_flora_bamboo_med', 'tl_flora_shoots', 'tl_flora_banyan',
 			'tl_flora_stump', 'tl_flora_fern', 'tl_flora_shrub', 'tl_flora_flowers',
 			'tl_flora_mushrooms', 'tl_flora_reeds', 'tl_flora_grass', 'tl_flora_rock_lg', 'tl_flora_rock_md', 'tl_flora_pebbles',
+			'tl_fg_canopy_a', 'tl_fg_canopy_b', 'tl_clump_fern_flowers', 'tl_clump_reeds_pebbles', 'tl_leaf_carpet',
 			'lm_wf_mossy', 'lm_pond_koi', 'lm_bridge_stone',
 			'lm_tree_willow', 'lm_tree_cliff_pine', 'lm_gazebo', 'lm_stele_lore', 'lm_flower_garden',
 			'mv_flora_banner',
@@ -133,8 +134,8 @@ export default class TrucLamScene extends Phaser.Scene {
 			floraKeys: [
 				'tl_flora_bamboo_tall', 'tl_flora_bamboo_med', 'tl_flora_banyan', 'tl_flora_fern',
 				'tl_flora_shrub', 'tl_flora_flowers', 'tl_flora_mushrooms', 'tl_flora_grass',
-				'bamboo_dense', 'bamboo_cluster',
-				'var_tree_ancient_pine', 'var_tree_maple_gold', 'var_bamboo_arch', 'var_bush_blossom',
+				'tl_clump_fern_flowers', 'bamboo_dense', 'bamboo_cluster',
+				'var_bamboo_arch', 'var_bush_blossom',
 			],
 			cliffKeys: ['ow_cliff_rock', 'var_cliff_moss_a', 'var_cliff_moss_b', 'var_cliff_bamboo_rock', 'var_cliff_flower_rock'],
 			subzones: sz,

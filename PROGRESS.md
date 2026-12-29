@@ -1,9 +1,9 @@
 # Tiến độ Phát triển Game: Kiếm Khách Chuyển Sinh – Bí Mật Cổ Ngữ
 
-- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K (`a6ff1e4`, `d45b801`), Polish World (`aa7eeb1`), UI Overhaul 5 màn hình (`ff3b515`), Cleanup (`963ca1d`), Nâng cấp 6/6 vùng (`aaa27b8`..`2625696`), Grand Architecture (`06665e3`), 4 Quy luật Bố cục Khế Linh Đạo (`3a23975`), Sửa 6 lỗi hiển thị & va chạm (`a93ee02`), 7 nâng cấp gameplay & thế giới sống (`5fe3ea3`), Sửa màn hình đen `Khiêu Chiến` & cụm làng/phố (`523bfee`), Đồ họa indie atmospheric & 4 nhà Flow mới (`0cd7393`), Trọn bộ 10 hệ thống thế giới mở (`ce5793f`), Phủ kín 10 hệ thống thế giới mở cho 6/6 vùng (`1f49d0f`), 20 PNG mở rộng & lấp kín 2 cụm Đông cho 6/6 vùng (`79ee21d`), Trúc Lâm `Bí Mật Sau Rừng Trúc` (`0065474`), Đợt 3: `Hồ Nguyệt – Bí mật dưới mặt nước` (`3bed6a0`), **VFX kép cho `Hồ Nguyệt` & Boss `Nguyệt Giao` (`playVideoVfx` + script `slice_vfx_video.py`, fallback sóng/ánh trăng ADD, hào quang xanh bạc dưới chân Boss, rung màn hình + bọt nước, pool particle + tia ánh trăng + đom đóm + sương có Camera Culling)**
-- `DANG_LAM_DO:` Chụp ảnh xác nhận trực quan trên `http://localhost:8000/` (tạm dừng do người dùng tiếp quản tab trình duyệt); tạo 5 sheet riêng Đợt 6 `Hồ Nguyệt` (Google Flow yêu cầu xác minh người dùng khi gửi tự động)
-- `BUOC_TIEP_THEO:` Người dùng kiểm tra nhanh cảnh đêm (`[L]` tại `Đầm Sen` / trụ đá `Bến Nguyệt`) và trận Boss `Nguyệt Giao` (`Tâm Hồ`) trên `http://localhost:8000/` đang chạy; nếu có `vfx_nguyet_giao_wave.mp4` thì chạy `python game/scripts/slice_vfx_video.py` để xuất spritesheet `160×160` ngang vào `game/public/assets/vfx/`
-- `ASSET_MOI:` Đã thêm `game/scripts/slice_vfx_video.py`, hỗ trợ nạp có điều kiện `__PUBLIC_VFX__` (`assets/vfx/*.png`) để không báo 404 khi chưa có file video cắt; `slice_ho_nguyet.py` & 5 prompt **Đợt 6 — Hồ Nguyệt** sẵn sàng trong `CAN_VE.md`
+- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K (`a6ff1e4`, `d45b801`), Polish World (`aa7eeb1`), UI Overhaul 5 màn hình (`ff3b515`), Cleanup (`963ca1d`), Nâng cấp 6/6 vùng (`aaa27b8`..`2625696`), Grand Architecture (`06665e3`), 4 Quy luật Bố cục Khế Linh Đạo (`3a23975`), Sửa 6 lỗi hiển thị & va chạm (`a93ee02`), 7 nâng cấp gameplay & thế giới sống (`5fe3ea3`), Sửa màn hình đen `Khiêu Chiến` & cụm làng/phố (`523bfee`), Đồ họa indie atmospheric & 4 nhà Flow mới (`0cd7393`), Trọn bộ 10 hệ thống thế giới mở (`ce5793f`), Phủ kín 10 hệ thống thế giới mở cho 6/6 vùng (`1f49d0f`), 20 PNG mở rộng & lấp kín 2 cụm Đông cho 6/6 vùng (`79ee21d`), Trúc Lâm `Bí Mật Sau Rừng Trúc` (`0065474`), Đợt 3: `Hồ Nguyệt – Bí mật dưới mặt nước` (`3bed6a0`), VFX kép cho `Hồ Nguyệt` & Boss `Nguyệt Giao` (`270303b`), **Thay bộ tile/layer nền gốc hữu cơ cho `Trúc Lâm` (nền cỏ xanh ngọc/rêu + lá trúc rụng seamless, xóa 100% đường cắt ô 32×32, đường mòn đất uốn lượn viền mờ nối 7 tiểu khu, bờ suối cong + sỏi cuội + lau sậy, suối nhánh thật dưới cầu gỗ hỏng, nền đá rêu `Bãi Đá Linh` & nền hang tối ẩm, thực vật 3 lớp bất đối xứng + tán trúc tiền cảnh tự mờ)**
+- `DANG_LAM_DO:` Không
+- `BUOC_TIEP_THEO:` Tạo 5 sheet riêng Đợt 6 `Hồ Nguyệt` / `Truc_Lam_Terrain` trên trình duyệt thường nếu cần nâng cấp thêm sprite (Google Flow vẫn yêu cầu xác minh người dùng khi gửi tự động); hoặc bổ sung video `vfx_nguyet_giao_wave.mp4` chạy `slice_vfx_video.py`; tinh chỉnh nhỏ nếu muốn: đổi 5 vòng ellipse hang `Hang Yêu Thú` sang texture radial gradient mượt & rút ngắn `promptText` cạnh thanh nút đáy
+- `ASSET_MOI:` `game/scripts/build_truclam_terrain_art.py`, thay mới `game/public/assets/maps/tilesets/truc_lam_tiles.png` (8 tile seamless 32×32), 5 PNG `game/public/assets/maps/truclam_terrain/` (`tl_fg_canopy_a`, `tl_fg_canopy_b`, `tl_clump_fern_flowers`, `tl_clump_reeds_pebbles`, `tl_leaf_carpet`), gọt sạch góc vuông `tl_sec_cave_beast.png` (`TOTAL_BAD=0`)
 - `TON_DONG:` Xem `CAN_VE.md` (`walk_N` của `thon_truong`/`tieu_thuong`, video Flow `24 tín dụng/clip`) và `BUGS.md` (6/6 đã sửa)
 
 > File ghi chú tiến độ chính thức của dự án (`Phaser 3 + Vite + Howler`). Mỗi khi hoàn thành tính năng hoặc giai đoạn mới, cập nhật thêm vào đây.
@@ -432,6 +432,29 @@
    - `node scripts/verify_world_layout.mjs all`: **6/6 PASS**.
    - `npm.cmd run build`: **0 lỗi** (`69 modules`, `dist/assets/index.548c6ee1.js`).
    - *Lưu ý:* Kiểm tra trực quan & chụp ảnh trên `http://localhost:8000/` tạm dừng khi người dùng tiếp quản tab trình duyệt; dev server Vite vẫn đang chạy để bạn xem trực tiếp.
+
+---
+
+## 21. Thay Hẳn Bộ Tile / Layer Nền Gốc & Thực Vật 3 Lớp Cho `Trúc Lâm`
+1. **Bộ asset nền & thực vật mới (`game/scripts/build_truclam_terrain_art.py`, `assetsManifest.js`, `TrucLamScene.js`, `TOTAL_BAD=0`):**
+   - Thay `game/public/assets/maps/tilesets/truc_lam_tiles.png` (`256×32`, 8 tile `32×32` seamless theo tông xanh ngọc/rêu dịu kiểu *Người Gác Đèn*): cỏ rêu A/B, thảm lá trúc rụng, đất rừng, nước suối xanh ngọc, đá rêu, đá hang ẩm rêu phát sáng, đất nện làng.
+   - Tạo 5 sprite hữu cơ mới (`assets/maps/truclam_terrain/`): `tl_fg_canopy_a.png`, `tl_fg_canopy_b.png`, `tl_clump_fern_flowers.png`, `tl_clump_reeds_pebbles.png`, `tl_leaf_carpet.png` (ghép từ pixel art thật sẵn có `tl_flora_*`, `alpha=[0,255]`).
+   - Cắt gọt góc vuông đen của `tl_sec_cave_beast.png` thành vòm đá cong sạch (`removed 5442 px`, `alpha=[0,255]`).
+   - Đã thử gửi 1 lần trên **Google Flow** (`Truc_Lam_Terrain`, `Nano Banana 2.1`, `0 tín dụng`) → vẫn bị chặn xác minh người dùng/chống bot nên dừng ngay và ghi prompt vào `CAN_VE.md` (Đợt 7).
+2. **Xóa đường cắt ô `32×32`, đường mòn uốn lượn viền mờ & bờ suối cong (`ChunkManager.js`, chỉ áp dụng `truc_lam`):**
+   - Nền tilemap chỉ hòa 3 sắc độ cỏ rêu/lá trúc (`0/1/2`) + nước (`4`) lùi sâu bên trong dải bờ cong → **xóa 100% vết bậc thang ô `32×32`**.
+   - `drawTrucLamOrganicOverlays`: sân làng đất nện bo tròn 4 lớp feathered alpha, **đường mòn uốn lượn 4 lớp alpha** nối đủ 7 tiểu khu + nhánh `Hang Yêu Thú` / `Động Phủ Vô Danh` / `Cầu Gỗ Hỏng`, bờ suối cong + sỏi cuội + lau sậy, nền đá rêu `Bãi Đá Linh` (4 lớp) và nền hang tối ẩm rêu phát sáng `Hang Yêu Thú` / `Động Phủ Vô Danh` (5 lớp).
+3. **Suối nhánh thật, hồ nước tự nhiên & thực vật 3 lớp (`TrucLamSecretModule.js`, `OpenWorldSystems.js`, `CourtyardLayout.js`):**
+   - `TrucLamSecretModule.js`: vẽ suối nhánh uốn cong thật (`depth=3.2`, collider `isWater: true`) chảy dưới cầu gỗ hỏng (`5860, 6540`), bổ sung bờ sỏi & lau sậy sau thác (`7060, 5040`), nâng nhãn `Hang Yêu Thú` / `Động Phủ Vô Danh` lên trên vòm hang (`bc.y - 196` / `nc.y - 198`) và ghép cụm dương xỉ hai bên chân hang.
+   - `OpenWorldSystems.js`: hồ nước `truc_lam` đổi thành hồ nhiều thùy uốn cong kèm sỏi cuội & lau sậy.
+   - `CourtyardLayout.js`: bỏ dãy rào tre thẳng cứng (chỉ điểm xuyết góc), đổi cây viền sân sang cụm bất đối xứng kèm dương xỉ/lá rụng, gắn tán trúc tiền cảnh `tl_fg_canopy_a/b` (`depth = 8600`, tự mờ `alpha = 0.24` khi nhân vật lại gần).
+4. **Kiểm định & Xác nhận trình duyệt:**
+   - `node --test scripts/test_battle_rules.mjs scripts/test_open_world_systems.mjs`: **19/19 PASS**.
+   - `node scripts/verify_world_layout.mjs all`: **6/6 PASS**.
+   - `npm.cmd run build`: **0 lỗi** (`69 modules`, `dist/assets/index.73591167.js`).
+   - Trình duyệt `http://localhost:8000/`: **0 console error, 0 HTTP 4xx/5xx, 0 status-0**. Đã kiểm tra lại 3 ảnh (`Rừng Trúc Ngoại Vi`, `Suối Thanh Tuyền`, `Hang Yêu Thú`) — hết sạch đường cắt `32×32`, cầu gỗ bắc ngang nước thật, nhãn & chân hang sạch.
+   - *Ghi chú tinh chỉnh nhỏ sau:* 5 vòng ellipse nền hang `Hang Yêu Thú` hơi thấy dải đồng tâm nhẹ (có thể đổi sang 1 canvas radial gradient mịn); `promptText` cạnh đáy hơi rộng gần thanh nút `Nắng/Sáng/Ngự Kiếm`.
+
 
 
 

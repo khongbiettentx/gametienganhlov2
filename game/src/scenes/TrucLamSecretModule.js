@@ -124,7 +124,7 @@ export function getTrucLamSecretTarget() {
 	return null
 }
 
-function addZoneSign(scene, x, y, text, color = '#fef3c7') {
+function addZoneSign(scene, x, y, text, color = '#fef3c7', depth = null) {
 	const t = scene.add
 		.text(x, y, text, {
 			fontFamily: '"Noto Serif", Georgia, serif',
@@ -135,7 +135,7 @@ function addZoneSign(scene, x, y, text, color = '#fef3c7') {
 			padding: { x: 8, y: 3 },
 		})
 		.setOrigin(0.5, 1)
-		.setDepth(y + 18)
+		.setDepth(depth ?? (y + 18))
 	scene.cullables?.push?.(t)
 	return t
 }
@@ -180,9 +180,11 @@ export function attachTrucLamSecretSystem(scene) {
 		}, 0)
 	}
 
-	// 1. Nhãn hiện trường cho đủ 7 tiểu khu Trúc Lâm
+	// 1. Nhãn hiện trường cho đủ 7 tiểu khu Trúc Lâm (nhấc cao hơn mái hang để không bị đè chữ!)
 	TRUC_LAM_SEVEN_ZONES.forEach((z, idx) => {
-		addZoneSign(scene, z.x, z.y - 122, `${idx + 1}. ${z.name} (${z.recLevel})`, z.safe ? '#bbf7d0' : '#fde68a')
+		const isCave = z.id === 'tl_7_beast_cave' || z.id === 'tl_7_nameless'
+		const yOff = isCave ? 228 : 122
+		addZoneSign(scene, z.x, z.y - yOff, `${idx + 1}. ${z.name} (${z.recLevel})`, z.safe ? '#bbf7d0' : '#fde68a', z.y + 45)
 	})
 
 	// 2. 5 khóm trúc phát sáng vào ban đêm (hoặc sương mù)
@@ -297,8 +299,54 @@ export function attachTrucLamSecretSystem(scene) {
 		addSecretInteractable(clearItem)
 	}
 
-	// 5. Cầu gỗ hỏng (cần nộp 2 Gỗ Linh để sửa xong mới đi bộ qua)
+	// 5. Cầu gỗ hỏng (cần nộp 2 Gỗ Linh để sửa xong mới đi bộ qua) — bắc ngang dòng suối cong THẬT!
 	const br = TRUC_LAM_SECRET_LAYOUT.brokenBridge
+	// Vẽ suối nhánh uốn cong chảy thật dưới chân cầu (x=5770..5950, y=6280..6800) kèm bờ sỏi, lau sậy & va chạm nước
+	const creekG = scene.add.graphics().setDepth(3.2)
+	const creekPts = []
+	for (let cy = 6260; cy <= 6820; cy += 24) {
+		const t = (cy - 6540) / 280
+		const cx = br.x + t * 86 + Math.sin(cy * 0.015) * 14
+		creekPts.push({ x: cx, y: cy })
+	}
+	const strokePoly = (w, col, a) => {
+		creekG.lineStyle(w, col, a)
+		creekG.beginPath()
+		creekG.moveTo(creekPts[0].x, creekPts[0].y)
+		for (let i = 1; i < creekPts.length; i++) creekG.lineTo(creekPts[i].x, creekPts[i].y)
+		creekG.strokePath()
+	}
+	strokePoly(156, 0x465e3f, 0.42)
+	strokePoly(126, 0x5c5340, 0.78)
+	strokePoly(102, 0x429694, 0.94)
+	strokePoly(70, 0x266c73, 0.95)
+	strokePoly(20, 0x7fd4cf, 0.34)
+	for (let i = 1; i < creekPts.length - 1; i++) {
+		const pt = creekPts[i]
+		for (const side of [-1, 1]) {
+			creekG.fillStyle(i % 2 ? 0x8d958b : 0x687169, 0.88)
+			creekG.fillEllipse(pt.x + side * (56 + (i % 3) * 4), pt.y, 9, 6)
+		}
+	}
+	scene.cullables?.push?.(creekG)
+	const cReedKey = scene.textures.exists('tl_clump_reeds_pebbles') ? 'tl_clump_reeds_pebbles' : (scene.textures.exists('tl_flora_reeds') ? 'tl_flora_reeds' : null)
+	if (cReedKey) {
+		for (const [rx, ry, sc, fl] of [
+			[br.x - 102, br.y - 118, 0.82, false],
+			[br.x + 48, br.y - 134, 0.78, true],
+			[br.x - 24, br.y + 122, 0.84, true],
+			[br.x + 114, br.y + 108, 0.80, false],
+		]) {
+			const rs = scene.add.image(rx, ry, cReedKey).setOrigin(0.5, 0.9).setScale(sc).setFlipX(fl).setDepth(ry)
+			scene.cullables?.push?.(rs)
+		}
+	}
+	// Va chạm nước thật hai đầu Bắc/Nam của suối (giữ đúng lòng cầu walkable khi đã sửa!)
+	for (const pt of creekPts) {
+		if (Math.abs(pt.y - br.y) > 48 && pt.y >= 6310 && pt.y <= 6770) {
+			scene.colliders.push({ x: pt.x, y: pt.y, hw: 44, hh: 14, isWater: true })
+		}
+	}
 	const brKey = trucLamSecret.isBridgeRepaired() ? 'tl_sec_bridge_fixed' : 'tl_sec_bridge_broken'
 	const brSpr = scene.textures.exists(brKey)
 		? scene.add.image(br.x, br.y, brKey).setOrigin(0.5, 0.5).setScale(1.06).setDepth(8)
@@ -342,6 +390,17 @@ export function attachTrucLamSecretSystem(scene) {
 
 	// 6. Bia đá cổ sau thác nước (manh mối thứ tự ghép chữ cổ)
 	const ws = TRUC_LAM_SECRET_LAYOUT.waterfallStele
+	const wsBank = scene.add.graphics().setDepth(3.4)
+	wsBank.fillStyle(0x465e3f, 0.45); wsBank.fillEllipse(ws.x, ws.y + 12, 230, 88)
+	wsBank.fillStyle(0x5c5340, 0.72); wsBank.fillEllipse(ws.x, ws.y + 14, 188, 66)
+	wsBank.fillStyle(0x3a8d8f, 0.88); wsBank.fillEllipse(ws.x, ws.y + 18, 152, 48)
+	scene.cullables?.push?.(wsBank)
+	if (cReedKey) {
+		for (const [rx, ry, fl] of [[ws.x - 86, ws.y + 22, false], [ws.x + 88, ws.y + 18, true]]) {
+			const rs = scene.add.image(rx, ry, cReedKey).setOrigin(0.5, 0.9).setScale(0.76).setFlipX(fl).setDepth(ry)
+			scene.cullables?.push?.(rs)
+		}
+	}
 	const wsSpr = scene.textures.exists('tl_sec_waterfall_stele')
 		? scene.add.image(ws.x, ws.y, 'tl_sec_waterfall_stele').setOrigin(0.5, 1).setScale(1.0).setDepth(ws.y)
 		: scene.add.text(ws.x, ws.y - 20, '📜', { fontSize: '30px' }).setOrigin(0.5, 1).setDepth(ws.y)
@@ -416,7 +475,14 @@ export function attachTrucLamSecretSystem(scene) {
 		? scene.add.image(bc.x, bc.y, 'tl_sec_cave_beast').setOrigin(0.5, 1).setScale(1.0).setDepth(bc.y)
 		: scene.add.text(bc.x, bc.y - 24, '🕳', { fontSize: '36px' }).setOrigin(0.5, 1).setDepth(bc.y)
 	scene.colliders.push({ x: bc.x, y: bc.y - 24, hw: 76, hh: 30 })
-	addZoneSign(scene, bc.x, bc.y - 166, '🕳 Hang Yêu Thú (Cấp 11–14)', '#fca5a5')
+	const caveClumpKey = scene.textures.exists('tl_clump_fern_flowers') ? 'tl_clump_fern_flowers' : (scene.textures.exists('tl_flora_fern') ? 'tl_flora_fern' : null)
+	if (caveClumpKey) {
+		for (const side of [-1, 1]) {
+			const fc = scene.add.image(bc.x + side * 78, bc.y + 6, caveClumpKey).setOrigin(0.5, 0.9).setScale(0.92).setFlipX(side > 0).setDepth(bc.y + 8)
+			scene.cullables?.push?.(fc)
+		}
+	}
+	addZoneSign(scene, bc.x, bc.y - 196, '🕳 Hang Yêu Thú (Cấp 11–14)', '#fca5a5', bc.y + 42)
 	addSecretInteractable({
 		id: 'tl_beast_cave', x: bc.x, y: bc.y + 52, radius: 112, ringColor: 0xef4444, sprite: bcSpr,
 		prompt: '[E] hoặc Click: Điều tra Hang Yêu Thú (Sói Trúc · Nhện Độc · Mộc Linh)',
@@ -441,13 +507,19 @@ export function attachTrucLamSecretSystem(scene) {
 		? scene.add.image(nc.x, nc.y, 'tl_sec_cave_nameless').setOrigin(0.5, 1).setScale(1.0).setDepth(nc.y)
 		: scene.add.text(nc.x, nc.y - 24, '⛩', { fontSize: '38px' }).setOrigin(0.5, 1).setDepth(nc.y)
 	scene.colliders.push({ x: nc.x, y: nc.y - 24, hw: 80, hh: 32 })
+	if (caveClumpKey) {
+		for (const side of [-1, 1]) {
+			const fc = scene.add.image(nc.x + side * 82, nc.y + 6, caveClumpKey).setOrigin(0.5, 0.9).setScale(0.92).setFlipX(side > 0).setDepth(nc.y + 8)
+			scene.cullables?.push?.(fc)
+		}
+	}
 	if (scene.textures.exists('tl_sec_rune_altar')) {
 		scene.add.image(nc.x - 116, nc.y + 42, 'tl_sec_rune_altar').setOrigin(0.5, 1).setScale(0.76).setDepth(nc.y + 38)
 	}
 	const maNguSpr = scene.textures.exists('tl_sec_ma_ngu_shard')
 		? scene.add.image(nc.x + 118, nc.y + 46, 'tl_sec_ma_ngu_shard').setOrigin(0.5, 1).setScale(0.84).setDepth(nc.y + 44).setVisible(trucLamSecret.isSerpentDefeated())
 		: scene.add.text(nc.x + 118, nc.y + 20, '🔮', { fontSize: '28px' }).setOrigin(0.5, 1).setDepth(nc.y + 44).setVisible(trucLamSecret.isSerpentDefeated())
-	addZoneSign(scene, nc.x, nc.y - 180, '🌀 Động Phủ Vô Danh (Cấp 13–15)', '#6ee7b7')
+	addZoneSign(scene, nc.x, nc.y - 198, '🌀 Động Phủ Vô Danh (Cấp 13–15)', '#6ee7b7', nc.y + 42)
 
 	const handleNamelessCave = () => {
 		if (isAnyDomModalOpen() || wasModalClosedRecently()) return
