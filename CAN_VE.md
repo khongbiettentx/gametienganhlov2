@@ -128,13 +128,16 @@
 ## Đợt 11 — Sprite Sheet Chiến Đấu 5 Trạng Thái (M3: `idle` 4f / `walk` 6f / `attack` 6f / `hit` 2f / `death` 6f)
 *(Quy chuẩn: `64×64` cho Tướng & quái thường, `128×128` cho Boss, neo `foot_y=60`, `alpha=[0,255]`, `magenta_px=0`, `NEAREST`, hậu kỳ qua `game/scripts/process_battle_sheets.py`)*
 
-- ✅ **ĐÃ HOÀN TẤT (30 strip PNG sạch — 5/5 Tướng + `Ma Đao Thủ`):**
+- ✅ **ĐÃ HOÀN TẤT (35 strip PNG sạch — 5/5 Tướng + `Ma Đao Thủ` + `Thủ Lĩnh Sơn Tặc`):**
   - `game/public/assets/sheets/monsters/ma_dao_thu/{idle,walk,attack,hit,death}.png` (`Ma Đao Thủ`, pilot)
   - `game/public/assets/sheets/heroes/nu_hiep/{idle,walk,attack,hit,death}.png` (`Nữ Hiệp`, pilot)
   - `game/public/assets/sheets/heroes/kiem_khach/{idle,walk,attack,hit,death}.png` (`Kiếm Khách`)
   - `game/public/assets/sheets/heroes/dao_si/{idle,walk,attack,hit,death}.png` (`Đạo Sĩ`)
   - `game/public/assets/sheets/heroes/phap_su/{idle,walk,attack,hit,death}.png` (`Pháp Sư Cổ Ngữ`)
   - `game/public/assets/sheets/heroes/anh_ve/{idle,walk,attack,hit,death}.png` (`Ảnh Vệ`)
-- ⏳ **ĐANG THỰC HIỆN (20 đơn vị còn lại):**
-  - **7 Boss (`128×128`):** `Thủ Lĩnh Sơn Tặc`, `Thạch Khổng Lồ`, `Bạch Hổ Linh Vương`, `Nguyệt Giao Long`, `Tuyết Quái Vương`, `Ma Vương Liệt Diễm`, `Cổ Ngữ Thần Long`.
+  - `game/public/assets/sheets/bosses/boss_bandit_lord/{idle,walk,attack,hit,death}.png` (`Thủ Lĩnh Sơn Tặc`, `128×128`)
+- 🟡 **ĐÃ CÓ 1/3 ẢNH RAW (chờ quota `gemini-nano-banana-3` reset ~4h54m):**
+  - `Thạch Khổng Lồ` (`boss_stone_golem`): đã lưu `sg_idle_walk.jpg` trong thư mục scratch hội thoại (`068a6be0-.../scratch/raw_m3/sg_idle_walk.jpg`), còn thiếu `sg_attack` & `sg_hit_death`.
+- ⏳ **CHỜ QUOTA `gemini-nano-banana-3` (HTTP 429, reset ~4h54m) — 18 đơn vị chưa vẽ:**
+  - **5 Boss (`128×128`):** `Bạch Hổ Linh Vương`, `Nguyệt Giao Long`, `Tuyết Quái Vương`, `Ma Vương Liệt Diễm`, `Cổ Ngữ Thần Long` (1 đầu duy nhất).
   - **13 Quái thường còn lại (`64×64`):** `Lợn Rừng`, `Sơn Tặc`, `Sói Xám`, `Hầu Yêu`, `Rắn Lục Trúc Lâm`, `Nhện Độc`, `Cua Tinh`, `Thủy Hồn`, `Sói Tuyết`, `Băng Cự Nhân`, `Hỏa Quỷ`, `Cốt Kỵ Binh`, `Kim Giáp Thần Binh`.

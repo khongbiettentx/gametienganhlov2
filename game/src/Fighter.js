@@ -19,6 +19,8 @@ const CHAR_SHEET_MAP = {
 	hero_5: 'anh_ve',
 	solo_mob_v3_mob_crypt_brute: 'ma_dao_thu',
 	v3_mob_crypt_brute: 'ma_dao_thu',
+	solo_mob_v3_boss_bandit_lord: 'boss_bandit_lord',
+	v3_boss_bandit_lord: 'boss_bandit_lord',
 }
 
 export default class Fighter {

@@ -334,6 +334,17 @@ export const SAMPLE_ASSETS = {
 				death: { path: 'assets/sheets/monsters/ma_dao_thu/death.png', frames: 6, fps: 9, repeat: 0 },
 			},
 		},
+		boss_bandit_lord: {
+			frameWidth: 128,
+			frameHeight: 128,
+			states: {
+				idle: { path: 'assets/sheets/bosses/boss_bandit_lord/idle.png', frames: 4, fps: 6, repeat: -1 },
+				walk: { path: 'assets/sheets/bosses/boss_bandit_lord/walk.png', frames: 6, fps: 9, repeat: -1 },
+				attack: { path: 'assets/sheets/bosses/boss_bandit_lord/attack.png', frames: 6, fps: 12, repeat: 0 },
+				hit: { path: 'assets/sheets/bosses/boss_bandit_lord/hit.png', frames: 2, fps: 10, repeat: 0 },
+				death: { path: 'assets/sheets/bosses/boss_bandit_lord/death.png', frames: 6, fps: 8, repeat: 0 },
+			},
+		},
 	},
 	arenas: {
 		truc_lam: 'assets/maps/arenas/arena_truc_lam.png',
