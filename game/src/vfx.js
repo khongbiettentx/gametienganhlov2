@@ -887,25 +887,8 @@ export default class VFX {
 			})
 		}
 
-		// Sương mù động ở núi xa & sát mặt đất
+		// M4: Bỏ hẳn dải sương trắng ngang sàn đấu để nhân vật & sàn đấu sắc nét
 		this.mists = []
-		for (let i = 0; i < 10; i++) {
-			const low = i >= 5
-			const y = low ? GROUND_Y - 18 + Math.random() * 44 : 240 + Math.random() * 140
-			const im = this.scene.add
-				.image(Math.random() * (GAME_W + 300) - 150, y, 'mist_wisp')
-				.setScrollFactor(0)
-				.setDepth(low ? 8.6 : 3.5)
-				.setScale(low ? 1.5 + Math.random() * 1.1 : 1.8 + Math.random() * 1.4, low ? 0.65 + Math.random() * 0.35 : 0.9 + Math.random() * 0.5)
-			const baseAlpha = low ? 0.24 + Math.random() * 0.14 : 0.2 + Math.random() * 0.14
-			im.setAlpha(baseAlpha)
-			this.mists.push({
-				im,
-				vx: low ? -22 - Math.random() * 18 : -8 - Math.random() * 10,
-				baseAlpha,
-				phase: Math.random() * Math.PI * 2,
-			})
-		}
 	}
 
 	updateAtmosphere(dt, timeSec) {

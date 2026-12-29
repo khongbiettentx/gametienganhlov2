@@ -267,6 +267,30 @@ export const SAMPLE_ASSETS = {
 		cg_intro_votu: 'assets/ui/cg_intro_votu.png',
 		cg_ending_sotroi: 'assets/ui/cg_ending_sotroi.png',
 	},
+	battleSheets: {
+		nu_hiep: {
+			frameWidth: 64,
+			frameHeight: 64,
+			states: {
+				idle: { path: 'assets/sheets/heroes/nu_hiep/idle.png', frames: 4, fps: 7, repeat: -1 },
+				walk: { path: 'assets/sheets/heroes/nu_hiep/walk.png', frames: 6, fps: 11, repeat: -1 },
+				attack: { path: 'assets/sheets/heroes/nu_hiep/attack.png', frames: 6, fps: 13, repeat: 0 },
+				hit: { path: 'assets/sheets/heroes/nu_hiep/hit.png', frames: 2, fps: 10, repeat: 0 },
+				death: { path: 'assets/sheets/heroes/nu_hiep/death.png', frames: 6, fps: 9, repeat: 0 },
+			},
+		},
+		ma_dao_thu: {
+			frameWidth: 64,
+			frameHeight: 64,
+			states: {
+				idle: { path: 'assets/sheets/monsters/ma_dao_thu/idle.png', frames: 4, fps: 7, repeat: -1 },
+				walk: { path: 'assets/sheets/monsters/ma_dao_thu/walk.png', frames: 6, fps: 10, repeat: -1 },
+				attack: { path: 'assets/sheets/monsters/ma_dao_thu/attack.png', frames: 6, fps: 13, repeat: 0 },
+				hit: { path: 'assets/sheets/monsters/ma_dao_thu/hit.png', frames: 2, fps: 10, repeat: 0 },
+				death: { path: 'assets/sheets/monsters/ma_dao_thu/death.png', frames: 6, fps: 9, repeat: 0 },
+			},
+		},
+	},
 	arenas: {
 		truc_lam: 'assets/maps/arenas/arena_truc_lam.png',
 		tang_kinh_cac: 'assets/maps/arenas/arena_tang_kinh_cac.png',

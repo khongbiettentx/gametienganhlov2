@@ -11,6 +11,12 @@ const DASH_DIST = 260
 const CAM_PAN = 64
 const ELEM_BADGES = { Hỏa: '🔥', Băng: '❄️', Lôi: '⚡', Độc: '☠', Kiếm: '⚔' }
 
+const CHAR_SHEET_MAP = {
+	hero_3: 'nu_hiep',
+	solo_mob_v3_mob_crypt_brute: 'ma_dao_thu',
+	v3_mob_crypt_brute: 'ma_dao_thu',
+}
+
 export default class Fighter {
 	constructor(scene, vfx, { char, x, feetY, dir, slotIndex = 0 }) {
 		this.scene = scene
@@ -22,8 +28,9 @@ export default class Fighter {
 		this.state = null
 		this.actionId = 0
 		this.retreatTimer = null
+		this.idleTween = null
 
-		this.shadow = scene.add.image(x, feetY - 2, 'shadow').setDepth(9).setScale(1.35)
+		this.shadow = scene.add.image(x, feetY - 2, 'shadow').setDepth(9).setScale(1.45).setAlpha(0.72)
 		// Hào quang xanh bạc dưới chân Boss Nguyệt Giao (chỉ bật riêng cho Nguyệt Giao)
 		this.isMoonBoss = false
 		this.bossAuraOuter = scene.add.ellipse(x, feetY + 2, 168, 44, 0x38bdf8, 0.24).setStrokeStyle(2.5, 0xe0f2fe, 0.85).setBlendMode(Phaser.BlendModes.ADD).setDepth(8.82).setVisible(false)
@@ -61,19 +68,39 @@ export default class Fighter {
 		this.skills = char.skills || [{ name: char.skillName, fx: 'double-slash', color: char.vfxColor }]
 		this.skillColor = char.vfxColor
 		this.tint = hexToInt(char.vfxColor)
-		// Tuyệt đối không dùng pixel sheet quai_v2 trong trận HD
+		// M3-M4 Pilot: Gắn sprite sheet cử động thật 5 trạng thái nếu nhân vật đã có bộ sheet
+		const mappedPrefix = CHAR_SHEET_MAP[char.id] || CHAR_SHEET_MAP[char.catalogId] || null
+		this.sheetPrefix = mappedPrefix && this.scene.textures.exists(`sheet_${mappedPrefix}_idle`) ? mappedPrefix : null
 		this.v2Prefix = null
 		if (this.sprite.anims) this.sprite.anims.stop()
-		if (!this.scene.textures.exists(char.id)) {
-			console.error(`[Fighter] Thiếu texture "${char.id}" cho "${char.name}" (path=${char.hdSprite || char.sprite || 'none'})`)
+
+		let targetH = char.isBoss ? 172 : 120
+		if (this.sheetPrefix) {
+			const idleTex = `sheet_${this.sheetPrefix}_idle`
+			this.sprite.setTexture(idleTex, 0).setOrigin(0.5, 60 / 64).setAlpha(1).setAngle(0).clearTint().setDepth(Math.round(this.feetY / 10))
+			targetH = char.isBoss ? 192 : 148
+			this.baseScale = targetH / 64
+			// Toàn bộ sprite sheet pilot đều vẽ hướng PHẢI: phe ta (dir=-1) lật sang TRÁI, phe địch (dir=+1) quay PHẢI
+			this.sprite.setFlipX(this.dir < 0)
+			this.posed = false
+		} else {
+			if (!this.scene.textures.exists(char.id)) {
+				console.error(`[Fighter] Thiếu texture "${char.id}" cho "${char.name}" (path=${char.hdSprite || char.sprite || 'none'})`)
+			}
+			const texKey = this.scene.textures.exists(char.id) ? char.id : (this.dir < 0 ? 'hero_1' : char.id)
+			this.sprite.setTexture(texKey).setOrigin(0.5, 1).setAlpha(1).setAngle(0).clearTint().setDepth(Math.round(this.feetY / 10))
+			this.baseScale = targetH / Math.max(1, this.sprite.height)
+			// Phe ta ở bên phải (dir=-1) quay mặt sang trái; Phe địch ở bên trái (dir=+1) quay mặt sang phải
+			const shouldFlip = this.dir < 0 ? !char.faceLeft : Boolean(char.flipX)
+			this.sprite.setFlipX(shouldFlip)
+			const aged = `${texKey}_${currentAge()}`
+			this.poseKey = this.scene.textures.exists(`${aged}_p0`) ? aged : texKey
+			this.posed = !char.soloSprite && [0, 1, 2, 3, 4, 5].every((p) => this.scene.textures.exists(`${texKey}_p${p}`))
+			if (this.posed) {
+				const idleH = this.scene.textures.get(`${texKey}_p0`).getSourceImage().height
+				this.baseScale = targetH / Math.max(1, idleH)
+			}
 		}
-		const texKey = this.scene.textures.exists(char.id) ? char.id : (this.dir < 0 ? 'hero_1' : char.id)
-		this.sprite.setTexture(texKey).setOrigin(0.5, 1).setAlpha(1).setAngle(0).clearTint().setDepth(Math.round(this.feetY / 10))
-		const targetH = char.isBoss ? 172 : 120
-		this.baseScale = targetH / Math.max(1, this.sprite.height)
-		// Phe ta ở bên phải (dir=-1) quay mặt sang trái; Phe địch ở bên trái (dir=+1) quay mặt sang phải
-		const shouldFlip = this.dir < 0 ? !char.faceLeft : Boolean(char.flipX)
-		this.sprite.setFlipX(shouldFlip)
 		if (this.elemBadge) this.elemBadge.setText(ELEM_BADGES[char.element] || '⚔')
 		if (this.nameTag) this.nameTag.setText(char.isBoss ? `👑 ${char.name}` : char.name)
 		if (this.targetArrow) this.targetArrow.y = this.feetY - targetH - 18
@@ -85,13 +112,6 @@ export default class Fighter {
 		)
 		if (this.bossAuraOuter) this.bossAuraOuter.setVisible(this.isMoonBoss && this.sprite.visible).setPosition(this.homeX, this.feetY + 2)
 		if (this.bossAuraInner) this.bossAuraInner.setVisible(this.isMoonBoss && this.sprite.visible).setPosition(this.homeX, this.feetY + 2)
-		const aged = `${texKey}_${currentAge()}`
-		this.poseKey = this.scene.textures.exists(`${aged}_p0`) ? aged : texKey
-		this.posed = !char.soloSprite && [0, 1, 2, 3, 4, 5].every((p) => this.scene.textures.exists(`${texKey}_p${p}`))
-		if (this.posed) {
-			const idleH = this.scene.textures.get(`${texKey}_p0`).getSourceImage().height
-			this.baseScale = targetH / Math.max(1, idleH)
-		}
 		this.setState('idle')
 	}
 
@@ -201,6 +221,11 @@ export default class Fighter {
 	// ---------- state machine ----------
 	setState(next) {
 		const s = this.sprite
+		if (this.idleTween) {
+			this.idleTween.stop()
+			this.idleTween.remove()
+			this.idleTween = null
+		}
 		this.scene.tweens.killTweensOf(s)
 		this.clearTimers()
 		s.clearTint()
@@ -212,6 +237,10 @@ export default class Fighter {
 	enterIdle() {
 		const s = this.sprite
 		s.setPosition(this.homeX, this.feetY).setAngle(0).setScale(this.baseScale).setAlpha(1)
+		if (this.sheetPrefix && this.scene.anims.exists(`anim_${this.sheetPrefix}_idle`)) {
+			s.setOrigin(0.5, 60 / 64).setFlipX(this.dir < 0).play(`anim_${this.sheetPrefix}_idle`, true)
+			return
+		}
 		if (this.v2Prefix && this.scene.anims.exists(`${this.v2Prefix}_di_chuyen`)) {
 			s.play(`${this.v2Prefix}_di_chuyen`)
 			return
@@ -219,7 +248,7 @@ export default class Fighter {
 		// Idle chuẩn JRPG: nhún thở nhẹ lệch pha giữa từng đơn vị
 		const phaseDur = 900 + (this.slotIndex % 4) * 95
 		const phaseDelay = (this.slotIndex % 5) * 190
-		this.scene.tweens.add({
+		this.idleTween = this.scene.tweens.add({
 			targets: s,
 			scaleY: this.baseScale * 1.032,
 			scaleX: this.baseScale * 0.986,
@@ -393,6 +422,12 @@ export default class Fighter {
 		const dashDur = alreadyForward ? 95 : 135
 		const baseCamX = this.scene.game?.stageCamX ?? 0
 		this.tw(cam, { scrollX: baseCamX + dir * CAM_PAN }, 140, 'Cubic.out')
+		if (this.sheetPrefix && this.scene.anims.exists(`anim_${this.sheetPrefix}_walk`)) {
+			s.play(`anim_${this.sheetPrefix}_walk`, true)
+		}
+		// Zoom camera nhẹ khi tung chiêu lớn / Tuyệt kỹ (M4)
+		const isZoomMove = crit || move.style === 'ultimate' || parry
+		if (isZoomMove && cam.zoomTo) cam.zoomTo(crit || move.style === 'ultimate' ? 1.07 : 1.04, 180, 'Sine.easeOut', true)
 
 		let lastGhost = 0
 		await new Promise((resolve) => {
@@ -427,7 +462,9 @@ export default class Fighter {
 
 		// 3) Vung chiêu + phản lực
 		audio.slash(crit || move.style === 'ultimate')
-		if (this.v2Prefix && this.scene.anims.exists(`${this.v2Prefix}_danh`)) {
+		if (this.sheetPrefix && this.scene.anims.exists(`anim_${this.sheetPrefix}_attack`)) {
+			s.play(`anim_${this.sheetPrefix}_attack`, true)
+		} else if (this.v2Prefix && this.scene.anims.exists(`${this.v2Prefix}_danh`)) {
 			s.play(`${this.v2Prefix}_danh`)
 			this.vfx.playAtlas('magic-circle-cast', s.x, this.feetY + 4, { scale: 1.4, originX: 0.5, originY: 0.7, tint: moveTint, depth: 9.5 })
 			this.vfx.playAtlas('double-slash', target.sprite.x, target.centerY, { scale: 1.3, tint: moveTint, depth: 16 })
@@ -502,7 +539,11 @@ export default class Fighter {
 		const bs = this.baseScale
 		const cam = this.scene.cameras.main
 		const baseCamX = this.scene.game?.stageCamX ?? 0
+		if (cam.zoomTo) cam.zoomTo(1, 220, 'Sine.easeInOut', true)
 		this.tw(cam, { scrollX: baseCamX }, 250, 'Cubic.inOut')
+		if (this.sheetPrefix && this.scene.anims.exists(`anim_${this.sheetPrefix}_walk`)) {
+			s.setFlipX(this.dir > 0).play(`anim_${this.sheetPrefix}_walk`, true)
+		}
 		this.vfx.afterimage(s, this.tint, 0.34, 180)
 		this.tw(s, { y: this.feetY - 30 }, 120, 'Sine.out').then(() => {
 			if (this.actionId === token) this.tw(s, { y: this.feetY }, 130, 'Sine.in')
@@ -514,6 +555,7 @@ export default class Fighter {
 		await this.tw(s, { scaleX: bs, scaleY: bs }, 65, 'Sine.inOut')
 		if (this.actionId !== token) return
 		this.vfx.groundDust(this.homeX, this.feetY, -this.dir, 5)
+		if (this.sheetPrefix) s.setFlipX(this.dir < 0)
 		this.setState('idle')
 	}
 
@@ -529,7 +571,10 @@ export default class Fighter {
 		const cy = this.centerY
 
 		audio.hit(crit)
-		this.vfx.hitstop(crit ? 72 : 52)
+		if (this.sheetPrefix && this.scene.anims.exists(`anim_${this.sheetPrefix}_hit`)) {
+			s.play(`anim_${this.sheetPrefix}_hit`, true)
+		}
+		this.vfx.hitstop(crit ? 80 : 65)
 		this.vfx.impact(x - from * 14, cy, { crit, color, dir: from })
 		this.vfx.playAtlas('hit-spark', x, cy, { scale: crit ? 1.8 : 1.45, tint: color, depth: 17 })
 		this.vfx.shake(crit ? 0.01 : 0.0045, crit ? 150 : 95)
@@ -702,6 +747,18 @@ export default class Fighter {
 		const s = this.sprite
 		const bs = this.baseScale
 		audio.wrong()
+		if (this.sheetPrefix && this.scene.anims.exists(`anim_${this.sheetPrefix}_death`)) {
+			s.setAlpha(1).setAngle(0).setScale(bs).play(`anim_${this.sheetPrefix}_death`, true)
+			this.vfx.motes(s.x, this.centerY, 14, { color: this.tint, spread: 70 })
+			this.vfx.groundDust(s.x, this.feetY, -this.dir, 10)
+			this.vfx.shake(0.006, 120)
+			await this.wait(720)
+			if (this.actionId !== token) return
+			await this.tw(s, { alpha: 0 }, 320, 'Sine.in')
+			if (this.actionId !== token) return
+			this.setVisible(false)
+			return
+		}
 		s.setTintFill(0xffffff)
 		this.scene.time.delayedCall(65, () => {
 			if (this.actionId === token) s.clearTint()
@@ -753,10 +810,13 @@ export default class Fighter {
 	}
 
 	update() {
+		if (this.state === 'idle' && this.sheetPrefix && Math.abs(this.sprite.scaleX - this.baseScale) > 0.01) {
+			this.sprite.setScale(this.baseScale)
+		}
 		const r = Phaser.Math.DegToRad(this.sprite.angle)
 		this.shadow.x = this.sprite.x + Math.sin(r) * this.charHeight * 0.5
 		const lift = Math.max(0, this.feetY - this.sprite.y)
-		this.shadow.setScale(Math.max(0.7, 1.65 - lift * 0.006)).setAlpha(Math.max(0.3, 1 - lift / 160))
+		this.shadow.setScale(Math.max(0.55, 1.45 - lift * 0.008)).setAlpha(Math.max(0.24, 0.72 - lift * 0.005))
 		if (this.isMoonBoss && this.bossAuraOuter && this.bossAuraInner && this.sprite.visible) {
 			this.bossAuraOuter.setPosition(this.sprite.x, this.feetY + 2)
 			this.bossAuraInner.setPosition(this.sprite.x, this.feetY + 2)

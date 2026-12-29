@@ -68,6 +68,18 @@ export default class BattleScene extends Phaser.Scene {
 				if (!this.textures.exists(key)) this.load.image(key, mPath)
 			}
 		}
+		// M3-M4 Pilot: Nạp spritesheet cử động thật 5 trạng thái (64x64) cho Nữ Hiệp & Ma Đao Thủ
+		for (const [charKey, cfg] of Object.entries(SAMPLE_ASSETS.battleSheets || {})) {
+			for (const [st, stCfg] of Object.entries(cfg.states || {})) {
+				const texKey = `sheet_${charKey}_${st}`
+				if (!this.textures.exists(texKey)) {
+					this.load.spritesheet(texKey, stCfg.path, {
+						frameWidth: cfg.frameWidth || 64,
+						frameHeight: cfg.frameHeight || 64,
+					})
+				}
+			}
+		}
 		for (const [zKey, aPath] of Object.entries(SAMPLE_ASSETS.arenas)) {
 			this.load.image(`arena_${zKey}`, aPath)
 		}
@@ -118,7 +130,7 @@ export default class BattleScene extends Phaser.Scene {
 		}
 
 		this.buildLayers()
-		this.buildFog()
+		this.registerBattleSheetAnims()
 		this.registerQuaiV2Anims()
 		this.stageLayers = new BattleStageLayers(this)
 		this.stageLayers.setZone('truc_lam')
@@ -198,6 +210,28 @@ export default class BattleScene extends Phaser.Scene {
 			})
 		}
 		return previews
+	}
+
+	registerBattleSheetAnims() {
+		for (const [charKey, cfg] of Object.entries(SAMPLE_ASSETS.battleSheets || {})) {
+			for (const [st, stCfg] of Object.entries(cfg.states || {})) {
+				const texKey = `sheet_${charKey}_${st}`
+				const animKey = `anim_${charKey}_${st}`
+				if (!this.textures.exists(texKey)) continue
+				this.textures.get(texKey).setFilter(Phaser.Textures.FilterMode.NEAREST)
+				if (!this.anims.exists(animKey)) {
+					this.anims.create({
+						key: animKey,
+						frames: this.anims.generateFrameNumbers(texKey, {
+							start: 0,
+							end: Math.max(0, (stCfg.frames || 1) - 1),
+						}),
+						frameRate: stCfg.fps || 10,
+						repeat: stCfg.repeat ?? 0,
+					})
+				}
+			}
+		}
 	}
 
 	registerQuaiV2Anims() {
@@ -371,19 +405,19 @@ export default class BattleScene extends Phaser.Scene {
 	}
 
 	buildFighters() {
-		// Quái bên trái, Ta bên phải — xếp so le 2 hàng rộng thoáng, không đè nhau và tránh vòng cung kỹ năng góc dưới phải
+		// Quái bên trái, Ta bên phải — xếp so le rộng thoáng để tên và thanh máu KHÔNG bao giờ đè nhau (M4)
 		const heroSlots = [
-			{ x: 800, y: 340 },
-			{ x: 965, y: 350 },
-			{ x: 815, y: 458 },
-			{ x: 980, y: 468 },
+			{ x: 780, y: 274 },
+			{ x: 1005, y: 312 },
+			{ x: 805, y: 492 },
+			{ x: 1020, y: 515 },
 		]
 		const enemySlots = [
-			{ x: 405, y: 335 },
-			{ x: 225, y: 365 },
-			{ x: 430, y: 468 },
-			{ x: 245, y: 495 },
-			{ x: 325, y: 412 },
+			{ x: 420, y: 320 },
+			{ x: 215, y: 350 },
+			{ x: 445, y: 472 },
+			{ x: 240, y: 502 },
+			{ x: 332, y: 408 },
 		]
 		this.heroUnits = heroSlots.map((pos, i) => {
 			const hData = HEROES[i % HEROES.length]

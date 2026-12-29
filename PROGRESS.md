@@ -1,10 +1,35 @@
 # Tiến độ Phát triển Game: Kiếm Khách Chuyển Sinh – Bí Mật Cổ Ngữ
 
-- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K (`a6ff1e4`, `d45b801`), Polish World (`aa7eeb1`), UI Overhaul 5 màn hình (`ff3b515`), Cleanup (`963ca1d`), Nâng cấp 6/6 vùng (`aaa27b8`..`2625696`), Grand Architecture (`06665e3`), 4 Quy luật Bố cục Khế Linh Đạo (`3a23975`), Sửa 6 lỗi hiển thị & va chạm (`a93ee02`), 7 nâng cấp gameplay & thế giới sống (`5fe3ea3`), Sửa màn hình đen `Khiêu Chiến` & cụm làng/phố (`523bfee`), Đồ họa indie atmospheric & 4 nhà Flow mới (`0cd7393`), Trọn bộ 10 hệ thống thế giới mở (`ce5793f`), Phủ kín 10 hệ thống thế giới mở cho 6/6 vùng (`1f49d0f`), 20 PNG mở rộng & lấp kín 2 cụm Đông cho 6/6 vùng (`79ee21d`), Trúc Lâm `Bí Mật Sau Rừng Trúc` (`0065474`), Đợt 3: `Hồ Nguyệt – Bí mật dưới mặt nước` (`3bed6a0`), VFX kép cho `Hồ Nguyệt` & Boss `Nguyệt Giao` (`270303b`), Nền hữu cơ Trúc Lâm (`1d6f1c1`), Nền hữu cơ 6 vùng (`5702235`), `Scenic Map v2` (`0a4d962`), `Scenic Map v3` (`7efd185`), Cleanup (`acf6b69`), **M1–M2 (Sửa dứt điểm lỗi Combat treo/lỗi runtime & nạp đúng toàn bộ texture V3 trong trận đấu — `0` console error, `0` HTTP 404/500, thắng trọn trận `Lợn Rừng` & Boss `Ma Vương Liệt Diễm`)**
-- `DANG_LAM_DO:` Chuyển sang Phase 2 — Pilot M3 & M4 (`Ma Đao Thủ` + `Nữ Hiệp` sprite sheet cử động thật & cảm giác đánh)
-- `BUOC_TIEP_THEO:` Tạo sprite sheet 5 trạng thái cho mẫu thử `Ma Đao Thủ` (`64×64`) & `Nữ Hiệp`, bỏ dải sương trắng sàn đấu, căn đội hình không đè HP/tên, quay chuỗi bằng chứng chờ duyệt
-- `ASSET_MOI:` Không (đã kiểm kê đầy đủ 21/21 `V3_VIDEO_ROSTER` + 102/102 `MONSTERS`/Special Bosses `MISSING=0`)
+- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K (`a6ff1e4`, `d45b801`), Polish World (`aa7eeb1`), UI Overhaul 5 màn hình (`ff3b515`), Cleanup (`963ca1d`), Nâng cấp 6/6 vùng (`aaa27b8`..`2625696`), Grand Architecture (`06665e3`), 4 Quy luật Bố cục Khế Linh Đạo (`3a23975`), Sửa 6 lỗi hiển thị & va chạm (`a93ee02`), 7 nâng cấp gameplay & thế giới sống (`5fe3ea3`), Sửa màn hình đen `Khiêu Chiến` & cụm làng/phố (`523bfee`), Đồ họa indie atmospheric & 4 nhà Flow mới (`0cd7393`), Trọn bộ 10 hệ thống thế giới mở (`ce5793f`), Phủ kín 10 hệ thống thế giới mở cho 6/6 vùng (`1f49d0f`), 20 PNG mở rộng & lấp kín 2 cụm Đông cho 6/6 vùng (`79ee21d`), Trúc Lâm `Bí Mật Sau Rừng Trúc` (`0065474`), Đợt 3: `Hồ Nguyệt – Bí mật dưới mặt nước` (`3bed6a0`), VFX kép cho `Hồ Nguyệt` & Boss `Nguyệt Giao` (`270303b`), Nền hữu cơ Trúc Lâm (`1d6f1c1`), Nền hữu cơ 6 vùng (`5702235`), `Scenic Map v2` (`0a4d962`), `Scenic Map v3` (`7efd185`), Cleanup (`acf6b69`), M1–M2 (`f6f8640`), **M3–M4 Pilot (`Ma Đao Thủ` & `Nữ Hiệp` 10/10 strip `64×64` cử động 5 trạng thái, bỏ dải sương trắng, dịu nền sàn đấu, căn đội hình không đè chữ, hit-stop `65–80 ms` + camera zoom mượt, thói quen đứng canh `!` ngoài map, kiểm định 5 ảnh lượt đánh `0` lỗi)**
+- `DANG_LAM_DO:` Chờ người dùng duyệt Pilot M3–M4 (`Ma Đao Thủ` + `Nữ Hiệp`) trước khi sản xuất hàng loạt quái/tướng còn lại
+- `BUOC_TIEP_THEO:` Sau khi duyệt Pilot → mở rộng sprite sheet cho toàn bộ quái/Boss & 4 tướng còn lại (M3–M4), sau đó M5 (VFX/SFX riêng + Khiên Cổ Ngữ Boss) → M6 (bộ chiêu 5 tướng) → M7 (làng sống) → M8 (Walkable Mask + `[F2]` editor) → M9 (tối ưu FPS)
+- `ASSET_MOI:` `game/public/assets/sheets/monsters/ma_dao_thu/{idle,walk,attack,hit,death}.png` (`256×64`, `384×64`, `384×64`, `128×64`, `384×64`), `game/public/assets/sheets/heroes/nu_hiep/{idle,walk,attack,hit,death}.png` (`256×64`, `384×64`, `384×64`, `128×64`, `384×64`), `game/scripts/process_pilot_sheets.py`
 - `TON_DONG:` Xem `CAN_VE.md` (`walk_N` của `thon_truong`/`tieu_thuong`, video Flow `24 tín dụng/clip`) và `BUGS.md` (6/6 đã sửa)
+
+---
+
+## 0A. Nâng cấp Toàn diện — Mục 3 & Mục 4 Pilot (`Ma Đao Thủ` + `Nữ Hiệp`) — Chờ duyệt
+
+### Asset sprite sheet thật `64×64` (`alpha=[0,255]`, `magenta_px=0`, `foot_y=60`, `NEAREST`)
+- **`Ma Đao Thủ` (`game/public/assets/sheets/monsters/ma_dao_thu/`):**
+  - `idle.png` (4f `256×64`), `walk.png` (6f `384×64`), `attack.png` (6f `384×64` chém đao vòng cung đỏ), `hit.png` (2f `128×64`), `death.png` (6f `384×64` ngã gục rơi đại đao).
+  - Nguồn: Google Flow `Nano Banana 2.1` (`0 tín dụng`, nền `#FF00FF`, tắt `Agent`) → hậu kỳ qua `game/scripts/process_pilot_sheets.py`.
+- **`Nữ Hiệp` (`game/public/assets/sheets/heroes/nu_hiep/`):**
+  - `idle.png` (4f `256×64`), `walk.png` (6f `384×64`, 1 kiếm bạc sạch), `attack.png` (6f `384×64` vệt chém băng xanh, đã tách sạch đầu kiếm F3/F4), `hit.png` (2f `128×64`), `death.png` (6f `384×64` gục xuống cạnh kiếm).
+  - Nguồn: Google Flow `nh_attack` (`0 tín dụng`) + `image-generator` (do Flow dính bot-check ở ảnh cuối, tuân thủ không vượt CAPTCHA).
+
+### Cải tiến BattleScene, Fighter & Overworld (`BattleScene.js`, `BattleStageLayers.js`, `vfx.js`, `Fighter.js`, `ScenicMapBase.js`, `MaVucScene.js`)
+- **Bỏ hẳn dải sương trắng ngang sàn đấu:** xóa `this.buildFog()` trong `BattleScene.js` & tắt `this.mists` trong `vfx.js`.
+- **Dịu nền sàn đấu:** thêm `dimScrim` (`0x090d16`, alpha `0.26`) trong `BattleStageLayers.js`.
+- **Căn lại đội hình:** `heroSlots` (`y: 274/312/492/515`) tách rõ tên `Kiếm Khách` khỏi đầu `Nữ Hiệp`.
+- **Nhịp đánh & cảm giác thật:** hit-stop `65–80 ms`, camera zoom mượt `'Sine.easeOut'`/`'Sine.easeInOut'` (sửa lỗi `this.ease is not a function`), bóng tiếp xúc đậm `alpha=0.72` co giãn theo độ cao, dọn sạch `idleTween` tránh `Ma Đao Thủ` bị thu nhỏ khi idle.
+- **Quái ngoài bản đồ (`ScenicMapBase.js`, `MaVucScene.js`):** bỏ trượt ngang cho quái đi bộ, gắn thói quen đứng canh theo loài (`guard`/`beast`/`ambush`/`float`/`boss`), `Ma Đao Thủ` phát `idle` 4 khung thật trên map Ma Vực; khi khiêu chiến hiện dấu **`!`** + chồm người + chớp trắng; mượt tăng/giảm tốc & đồng bộ tốc độ bước với `Shift` + bụi chân.
+
+### Bằng chứng kiểm định trình duyệt (`http://127.0.0.1:8000/`)
+- `npm.cmd run build`: PASS (`65 modules`, `2036.44 KiB / gzip 509.08 KiB`).
+- `node --test scripts/test_battle_rules.mjs scripts/test_open_world_systems.mjs`: `19/19 PASS`.
+- **Console errors: `0`**, **HTTP 404/500: `0`**.
+- **Chuỗi 5 ảnh lượt đánh `Nữ Hiệp` vs `Ma Đao Thủ`:** `Ma Đao Thủ` đứng canh trên map + `!` → Battle Idle (đủ cỡ `148px`, không đè chữ, không sương trắng) → `Nữ Hiệp` lao chém `-17` & lùi về idle → `Ma Đao Thủ` phản công `-28` & lùi về idle → `death` 6 khung ngã gục rơi đao & **`CHIẾN THẮNG`** (`Điểm 1115`, `Combo max 6`, `6/6` đúng).
 
 ---
 

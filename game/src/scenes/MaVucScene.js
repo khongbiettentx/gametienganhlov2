@@ -29,6 +29,10 @@ export default class MaVucScene extends Phaser.Scene {
 			v3MobKeys: ['fire_imp', 'skeleton_knight', 'crypt_brute'],
 			v3BossKeys: ['demon_lord'],
 		})
+		const mdtIdle = SAMPLE_ASSETS.battleSheets?.ma_dao_thu?.states?.idle
+		if (mdtIdle?.path && !this.textures.exists('sheet_ma_dao_thu_idle')) {
+			this.load.spritesheet('sheet_ma_dao_thu_idle', mdtIdle.path, { frameWidth: 64, frameHeight: 64 })
+		}
 	}
 
 	init(data) {
@@ -125,13 +129,26 @@ export default class MaVucScene extends Phaser.Scene {
 			onTrigger: () => this.openBossChallenge(),
 		})
 
-		// Quái vật & Boss chuẩn 1:1 mavuc.mp4
-		spawnScenicPatrol(this, { zoneKey: 'ma_vuc', monsterObj: V3_VIDEO_ROSTER.fire_imp, x: 2040, y: 495, dx: 56, scale: 0.56, safePos: { x: 860, y: 515 } })
-		spawnScenicPatrol(this, { zoneKey: 'ma_vuc', monsterObj: V3_VIDEO_ROSTER.fire_imp, x: 2370, y: 525, dx: -54, scale: 0.56, safePos: { x: 860, y: 515 } })
-		spawnScenicPatrol(this, { zoneKey: 'ma_vuc', monsterObj: V3_VIDEO_ROSTER.skeleton_knight, x: 3280, y: 525, dx: 62, scale: 0.62, safePos: { x: 860, y: 515 } })
-		spawnScenicPatrol(this, { zoneKey: 'ma_vuc', monsterObj: V3_VIDEO_ROSTER.skeleton_knight, x: 3680, y: 560, dx: -58, scale: 0.62, safePos: { x: 860, y: 515 } })
-		spawnScenicPatrol(this, { zoneKey: 'ma_vuc', monsterObj: V3_VIDEO_ROSTER.crypt_brute, x: 4040, y: 535, dx: 42, scale: 0.72, safePos: { x: 860, y: 515 } })
-		spawnScenicPatrol(this, { zoneKey: 'ma_vuc', monsterObj: V3_VIDEO_ROSTER.boss_demon_lord, isBoss: true, x: 5080, y: 455, dx: 22, scale: 1.18, safePos: { x: 860, y: 515 }, label: '👑 Ma Vương Liệt Diễm' })
+		// Đăng ký hoạt ảnh idle 4 khung thật cho Ma Đao Thủ trên bản đồ Ma Vực (M3-M4 Pilot)
+		if (this.textures.exists('sheet_ma_dao_thu_idle')) {
+			this.textures.get('sheet_ma_dao_thu_idle').setFilter(Phaser.Textures.FilterMode.NEAREST)
+			if (!this.anims.exists('anim_ma_dao_thu_idle')) {
+				this.anims.create({
+					key: 'anim_ma_dao_thu_idle',
+					frames: this.anims.generateFrameNumbers('sheet_ma_dao_thu_idle', { start: 0, end: 3 }),
+					frameRate: 7,
+					repeat: -1,
+				})
+			}
+		}
+
+		// Quái vật & Boss chuẩn 1:1 mavuc.mp4 (quái đi bộ đứng canh có thói quen riêng, không trượt đất!)
+		spawnScenicPatrol(this, { zoneKey: 'ma_vuc', monsterObj: V3_VIDEO_ROSTER.fire_imp, x: 2040, y: 495, dx: 42, scale: 0.56, safePos: { x: 860, y: 515 } })
+		spawnScenicPatrol(this, { zoneKey: 'ma_vuc', monsterObj: V3_VIDEO_ROSTER.fire_imp, x: 2370, y: 525, dx: -40, scale: 0.56, safePos: { x: 860, y: 515 } })
+		spawnScenicPatrol(this, { zoneKey: 'ma_vuc', monsterObj: V3_VIDEO_ROSTER.skeleton_knight, x: 3280, y: 525, dx: 0, scale: 0.62, safePos: { x: 860, y: 515 } })
+		spawnScenicPatrol(this, { zoneKey: 'ma_vuc', monsterObj: V3_VIDEO_ROSTER.skeleton_knight, x: 3680, y: 560, dx: 0, scale: 0.62, safePos: { x: 860, y: 515 } })
+		spawnScenicPatrol(this, { zoneKey: 'ma_vuc', monsterObj: V3_VIDEO_ROSTER.crypt_brute, x: 4040, y: 535, dx: 0, scale: 2.2, animIdleKey: 'anim_ma_dao_thu_idle', safePos: { x: 860, y: 515 } })
+		spawnScenicPatrol(this, { zoneKey: 'ma_vuc', monsterObj: V3_VIDEO_ROSTER.boss_demon_lord, isBoss: true, x: 5080, y: 455, dx: 0, scale: 1.18, safePos: { x: 860, y: 515 }, label: '👑 Ma Vương Liệt Diễm' })
 	}
 
 	openBossChallenge() {

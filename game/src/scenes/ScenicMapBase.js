@@ -538,17 +538,29 @@ export function spawnActionNpc(scene, npc) {
 // Giữ tương thích ngược cho tên hàm cũ
 export const spawnScenicNpc = spawnActionNpc
 
-export function spawnScenicPatrol(scene, { zoneKey, monsterId, monsterObj = null, isBoss = false, x, y, dx = 54, scale = null, label = null, safePos = null, groupIds = [] }) {
+// Suy luận thói quen đứng canh ngoài bản đồ cho từng loài (M4 — cấm trượt đất với quái chưa có hoạt ảnh bước)
+function inferMonsterHabit(mon, isBoss) {
+	if (isBoss) return 'boss'
+	const id = String(mon?.id || '').toLowerCase()
+	if (/(wraith|fire_imp|slime|bat|spirit|ghost)/.test(id)) return 'float'
+	if (/(snake|spider|crab|plant)/.test(id)) return 'ambush'
+	if (/(boar|wolf|monkey|tiger|hound)/.test(id)) return 'beast'
+	return 'guard'
+}
+
+export function spawnScenicPatrol(scene, { zoneKey, monsterId, monsterObj = null, isBoss = false, x, y, dx = 0, scale = null, label = null, safePos = null, groupIds = [], animIdleKey = null, habit = null }) {
 	const pool = MONSTERS_BY_ZONE[zoneKey] || []
 	const mon = monsterObj || pool.find((m) => m.id === monsterId) || (isBoss ? pool.find((m) => m.isBoss) : pool[0])
 	if (!mon) return null
 	const bossFlag = isBoss || Boolean(mon.isBoss)
+	const behavior = habit || inferMonsterHabit(mon, bossFlag)
 
-	const launchBattle = () => {
-		if (scene.isTransitioning || isAnyDomModalOpen() || wasModalClosedRecently()) return
+	const enterBattleScene = () => {
 		const battle = scene.scene.get('BattleScene')
-		if (!battle?.game) return
-		scene.isTransitioning = true
+		if (!battle?.game) {
+			scene.isTransitioning = false
+			return
+		}
 		const group = [mon, ...groupIds.map((id) => pool.find((m) => m.id === id)).filter(Boolean)]
 		scene.scene.sleep(scene.scene.key)
 		const finishStart = () => {
@@ -576,16 +588,70 @@ export function spawnScenicPatrol(scene, { zoneKey, monsterId, monsterObj = null
 		}
 	}
 
+	let mobSpr = null
+	let mobBaseScale = 1
+	const launchBattle = () => {
+		if (scene.isTransitioning || isAnyDomModalOpen() || wasModalClosedRecently()) return
+		scene.isTransitioning = true
+		if (mobSpr?.active && scene.player) {
+			const faceLeft = scene.player.x < mobSpr.x
+			mobSpr.setFlipX(faceLeft)
+			const alertMark = scene.add
+				.text(mobSpr.x, mobSpr.y - (bossFlag ? 148 : 96), '!', {
+					fontFamily: '"Noto Serif", Georgia, serif',
+					fontSize: bossFlag ? '34px' : '28px',
+					fontStyle: 'bold',
+					color: '#fef08a',
+					stroke: '#991b1b',
+					strokeThickness: 6,
+				})
+				.setOrigin(0.5, 1)
+				.setDepth(mobSpr.y + 40)
+			const lungeDx = faceLeft ? -22 : 22
+			scene.tweens.add({ targets: alertMark, y: alertMark.y - 14, scale: 1.25, duration: 130, ease: 'Back.out' })
+			scene.tweens.add({
+				targets: mobSpr,
+				x: mobSpr.x + lungeDx,
+				y: mobSpr.y - 16,
+				scaleY: mobBaseScale * 1.08,
+				duration: 140,
+				yoyo: true,
+				ease: 'Cubic.out',
+			})
+			scene.cameras?.main?.flash?.(100, 255, 255, 255)
+			scene.time.delayedCall(210, () => {
+				alertMark?.destroy?.()
+				enterBattleScene()
+			})
+			return
+		}
+		enterBattleScene()
+	}
+
 	const texKey = `scenic_mon_${mon.id}`
 	const makeVisual = () => {
 		if (!scene.sys) return
-		const sc = scale ?? (bossFlag ? 1.05 : 0.56)
-		const spr = scene.textures.exists(texKey)
-			? scene.add.image(x, y, texKey).setOrigin(0.5, 1).setScale(sc).setDepth(y)
-			: scene.add.circle(x, y - 22, bossFlag ? 30 : 18, bossFlag ? 0xef4444 : 0xf97316, 0.9).setDepth(y)
-		const sh = addContactShadow(scene, x, y + 2, bossFlag ? 76 : 40, bossFlag ? 20 : 12, Math.max(4, y - 2))
+		const useAnimIdle = Boolean(animIdleKey && scene.anims.exists(animIdleKey))
+		const idleTexKey = useAnimIdle ? animIdleKey.replace(/^anim_/, 'sheet_') : texKey
+		const sc = useAnimIdle ? (scale ?? (bossFlag ? 2.6 : 2.1)) : (scale ?? (bossFlag ? 1.05 : 0.56))
+		mobBaseScale = sc
+		let spr
+		if (useAnimIdle && scene.textures.exists(idleTexKey)) {
+			spr = scene.add.sprite(x, y, idleTexKey, 0).setOrigin(0.5, 1).setScale(sc).setDepth(y)
+			spr.play(animIdleKey)
+		} else if (scene.textures.exists(texKey)) {
+			spr = scene.add.image(x, y, texKey).setOrigin(0.5, 1).setScale(sc).setDepth(y)
+		} else {
+			console.error(`[ScenicMap] Thiếu texture cho quái ${mon.name} (${texKey})`)
+			spr = scene.add.circle(x, y - 22, bossFlag ? 30 : 18, bossFlag ? 0xef4444 : 0xf97316, 0.9).setDepth(y)
+		}
+		mobSpr = spr
+		const shW = bossFlag ? 82 : 44
+		const shH = bossFlag ? 22 : 13
+		const sh = addContactShadow(scene, x, y + 2, shW, shH, Math.max(4, y - 2))
+		sh.setAlpha(0.72)
 		const tag = scene.add
-			.text(x, y - (bossFlag ? 128 : 74), label || `${bossFlag ? '👑 ' : '⚔ '}${mon.name}`, {
+			.text(x, y - (bossFlag ? 128 : (useAnimIdle ? 116 : 74)), label || `${bossFlag ? '👑 ' : '⚔ '}${mon.name}`, {
 				fontFamily: '"Noto Serif", Georgia, serif',
 				fontSize: bossFlag ? '12.5px' : '11.5px',
 				fontStyle: 'bold',
@@ -608,25 +674,84 @@ export function spawnScenicPatrol(scene, { zoneKey, monsterId, monsterObj = null
 			sprite: spr,
 			onTrigger: launchBattle,
 		})
-		if (bossFlag) {
-			scene.tweens.add({ targets: spr, scaleY: sc * 1.04, duration: 1500, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
-		}
-		if (dx > 0) {
+
+		// Thói quen chờ sẵn riêng từng loài (KHÔNG trượt ngang bằng tween cho quái đi bộ!)
+		const phase = (x * 17 + y * 13) % 1400
+		let perked = false
+		if (behavior === 'boss') {
+			scene.tweens.add({ targets: spr, scaleY: sc * 1.035, duration: 1550, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
+		} else if (behavior === 'float') {
+			// Chỉ sinh vật bay/lơ lửng mới được di chuyển nhẹ; bóng dưới đất co giãn ngược nhịp bay
 			scene.tweens.add({
-				targets: [spr, sh, tag, it.ringObj].filter(Boolean),
-				x: `+=${dx}`,
-				duration: 2800,
+				targets: spr,
+				y: y - 12,
+				duration: 1350,
+				delay: phase * 0.5,
 				yoyo: true,
 				repeat: -1,
 				ease: 'Sine.inOut',
-				onUpdate: () => { it.x = spr.x },
-				onYoyo: () => spr.setFlipX?.(true),
-				onRepeat: () => spr.setFlipX?.(false),
+				onUpdate: () => {
+					const lift = Math.max(0, y - spr.y)
+					sh.setScale(Math.max(0.62, 1 - lift * 0.025))
+					sh.setAlpha(Math.max(0.32, 0.72 - lift * 0.024))
+				},
 			})
+			if (Math.abs(dx) > 0) {
+				scene.tweens.add({
+					targets: [spr, sh, tag, it.ringObj].filter(Boolean),
+					x: `+=${dx}`,
+					duration: 3200,
+					yoyo: true,
+					repeat: -1,
+					ease: 'Sine.inOut',
+					onUpdate: () => { it.x = spr.x },
+					onYoyo: () => spr.setFlipX?.(true),
+					onRepeat: () => spr.setFlipX?.(false),
+				})
+			}
+		} else if (behavior === 'ambush') {
+			spr.setScale(sc * 1.04, sc * 0.84)
+			scene.tweens.add({ targets: spr, scaleY: sc * 0.90, duration: 1450, delay: phase * 0.5, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
+		} else if (behavior === 'beast') {
+			scene.tweens.add({ targets: spr, scaleY: sc * 0.95, scaleX: sc * 1.03, duration: 1700, delay: phase * 0.5, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
+		} else {
+			// 'guard': đứng canh nghiêm trang, thỉnh thoảng quay mặt trái/phải
+			if (!useAnimIdle) {
+				scene.tweens.add({ targets: spr, scaleY: sc * 1.028, duration: 1500, delay: phase * 0.5, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
+			}
+			const lookTimer = scene.time.addEvent({
+				delay: 3200 + (phase % 900),
+				loop: true,
+				callback: () => {
+					if (!spr.active || scene.isTransitioning) return
+					spr.setFlipX(!spr.flipX)
+				},
+			})
+			scene.events.once('shutdown', () => lookTimer.remove())
 		}
+
+		// Phản ứng khi người chơi tới gần: bật dậy / cảnh giác
+		const reactFn = () => {
+			if (!spr.active || !scene.player || scene.isTransitioning) return
+			const d = Phaser.Math.Distance.Between(scene.player.x, scene.player.y, spr.x, spr.y)
+			const triggerDist = behavior === 'boss' ? 230 : 185
+			if (d <= triggerDist && !perked) {
+				perked = true
+				spr.setFlipX(scene.player.x < spr.x)
+				if (behavior === 'ambush' || behavior === 'beast' || behavior === 'boss') {
+					scene.tweens.add({ targets: spr, scaleY: sc * 1.08, scaleX: sc * 0.96, duration: 160, yoyo: true, ease: 'Back.out' })
+				}
+			} else if (d > triggerDist + 60 && perked) {
+				perked = false
+			}
+		}
+		if (!scene.__patrolReactors) scene.__patrolReactors = []
+		scene.__patrolReactors.push(reactFn)
 	}
 
-	if (mon.sprite && !scene.textures.exists(texKey)) {
+	if (animIdleKey && scene.anims.exists(animIdleKey)) {
+		makeVisual()
+	} else if (mon.sprite && !scene.textures.exists(texKey)) {
 		scene.load.image(texKey, mon.sprite)
 		safeQueueLoad(scene, makeVisual)
 	} else {
@@ -683,25 +808,50 @@ export function updateScenicScene(scene, delta) {
 	}
 	if (scene.isTransitioning || !scene.player) return
 
-	let vx = 0, vy = 0
+	let ix = 0, iy = 0
 	if (!isAnyDomModalOpen()) {
-		if (scene.cursors?.left?.isDown || scene.wasd?.A?.isDown) vx -= 1
-		if (scene.cursors?.right?.isDown || scene.wasd?.D?.isDown) vx += 1
-		if (scene.cursors?.up?.isDown || scene.wasd?.W?.isDown) vy -= 1
-		if (scene.cursors?.down?.isDown || scene.wasd?.S?.isDown) vy += 1
+		if (scene.cursors?.left?.isDown || scene.wasd?.A?.isDown) ix -= 1
+		if (scene.cursors?.right?.isDown || scene.wasd?.D?.isDown) ix += 1
+		if (scene.cursors?.up?.isDown || scene.wasd?.W?.isDown) iy -= 1
+		if (scene.cursors?.down?.isDown || scene.wasd?.S?.isDown) iy += 1
 	}
 
-	if (vx !== 0 || vy !== 0) {
-		const len = Math.hypot(vx, vy)
-		const spd = scene.getMoveSpeed ? scene.getMoveSpeed() : 255
-		scene.moveWithCollision((vx / len) * spd * dt, (vy / len) * spd * dt)
-		if (vx !== 0) scene.player.setFlipX(vx < 0)
-		scene.heroDirAngle = Math.atan2(vy, vx)
+	const baseSpd = scene.baseMoveSpeed || 255
+	const spd = scene.getMoveSpeed ? scene.getMoveSpeed() : baseSpd
+	const len = Math.hypot(ix, iy)
+	const targetVx = len > 0 ? (ix / len) * spd : 0
+	const targetVy = len > 0 ? (iy / len) * spd : 0
+	const accel = len > 0 ? Math.min(1, dt * 14) : Math.min(1, dt * 18)
+	scene.__moveVx = (scene.__moveVx || 0) + (targetVx - (scene.__moveVx || 0)) * accel
+	scene.__moveVy = (scene.__moveVy || 0) + (targetVy - (scene.__moveVy || 0)) * accel
+	if (Math.abs(scene.__moveVx) < 4) scene.__moveVx = 0
+	if (Math.abs(scene.__moveVy) < 4) scene.__moveVy = 0
+
+	const curSpd = Math.hypot(scene.__moveVx, scene.__moveVy)
+	if (curSpd > 8) {
+		scene.moveWithCollision(scene.__moveVx * dt, scene.__moveVy * dt)
+		if (Math.abs(scene.__moveVx) > 6) scene.player.setFlipX(scene.__moveVx < 0)
+		scene.heroDirAngle = Math.atan2(scene.__moveVy, scene.__moveVx)
 		const wk = scene.avatarCfg?.anims?.walk?.key
 		if (wk && scene.player.anims?.currentAnim?.key !== wk && scene.anims.exists(wk)) scene.player.play(wk)
+		if (scene.player.anims) scene.player.anims.timeScale = Phaser.Math.Clamp(curSpd / baseSpd, 0.75, 1.85)
+		// Bụi chân nhẹ khi chạy nhanh (Shift)
+		if (curSpd > baseSpd * 1.25 && !scene.isFlyingSword) {
+			scene.__footDustT = (scene.__footDustT || 0) + dt
+			if (scene.__footDustT > 0.14) {
+				scene.__footDustT = 0
+				const puff = scene.add.circle(scene.player.x + (Math.random() - 0.5) * 14, scene.player.y - 2, 3.2, 0xe7dfd0, 0.55).setDepth(Math.max(4, scene.player.y - 3))
+				scene.tweens.add({ targets: puff, y: puff.y - 8, alpha: 0, scale: 1.7, duration: 280, onComplete: () => puff.destroy() })
+			}
+		}
 	} else {
 		const ik = scene.avatarCfg?.anims?.idle?.key
 		if (ik && scene.player.anims?.currentAnim?.key !== ik && scene.anims.exists(ik)) scene.player.play(ik)
+		if (scene.player.anims) scene.player.anims.timeScale = 1
+	}
+
+	if (scene.__patrolReactors?.length) {
+		for (const rf of scene.__patrolReactors) rf()
 	}
 
 	if (!scene.isFlyingSword) {

@@ -149,6 +149,8 @@ export default class BattleStageLayers {
 		this.floorBase = scene.add.rectangle(GAME_W / 2, 480, GAME_W + 120, 480, 0x3b5a3a, 1).setScrollFactor(0).setDepth(7.6).setVisible(false)
 		this.floorBandG = scene.add.graphics().setScrollFactor(0).setDepth(7.8).setVisible(false)
 		this.waterBand = scene.add.rectangle(GAME_W / 2, 344, GAME_W + 120, 26, 0x38bdf8, 0.38).setScrollFactor(0).setDepth(7.9).setVisible(false)
+		// Lớp phủ dịu nền sàn đấu để nhân vật & VFX nổi bật rõ nét (M4)
+		this.dimScrim = scene.add.rectangle(GAME_W / 2, GAME_H / 2, GAME_W + 60, GAME_H + 60, 0x090d16, 0.26).setScrollFactor(0).setDepth(8.2).setVisible(false)
 	}
 
 	clearDynamic() {
@@ -315,6 +317,7 @@ export default class BattleStageLayers {
 		this.floorBase.setVisible(this.visible && !this.usingHdStage)
 		this.floorBandG.setVisible(this.visible && !this.usingHdStage)
 		this.waterBand.setVisible(this.visible && !this.usingHdStage && Boolean(cfg.waterStrip))
+		this.dimScrim.setVisible(this.visible)
 		this.dynamicObjs.forEach((o) => o && o.setVisible && o.setVisible(this.visible))
 	}
 
