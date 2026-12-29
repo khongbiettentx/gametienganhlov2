@@ -1,10 +1,61 @@
 # Tiến độ Phát triển Game: Kiếm Khách Chuyển Sinh – Bí Mật Cổ Ngữ
 
-- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K (`a6ff1e4`, `d45b801`), Polish World (`aa7eeb1`), UI Overhaul 5 màn hình (`ff3b515`), Cleanup (`963ca1d`), Nâng cấp 6/6 vùng (`aaa27b8`..`2625696`), Grand Architecture (`06665e3`), 4 Quy luật Bố cục Khế Linh Đạo (`3a23975`), Sửa 6 lỗi hiển thị & va chạm (`a93ee02`), 7 nâng cấp gameplay & thế giới sống (`5fe3ea3`), Sửa màn hình đen `Khiêu Chiến` & cụm làng/phố (`523bfee`), Đồ họa indie atmospheric & 4 nhà Flow mới (`0cd7393`), Trọn bộ 10 hệ thống thế giới mở (`ce5793f`), Phủ kín 10 hệ thống thế giới mở cho 6/6 vùng (`1f49d0f`), 20 PNG mở rộng & lấp kín 2 cụm Đông cho 6/6 vùng (`79ee21d`), Trúc Lâm `Bí Mật Sau Rừng Trúc` (`0065474`), Đợt 3: `Hồ Nguyệt – Bí mật dưới mặt nước` (`3bed6a0`), VFX kép cho `Hồ Nguyệt` & Boss `Nguyệt Giao` (`270303b`), Nền hữu cơ Trúc Lâm (`1d6f1c1`), Nền hữu cơ 6 vùng (`5702235`), `Scenic Map v2` (`0a4d962`), **Tái dựng trọn bộ `Scenic Map v3` — 7 thế giới liên thông chuẩn 1:1 theo 7 video (`Làng Khởi Đầu → Sơn Môn → Trúc Lâm → Hồ Nguyệt → Tuyết Sơn → Ma Vực → Thần Giới`), 37/37 ảnh Google Flow `0 tín dụng`, 32/32 sprite V3 `BAD=0` (gồm 7 Boss video & Rồng Vàng 1 đầu), 14/14 atlas VFX pixel-art thật từ `tools/pixelfx-main`, xóa toàn bộ scene cũ nặng nề, QA 7/7 vùng `0` lỗi**
-- `DANG_LAM_DO:` Không
-- `BUOC_TIEP_THEO:` Sẵn sàng mở rộng nhiệm vụ cốt truyện / lồng tiếng hoặc xuất video cutscene Veo 3 khi người dùng duyệt tín dụng
-- `ASSET_MOI:` 7 panorama `4800×715` `game/public/assets/maps/scenic_v3/map_*.png`, 32 sprite `game/public/assets/v3/{npc,wildlife,monsters,bosses}/*.png` (`TOTAL=32, BAD=0`), 14 atlas `pixelfx` `game/public/vfx/world/vfx_world_*.{png,json}`, `game/scripts/process_v3_sprites.py`, `game/scripts/scenic_v3_config.json`, `game/scripts/v3_sprites_config.json`
+- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K (`a6ff1e4`, `d45b801`), Polish World (`aa7eeb1`), UI Overhaul 5 màn hình (`ff3b515`), Cleanup (`963ca1d`), Nâng cấp 6/6 vùng (`aaa27b8`..`2625696`), Grand Architecture (`06665e3`), 4 Quy luật Bố cục Khế Linh Đạo (`3a23975`), Sửa 6 lỗi hiển thị & va chạm (`a93ee02`), 7 nâng cấp gameplay & thế giới sống (`5fe3ea3`), Sửa màn hình đen `Khiêu Chiến` & cụm làng/phố (`523bfee`), Đồ họa indie atmospheric & 4 nhà Flow mới (`0cd7393`), Trọn bộ 10 hệ thống thế giới mở (`ce5793f`), Phủ kín 10 hệ thống thế giới mở cho 6/6 vùng (`1f49d0f`), 20 PNG mở rộng & lấp kín 2 cụm Đông cho 6/6 vùng (`79ee21d`), Trúc Lâm `Bí Mật Sau Rừng Trúc` (`0065474`), Đợt 3: `Hồ Nguyệt – Bí mật dưới mặt nước` (`3bed6a0`), VFX kép cho `Hồ Nguyệt` & Boss `Nguyệt Giao` (`270303b`), Nền hữu cơ Trúc Lâm (`1d6f1c1`), Nền hữu cơ 6 vùng (`5702235`), `Scenic Map v2` (`0a4d962`), `Scenic Map v3` (`7efd185`), Cleanup (`acf6b69`), **M1–M2 (Sửa dứt điểm lỗi Combat treo/lỗi runtime & nạp đúng toàn bộ texture V3 trong trận đấu — `0` console error, `0` HTTP 404/500, thắng trọn trận `Lợn Rừng` & Boss `Ma Vương Liệt Diễm`)**
+- `DANG_LAM_DO:` Chuyển sang Phase 2 — Pilot M3 & M4 (`Ma Đao Thủ` + `Nữ Hiệp` sprite sheet cử động thật & cảm giác đánh)
+- `BUOC_TIEP_THEO:` Tạo sprite sheet 5 trạng thái cho mẫu thử `Ma Đao Thủ` (`64×64`) & `Nữ Hiệp`, bỏ dải sương trắng sàn đấu, căn đội hình không đè HP/tên, quay chuỗi bằng chứng chờ duyệt
+- `ASSET_MOI:` Không (đã kiểm kê đầy đủ 21/21 `V3_VIDEO_ROSTER` + 102/102 `MONSTERS`/Special Bosses `MISSING=0`)
 - `TON_DONG:` Xem `CAN_VE.md` (`walk_N` của `thon_truong`/`tieu_thuong`, video Flow `24 tín dụng/clip`) và `BUGS.md` (6/6 đã sửa)
+
+---
+
+## 0. Nâng cấp Toàn diện — Mục 1 & Mục 2 (Hoàn thành & Nghiệm thu trên trình duyệt)
+
+### Nguyên nhân gốc đã sửa dứt điểm
+1. **Combat deadlock sau trận trước (`game/src/game.js`):** `end()`/`fleeBattle()` đặt `this.state = 'ended'` nhưng `start()` không reset `this.state`, khiến `stepNextTurn()` thoát ngay ở dòng đầu (`#turnorder` rỗng, `#quiz` kẹt `idle-turn`). Đã reset `this.state = 'starting'`, `this.actionLock = false`, `timeScale = 1`, chuẩn hóa `topic` `'all' -> 'Tất cả'`, và bọc lỗi bằng `console.error` rõ ràng (không nuốt lỗi im lặng).
+2. **Race condition khi đánh thức `BattleScene` (`BattleScene.js`, `ScenicMapBase.js`, `MaVucScene.js`, `LangKhoiDauScene.js`):** Bổ sung `BattleScene.runWhenAwake(fn)` chờ sự kiện `'wake'` (kèm bảo vệ `setTimeout` chạy đúng 1 lần) trước khi khởi chạy `start()` / `startSoloMonster()`.
+3. **Promise tween có thể treo vô hạn (`Fighter.js`, `Vfx.js`):** Mọi `tw()`, `arc()`, dash tween và VFX tween (`fire-tornado`, `flyDisc`, `swordBarrage`, `wave`) đều giải quyết qua `done()` dùng chung cho `onComplete`, `onStop` và safety timer.
+4. **2 lỗi runtime khi tung Tuyệt kỹ & vào trận (`game.js`, `BattleScene.js`, `Fighter.js`):**
+   - `vfx.critFlash is not a function` → đổi sang `vfx.critSlashFlash(hexToInt(unit.data.vfxColor))` (`game.js`).
+   - `Cannot read properties of null (reading 'cut')` từ listener `this.load.on('progress', ...)` không được gỡ sau khi `label`/`bar` đã `destroy()` → gọi `this.load.off('progress', onProgress)` trong `complete` (`BattleScene.js`), đồng thời bỏ icon dán lơ lửng gây gọi `load.start()` giữa trận (`Fighter.js`).
+5. **Mọi quái V3 bị rơi về `enemy_1` (kiếm sĩ áo đen):** Preload đầy đủ `SAMPLE_ASSETS.v3Monsters`, `v3Wildlife`, `v3Bosses` thành `solo_mob_${stem}` trong `BattleScene.preload()`; xóa preload chết `images/bg/stage_{0,1,2}.jpg`; xóa fallback âm thầm về `enemy_1` trong `toBattleMonster()` và `Fighter.setCharacter()` (thiếu texture báo `console.error` rõ ràng). Map `TRUC_LAM_HD_SPRITES` 3/9/16 sang V3 (`monsters.js`).
+6. **Chấm hồng trên `Huyết Ma Hộ Pháp` (`MaVucScene.js`):** Xóa `trialCore` vòng tròn hồng đè lên người chiến binh `v3_mob_crypt_brute`.
+7. **Cân bằng Boss `Ma Vương Liệt Diễm` (`monsters.js`):** Điều chỉnh từ `920 HP / 44 ATK` về `680 HP / 32 ATK` (khớp `ma_vuc_boss` để đội hình có thể phá Khiên Cổ Ngữ ở `340 HP` và chiến thắng công bằng).
+
+### Bảng ánh xạ Map Sprite ↔ Battle Texture (`V3_VIDEO_ROSTER` 21/21, `MISSING=0`)
+| Key | Tên | File Asset (Map & Trận) | Texture Key trong `BattleScene` |
+|---|---|---|---|
+| `wild_boar` | Lợn Rừng | `assets/v3/wildlife/v3_wild_boar.png` | `solo_mob_v3_wild_boar` |
+| `bandit` | Sơn Tặc | `assets/v3/monsters/v3_mob_bandit.png` | `solo_mob_v3_mob_bandit` |
+| `boss_bandit_lord` | Thủ Lĩnh Sơn Tặc | `assets/v3/bosses/v3_boss_bandit_lord.png` | `solo_mob_v3_boss_bandit_lord` |
+| `grey_wolf` | Sói Xám Núi Đá | `assets/v3/wildlife/v3_wild_grey_wolf.png` | `solo_mob_v3_wild_grey_wolf` |
+| `monkey` | Hầu Yêu Cầu Dây | `assets/v3/wildlife/v3_wild_monkey.png` | `solo_mob_v3_wild_monkey` |
+| `boss_stone_golem` | Thạch Khổng Lồ | `assets/v3/bosses/v3_boss_stone_golem.png` | `solo_mob_v3_boss_stone_golem` |
+| `bamboo_snake` | Rắn Lục Trúc Lâm | `assets/v3/monsters/v3_mob_bamboo_snake.png` | `solo_mob_v3_mob_bamboo_snake` |
+| `giant_spider` | Nhện Độc Động Tối | `assets/v3/monsters/v3_mob_giant_spider.png` | `solo_mob_v3_mob_giant_spider` |
+| `boss_white_tiger` | Bạch Hổ Linh Vương | `assets/v3/bosses/v3_boss_white_tiger.png` | `solo_mob_v3_boss_white_tiger` |
+| `lake_crab` | Cua Tinh Đầm Sen | `assets/v3/wildlife/v3_wild_lake_crab.png` | `solo_mob_v3_wild_lake_crab` |
+| `water_wraith` | Thủy Hồn Ánh Trăng | `assets/v3/wildlife/v3_wild_water_wraith.png` | `solo_mob_v3_wild_water_wraith` |
+| `boss_moon_dragon` | Nguyệt Giao Long | `assets/v3/bosses/v3_boss_moon_dragon.png` | `solo_mob_v3_boss_moon_dragon` |
+| `snow_wolf` | Sói Tuyết | `assets/v3/wildlife/v3_wild_snow_wolf.png` | `solo_mob_v3_wild_snow_wolf` |
+| `ice_golem` | Băng Cự Nhân | `assets/v3/monsters/v3_mob_ice_golem.png` | `solo_mob_v3_mob_ice_golem` |
+| `boss_ice_yeti` | Tuyết Quái Vương | `assets/v3/bosses/v3_boss_ice_yeti.png` | `solo_mob_v3_boss_ice_yeti` |
+| `fire_imp` | Hỏa Quỷ Dung Nham | `assets/v3/monsters/v3_mob_fire_imp.png` | `solo_mob_v3_mob_fire_imp` |
+| `skeleton_knight` | Cốt Kỵ Binh | `assets/v3/monsters/v3_mob_skeleton_knight.png` | `solo_mob_v3_mob_skeleton_knight` |
+| `crypt_brute` | Ma Đao Thủ | `assets/v3/monsters/v3_mob_crypt_brute.png` | `solo_mob_v3_mob_crypt_brute` |
+| `boss_demon_lord` | Ma Vương Liệt Diễm | `assets/v3/bosses/v3_boss_demon_lord.png` | `solo_mob_v3_boss_demon_lord` |
+| `golden_guard` | Kim Giáp Thần Binh | `assets/v3/wildlife/v3_wild_golden_guard.png` | `solo_mob_v3_wild_golden_guard` |
+| `boss_golden_dragon` | Cổ Ngữ Thần Long | `assets/v3/bosses/v3_boss_golden_dragon.png` | `solo_mob_v3_boss_golden_dragon` |
+
+*(Ngoài ra toàn bộ `102/102` mục trong `MONSTERS`, `BOSS_THANH_TRUC_XA_VUONG`, `BOSS_NGUYET_GIAO` đều đạt `MISSING=0`.)*
+
+### Bằng chứng kiểm định
+- `npm.cmd run build`: PASS (`65 modules`, `2029.09 KiB / gzip 507.00 KiB`).
+- `node --test scripts/test_battle_rules.mjs scripts/test_open_world_systems.mjs`: `19/19 PASS`.
+- Trình duyệt thật (`http://127.0.0.1:8000/`):
+  - **Console errors: `0`**, **HTTP 404/500: `0`**.
+  - **Trận 1 (`Lợn Rừng`):** hiện đúng sprite `v3_wild_boar`, đánh trả lời câu hỏi + `Chiêu 1` → **`CHIẾN THẮNG`**, về map bình thường.
+  - **Map `Ma Vực`:** `Huyết Ma Hộ Pháp` hiện chiến binh `v3_mob_crypt_brute` sạch, không còn chấm hồng.
+  - **Trận 2 (Boss `Ma Vương Liệt Diễm`):** bấm `Bỏ qua ⏭` intro không treo; hiện đúng sprite `v3_boss_demon_lord`; tung `⚡ Tuyệt kỹ` 3 lần không lỗi; phá Khiên Cổ Ngữ 50% HP (`336/680`); hạ gục Boss về **`0/680 HP` → `CHIẾN THẮNG`** (`3/3` tướng sống, `11/17` đúng, Điểm `1625`, Combo max `3`).
 
 > File ghi chú tiến độ chính thức của dự án (`Phaser 3 + Vite + Howler`). Mỗi khi hoàn thành tính năng hoặc giai đoạn mới, cập nhật thêm vào đây.
 

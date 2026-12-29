@@ -720,9 +720,11 @@ export default class VFX {
 				blend: Phaser.BlendModes.ADD,
 			})
 			if (sp) {
-				await new Promise((r) =>
-					this.scene.tweens.add({ targets: sp, x: tx, duration: 240, ease: 'Cubic.in', onComplete: r })
-				)
+				await new Promise((r) => {
+					let settled = false
+					const done = () => { if (!settled) { settled = true; r() } }
+					this.scene.tweens.add({ targets: sp, x: tx, duration: 240, ease: 'Cubic.in', onComplete: done, onStop: done })
+				})
 			} else {
 				await wait(meta.hitMs)
 			}
@@ -825,6 +827,14 @@ export default class VFX {
 			sp.off('animationcomplete')
 			sp.play(animKey)
 			let last = 0
+			let settled = false
+			const finish = () => {
+				if (settled) return
+				settled = true
+				sp.setVisible(false).stop()
+				this.freeAtlas.push(sp)
+				resolve()
+			}
 			this.scene.tweens.add({
 				targets: sp,
 				x: x1,
@@ -843,11 +853,8 @@ export default class VFX {
 						})
 					}
 				},
-				onComplete: () => {
-					sp.setVisible(false).stop()
-					this.freeAtlas.push(sp)
-					resolve()
-				},
+				onComplete: finish,
+				onStop: finish,
 			})
 		})
 	}
@@ -1197,6 +1204,15 @@ export default class VFX {
 			const delay = i * 32
 			flights.push(
 				new Promise((resolve) => {
+					let settled = false
+					const finish = () => {
+						if (settled) return
+						settled = true
+						this.burst(sw.x, sw.y, 4, { color: col, speed: 240, life: 0.25, size: 1.0 })
+						sw.setVisible(false)
+						this.freeSwords.push(sw)
+						resolve()
+					}
 					this.scene.tweens.add({
 						targets: sw,
 						scaleX: sc,
@@ -1205,6 +1221,7 @@ export default class VFX {
 						duration: 110,
 						delay,
 						ease: 'Back.out',
+						onStop: finish,
 						onComplete: () => {
 							const tgtY = y1 + (Math.random() - 0.5) * 110
 							let last = 0
@@ -1226,12 +1243,8 @@ export default class VFX {
 										})
 									}
 								},
-								onComplete: () => {
-									this.burst(sw.x, sw.y, 4, { color: col, speed: 240, life: 0.25, size: 1.0 })
-									sw.setVisible(false)
-									this.freeSwords.push(sw)
-									resolve()
-								},
+								onComplete: finish,
+								onStop: finish,
 							})
 						},
 					})
@@ -1412,6 +1425,14 @@ export default class VFX {
 			im.setVisible(true).setPosition(x0, y0).setScale(sc).setFlipX(dir < 0).setTint(tint).setAlpha(1)
 			let lastEmit = 0
 			const obj = { k: 0 }
+			let settled = false
+			const finish = () => {
+				if (settled) return
+				settled = true
+				im.setVisible(false)
+				this.freeWaves.push(im)
+				resolve()
+			}
 			this.scene.tweens.add({
 				targets: obj,
 				k: 1,
@@ -1446,11 +1467,8 @@ export default class VFX {
 						}
 					}
 				},
-				onComplete: () => {
-					im.setVisible(false)
-					this.freeWaves.push(im)
-					resolve()
-				},
+				onComplete: finish,
+				onStop: finish,
 			})
 		})
 	}

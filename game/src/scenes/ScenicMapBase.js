@@ -550,13 +550,8 @@ export function spawnScenicPatrol(scene, { zoneKey, monsterId, monsterObj = null
 		if (!battle?.game) return
 		scene.isTransitioning = true
 		const group = [mon, ...groupIds.map((id) => pool.find((m) => m.id === id)).filter(Boolean)]
-		const uiEl = document.getElementById('ui')
-		if (uiEl) uiEl.style.display = ''
-		scene.cameras?.main?.resetFX?.()
 		scene.scene.sleep(scene.scene.key)
-		scene.scene.wake('BattleScene')
-		scene.scene.bringToTop('BattleScene')
-		setTimeout(() => {
+		const finishStart = () => {
 			try {
 				battle.game.startSoloMonster(mon, scene.scene.key, {
 					group,
@@ -565,9 +560,20 @@ export function spawnScenicPatrol(scene, { zoneKey, monsterId, monsterObj = null
 				})
 			} catch (err) {
 				console.error('[ScenicMap] launchBattle error', err)
+			} finally {
+				scene.isTransitioning = false
 			}
-			scene.isTransitioning = false
-		}, 0)
+		}
+		if (battle.runWhenAwake) {
+			battle.runWhenAwake(finishStart)
+		} else {
+			const uiEl = document.getElementById('ui')
+			if (uiEl) uiEl.style.display = ''
+			scene.cameras?.main?.resetFX?.()
+			scene.scene.wake('BattleScene')
+			scene.scene.bringToTop('BattleScene')
+			setTimeout(finishStart, 30)
+		}
 	}
 
 	const texKey = `scenic_mon_${mon.id}`

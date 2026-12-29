@@ -30,14 +30,18 @@ export default class BattleScene extends Phaser.Scene {
 	}
 
 	preload() {
-		for (let i = 0; i < 3; i++) this.load.image(`bg_${i}`, `images/bg/stage_${i}.jpg`)
 		const label = this.add.text(640, 330, 'Đang tải… 0%', { fontSize: '30px', color: '#3a2a10' }).setOrigin(0.5)
 		const bar = this.add.rectangle(340, 380, 1, 14, 0xa32525).setOrigin(0, 0.5)
-		this.load.on('progress', (p) => {
-			label.setText(`Đang tải… ${Math.round(p * 100)}%`)
-			bar.width = 600 * p
+		const onProgress = (p) => {
+			if (label.active) label.setText(`Đang tải… ${Math.round(p * 100)}%`)
+			if (bar.active) bar.width = 600 * p
+		}
+		this.load.on('progress', onProgress)
+		this.load.once('complete', () => {
+			this.load.off('progress', onProgress)
+			label.destroy()
+			bar.destroy()
 		})
-		this.load.once('complete', () => { label.destroy(); bar.destroy() })
 		// Thiếu file nhân vật / vfx => loaderror => bỏ qua, tự vẽ fallback ở create()
 		this.load.on('loaderror', (file) => console.warn(`[assets] tải lỗi ${file.url}, dùng đồ họa fallback`))
 
@@ -56,6 +60,13 @@ export default class BattleScene extends Phaser.Scene {
 		}
 		for (const [mKey, mPath] of Object.entries(SAMPLE_ASSETS.monsters)) {
 			this.load.image(`solo_mob_${mKey}`, mPath)
+		}
+		for (const group of [SAMPLE_ASSETS.v3Monsters, SAMPLE_ASSETS.v3Wildlife, SAMPLE_ASSETS.v3Bosses]) {
+			for (const mPath of Object.values(group || {})) {
+				const stem = mPath.split('/').pop().replace(/\.[^.]+$/, '')
+				const key = `solo_mob_${stem}`
+				if (!this.textures.exists(key)) this.load.image(key, mPath)
+			}
 		}
 		for (const [zKey, aPath] of Object.entries(SAMPLE_ASSETS.arenas)) {
 			this.load.image(`arena_${zKey}`, aPath)
@@ -217,13 +228,44 @@ export default class BattleScene extends Phaser.Scene {
 		}
 	}
 
+	runWhenAwake(fn) {
+		const uiEl = document.getElementById('ui')
+		if (uiEl) uiEl.style.display = ''
+		this.cameras?.main?.resetFX?.()
+		this.cameras?.main?.setAlpha?.(1)
+		if (this.tweens) this.tweens.timeScale = 1
+		if (this.time) this.time.timeScale = 1
+		this.scene.bringToTop('BattleScene')
+
+		let ran = false
+		const exec = () => {
+			if (ran) return
+			ran = true
+			if (this.tweens) this.tweens.timeScale = 1
+			if (this.time) this.time.timeScale = 1
+			try {
+				fn?.()
+			} catch (err) {
+				console.error('[BattleScene] runWhenAwake lỗi:', err)
+			}
+		}
+
+		if (this.scene.isSleeping('BattleScene')) {
+			this.events.once('wake', exec)
+			this.scene.wake('BattleScene')
+			setTimeout(exec, 60)
+		} else {
+			exec()
+		}
+	}
+
 	setArenaZone(zone) {
 		try {
 			this.stageLayers?.setZone(zone || 'truc_lam')
 			if (this.meadowBg) this.meadowBg.setVisible(false)
 			if (this.zoneBackdrop) this.zoneBackdrop.setVisible(false)
 		} catch (err) {
-			console.warn(`[BattleScene] setArenaZone(${zone}) lỗi, dùng nền dự phòng:`, err)
+			console.error(`[BattleScene] setArenaZone(${zone}) lỗi, dùng nền dự phòng:`, err)
 			if (this.zoneBackdrop) this.zoneBackdrop.setVisible(true)
 		}
 	}
@@ -236,7 +278,7 @@ export default class BattleScene extends Phaser.Scene {
 		try {
 			this.stageLayers?.setVisible(visible)
 		} catch (err) {
-			console.warn('[BattleScene] stageLayers.setVisible lỗi, bật nền dự phòng:', err)
+			console.error('[BattleScene] stageLayers.setVisible lỗi, bật nền dự phòng:', err)
 			if (visible && this.zoneBackdrop) this.zoneBackdrop.setVisible(true)
 		}
 		if (!visible) {
@@ -283,18 +325,9 @@ export default class BattleScene extends Phaser.Scene {
 							this.scene.stop(sk)
 						}
 					}
-					const uiEl = document.getElementById('ui')
-					if (uiEl) uiEl.style.display = ''
-					this.cameras?.main?.resetFX?.()
-					this.cameras?.main?.setAlpha?.(1)
-					if (this.scene.isSleeping('BattleScene')) this.scene.wake('BattleScene')
-					this.scene.bringToTop('BattleScene')
-					try {
+					this.runWhenAwake(() => {
 						this.game.startSoloMonster(monster, activeWorld, {})
-					} catch (err) {
-						console.error('[BattleScene] Lỗi vào trận Khiêu Chiến:', err)
-						this.game.backToLobby?.()
-					}
+					})
 				},
 				onReturnMap: (sceneKey, opts) => {
 					document.activeElement?.blur?.()

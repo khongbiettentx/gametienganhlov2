@@ -112,11 +112,12 @@ export default class MaVucScene extends Phaser.Scene {
 
 		// Ấn Khiêu Chiến Huyết Ma Hộ Pháp (kèm chiến binh Ma Vực canh giữ)
 		const trialAura = this.add.ellipse(4745, 520, 62, 22, 0xf43f5e, 0.34).setStrokeStyle(2, 0xfca5a5, 0.9).setBlendMode(Phaser.BlendModes.ADD).setDepth(7)
-		const trialCore = this.add.circle(4745, 496, 12, 0xf43f5e, 0.52).setStrokeStyle(2, 0xfef08a, 0.85).setBlendMode(Phaser.BlendModes.ADD).setDepth(450)
-		this.tweens.add({ targets: [trialAura, trialCore], scale: 1.16, alpha: 0.18, duration: 1050, yoyo: true, repeat: -1 })
+		this.tweens.add({ targets: trialAura, scaleX: 1.16, scaleY: 1.16, alpha: 0.18, duration: 1050, yoyo: true, repeat: -1 })
 		if (this.textures.exists('v3_mob_crypt_brute')) {
 			const guardSpr = this.add.image(4745, 520, 'v3_mob_crypt_brute').setOrigin(0.5, 1).setScale(0.68).setTint(0xff9a9a).setDepth(520)
 			this.tweens.add({ targets: guardSpr, scaleY: 0.71, duration: 1200, yoyo: true, repeat: -1 })
+		} else {
+			console.error('[MaVuc] Thiếu texture v3_mob_crypt_brute cho Huyết Ma Hộ Pháp!')
 		}
 		this.addInteractable({
 			id: 'mv_trial_boss', x: 4745, y: 520, radius: 92, label: '👹 Huyết Ma Hộ Pháp', labelOffset: 108, labelColor: '#fca5a5', ringColor: 0xf43f5e,
@@ -134,12 +135,18 @@ export default class MaVucScene extends Phaser.Scene {
 	}
 
 	openBossChallenge() {
-		const uiEl = document.getElementById('ui')
-		if (uiEl) uiEl.style.display = ''
 		const battle = this.scene.get('BattleScene')
 		this.scene.stop('MaVucScene')
-		this.scene.wake('BattleScene')
-		battle?.game?.ui?.h?.onStart?.('boss_trial', battle.game.ui.heroId || 'hero_1', battle.game.ui.topic || 'all')
+		if (battle?.runWhenAwake) {
+			battle.runWhenAwake(() => {
+				battle.game?.ui?.h?.onStart?.('boss_trial', battle.game.ui.heroId || 'hero_1', battle.game.ui.topic || 'Tất cả')
+			})
+		} else {
+			const uiEl = document.getElementById('ui')
+			if (uiEl) uiEl.style.display = ''
+			this.scene.wake('BattleScene')
+			battle?.game?.ui?.h?.onStart?.('boss_trial', battle.game.ui.heroId || 'hero_1', battle.game.ui.topic || 'Tất cả')
+		}
 	}
 
 	goToTuyetSon() {

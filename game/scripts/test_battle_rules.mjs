@@ -63,7 +63,8 @@ test('all 5 combat zones have 20 monsters including 1 boss with valid HD sprite 
 		const bosses = list.filter((m) => m.isBoss)
 		assert.equal(bosses.length, 1, `${zone} must have exactly 1 boss`)
 		for (const m of list) {
-			assert.ok(typeof (m.hdSprite || m.sprite) === 'string' && (m.hdSprite || m.sprite).startsWith('assets/monsters/'), `${zone}/${m.id} invalid sprite`)
+			const sp = m.hdSprite || m.sprite
+			assert.ok(typeof sp === 'string' && (sp.startsWith('assets/monsters/') || sp.startsWith('assets/v3/')), `${zone}/${m.id} invalid sprite: ${sp}`)
 		}
 	}
 })

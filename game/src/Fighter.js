@@ -64,7 +64,10 @@ export default class Fighter {
 		// Tuyệt đối không dùng pixel sheet quai_v2 trong trận HD
 		this.v2Prefix = null
 		if (this.sprite.anims) this.sprite.anims.stop()
-		const texKey = this.scene.textures.exists(char.id) ? char.id : (this.dir < 0 ? 'hero_1' : 'enemy_1')
+		if (!this.scene.textures.exists(char.id)) {
+			console.error(`[Fighter] Thiếu texture "${char.id}" cho "${char.name}" (path=${char.hdSprite || char.sprite || 'none'})`)
+		}
+		const texKey = this.scene.textures.exists(char.id) ? char.id : (this.dir < 0 ? 'hero_1' : char.id)
 		this.sprite.setTexture(texKey).setOrigin(0.5, 1).setAlpha(1).setAngle(0).clearTint().setDepth(Math.round(this.feetY / 10))
 		const targetH = char.isBoss ? 172 : 120
 		this.baseScale = targetH / Math.max(1, this.sprite.height)
@@ -127,40 +130,11 @@ export default class Fighter {
 		if (this.shieldGlow) this.shieldGlow.setVisible(Boolean(on && this.sprite.visible))
 	}
 
-	setEquipVisual({ auraColor = null, layers = null } = {}) {
+	setEquipVisual({ auraColor = null } = {}) {
 		this.equipTint = null
 		this.sprite.clearTint()
 		if (this.turnRing && auraColor) this.turnRing.setStrokeStyle(2.8, auraColor, 0.98)
 		this._clearEquipSprites()
-		if (!layers || this.dir >= 0) return
-		const defs = [
-			{ slot: 'canh', dx: 18, dy: -82, scale: 0.9, depthOff: -1 },
-			{ slot: 'mu', dx: 0, dy: -124, scale: 0.56, depthOff: 1 },
-			{ slot: 'vu_khi', dx: -38, dy: -56, scale: 0.72, depthOff: 1, angle: -24 },
-			{ slot: 'ao', dx: 28, dy: -46, scale: 0.56, depthOff: 1 },
-		]
-		this._eqLayers = []
-		for (const d of defs) {
-			const it = layers[d.slot]
-			if (!it?.icon) continue
-			const key = `eq_ico_${it.id}`
-			const addSpr = () => {
-				if (!this.scene?.sys || !this.scene.textures.exists(key)) return
-				const sp = this.scene.add.image(this.sprite.x + d.dx, this.sprite.y + d.dy, key)
-					.setScale(d.scale)
-					.setAngle(d.angle || 0)
-					.setDepth(this.sprite.depth + d.depthOff)
-					.setVisible(this.sprite.visible)
-				this._eqLayers.push({ sp, ...d })
-			}
-			if (this.scene.textures.exists(key)) {
-				addSpr()
-			} else if (this.scene.load) {
-				this.scene.load.image(key, it.icon)
-				this.scene.load.once('complete', addSpr)
-				if (!this.scene.load.isLoading()) this.scene.load.start()
-			}
-		}
 	}
 
 	_clearEquipSprites() {
@@ -187,7 +161,18 @@ export default class Fighter {
 
 	// ---------- tiện ích ----------
 	tw(targets, props, duration, ease = 'Linear') {
-		return new Promise((res) => this.scene.tweens.add({ targets, ...props, duration, ease, onComplete: res }))
+		return new Promise((res) => {
+			let settled = false
+			let timer = null
+			const done = () => {
+				if (settled) return
+				settled = true
+				if (timer?.remove) timer.remove()
+				res()
+			}
+			timer = this.scene.time?.delayedCall(Math.max(1500, duration * 3), done)
+			this.scene.tweens.add({ targets, ...props, duration, ease, onComplete: done, onStop: done })
+		})
 	}
 	wait(ms) {
 		return new Promise((res) => this.scene.time.delayedCall(ms, res))
@@ -256,6 +241,15 @@ export default class Fighter {
 		const r1 = Phaser.Math.DegToRad(to.a)
 		const end = { x: to.x + Math.sin(r1) * half, y: to.y - Math.cos(r1) * half }
 		return new Promise((res) => {
+			let settled = false
+			let timer = null
+			const done = () => {
+				if (settled) return
+				settled = true
+				if (timer?.remove) timer.remove()
+				res()
+			}
+			timer = this.scene.time?.delayedCall(Math.max(1500, duration * 3), done)
 			this.scene.tweens.addCounter({
 				from: 0, to: 1, duration, ease,
 				onUpdate: (tw) => {
@@ -267,7 +261,8 @@ export default class Fighter {
 					const cy = from.y + (end.y - from.y) * t - lift * 4 * t * (1 - t)
 					s.setAngle(ang).setPosition(cx - Math.sin(r) * half, cy + Math.cos(r) * half)
 				},
-				onComplete: res,
+				onComplete: done,
+				onStop: done,
 			})
 		})
 	}
@@ -401,6 +396,15 @@ export default class Fighter {
 
 		let lastGhost = 0
 		await new Promise((resolve) => {
+			let settled = false
+			let timer = null
+			const done = () => {
+				if (settled) return
+				settled = true
+				if (timer?.remove) timer.remove()
+				resolve()
+			}
+			timer = this.scene.time?.delayedCall(Math.max(1500, dashDur * 3), done)
 			this.scene.tweens.add({
 				targets: s,
 				x: targetDashX,
@@ -415,7 +419,8 @@ export default class Fighter {
 						this.vfx.afterimage(s, moveTint, crit || parry ? 0.64 : 0.45, 220)
 					}
 				},
-				onComplete: resolve,
+				onComplete: done,
+				onStop: done,
 			})
 		})
 		if (this.actionId !== token) return

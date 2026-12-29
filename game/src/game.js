@@ -2,7 +2,7 @@
 import audio from './audio'
 import { speak } from './speech'
 import { VOCAB, parseCustom, loadCustom, saveCustom } from './vocab'
-import { HEROES, ENEMIES, TRIAL_BOSS } from './characters'
+import { HEROES, ENEMIES, TRIAL_BOSS, hexToInt } from './characters'
 import { MONSTERS_BY_ZONE } from './data/monsters'
 import { ITEMS as CATALOG_ITEMS } from './data/items'
 import { SPIRIT_CONFIG, SKILL_MULTS, TU_COSTS } from './balance'
@@ -70,6 +70,7 @@ export default class Game {
 		this.lastEnemyDmg = 0
 		this.bossSkillIdx = 0
 		this.battleSpeed = 1
+		this.actionLock = false
 		this.pendingShieldBreak = false
 		this.lastResultLoot = []
 		this.pendingLevelUp = null
@@ -152,6 +153,10 @@ export default class Game {
 	// ----- bắt đầu / chơi lại -----
 	start(level, heroId = this.heroData.id, topic = this.topic || 'Tất cả') {
 		this.cancelRun()
+		this.state = 'starting'
+		this.actionLock = false
+		if (this.scene?.tweens) this.scene.tweens.timeScale = 1
+		if (this.scene?.time) this.scene.time.timeScale = 1
 		this.scene?.cameras?.main?.resetFX?.()
 		if (level === 'revenge') {
 			this.revengeWords = storage.getWrongList()
@@ -162,7 +167,7 @@ export default class Game {
 			}
 		}
 		this.level = level
-		this.topic = topic
+		this.topic = !topic || topic === 'all' ? 'Tất cả' : topic
 		const chosen = HEROES.find((h) => h.id === heroId) || HEROES[0]
 		this.heroData = chosen
 		this.stageIndex = 0
@@ -271,12 +276,12 @@ export default class Game {
 				try {
 					f.setCharacter(hData)
 				} catch (err) {
-					console.warn(`[Game] setCharacter lỗi cho hero ${hData?.id}:`, err)
+					console.error(`[Game] setCharacter lỗi cho hero ${hData?.id}:`, err)
 				}
 				try {
 					f.setEquipVisual?.({ ...eqVis, layers: equipment.getHeroEquipVisualLayers(hData.id) })
 				} catch (err) {
-					console.warn(`[Game] setEquipVisual lỗi cho hero ${hData?.id}:`, err)
+					console.error(`[Game] setEquipVisual lỗi cho hero ${hData?.id}:`, err)
 				}
 				f.setUnitHp?.(u.hp, u.maxHp)
 				f.setVisible(true)
@@ -344,8 +349,8 @@ export default class Game {
 				try {
 					f.setCharacter(mData)
 				} catch (err) {
-					console.warn(`[Game] setCharacter lỗi cho ${mData?.id}, fallback enemy_1:`, err)
-					f.setCharacter({ ...mData, id: 'enemy_1', soloSprite: false })
+					console.error(`[Game] setCharacter lỗi cho ${mData?.id}:`, err)
+					throw err
 				}
 				f.setUnitHp?.(u.hp, u.maxHp)
 				f.setShielded?.(false)
@@ -368,13 +373,21 @@ export default class Game {
 		this.ui.setTeamCounts?.(hAlive, hTot, eAlive, eTot)
 	}
 
-	// Trận đấu luôn dùng tranh anime HD (tuyệt đối KHÔNG lẫn sprite pixel 64x64 từ map)
+	// Trận đấu dùng texture riêng của từng quái/Boss (TUYỆT ĐỐI không fallback âm thầm về enemy_1)
 	toBattleMonster(m, zoneKey) {
 		const isBoss = Boolean(m.isBoss)
 		const hdPath = m.hdSprite || m.sprite || ''
 		const baseName = hdPath.split('/').pop().replace(/\.[^.]+$/, '')
 		const preKey = `solo_mob_${baseName}`
-		const texKey = this.scene.textures.exists(preKey) ? preKey : 'enemy_1'
+		let texKey = preKey
+		if (this.scene.textures.exists(preKey)) {
+			texKey = preKey
+		} else if (m.id && this.scene.textures.exists(m.id)) {
+			texKey = m.id
+		} else {
+			console.error(`[BattleTexture] Thiếu texture cho quái "${m.name}" (id=${m.id}, expected=${preKey}, path=${hdPath})`)
+			texKey = preKey
+		}
 		const elem = m.element || 'Kiếm'
 		const fxProfile = m.fxProfile || (elem === 'Hỏa' ? 'fire' : elem === 'Băng' || zoneKey === 'tuyet_son' ? 'ice' : elem === 'Lôi' ? 'lightning' : elem === 'Độc' || zoneKey === 'truc_lam' ? 'poison' : 'shadow')
 		const fxMap = {
@@ -403,7 +416,7 @@ export default class Game {
 			attack: m.attack,
 			speed: m.speed || 90,
 			isBoss,
-			soloSprite: texKey === preKey,
+			soloSprite: true,
 			skillName: m.skillName || 'Yêu Khí Kích',
 			vfxColor: fcfg.color,
 			skills: [
@@ -457,6 +470,17 @@ export default class Game {
 	}
 
 	async stepNextTurn() {
+		if (this.state === 'ended') return
+		try {
+			await this._stepNextTurnInner()
+		} catch (err) {
+			console.error('[Combat] stepNextTurn lỗi:', err)
+			this.actionLock = false
+			if (this.state !== 'ended') this.state = 'question'
+		}
+	}
+
+	async _stepNextTurnInner() {
 		if (this.state === 'ended') return
 		this.syncTeamHudCounts()
 		const aliveEnemies = (this.enemies || []).filter((e) => e.alive)
@@ -764,6 +788,13 @@ export default class Game {
 			const zonePool = getZoneVocab(this.currentZone)
 			const basePool = this.words?.length >= 4 ? this.words : zonePool
 			this.deck = leitner.buildDeck(zonePool, basePool, 24)
+			if (this.deck.length === 0) {
+				this.deck = shuffle([...allWords()])
+			}
+			if (this.deck.length === 0) {
+				console.error('[Combat] Ngân hàng từ vựng rỗng! Không thể sinh câu hỏi.')
+				return
+			}
 		}
 		const word = this.deck.pop()
 		const en2vi = Math.random() < 0.7
@@ -809,6 +840,7 @@ export default class Game {
 		this.limit = listen ? base + 5 : base
 		this.t = this.limit
 		this.ui.setTimer(this.t, this.limit)
+		this.ui.setQuizPromptVisible?.(true)
 		this.state = 'question'
 		if (listen) speak(this.q.audioText, true)
 	}
@@ -832,8 +864,26 @@ export default class Game {
 
 	// ----- xử lý trả lời (Combat liên tục nhịp độ cao — không khóa lâu giữa các câu) -----
 	async answer(idx) {
-		if (this.state !== 'question' || idx >= this.q.options.length) return
+		if (this.state !== 'question' || !this.q || idx >= this.q.options.length) return
 		this.state = 'resolving'
+		this.actionLock = true
+		try {
+			await this._answerInner(idx)
+		} catch (err) {
+			console.error('[Combat] answer lỗi:', err)
+			this.pendingBasic = false
+			this.pendingShieldBreak = false
+			this.ui.setQuizPromptVisible?.(false)
+			if (this.state !== 'ended') {
+				this.state = 'question'
+				this.stepNextTurn()
+			}
+		} finally {
+			this.actionLock = false
+		}
+	}
+
+	async _answerInner(idx) {
 		const run = this.run
 		const q = this.q
 		const elapsed = this.limit - Math.max(0, this.t)
@@ -1144,6 +1194,9 @@ export default class Game {
 
 	fleeBattle() {
 		this.autoMode = false
+		this.actionLock = false
+		this.pendingBasic = false
+		this.pendingShieldBreak = false
 		this.cancelRun()
 		this.state = 'ended'
 		if (this.level === 'solo_monster' && this.returnSceneKey) {
@@ -1158,6 +1211,19 @@ export default class Game {
 
 	async triggerSpiritAction(actionId) {
 		if (this.state !== 'question' || this.pendingBasic || this.pendingShieldBreak || this.actionLock) return
+		try {
+			await this._triggerSpiritActionInner(actionId)
+		} catch (err) {
+			console.error(`[Combat] triggerSpiritAction(${actionId}) lỗi:`, err)
+			this.actionLock = false
+			if (this.state === 'resolving') {
+				this.state = 'question'
+				this.stepNextTurn()
+			}
+		}
+	}
+
+	async _triggerSpiritActionInner(actionId) {
 		const unit = this.activeUnit?.side === 'hero' ? this.activeUnit : this.party?.[0]
 		const target = this.enemies?.[this.selectedEnemyIdx]?.alive ? this.enemies[this.selectedEnemyIdx] : (this.enemies || []).find((e) => e.alive)
 		if (!unit || !target) return
@@ -1256,6 +1322,19 @@ export default class Game {
 
 	async triggerUltimate() {
 		if (this.state !== 'question' || this.rage < 100 || this.actionLock) return
+		try {
+			await this._triggerUltimateInner()
+		} catch (err) {
+			console.error('[Combat] triggerUltimate lỗi:', err)
+			this.actionLock = false
+			if (this.state === 'resolving') {
+				this.state = 'question'
+				this.stepNextTurn()
+			}
+		}
+	}
+
+	async _triggerUltimateInner() {
 		const unit = this.activeUnit?.side === 'hero' ? this.activeUnit : this.party?.[0]
 		const target = this.enemies?.[this.selectedEnemyIdx]?.alive ? this.enemies[this.selectedEnemyIdx] : (this.enemies || []).find((e) => e.alive)
 		if (!unit || !target) return
@@ -1272,7 +1351,7 @@ export default class Game {
 		this.ui.setCombatCue('⚡ TUYỆT KỸ VÕ HỌC!', 'parry')
 
 		audio.ult()
-		vfx.critFlash(unit.data.vfxColor)
+		vfx.critSlashFlash(hexToInt(unit.data.vfxColor))
 		const skill = unit.data.ultimate || unit.data.skills?.[unit.data.skills.length - 1]
 		const calc = computeDamage({
 			atk: unit.atk,
@@ -1332,6 +1411,9 @@ export default class Game {
 
 	async end(win) {
 		this.state = 'ended'
+		this.actionLock = false
+		this.pendingBasic = false
+		this.pendingShieldBreak = false
 		const run = this.run
 		this.ui.setCombatCue('')
 		let note = this.level === 'endless' ? `♾ Đúng ${this.correctCount} câu · Kỷ lục ${best('endless', this.correctCount)} · ` : ''

@@ -103,10 +103,13 @@ const TRUC_LAM_V2_NAMES = [
 
 const TRUC_LAM_HD_SPRITES = {
 	2: 'assets/monsters/tl_mob_soi_truc.png',
+	3: 'assets/v3/wildlife/v3_wild_boar.png',
 	4: 'assets/monsters/bamboo_snake.png',
 	5: 'assets/monsters/tl_mob_nhen_doc.png',
 	7: 'assets/monsters/carnivorous_plant.png',
 	8: 'assets/monsters/tl_mob_moc_linh.png',
+	9: 'assets/v3/monsters/v3_mob_bandit.png',
+	16: 'assets/v3/wildlife/v3_wild_lake_crab.png',
 };
 
 const AI_PATTERNS = ['melee', 'ranged', 'healer', 'tank'];
@@ -378,7 +381,7 @@ export const V3_VIDEO_ROSTER = {
 	fire_imp: mkV3Mob({ id: 'v3_mob_fire_imp', name: 'Hỏa Quỷ Dung Nham', zone: 'ma_vuc', zoneName: 'Ma Vực', element: 'Hỏa', hp: 240, atk: 27, speed: 112, sprite: 'assets/v3/monsters/v3_mob_fire_imp.png', fxProfile: 'fire', expReward: 152, stoneReward: 98 }),
 	skeleton_knight: mkV3Mob({ id: 'v3_mob_skeleton_knight', name: 'Cốt Kỵ Binh', zone: 'ma_vuc', zoneName: 'Ma Vực', element: 'Độc', hp: 265, atk: 29, speed: 98, sprite: 'assets/v3/monsters/v3_mob_skeleton_knight.png', fxProfile: 'shadow', expReward: 168, stoneReward: 108 }),
 	crypt_brute: mkV3Mob({ id: 'v3_mob_crypt_brute', name: 'Ma Đao Thủ', zone: 'ma_vuc', zoneName: 'Ma Vực', element: 'Hỏa', hp: 290, atk: 31, speed: 92, sprite: 'assets/v3/monsters/v3_mob_crypt_brute.png', fxProfile: 'shadow', expReward: 185, stoneReward: 120 }),
-	boss_demon_lord: mkV3Mob({ id: 'v3_boss_demon_lord', name: 'Ma Vương Liệt Diễm', zone: 'ma_vuc', zoneName: 'Ma Vực', element: 'Hỏa', tier: 5, isBoss: true, hp: 920, atk: 44, speed: 112, sprite: 'assets/v3/bosses/v3_boss_demon_lord.png', fxProfile: 'fire', role: 'Boss Ma Điện', specialSkill: 'Liệt Diễm Ma Kiếm', expReward: 540, stoneReward: 360 }),
+	boss_demon_lord: mkV3Mob({ id: 'v3_boss_demon_lord', name: 'Ma Vương Liệt Diễm', zone: 'ma_vuc', zoneName: 'Ma Vực', element: 'Hỏa', tier: 5, isBoss: true, hp: 680, atk: 32, speed: 112, sprite: 'assets/v3/bosses/v3_boss_demon_lord.png', fxProfile: 'fire', role: 'Boss Ma Điện', specialSkill: 'Liệt Diễm Ma Kiếm', expReward: 540, stoneReward: 360 }),
 	// Thần Giới
 	golden_guard: mkV3Mob({ id: 'v3_golden_guard', name: 'Kim Giáp Thần Binh', zone: 'thien_gioi', zoneName: 'Thần Giới', element: 'Lôi', hp: 315, atk: 34, speed: 108, sprite: 'assets/v3/wildlife/v3_wild_golden_guard.png', fxProfile: 'lightning', expReward: 210, stoneReward: 140 }),
 	boss_golden_dragon: mkV3Mob({ id: 'v3_boss_golden_dragon', name: 'Cổ Ngữ Thần Long', zone: 'thien_gioi', zoneName: 'Thần Giới', element: 'Kiếm', tier: 5, isBoss: true, hp: 1120, atk: 50, speed: 118, sprite: 'assets/v3/bosses/v3_boss_golden_dragon.png', fxProfile: 'lightning', role: 'Boss Thiên Cung', specialSkill: 'Thiên Lôi Long Ngâm', expReward: 720, stoneReward: 480 }),
