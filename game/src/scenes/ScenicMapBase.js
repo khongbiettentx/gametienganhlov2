@@ -19,6 +19,8 @@ import { playZoneIntroCutscene } from '../ui/cutscenes.js'
 import { openNpcDialogue } from '../ui/npcDialogue.js'
 import { isAnyDomModalOpen, wasModalClosedRecently } from '../ui/modalManager.js'
 import { GAME_W } from '../config.js'
+import { parseWalkMask, isPointWalkable, slideMoveWithMask, findNearestWalkable } from './walkMask.js'
+import { attachWalkMaskEditor, loadWalkMaskOverride } from './walkMaskEditor.js'
 
 export const HERO_SCENIC_SCALE = 1.18
 export const NPC_SCENIC_SCALE = 0.62
@@ -42,6 +44,15 @@ export function preloadScenicCommons(
 ) {
 	if (mapKey && mapPath && !scene.textures.exists(mapKey)) {
 		scene.load.image(mapKey, mapPath)
+	}
+	// Tự động nạp Walkable Mask khớp với mapKey (M8)
+	const v3Entry = Object.entries(SAMPLE_ASSETS.scenicV3 || {}).find(([, cfg]) => cfg.key === mapKey || cfg.path === mapPath)
+	if (v3Entry) {
+		const [maskZone, cfg] = v3Entry
+		const cacheKey = `walkmask_${maskZone}`
+		if (cfg.walkmask && !scene.cache.json.exists(cacheKey)) {
+			scene.load.json(cacheKey, cfg.walkmask)
+		}
 	}
 	preloadHeroSpritesheets(scene)
 
@@ -155,9 +166,13 @@ export function createScenicWorld(scene, cfg) {
 	// 1. Nền bản đồ cảnh quan liền mạch 4 tiểu khu (1 draw call duy nhất → 60 FPS tuyệt đối!)
 	scene.add.image(0, 0, mapKey).setOrigin(0, 0).setDisplaySize(worldW, worldH).setDepth(0)
 
-	// 2. Quầng sáng radial mượt cho đèn lồng / lửa trại / cổ ngữ
+	// 2. Quầng sáng radial mượt nhấp nháy nhẹ cho đèn lồng / lửa trại / cổ ngữ (M8)
 	for (const gl of glows) {
-		addWarmGlow(scene, gl.x, gl.y, gl.r ?? 64, gl.color ?? 0xffc86b, gl.alpha ?? 0.24)
+		const gObj = addWarmGlow(scene, gl.x, gl.y, gl.r ?? 64, gl.color ?? 0xffc86b, gl.alpha ?? 0.24)
+		if (gObj && typeof gObj.setAlpha === 'function') {
+			const baseA = gl.alpha ?? 0.24
+			scene.tweens.add({ targets: gObj, alpha: { from: baseA * 0.72, to: baseA * 1.18 }, duration: 1100 + ((gl.x * 3) % 700), yoyo: true, repeat: -1, ease: 'Sine.inOut' })
+		}
 	}
 
 	// 3. Vòng bọt nước động tại chân thác nước
@@ -198,52 +213,67 @@ export function createScenicWorld(scene, cfg) {
 		}
 	}
 
-	// 5. Nhân vật chính + nhãn + camera bám gọn đúng kích thước panorama
+	// 5. Walkable Mask (M8) + Nhân vật chính + bóng tiếp xúc đậm + nhãn + camera
+	const maskZoneKey = zoneKey === 'tang_kinh_cac' ? 'ho_nguyet' : zoneKey
+	const cacheMaskKey = `walkmask_${maskZoneKey}`
+	const rawMask = loadWalkMaskOverride(maskZoneKey) || scene.cache.json.get(cacheMaskKey)
+	scene.walkMask = rawMask ? parseWalkMask(rawMask) : null
+	const safeStart = scene.walkMask ? findNearestWalkable(scene.walkMask, spawnX, spawnY, 12, 12, 8) : { x: spawnX, y: spawnY }
+
 	const avatar = resolveHeroAvatar(scene)
 	scene.avatarCfg = avatar
 	const activeHero = HEROES.find((h) => h.id === getActiveHeroId(scene)) || HEROES[0]
-	scene.playerShadow = addContactShadow(scene, spawnX, spawnY + 2, 30, 10, Math.max(4, spawnY - 2))
-	scene.player = scene.add.sprite(spawnX, spawnY, avatar.key, 0).setOrigin(0.5, 1).setScale(HERO_SCENIC_SCALE).setDepth(spawnY)
+	scene.playerShadow = addContactShadow(scene, safeStart.x + 3, safeStart.y + 2, 32, 11, Math.max(4, safeStart.y - 2))
+	scene.playerShadow.setAlpha(0.72)
+	scene.player = scene.add.sprite(safeStart.x, safeStart.y, avatar.key, 0).setOrigin(0.5, 1).setScale(HERO_SCENIC_SCALE).setDepth(safeStart.y)
 	applyHeroVisualEquipment(scene, scene.player)
 	if (avatar.anims?.idle?.key && scene.anims.exists(avatar.anims.idle.key)) {
 		scene.player.play(avatar.anims.idle.key)
 	}
 	scene.playerLabel = scene.add
-		.text(spawnX, spawnY + 6, activeHero.name, {
+		.text(safeStart.x, safeStart.y + 6, activeHero.name, {
 			font: 'bold 12px "Noto Serif", serif',
 			color: '#9ee7ff',
 			backgroundColor: 'rgba(15,23,42,0.8)',
 			padding: { x: 6, y: 2 },
 		})
 		.setOrigin(0.5, 0)
-		.setDepth(Math.max(12, spawnY + 12))
+		.setDepth(Math.max(12, safeStart.y + 12))
 
 	scene.cameras.main.setBounds(0, 0, worldW, worldH).startFollow(scene.player, true, 0.14, 0.14)
-	scene.cameras.main.centerOn(spawnX, spawnY)
+	scene.cameras.main.centerOn(safeStart.x, safeStart.y)
 
-	// 6. Va chạm: solidRects + waterRects (chừa bridgeRects & cho Ngự Kiếm [F] bay qua!)
-	const pad = { hw: 14, hh: 9 }
+	// 6. Va chạm cứng bằng Walkable Mask (áp dụng cả khi chạy Shift lẫn Ngự Kiếm [F]!) + trượt mép mượt
+	const pad = { hw: 12, hh: 8 }
 	scene.overlapsCollider = (x, y) => {
+		if (scene.walkMask) {
+			return !isPointWalkable(scene.walkMask, x, y, pad.hw, pad.hh)
+		}
 		if (x < 32 || x > worldW - 32 || y < 56 || y > worldH - 22) return true
-		const flying = Boolean(scene.isFlyingSword)
-		if (!flying) {
-			for (const r of solidRects) {
-				if (x + pad.hw > r.x && x - pad.hw < r.x + r.w && y + pad.hh > r.y && y - pad.hh < r.y + r.h) return true
-			}
-			const onBridge = bridgeRects.some((b) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h)
-			if (!onBridge) {
-				for (const w of waterRects) {
-					if (x + pad.hw > w.x && x - pad.hw < w.x + w.w && y + pad.hh > w.y && y - pad.hh < w.y + w.h) return true
-				}
+		for (const r of solidRects) {
+			if (x + pad.hw > r.x && x - pad.hw < r.x + r.w && y + pad.hh > r.y && y - pad.hh < r.y + r.h) return true
+		}
+		const onBridge = bridgeRects.some((b) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h)
+		if (!onBridge) {
+			for (const w of waterRects) {
+				if (x + pad.hw > w.x && x - pad.hw < w.x + w.w && y + pad.hh > w.y && y - pad.hh < w.y + w.h) return true
 			}
 		}
 		return false
 	}
 
 	scene.moveWithCollision = (dx, dy) => {
+		if (scene.walkMask) {
+			const res = slideMoveWithMask(scene.walkMask, scene.player.x, scene.player.y, dx, dy, pad.hw, pad.hh)
+			scene.player.x = res.x
+			scene.player.y = res.y
+			return
+		}
 		if (dx !== 0 && !scene.overlapsCollider(scene.player.x + dx, scene.player.y)) scene.player.x += dx
 		if (dy !== 0 && !scene.overlapsCollider(scene.player.x, scene.player.y + dy)) scene.player.y += dy
 	}
+
+	attachWalkMaskEditor(scene, maskZoneKey, cacheMaskKey)
 
 	// 7. Helper đăng ký tương tác gọn nhẹ
 	scene.addInteractable = (it) => {

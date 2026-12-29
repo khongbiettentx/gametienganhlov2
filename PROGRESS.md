@@ -1,10 +1,28 @@
 # Tiến độ Phát triển Game: Kiếm Khách Chuyển Sinh – Bí Mật Cổ Ngữ
 
-- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K (`a6ff1e4`, `d45b801`), Polish World (`aa7eeb1`), UI Overhaul 5 màn hình (`ff3b515`), Cleanup (`963ca1d`), Nâng cấp 6/6 vùng (`aaa27b8`..`2625696`), Grand Architecture (`06665e3`), 4 Quy luật Bố cục Khế Linh Đạo (`3a23975`), Sửa 6 lỗi hiển thị & va chạm (`a93ee02`), 7 nâng cấp gameplay & thế giới sống (`5fe3ea3`), Sửa màn hình đen `Khiêu Chiến` & cụm làng/phố (`523bfee`), Đồ họa indie atmospheric & 4 nhà Flow mới (`0cd7393`), Trọn bộ 10 hệ thống thế giới mở (`ce5793f`), Phủ kín 10 hệ thống thế giới mở cho 6/6 vùng (`1f49d0f`), 20 PNG mở rộng & lấp kín 2 cụm Đông cho 6/6 vùng (`79ee21d`), Trúc Lâm `Bí Mật Sau Rừng Trúc` (`0065474`), Đợt 3: `Hồ Nguyệt – Bí mật dưới mặt nước` (`3bed6a0`), VFX kép cho `Hồ Nguyệt` & Boss `Nguyệt Giao` (`270303b`), Nền hữu cơ Trúc Lâm (`1d6f1c1`), Nền hữu cơ 6 vùng (`5702235`), `Scenic Map v2` (`0a4d962`), `Scenic Map v3` (`7efd185`), Cleanup (`acf6b69`), M1–M2 (`f6f8640`), M3–M4 Pilot (`9f511fc`), Batch `Kiếm Khách` + `Đạo Sĩ` (`55a2b6c`), M5–M6 (`92e57b3`), **M7 (Làng sống 15–21 NPC/vùng, 13–17 ngoại hình riêng/vùng, xóa sạch lỗi lặp đệ tử Sơn Môn, thú nuôi `Shiba/Cáo/Mèo/Hạc`, khói bếp/lò rèn, cờ bay, chuẩn chiều cao 3/4 `76px`, camera culling chặt chẽ, chỉnh gọn `#quiz` CEFR dài, kiểm định 5/7 vùng `0` lỗi)**
-- `DANG_LAM_DO:` Chuyển sang M8 (Walkable Mask chính xác từng ô cho cả 7 panorama + công cụ tô `[F2]` + trượt mép mượt)
-- `BUOC_TIEP_THEO:` M8 (Walkable Mask 7 panorama + `[F2]` Live Brush Editor + Ngự Kiếm tuân thủ va chạm) → M9 (FPS HUD & tối ưu `<= 50 ms`)
-- `ASSET_MOI:` `game/src/scenes/ScenicMapBase.js` (`UNIFIED_NPC_HEIGHT = 76`, `registerCullable`, `spawnVillagePet`, `spawnAmbientSmoke`, `spawnAmbientBanner`), 7 scene làng sống, `game/scripts/test_living_villages.mjs`, chỉnh wrap `#quiz` trong `game/src/ui/styles.js`
+- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K (`a6ff1e4`, `d45b801`), Polish World (`aa7eeb1`), UI Overhaul 5 màn hình (`ff3b515`), Cleanup (`963ca1d`), Nâng cấp 6/6 vùng (`aaa27b8`..`2625696`), Grand Architecture (`06665e3`), 4 Quy luật Bố cục Khế Linh Đạo (`3a23975`), Sửa 6 lỗi hiển thị & va chạm (`a93ee02`), 7 nâng cấp gameplay & thế giới sống (`5fe3ea3`), Sửa màn hình đen `Khiêu Chiến` & cụm làng/phố (`523bfee`), Đồ họa indie atmospheric & 4 nhà Flow mới (`0cd7393`), Trọn bộ 10 hệ thống thế giới mở (`ce5793f`), Phủ kín 10 hệ thống thế giới mở cho 6/6 vùng (`1f49d0f`), 20 PNG mở rộng & lấp kín 2 cụm Đông cho 6/6 vùng (`79ee21d`), Trúc Lâm `Bí Mật Sau Rừng Trúc` (`0065474`), Đợt 3: `Hồ Nguyệt – Bí mật dưới mặt nước` (`3bed6a0`), VFX kép cho `Hồ Nguyệt` & Boss `Nguyệt Giao` (`270303b`), Nền hữu cơ Trúc Lâm (`1d6f1c1`), Nền hữu cơ 6 vùng (`5702235`), `Scenic Map v2` (`0a4d962`), `Scenic Map v3` (`7efd185`), Cleanup (`acf6b69`), M1–M2 (`f6f8640`), M3–M4 Pilot (`9f511fc`), Batch `Kiếm Khách` + `Đạo Sĩ` (`55a2b6c`), M5–M6 (`92e57b3`), M7 (`374df79`), **M8 (Walkable Mask `32×32` `182×27` cho cả 7 panorama, chặn cứng sông/vực/dung nham/mây/tường nhà kể cả `Shift` & `Ngự Kiếm [F]`, trượt mép mượt sub-step `6px`, công cụ tô `[F2]` kèm Hoàn tác/Lưu nháp/Xuất JSON/Reset gốc, `18/18` unit test PASS, kiểm định live `Làng Khởi Đầu` & `Ma Vực` `0` lỗi)**
+- `DANG_LAM_DO:` Chuyển sang chặng cuối **M9** (FPS HUD & kiểm toán hiệu năng `~60 FPS`, khung dài nhất `<= 50 ms` trên cả 7 vùng)
+- `BUOC_TIEP_THEO:` M9 (bật FPS/ms HUD, kiểm tra cấp phát trong `update()`, làm tròn pixel camera, đo thực tế từng vùng trên trình duyệt) → Nghiệm thu tổng kết `/goal`
+- `ASSET_MOI:` `game/public/assets/maps/scenic_v3/walkmask_{lang_khoi_dau,son_mon,truc_lam,ho_nguyet,tuyet_son,ma_vuc,thien_gioi}.json`, `game/src/scenes/walkMask.js`, `game/src/scenes/walkMaskEditor.js`, `game/scripts/generate_walkmasks.py`, `game/scripts/test_walkmask.mjs`
 - `TON_DONG:` Xem `CAN_VE.md` (Đợt 11: 2 tướng + 13 quái + 7 Boss chờ mở lại quota/CAPTCHA)
+
+---
+
+## 0D. Nâng cấp Toàn diện — Mục 8 (Walkable Mask 7 panorama & `[F2]` Editor — Hoàn thành)
+- **Dữ liệu mặt nạ `32×32 px` (`182×27`, `game/scripts/generate_walkmasks.py`):** Phân tích HSV/texture trực tiếp từ 7 panorama `4800×715` kết hợp khóa cứng vùng nguy hiểm (sông/hồ, vực sâu, dung nham, biển mây, mái nhà, chuồng gà, chuồng yak) và mở chính xác từng mặt cầu (`missing_anchors = []` trên cả 7/7 map):
+  - `lang_khoi_dau`: `67.3%` đi được / `32.7%` bị chặn.
+  - `son_mon`: `75.8%` đi được / `24.2%` bị chặn.
+  - `truc_lam`: `67.0%` đi được / `33.0%` bị chặn.
+  - `ho_nguyet`: `30.8%` đi được / `69.2%` bị chặn.
+  - `tuyet_son`: `52.3%` đi được / `47.7%` bị chặn.
+  - `ma_vuc`: `48.0%` đi được / `52.0%` bị chặn.
+  - `thien_gioi`: `61.0%` đi được / `39.0%` bị chặn.
+- **Va chạm & trượt mép mượt (`game/src/scenes/walkMask.js` + `ScenicMapBase.js`):**
+  - Chặn cứng tuyệt đối cả khi đi thường, giữ **`Shift` chạy nhanh** lẫn bật **`Ngự Kiếm [F]`**.
+  - Chia sub-step `6 px` chống xuyên lan can mỏng + trượt mượt X/Y & corner-nudge dọc mép cầu/vách.
+  - Bóng tiếp xúc đậm `alpha=0.72` lệch dưới-phải + quầng sáng đèn/lửa nhấp nháy tự nhiên.
+- **Chế độ Debug & tô trực tiếp **`[F2]`** (`game/src/scenes/walkMaskEditor.js`):** Phủ lưới bán trong suốt **xanh lá** (đi được) / **đỏ** (bị chặn), giữ chuột trái/phải để tô cỡ cọ `1×1 / 2×2 / 3×3`, `↩ Hoàn tác`, `💾 Lưu nháp`, `📥 Xuất JSON` (tải file `walkmask_<zone>.json` + clipboard), `🔄 Reset gốc`.
+- **Kiểm định:** `npm.cmd run build` PASS (`67 modules`, `2091.02 KiB`), `node --test scripts/test_battle_rules.mjs scripts/test_living_villages.mjs scripts/test_walkmask.mjs` **`18/18 PASS`**. Trình duyệt thật (`http://127.0.0.1:8000/`): **Console errors `0`**, **HTTP 404/500 `0`**, đã thử tô/hoàn tác/xuất JSON (`walkmask_lang_khoi_dau.json` `5090 bytes`) và xác nhận **`Ngự Kiếm [F]`** bị chặn đúng mép đỏ tường nhà `Làng Khởi Đầu` và sông dung nham `Ma Vực`!
 
 ---
 
