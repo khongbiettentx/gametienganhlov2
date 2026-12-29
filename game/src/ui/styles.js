@@ -68,9 +68,9 @@ export const UI_CSS = `
 #qcue.boss{background:linear-gradient(180deg,#9c1438,#52081b);border:1.5px solid #ff8aa8;color:#ffe0e8;box-shadow:0 0 14px rgba(255,64,110,.8);animation:parrypulse .45s ease-in-out infinite alternate}
 #itembar{position:absolute;left:-310px;bottom:84px;display:flex;gap:6px;pointer-events:auto;align-items:center}
 #actionbar{position:fixed;right:16px;bottom:12px;width:320px;height:286px;pointer-events:none;z-index:22}
-.spbtn.pos-pot{right:18px;bottom:192px}
-.spbtn.pos-guard{right:42px;bottom:146px}
-.spbtn.pos-basic{right:122px;bottom:170px}
+.spbtn.pos-pot{right:14px;bottom:182px}
+.spbtn.pos-guard{right:26px;bottom:138px}
+.spbtn.pos-basic{right:112px;bottom:158px}
 .spbtn.pos-s1{right:156px;bottom:118px}
 .spbtn.pos-s2{right:158px;bottom:66px}
 .spbtn.pos-s3{right:134px;bottom:14px}
@@ -271,11 +271,6 @@ export const UI_CSS = `
 .spbtn:hover:not(:disabled){transform:scale(1.06);border-color:#fff0a6;background:#3b2b14}
 .spbtn:disabled{opacity:.36;filter:grayscale(70%);cursor:not-allowed}
 .spbtn .sp-cost{padding:1px 6px;border-radius:8px;background:#581c87;border:1px solid #d8b4fe;color:#fae8ff;font-size:11px}
-.spbtn.pos-guard{right:42px;bottom:146px}
-.spbtn.pos-basic{right:122px;bottom:170px}
-.spbtn.pos-s1{right:156px;bottom:118px}
-.spbtn.pos-s2{right:158px;bottom:66px}
-.spbtn.pos-s3{right:134px;bottom:14px}
 #quiz.idle-turn{height:0;padding:0;border-color:transparent;background:transparent;box-shadow:none}
 #quiz.idle-turn #timerbar,#quiz.idle-turn #qrow,#quiz.idle-turn #opts,#quiz.idle-turn button[style*="position:absolute"]{display:none!important}
 #turnorder{position:absolute;left:-304px;bottom:2px;padding:6px 8px;border-radius:10px;background:rgba(10,16,28,.9);border:1.5px solid #cfa346;display:flex;align-items:flex-end;gap:5px;pointer-events:none}

@@ -103,7 +103,7 @@ export default class ThienGioiScene extends Phaser.Scene {
 		spawnActionNpc(this, { id: 'tg_gardener', key: 'tg_npc_giuvuon_s', action: 'water_carry', dx: 110, duration: 4500, x: 760, y: 500, hideLabel: true })
 		spawnActionNpc(this, { id: 'tg_med_1', key: 'sm_disc_meditate1', action: 'meditate', x: 965, y: 495, hideLabel: true })
 		spawnActionNpc(this, { id: 'tg_med_2', key: 'sm_disc_meditate2', action: 'meditate', x: 1065, y: 485, flip: true, hideLabel: true })
-		spawnActionNpc(this, { id: 'tg_guard_1', v3Key: 'martial', action: 'guard', x: 1200, y: 420, hideLabel: true })
+		spawnActionNpc(this, { id: 'tg_guard_1', v3Key: 'martial', action: 'martial', x: 1200, y: 420, hideLabel: true })
 
 		// === KHU 3: CHỢ TIÊN / PHỐ ĐÌNH NGỌC (x = 1620..2060, y = 355..620) ===
 		spawnActionNpc(this, { id: 'tg_tea', v3Key: 'tea_vendor', action: 'vendor', x: 1860, y: 355, hideLabel: true })

@@ -131,7 +131,7 @@ export default class MaVucScene extends Phaser.Scene {
 		spawnActionNpc(this, { id: 'mv_spar', key: 'sm_disc_sword1', action: 'martial', x: 795, y: 540, flip: false, hideLabel: true })
 		spawnActionNpc(this, { id: 'mv_vendor', key: 'mv_npc_laibuon_s', action: 'vendor', x: 935, y: 555, hideLabel: true })
 		spawnActionNpc(this, { id: 'mv_guard', key: 'tl_npc_linhgac_s', action: 'patrol', dx: 105, duration: 4200, x: 645, y: 605, hideLabel: true })
-		spawnActionNpc(this, { id: 'mv_water', v3Key: 'miner', action: 'water_carry', dx: 105, duration: 4500, x: 825, y: 605, hideLabel: true })
+		spawnActionNpc(this, { id: 'mv_water', v3Key: 'miner', action: 'mine', x: 870, y: 605, hideLabel: true })
 
 		// Chó canh trại, khói lò rèn & cờ kháng ma
 		spawnVillagePet(this, { petKey: 'pet_shiba', x: 820, y: 580, dx: 76, duration: 3500 })

@@ -410,7 +410,7 @@ export default class BattleScene extends Phaser.Scene {
 			{ x: 780, y: 274 },
 			{ x: 1005, y: 312 },
 			{ x: 805, y: 492 },
-			{ x: 1020, y: 515 },
+			{ x: 965, y: 468 },
 		]
 		const enemySlots = [
 			{ x: 420, y: 320 },

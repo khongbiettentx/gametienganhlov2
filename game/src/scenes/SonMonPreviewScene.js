@@ -115,9 +115,9 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 		spawnActionNpc(this, { id: 'sm_disc_6', v3Key: 'martial', action: 'martial', x: 765, y: 495, flip: false, hideLabel: true })
 		spawnActionNpc(this, { id: 'sm_disc_4', key: 'sm_disc_read', action: 'read', x: 580, y: 585, flip: false, hideLabel: true })
 
-		// === KHU 3: LÒ RÈN SƠN MÔN (x = 1040..1240, y = 300..380) ===
+		// === KHU 3: LÒ RÈN SƠN MÔN (sát 2 đe rèn thật, không đè mái) ===
 		spawnActionNpc(this, {
-			id: 'sm_smith', v3Key: 'blacksmith', action: 'forge', name: 'Thợ Rèn Sơn Môn', x: 1055, y: 305, flip: false,
+			id: 'sm_smith', v3Key: 'blacksmith', action: 'forge', name: 'Thợ Rèn Sơn Môn', x: 1175, y: 388, flip: false,
 			prompt: '[E] hoặc Click: Thợ Rèn — Cửa Hàng & Trang Bị',
 			onTrigger: () => {
 				const battle = this.scene.get('BattleScene')
@@ -127,14 +127,14 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 				battle?.game?.extras?.openShop?.(() => { if (uiEl) uiEl.style.display = 'none'; this.scene.resume() })
 			},
 		})
-		spawnActionNpc(this, { id: 'sm_subsmith', key: 'sm_npc_thoren_s', action: 'forge', x: 1195, y: 305, flip: true, hideLabel: true })
-		spawnActionNpc(this, { id: 'sm_disc_7', key: 'sm_disc_forge1', action: 'martial', x: 1125, y: 380, flip: false, hideLabel: true })
+		spawnActionNpc(this, { id: 'sm_subsmith', key: 'sm_npc_thoren_s', action: 'forge', x: 1295, y: 365, flip: true, hideLabel: true })
+		spawnActionNpc(this, { id: 'sm_disc_7', key: 'sm_disc_forge1', action: 'martial', x: 1085, y: 360, flip: false, hideLabel: true })
 
-		// === KHU 4: QUẢNG TRƯỜNG CHỢ & TRÀ BÀN DƯỚI SÂN (x = 950..1360, y = 515..735) ===
-		spawnActionNpc(this, { id: 'sm_disc_8', key: 'sm_disc_forge2', action: 'vendor', x: 1035, y: 560, hideLabel: true })
-		spawnActionNpc(this, { id: 'sm_scholar', key: 'vil_npc_scholar_s', action: 'read', x: 1220, y: 525, hideLabel: true })
-		spawnActionNpc(this, { id: 'sm_water', key: 'vil_npc_peach_maiden_s', action: 'water_carry', dx: 130, duration: 4700, x: 965, y: 655, hideLabel: true })
-		spawnActionNpc(this, { id: 'sm_mage', v3Key: 'mage', action: 'mage', x: 1310, y: 720, hideLabel: true })
+		// === KHU 4: QUẢNG TRƯỜNG CHỢ & TRÀ BÀN DƯỚI SÂN (x = 965..1320, sạch trước mái lều & xe hàng) ===
+		spawnActionNpc(this, { id: 'sm_disc_8', key: 'sm_disc_forge2', action: 'vendor', x: 1135, y: 630, hideLabel: true })
+		spawnActionNpc(this, { id: 'sm_scholar', key: 'vil_npc_scholar_s', action: 'read', x: 1260, y: 585, hideLabel: true })
+		spawnActionNpc(this, { id: 'sm_water', key: 'vil_npc_peach_maiden_s', action: 'water_carry', dx: 110, duration: 4700, x: 965, y: 660, hideLabel: true })
+		spawnActionNpc(this, { id: 'sm_mage', v3Key: 'mage', action: 'mage', x: 1320, y: 680, hideLabel: true })
 
 		// === KHU 5: TRÀ QUÁN THÁC NƯỚC (x = 1900..2020, y = 440..470) ===
 		spawnActionNpc(this, {

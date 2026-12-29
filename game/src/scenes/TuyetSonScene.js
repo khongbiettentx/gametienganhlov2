@@ -118,16 +118,16 @@ export default class TuyetSonScene extends Phaser.Scene {
 		})
 		spawnActionNpc(this, { id: 'ts_soup', key: 'vil_npc_soup_vendor_s', action: 'vendor', x: 495, y: 695, hideLabel: true })
 
-		// === KHU 2: LỀU CHỢ, LÒ RÈN & ĐƯỜNG CHÍNH (x = 685..1000, y = 420..565) ===
-		spawnActionNpc(this, { id: 'ts_tea', v3Key: 'tea_vendor', action: 'vendor', x: 735, y: 425, hideLabel: true })
-		spawnActionNpc(this, { id: 'ts_smith', v3Key: 'blacksmith', action: 'forge', x: 865, y: 420, flip: false, hideLabel: true })
-		spawnActionNpc(this, { id: 'ts_subsmith', key: 'sm_disc_forge1', action: 'forge', x: 970, y: 440, flip: true, hideLabel: true })
+		// === KHU 2: LỀU CHỢ, LÒ RÈN & ĐƯỜNG CHÍNH (trước hiên lều, không đè mái) ===
+		spawnActionNpc(this, { id: 'ts_tea', v3Key: 'tea_vendor', action: 'vendor', x: 755, y: 495, hideLabel: true })
+		spawnActionNpc(this, { id: 'ts_smith', v3Key: 'blacksmith', action: 'forge', x: 890, y: 525, flip: false, hideLabel: true })
+		spawnActionNpc(this, { id: 'ts_subsmith', key: 'sm_disc_forge1', action: 'forge', x: 970, y: 555, flip: true, hideLabel: true })
 		spawnActionNpc(this, { id: 'ts_cap', key: 'ts_npc_doitruong_s', action: 'guard', x: 685, y: 540, hideLabel: true })
-		spawnActionNpc(this, { id: 'ts_water', key: 'vil_npc_peddler_s', action: 'water_carry', dx: 115, duration: 4600, x: 790, y: 555, hideLabel: true })
+		spawnActionNpc(this, { id: 'ts_water', key: 'vil_npc_peddler_s', action: 'water_carry', dx: 115, duration: 4600, x: 770, y: 585, hideLabel: true })
 
-		// === KHU 3: CHUỒNG BÒ YAK & ĐƯỜNG ĐÔNG (x = 950..1080) ===
-		spawnActionNpc(this, { id: 'ts_yak_girl', key: 'ts_npc_cobeyak_s', action: 'breathe', x: 1020, y: 495, flip: false, hideLabel: true })
-		spawnActionNpc(this, { id: 'ts_hunter', key: 'ts_npc_thosan_s', action: 'patrol', dx: 110, duration: 4200, x: 950, y: 610, hideLabel: true })
+		// === KHU 3: CHUỒNG BÒ YAK & ĐƯỜNG ĐÔNG (x = 920..1070) ===
+		spawnActionNpc(this, { id: 'ts_yak_girl', key: 'ts_npc_cobeyak_s', action: 'breathe', x: 1070, y: 560, flip: false, hideLabel: true })
+		spawnActionNpc(this, { id: 'ts_hunter', key: 'ts_npc_thosan_s', action: 'patrol', dx: 110, duration: 4200, x: 920, y: 635, hideLabel: true })
 
 		// === KHU 4: MỎ PHA LÊ BĂNG (5 thợ mỏ chia đều tại các vỉa pha lê đi bộ được!) ===
 		;[
