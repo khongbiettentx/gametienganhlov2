@@ -107,29 +107,36 @@ export default class TuyetSonScene extends Phaser.Scene {
 			})
 		}
 
-		// 4 Thợ mỏ vung cuốc đập tinh thể băng (hành động mine + tia băng!)
-		;[[3365, 470, false], [3510, 540, true], [3625, 465, false], [3745, 520, true]].forEach(([mx, my, fl], i) => {
-			spawnActionNpc(this, { id: `ts_miner_${i}`, v3Key: 'miner', action: 'mine', x: mx, y: my, flip: fl, hideLabel: true })
-		})
-
-		// 16 NPC sống động Làng Tuyết (10+ ngoại hình riêng, ngồi lửa trại, chăn yak, rèn sắt, M7)
+		// Chia rõ 4 tiểu khu Tuyết Sơn (Lửa Trại Bắc/Nam & Rừng Thông / Lều Chợ & Lò Rèn / Chuồng Yak & Đường Đông / Mỏ Pha Lê)
+		// === KHU 1: LỬA TRẠI GIỮA LÀNG & BÌA RỪNG THÔNG TÂY (x = 330..670) ===
+		spawnActionNpc(this, { id: 'ts_med', key: 'ts_npc_ysi_s', action: 'campfire', x: 515, y: 360, flip: false, hideLabel: true })
+		spawnActionNpc(this, { id: 'ts_traveler', key: 'tl_npc_lukhach_s', action: 'campfire', x: 650, y: 360, flip: true, hideLabel: true })
+		spawnActionNpc(this, { id: 'ts_wood', key: 'ts_npc_tieuphu_s', action: 'harvest', x: 340, y: 505, hideLabel: true })
 		spawnActionNpc(this, {
-			id: 'ts_guide', v3Key: 'mage', action: 'mage', name: 'Trưởng Trạm Tuyết', x: 750, y: 460,
+			id: 'ts_guide', v3Key: 'mage', action: 'read', name: 'Trưởng Trạm Tuyết', x: 540, y: 475,
 			dialog: 'Bên phải là chuồng yak, qua 2 cầu treo vực băng là tới mỏ pha lê xanh. Hãy sưởi ấm trước nhé!',
 		})
-		spawnActionNpc(this, { id: 'ts_cap', key: 'ts_npc_doitruong_s', action: 'patrol', dx: 82, duration: 4200, x: 640, y: 525, hideLabel: true })
-		spawnActionNpc(this, { id: 'ts_med', key: 'ts_npc_ysi_s', action: 'campfire', x: 485, y: 475, hideLabel: true })
-		spawnActionNpc(this, { id: 'ts_hunter', key: 'ts_npc_thosan_s', action: 'patrol', dx: 90, duration: 3900, x: 960, y: 540, hideLabel: true })
-		spawnActionNpc(this, { id: 'ts_wood', key: 'ts_npc_tieuphu_s', action: 'harvest', x: 350, y: 515, hideLabel: true })
-		spawnActionNpc(this, { id: 'ts_yak_girl', key: 'ts_npc_cobeyak_s', action: 'vendor', x: 1090, y: 520, hideLabel: true })
-		spawnActionNpc(this, { id: 'ts_tea', v3Key: 'tea_vendor', action: 'vendor', x: 615, y: 455, hideLabel: true })
-		spawnActionNpc(this, { id: 'ts_soup', key: 'vil_npc_soup_vendor_s', action: 'campfire', x: 475, y: 615, hideLabel: true })
-		spawnActionNpc(this, { id: 'ts_water', key: 'vil_npc_peddler_s', action: 'water_carry', dx: 95, duration: 4400, x: 685, y: 565, hideLabel: true })
-		spawnActionNpc(this, { id: 'ts_traveler', key: 'tl_npc_lukhach_s', action: 'campfire', x: 615, y: 585, flip: true, hideLabel: true })
-		spawnActionNpc(this, { id: 'ts_smith', v3Key: 'blacksmith', action: 'forge', x: 865, y: 430, hideLabel: true })
-		spawnActionNpc(this, { id: 'ts_subsmith', key: 'sm_disc_forge1', action: 'forge', x: 770, y: 550, flip: true, hideLabel: true })
+		spawnActionNpc(this, { id: 'ts_soup', key: 'vil_npc_soup_vendor_s', action: 'vendor', x: 495, y: 695, hideLabel: true })
+
+		// === KHU 2: LỀU CHỢ, LÒ RÈN & ĐƯỜNG CHÍNH (x = 685..1000, y = 420..565) ===
+		spawnActionNpc(this, { id: 'ts_tea', v3Key: 'tea_vendor', action: 'vendor', x: 735, y: 425, hideLabel: true })
+		spawnActionNpc(this, { id: 'ts_smith', v3Key: 'blacksmith', action: 'forge', x: 865, y: 420, flip: false, hideLabel: true })
+		spawnActionNpc(this, { id: 'ts_subsmith', key: 'sm_disc_forge1', action: 'forge', x: 970, y: 440, flip: true, hideLabel: true })
+		spawnActionNpc(this, { id: 'ts_cap', key: 'ts_npc_doitruong_s', action: 'guard', x: 685, y: 540, hideLabel: true })
+		spawnActionNpc(this, { id: 'ts_water', key: 'vil_npc_peddler_s', action: 'water_carry', dx: 115, duration: 4600, x: 790, y: 555, hideLabel: true })
+
+		// === KHU 3: CHUỒNG BÒ YAK & ĐƯỜNG ĐÔNG (x = 950..1080) ===
+		spawnActionNpc(this, { id: 'ts_yak_girl', key: 'ts_npc_cobeyak_s', action: 'breathe', x: 1020, y: 495, flip: false, hideLabel: true })
+		spawnActionNpc(this, { id: 'ts_hunter', key: 'ts_npc_thosan_s', action: 'patrol', dx: 110, duration: 4200, x: 950, y: 610, hideLabel: true })
+
+		// === KHU 4: MỎ PHA LÊ BĂNG (5 thợ mỏ chia đều tại các vỉa pha lê đi bộ được!) ===
+		;[
+			[3120, 440, false], [3280, 472, true], [3600, 370, false], [3825, 435, true],
+		].forEach(([mx, my, fl], i) => {
+			spawnActionNpc(this, { id: `ts_miner_${i}`, v3Key: 'miner', action: 'mine', x: mx, y: my, flip: fl, hideLabel: true })
+		})
 		spawnActionNpc(this, {
-			id: 'ts_miner_lead', v3Key: 'miner', action: 'mine', name: 'Đội Trưởng Mỏ Băng', x: 3440, y: 430,
+			id: 'ts_miner_lead', v3Key: 'miner', action: 'mine', name: 'Đội Trưởng Mỏ Băng', x: 3440, y: 435, flip: false,
 			dialog: 'Hàn thiết và tinh thể băng ở đây dùng để rèn binh khí khắc chế Hỏa Ma Vực!',
 		})
 

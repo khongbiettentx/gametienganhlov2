@@ -21,6 +21,11 @@ export const SAMPLE_ASSETS = {
 		chess_elder: 'assets/v3/npc/v3_npc_chess_elder.png',
 		cultist: 'assets/v3/npc/v3_npc_cultist.png',
 	},
+	v3NpcAnim: {
+		// Multi-frame action sprite sheets (96x96 cells, horizontal strips) processed via game/scripts/process_v3_npc_anim.py
+		martial: { key: 'v3_npc_martial_anim', path: 'assets/v3/npc/anim/v3_npc_martial_anim.png', frameWidth: 96, frameHeight: 96, frames: 6, frameRate: 8 },
+		// Pending 9 roles (quota/Flow): blacksmith(6f), farmer(6f), fisherman(6f), miner(6f), tea_vendor(4f), mage(4f), chess_elder(4f), peach_fairy(4f), cultist(4f)
+	},
 	v3Wildlife: {
 		wild_boar: 'assets/v3/wildlife/v3_wild_boar.png',
 		grey_wolf: 'assets/v3/wildlife/v3_wild_grey_wolf.png',

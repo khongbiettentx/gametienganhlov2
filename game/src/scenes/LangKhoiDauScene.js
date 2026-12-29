@@ -104,55 +104,61 @@ export default class LangKhoiDauScene extends Phaser.Scene {
 		spawnPixelfxLoop(this, 'ripples', 1840, 495, { scale: 1.1, alpha: 0.7 })
 		spawnPixelfxLoop(this, 'ripples', 2280, 665, { scale: 1.15, alpha: 0.7 })
 
-		// Chuẩn làng sống M7 (18 NPCs, 14+ ngoại hình khác nhau, hành động thật, thú nuôi, khói bếp, cờ bay)
+		// Chuẩn làng sống M7+ — chia rõ 4 tiểu khu (Võ Đài / Lò Rèn / Phố Chợ 3 hàng / Bờ Suối & Ruộng Lúa)
+		// === KHU 1: VÕ ĐÀI LÀNG (x = 160..400, y = 215..365) ===
 		this.master = spawnActionNpc(this, {
-			id: 'lkd_master', sheetKey: 'su_phu', name: 'Huyền Chân (Sư phụ)', x: 250, y: 315,
+			id: 'lkd_master', sheetKey: 'su_phu', action: 'breathe', name: 'Huyền Chân (Sư phụ)', x: 255, y: 220,
 			prompt: '[E] hoặc Click: Trò chuyện Sư phụ Huyền Chân',
 			onTrigger: () => this.openMasterDialogue(),
 		})
-		this.questIcon = this.add.sprite(250, 225, 'quest_icons', 0).setScale(0.95).setDepth(350)
-		this.tweens.add({ targets: this.questIcon, y: 218, duration: 650, yoyo: true, repeat: -1 })
+		this.questIcon = this.add.sprite(255, 130, 'quest_icons', 0).setScale(0.95).setDepth(350)
+		this.tweens.add({ targets: this.questIcon, y: 123, duration: 650, yoyo: true, repeat: -1 })
 
-		// 3 Đệ tử khác ngoại hình tập võ trên sân đá tròn
-		spawnActionNpc(this, { id: 'lkd_mart_0', key: 'sm_disc_sword1', action: 'martial', x: 165, y: 235, flip: false, hideLabel: true })
-		spawnActionNpc(this, { id: 'lkd_mart_1', key: 'sm_disc_sword2', action: 'martial', x: 335, y: 235, flip: true, hideLabel: true })
-		spawnActionNpc(this, { id: 'lkd_mart_2', v3Key: 'martial', action: 'martial', x: 205, y: 345, flip: false, hideLabel: true })
-		spawnActionNpc(this, { id: 'lkd_sweep', key: 'sm_disc_sweep', action: 'sweep', x: 345, y: 355, flip: true, hideLabel: true })
+		// Cặp đệ tử đấu luyện đối mặt nhau trên cùng hàng ngang y=295 + 1 đệ tử luyện chiêu + 1 quét sân
+		spawnActionNpc(this, { id: 'lkd_mart_0', key: 'sm_disc_sword2', action: 'martial', x: 175, y: 295, flip: false, hideLabel: true })
+		spawnActionNpc(this, { id: 'lkd_mart_1', key: 'sm_disc_sword1', action: 'martial', x: 325, y: 295, flip: false, hideLabel: true })
+		spawnActionNpc(this, { id: 'lkd_mart_2', v3Key: 'martial', action: 'martial', x: 190, y: 360, flip: false, hideLabel: true })
+		spawnActionNpc(this, { id: 'lkd_sweep', key: 'sm_disc_sweep', action: 'sweep', x: 365, y: 360, flip: true, hideLabel: true })
 
-		// Thôn trưởng & Tiểu thương đi tuần theo lộ trình cố định bằng anim walk_E / walk_W thật!
+		// === KHU 2: LÒ RÈN & TRỤC ĐƯỜNG GIỮA LÀNG (x = 480..720) ===
 		spawnActionNpc(this, {
-			id: 'lkd_chief', sheetKey: 'thon_truong', action: 'patrol', dx: 110, duration: 4800,
-			name: 'Thôn Trưởng', x: 425, y: 310,
-			dialog: 'Chúc con lên đường thuận buồm xuôi gió! Làng luôn chào đón con quay về nghỉ ngơi.',
-		})
-		spawnActionNpc(this, {
-			id: 'lkd_merchant', sheetKey: 'tieu_thuong', action: 'patrol', dx: -95, duration: 4400,
-			name: 'Tiểu Thương', x: 920, y: 455,
-			dialog: 'Hôm nay đan dược & bánh bao nóng mới ra lò, ghé lò rèn xem thêm nhé!',
-		})
-
-		// Thợ rèn gõ búa tóe lửa, Cô bán trà, Quán phở, Hàng rong, Thư sinh, Gánh nước, Trẻ em, Lữ khách
-		spawnActionNpc(this, {
-			id: 'lkd_smith', v3Key: 'blacksmith', action: 'forge', name: 'Thợ Rèn Làng', x: 565, y: 270,
+			id: 'lkd_smith', v3Key: 'blacksmith', action: 'forge', name: 'Thợ Rèn Làng', x: 565, y: 280, flip: false,
 			prompt: '[E] hoặc Click: Thợ Rèn — Cửa Hàng & Trang Bị',
 			onTrigger: () => this.openDomModal((_, done) => this.scene.get('BattleScene')?.game?.extras?.openShop(done)),
 		})
 		spawnActionNpc(this, {
-			id: 'lkd_tea', v3Key: 'tea_vendor', action: 'vendor', name: 'Chủ Quán Trà', x: 965, y: 365,
+			id: 'lkd_chief', sheetKey: 'thon_truong', action: 'patrol', dx: 120, duration: 4800,
+			name: 'Thôn Trưởng', x: 495, y: 385,
+			dialog: 'Chúc con lên đường thuận buồm xuôi gió! Làng luôn chào đón con quay về nghỉ ngơi.',
+		})
+
+		// === KHU 3: PHỐ CHỢ QUÁN TRỌ (3 hàng ngang rõ ràng, không chồng chéo!) ===
+		// Hàng Bắc (trước sạp đỏ, sạp vàng, hiên thư viện — y = 355..360)
+		spawnActionNpc(this, { id: 'lkd_soup', key: 'vil_npc_soup_vendor_s', action: 'vendor', name: 'Quán Phở Sáng', x: 840, y: 355, dialog: 'Phở nóng hồi lực trước giờ luyện kiếm đây!' })
+		spawnActionNpc(this, {
+			id: 'lkd_tea', v3Key: 'tea_vendor', action: 'vendor', name: 'Chủ Quán Trà', x: 1030, y: 360,
 			dialog: 'Chào mừng tới Làng Khởi Đầu! Nhâm nhi chén trà nóng rồi theo đường đá phía Đông lên Sơn Môn nhé.',
 		})
-		spawnActionNpc(this, { id: 'lkd_soup', key: 'vil_npc_soup_vendor_s', action: 'vendor', name: 'Quán Phở Sáng', x: 695, y: 325, dialog: 'Phở nóng hồi lực trước giờ luyện kiếm đây!' })
-		spawnActionNpc(this, { id: 'lkd_peddler', key: 'vil_npc_peddler_s', action: 'patrol', dx: 64, duration: 4200, x: 1015, y: 472, hideLabel: true })
-		spawnActionNpc(this, { id: 'lkd_scholar', key: 'vil_npc_scholar_s', action: 'read', x: 830, y: 350, hideLabel: true })
-		spawnActionNpc(this, { id: 'lkd_water', key: 'vil_npc_peach_maiden_s', action: 'water_carry', dx: 110, duration: 4600, x: 1165, y: 465, hideLabel: true })
-		spawnActionNpc(this, { id: 'lkd_kid_1', key: 'tl_npc_bena_s', action: 'patrol', dx: 44, duration: 2800, x: 705, y: 472, hideLabel: true })
-		spawnActionNpc(this, { id: 'lkd_kid_2', key: 'tl_npc_beti_s', action: 'campfire', x: 775, y: 476, flip: true, hideLabel: true })
-		spawnActionNpc(this, { id: 'lkd_traveler', key: 'tl_npc_lukhach_s', action: 'campfire', x: 855, y: 472, flip: true, hideLabel: true })
+		spawnActionNpc(this, { id: 'lkd_scholar', key: 'vil_npc_scholar_s', action: 'read', x: 1210, y: 360, hideLabel: true })
 
-		// Nông dân gặt lúa bên ruộng bậc thang & guồng nước + Ngư ông
-		spawnActionNpc(this, { id: 'lkd_fisher', v3Key: 'fisherman', action: 'fish', x: 1440, y: 425, hideLabel: true })
+		// Đường Chính Giữa Phố (y = 450)
+		spawnActionNpc(this, {
+			id: 'lkd_merchant', sheetKey: 'tieu_thuong', action: 'patrol', dx: 140, duration: 4600,
+			name: 'Tiểu Thương', x: 780, y: 450,
+			dialog: 'Hôm nay đan dược & bánh bao nóng mới ra lò, ghé lò rèn xem thêm nhé!',
+		})
+		spawnActionNpc(this, { id: 'lkd_water', key: 'vil_npc_peach_maiden_s', action: 'water_carry', dx: 130, duration: 4800, x: 1065, y: 450, hideLabel: true })
+
+		// Hàng Nam (trước sạp nâu/xanh & sân hoa đào Tây Nam — y = 565..585)
+		spawnActionNpc(this, { id: 'lkd_traveler', key: 'tl_npc_lukhach_s', action: 'breathe', x: 880, y: 565, hideLabel: true })
+		spawnActionNpc(this, { id: 'lkd_peddler', key: 'vil_npc_peddler_s', action: 'patrol', dx: 110, duration: 4400, x: 1020, y: 575, hideLabel: true })
+		spawnActionNpc(this, { id: 'lkd_kid_1', key: 'tl_npc_bena_s', action: 'patrol', dx: 65, duration: 3000, x: 335, y: 585, hideLabel: true })
+		spawnActionNpc(this, { id: 'lkd_kid_2', key: 'tl_npc_beti_s', action: 'breathe', x: 470, y: 585, flip: true, hideLabel: true })
+
+		// === KHU 4: BỜ SUỐI & RUỘNG LÚA BẬC THANG (x = 1650..2700) ===
+		spawnActionNpc(this, { id: 'lkd_fisher', v3Key: 'fisherman', action: 'fish', x: 1680, y: 365, flip: false, waterDx: 34, waterDy: 14, hideLabel: true })
 		;[
-			[2120, 265, false], [2340, 225, true], [2590, 275, false], [2690, 415, true],
+			[2090, 225, false], [2320, 225, true], [2520, 355, false], [2690, 360, true],
 		].forEach(([fx, fy, fl], i) => {
 			spawnActionNpc(this, { id: `lkd_farm_${i}`, v3Key: 'farmer', action: 'harvest', x: fx, y: fy, flip: fl, hideLabel: true })
 		})

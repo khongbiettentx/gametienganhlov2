@@ -111,39 +111,48 @@ export default class TrucLamScene extends Phaser.Scene {
 		}
 
 		// 2 chú gấu trúc dễ thương gặm măng + thú nuôi làng + khói bếp + cờ
-		spawnActionNpc(this, { id: 'tl_panda_1', wildKey: 'panda', x: 1175, y: 550, scale: 0.68, hideLabel: true })
-		spawnActionNpc(this, { id: 'tl_panda_2', wildKey: 'panda', x: 1850, y: 420, flip: true, scale: 0.64, hideLabel: true })
+		spawnActionNpc(this, { id: 'tl_panda_1', wildKey: 'panda', action: 'breathe', x: 1160, y: 585, scale: 0.68, hideLabel: true })
+		spawnActionNpc(this, { id: 'tl_panda_2', wildKey: 'panda', action: 'breathe', x: 1840, y: 435, flip: true, scale: 0.64, hideLabel: true })
 		spawnVillagePet(this, { petKey: 'pet_cat', x: 760, y: 515, dx: 54, duration: 4000 })
 		spawnVillagePet(this, { petKey: 'pet_shiba', x: 765, y: 635, dx: 58, duration: 3700 })
 		spawnAmbientSmoke(this, 690, 395, { color: 0xe2e8f0, radius: 8, height: 54 })
 		spawnAmbientSmoke(this, 875, 360, { color: 0xf1f5f9, radius: 7, height: 48 })
 		spawnAmbientBanner(this, 590, 480, { color: 0x0f766e, accent: 0x6ee7b7 })
 
-		// 16 NPC sống động với 13+ ngoại hình riêng biệt (M7)
+		// Chia rõ 5 tiểu khu Trúc Lâm (Bến Thuyền / Lều Dược & Chợ / Đường Rừng Trúc / Bến Câu Thác Đôi / Cửa Cổ Miếu)
+		// === KHU 1: BẾN THUYỀN & SÂN NHÀ SÀN (x = 490..730, y = 440..570) ===
+		spawnActionNpc(this, { id: 'tl_lac_son', key: 'tl_sec_npc_lac_son', action: 'guard', x: 505, y: 515, hideLabel: true })
+		spawnActionNpc(this, { id: 'tl_thogiay', key: 'tl_npc_thogiay_s', action: 'harvest', x: 625, y: 445, hideLabel: true })
+		spawnActionNpc(this, { id: 'tl_peddler', key: 'vil_npc_peddler_s', action: 'water_carry', dx: 110, duration: 4600, x: 600, y: 560, hideLabel: true })
+
+		// === KHU 2: LỀU DƯỢC SƯ & CHỢ LÀNG TRÚC (x = 780..1120, y = 400..605) ===
 		spawnActionNpc(this, {
-			id: 'tl_herb_npc', v3Key: 'tea_vendor', action: 'vendor', name: 'Lâm Dược Sư', x: 865, y: 430,
+			id: 'tl_herb_npc', v3Key: 'tea_vendor', action: 'vendor', name: 'Lâm Dược Sư', x: 840, y: 405,
 			dialog: 'Trà thảo dược rừng trúc thơm lừng! Hái 5 Linh Thảo dọc lối mòn lấy thêm Linh thạch nhé.',
 		})
-		spawnActionNpc(this, { id: 'tl_sec_duoc', key: 'tl_sec_npc_lam_duoc_su', action: 'harvest', x: 785, y: 445, hideLabel: true })
-		spawnActionNpc(this, { id: 'tl_thogiay', key: 'tl_npc_thogiay_s', action: 'harvest', x: 635, y: 470, hideLabel: true })
-		spawnActionNpc(this, { id: 'tl_bena', key: 'tl_npc_bena_s', action: 'patrol', dx: 36, duration: 2900, x: 785, y: 575, hideLabel: true })
-		spawnActionNpc(this, { id: 'tl_beti', key: 'tl_npc_beti_s', action: 'campfire', x: 845, y: 580, flip: true, hideLabel: true })
-		spawnActionNpc(this, { id: 'tl_linhgac', key: 'tl_npc_linhgac_s', action: 'patrol', dx: 84, duration: 4200, x: 1220, y: 495, hideLabel: true })
-		spawnActionNpc(this, { id: 'tl_lukhach', key: 'tl_npc_lukhach_s', action: 'campfire', x: 745, y: 585, hideLabel: true })
-		spawnActionNpc(this, { id: 'tl_lac_son', key: 'tl_sec_npc_lac_son', action: 'martial', x: 525, y: 535, hideLabel: true })
-		spawnActionNpc(this, { id: 'tl_hunter', key: 'tl_sec_npc_tho_san_vuong', action: 'patrol', dx: 76, duration: 3900, x: 1320, y: 535, hideLabel: true })
-		spawnActionNpc(this, { id: 'tl_merchant', sheetKey: 'tieu_thuong', action: 'patrol', dx: -80, duration: 4300, x: 960, y: 525, hideLabel: true })
-		spawnActionNpc(this, { id: 'tl_soup', key: 'vil_npc_soup_vendor_s', action: 'vendor', x: 825, y: 525, hideLabel: true })
-		spawnActionNpc(this, { id: 'tl_peddler', key: 'vil_npc_peddler_s', action: 'water_carry', dx: 95, duration: 4400, x: 640, y: 565, hideLabel: true })
-		spawnActionNpc(this, { id: 'tl_farmer', v3Key: 'farmer', action: 'harvest', x: 1120, y: 465, hideLabel: true })
+		spawnActionNpc(this, { id: 'tl_sec_duoc', key: 'tl_sec_npc_lam_duoc_su', action: 'harvest', x: 965, y: 405, hideLabel: true })
+		spawnActionNpc(this, { id: 'tl_soup', key: 'vil_npc_soup_vendor_s', action: 'vendor', x: 830, y: 505, hideLabel: true })
+		spawnActionNpc(this, { id: 'tl_merchant', sheetKey: 'tieu_thuong', action: 'patrol', dx: 120, duration: 4500, x: 945, y: 505, hideLabel: true })
+		spawnActionNpc(this, { id: 'tl_bena', key: 'tl_npc_bena_s', action: 'patrol', dx: 65, duration: 3000, x: 780, y: 595, hideLabel: true })
+		spawnActionNpc(this, { id: 'tl_beti', key: 'tl_npc_beti_s', action: 'breathe', x: 910, y: 595, flip: true, hideLabel: true })
+
+		// === KHU 3: ĐƯỜNG RỪNG TRÚC (x = 1140..1760, y = 445..540) ===
+		spawnActionNpc(this, { id: 'tl_farmer', v3Key: 'farmer', action: 'harvest', x: 1140, y: 445, hideLabel: true })
+		spawnActionNpc(this, { id: 'tl_linhgac', key: 'tl_npc_linhgac_s', action: 'guard', x: 1250, y: 515, hideLabel: true })
+		spawnActionNpc(this, { id: 'tl_hunter', key: 'tl_sec_npc_tho_san_vuong', action: 'patrol', dx: 110, duration: 4200, x: 1385, y: 520, hideLabel: true })
+		spawnActionNpc(this, { id: 'tl_lukhach', key: 'tl_npc_lukhach_s', action: 'breathe', x: 1645, y: 495, hideLabel: true })
+
+		// === KHU 4: BẾN CÂU THÁC ĐÔI (x = 3410..3560, y = 555..585) ===
+		spawnActionNpc(this, { id: 'tl_fish_2', v3Key: 'fisherman', action: 'fish', x: 3415, y: 560, flip: false, waterDx: 30, waterDy: 16, hideLabel: true })
 		spawnActionNpc(this, {
-			id: 'tl_fish_1', v3Key: 'fisherman', action: 'fish', name: 'Ông Câu Cá', x: 3540, y: 575,
+			id: 'tl_fish_1', key: 'tl_npc_ongcauca_s', action: 'fish', name: 'Ông Câu Cá', x: 3545, y: 580, flip: true, waterDx: -30, waterDy: 16,
 			dialog: 'Suối ngọc mát lạnh — qua hang mạng nhện phía Đông là tới Hồ Nguyệt dưới ánh trăng!',
 		})
-		spawnActionNpc(this, { id: 'tl_fish_2', key: 'tl_npc_ongcauca_s', action: 'fish', x: 3420, y: 555, flip: true, hideLabel: true })
-		spawnActionNpc(this, { id: 'tl_gac_mieu', key: 'tl_sec_npc_gac_mieu', action: 'mage', x: 4645, y: 515, hideLabel: true })
+
+		// === KHU 5: CỬA CỔ MIẾU RỪNG SÂU (x = 4740..4900, y = 540) ===
+		spawnActionNpc(this, { id: 'tl_gac_mieu', key: 'tl_sec_npc_gac_mieu', action: 'mage', x: 4745, y: 540, hideLabel: true })
 		spawnActionNpc(this, {
-			id: 'tl_mage', v3Key: 'mage', action: 'mage', name: 'Người Gác Miếu', x: 4725, y: 540,
+			id: 'tl_mage', v3Key: 'mage', action: 'meditate', name: 'Người Gác Miếu', x: 4880, y: 540,
 			dialog: '6 trụ linh hỏa đang phong ấn Bạch Hổ Linh Vương — hãy chuẩn bị thật kỹ trước khi khiêu chiến!',
 		})
 

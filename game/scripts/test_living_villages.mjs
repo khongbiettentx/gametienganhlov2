@@ -4,10 +4,12 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { SAMPLE_ASSETS } from '../src/assetsManifest.js'
+import { parseWalkMask, isPointWalkable } from '../src/scenes/walkMask.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const SCENES_DIR = path.resolve(__dirname, '../src/scenes')
 const PUBLIC_DIR = path.resolve(__dirname, '../public')
+const WALKMASK_DIR = path.resolve(__dirname, '../public/assets/maps/scenic_v3')
 
 const ZONE_FILES = [
 	'LangKhoiDauScene.js',
@@ -18,6 +20,21 @@ const ZONE_FILES = [
 	'MaVucScene.js',
 	'ThienGioiScene.js',
 ]
+
+const ZONE_MASK_MAP = {
+	'LangKhoiDauScene.js': 'lang_khoi_dau',
+	'SonMonPreviewScene.js': 'son_mon',
+	'TrucLamScene.js': 'truc_lam',
+	'TangKinhCacScene.js': 'ho_nguyet',
+	'TuyetSonScene.js': 'tuyet_son',
+	'MaVucScene.js': 'ma_vuc',
+	'ThienGioiScene.js': 'thien_gioi',
+}
+
+const VALID_ACTIONS = new Set([
+	'breathe', 'martial', 'forge', 'mine', 'harvest', 'fish', 'sweep', 'vendor',
+	'read', 'chess', 'campfire', 'meditate', 'mage', 'guard', 'patrol', 'water_carry', 'fly',
+])
 
 test('M7: all 7 zone scenes have >= 15 living NPCs, >= 6 distinct skins, and valid asset keys', () => {
 	for (const file of ZONE_FILES) {
@@ -81,5 +98,95 @@ test('M7: all 7 zone scenes have >= 15 living NPCs, >= 6 distinct skins, and val
 			assert.ok(SAMPLE_ASSETS.spritesheets[k], `${file}: unknown extraSheets '${k}'`)
 			assert.ok(fs.existsSync(path.join(PUBLIC_DIR, SAMPLE_ASSETS.spritesheets[k].path)), `${file}: missing file for sheet '${k}'`)
 		}
+	}
+})
+
+test('M7+: all non-flying NPCs stand & patrol strictly on walkable cells with clean spacing and valid actions', () => {
+	for (const file of ZONE_FILES) {
+		const zone = ZONE_MASK_MAP[file]
+		const maskJson = JSON.parse(fs.readFileSync(path.join(WALKMASK_DIR, `walkmask_${zone}.json`), 'utf8'))
+		const mask = parseWalkMask(maskJson)
+		const src = fs.readFileSync(path.join(SCENES_DIR, file), 'utf8')
+		const entries = []
+
+		// 1. Direct spawnActionNpc calls (skipping templated `forEach` ones with variable x/y)
+		for (const m of src.matchAll(/spawnActionNpc\s*\([^)]*\{([^}]*)\}/gs)) {
+			const body = m[1]
+			const xMatch = body.match(/\bx:\s*(\d+)/)
+			const yMatch = body.match(/\by:\s*(\d+)/)
+			if (!xMatch || !yMatch) continue
+			const id = body.match(/id:\s*'([^']+)'/)?.[1] || `npc_${xMatch[1]}_${yMatch[1]}`
+			const action = body.match(/action:\s*'([^']+)'/)?.[1] || 'breathe'
+			const dx = Number(body.match(/dx:\s*(-?\d+)/)?.[1] || 0)
+			entries.push({ id, x: Number(xMatch[1]), y: Number(yMatch[1]), dx, action })
+		}
+
+		// 2. forEach coordinate-array spawnActionNpc calls
+		for (const fb of src.matchAll(/(\[(?:\s*\[[^\]]+\]\s*,?)+\s*\])\.forEach\(\(\[[^\]]+\](?:,\s*\w+)?\)\s*=>\s*\{[\s\S]{0,220}?spawnActionNpc\s*\([^)]*\{([^}]*)\}/g)) {
+			const action = fb[2].match(/action:\s*'([^']+)'/)?.[1] || 'breathe'
+			const idTpl = fb[2].match(/id:\s*`([^`]+)`/)?.[1] || 'arr_npc_${i}'
+			const tuples = [...fb[1].matchAll(/\[\s*(\d+)\s*,\s*(\d+)/g)]
+			tuples.forEach((t, i) => {
+				entries.push({
+					id: idTpl.replace('${i}', String(i)),
+					x: Number(t[1]),
+					y: Number(t[2]),
+					dx: 0,
+					action,
+				})
+			})
+		}
+
+		assert.ok(entries.length >= 15, `${file}: expected >= 15 parsed NPCs for M7+ check, got ${entries.length}`)
+		for (const n of entries) {
+			assert.ok(VALID_ACTIONS.has(n.action), `${file}: NPC '${n.id}' has unknown action '${n.action}'`)
+			if (n.action === 'fly') continue
+			assert.ok(
+				isPointWalkable(mask, n.x, n.y, 10, 6),
+				`${file}: NPC '${n.id}' at (${n.x}, ${n.y}) is NOT on a walkable cell in walkmask_${zone}.json`
+			)
+			if (n.dx !== 0) {
+				for (const frac of [0.25, 0.5, 0.75, 1.0]) {
+					const px = n.x + n.dx * frac
+					assert.ok(
+						isPointWalkable(mask, px, n.y, 10, 6),
+						`${file}: NPC '${n.id}' patrol point (${px}, ${n.y}) from (${n.x}, dx=${n.dx}) is NOT walkable`
+					)
+				}
+			}
+		}
+
+		for (let i = 0; i < entries.length; i++) {
+			for (let j = i + 1; j < entries.length; j++) {
+				const a = entries[i]
+				const b = entries[j]
+				const dist = Math.hypot(a.x - b.x, a.y - b.y)
+				assert.ok(dist >= 48, `${file}: NPCs '${a.id}' (${a.x},${a.y}) and '${b.id}' (${b.x},${b.y}) too close (${dist.toFixed(1)}px < 48px)`)
+			}
+		}
+		console.log(`[M7+] ${file}: ${entries.length} NPCs verified walkable, spaced >=48px, valid actions`)
+	}
+})
+
+test('M7+: wired v3NpcAnim sprite sheets exist with valid PNG headers and exact dimensions', () => {
+	const entries = Object.entries(SAMPLE_ASSETS.v3NpcAnim || {})
+	assert.ok(entries.length >= 1, 'Expected at least 1 wired v3NpcAnim sheet (martial)')
+	assert.ok(SAMPLE_ASSETS.v3NpcAnim?.martial, 'Expected v3NpcAnim.martial to be wired')
+	for (const [role, cfg] of entries) {
+		const fp = path.join(PUBLIC_DIR, cfg.path)
+		assert.ok(fs.existsSync(fp), `v3NpcAnim.${role}: missing file ${cfg.path}`)
+		const buf = fs.readFileSync(fp)
+		assert.ok(buf.length >= 24, `v3NpcAnim.${role}: PNG too small`)
+		assert.deepEqual(
+			[buf[0], buf[1], buf[2], buf[3], buf[4], buf[5], buf[6], buf[7]],
+			[137, 80, 78, 71, 13, 10, 26, 10],
+			`v3NpcAnim.${role}: invalid PNG signature`,
+		)
+		const width = buf.readUInt32BE(16)
+		const height = buf.readUInt32BE(20)
+		const expectedW = cfg.frames * (cfg.frameWidth || 96)
+		const expectedH = cfg.frameHeight || 96
+		assert.equal(width, expectedW, `v3NpcAnim.${role}: expected width ${expectedW}, got ${width}`)
+		assert.equal(height, expectedH, `v3NpcAnim.${role}: expected height ${expectedH}, got ${height}`)
 	}
 })

@@ -102,37 +102,44 @@ export default class MaVucScene extends Phaser.Scene {
 		spawnPixelfxLoop(this, 'brazier', 4845, 515, { scale: 0.74 })
 		spawnPixelfxLoop(this, 'brazier', 5315, 515, { scale: 0.74 })
 
-		// 15 NPC sống động trong Trại Kết Giới Xanh (11+ ngoại hình riêng, M7)
+		// Chia rõ 5 trạm trong Ma Vực (Lều Dược & Trận / Lửa Trại / Lò Rèn / Cổng Tây & Tập Kiếm / Đàn Tế Cổ Ngữ)
+		// === TRẠM 1: LỀU DƯỢC & TRẬN PHÁP (y = 400..415) ===
 		spawnActionNpc(this, {
-			id: 'mv_smith', v3Key: 'blacksmith', action: 'forge', name: 'Thợ Rèn Ma Vực', x: 1005, y: 455,
-			dialog: 'Nhấn [C] rèn thêm binh khí kháng Hỏa! Kết giới này chỉ giữ được khi còn đủ Cổ Ngữ.',
-		})
-		spawnActionNpc(this, { id: 'mv_subsmith', key: 'mv_npc_thoren_s', action: 'forge', x: 1065, y: 480, flip: true, hideLabel: true })
-		spawnActionNpc(this, { id: 'mv_apprentice', key: 'sm_disc_forge2', action: 'forge', x: 965, y: 505, hideLabel: true })
-		spawnActionNpc(this, {
-			id: 'mv_mage', v3Key: 'mage', action: 'mage', name: 'Pháp Sư Giữ Khiên', x: 755, y: 425,
+			id: 'mv_mage', v3Key: 'mage', action: 'mage', name: 'Pháp Sư Giữ Khiên', x: 745, y: 415,
 			dialog: 'Chúng ta đang duy trì kết giới xanh ngăn lửa dung nham! Ngoài kia là Hỏa Quỷ & Cốt Kỵ Binh.',
 		})
-		spawnActionNpc(this, { id: 'mv_shaman', key: 'mv_npc_thaydong_s', action: 'mage', x: 910, y: 395, flip: true, hideLabel: true })
+		spawnActionNpc(this, { id: 'mv_shaman', key: 'mv_npc_thaydong_s', action: 'mage', x: 905, y: 400, flip: true, hideLabel: true })
+
+		// === TRẠM 2: LỬA TRẠI GIỮA TRẠI (y = 475) ===
+		spawnActionNpc(this, { id: 'mv_kid', key: 'mv_npc_hontre_s', action: 'mage', x: 800, y: 475, hideLabel: true })
+		spawnActionNpc(this, { id: 'mv_medic', key: 'ts_npc_ysi_s', action: 'campfire', x: 935, y: 475, flip: true, hideLabel: true })
+
+		// === TRẠM 3: LÒ RÈN MA VỰC (Đông Bắc x = 1040..1145) ===
 		spawnActionNpc(this, {
-			id: 'mv_khai', v3Key: 'martial', action: 'martial', name: 'Tướng Khải', x: 700, y: 505,
+			id: 'mv_smith', v3Key: 'blacksmith', action: 'forge', name: 'Thợ Rèn Ma Vực', x: 1065, y: 425, flip: false,
+			dialog: 'Nhấn [C] rèn thêm binh khí kháng Hỏa! Kết giới này chỉ giữ được khi còn đủ Cổ Ngữ.',
+		})
+		spawnActionNpc(this, { id: 'mv_subsmith', key: 'mv_npc_thoren_s', action: 'forge', x: 1145, y: 475, flip: true, hideLabel: true })
+		spawnActionNpc(this, { id: 'mv_apprentice', key: 'sm_disc_forge2', action: 'vendor', x: 1040, y: 520, hideLabel: true })
+
+		// === TRẠM 4: CỔNG TÂY, SÂN TẬP KIẾM & TUẦN TRA NAM (x = 635..935, y = 475..605) ===
+		spawnActionNpc(this, {
+			id: 'mv_khai', key: 'mv_npc_khai_s', action: 'guard', name: 'Tướng Khải', x: 635, y: 475,
 			dialog: 'Vượt qua pháo đài và nghĩa địa cổ phía Đông sẽ đối đầu Ma Vương Liệt Diễm!',
 		})
-		spawnActionNpc(this, { id: 'mv_khai_aide', key: 'mv_npc_khai_s', action: 'martial', x: 645, y: 465, hideLabel: true })
-		spawnActionNpc(this, { id: 'mv_spar', key: 'sm_disc_sword1', action: 'martial', x: 775, y: 555, flip: true, hideLabel: true })
-		spawnActionNpc(this, { id: 'mv_vendor', key: 'mv_npc_laibuon_s', action: 'vendor', x: 935, y: 545, hideLabel: true })
-		spawnActionNpc(this, { id: 'mv_kid', key: 'mv_npc_hontre_s', action: 'campfire', x: 825, y: 490, hideLabel: true })
-		spawnActionNpc(this, { id: 'mv_medic', key: 'ts_npc_ysi_s', action: 'campfire', x: 885, y: 485, flip: true, hideLabel: true })
-		spawnActionNpc(this, { id: 'mv_guard', key: 'tl_npc_linhgac_s', action: 'patrol', dx: 82, duration: 4000, x: 660, y: 565, hideLabel: true })
-		spawnActionNpc(this, { id: 'mv_water', v3Key: 'miner', action: 'water_carry', dx: 96, duration: 4400, x: 745, y: 605, hideLabel: true })
+		spawnActionNpc(this, { id: 'mv_khai_aide', v3Key: 'martial', action: 'martial', x: 675, y: 540, flip: false, hideLabel: true })
+		spawnActionNpc(this, { id: 'mv_spar', key: 'sm_disc_sword1', action: 'martial', x: 795, y: 540, flip: false, hideLabel: true })
+		spawnActionNpc(this, { id: 'mv_vendor', key: 'mv_npc_laibuon_s', action: 'vendor', x: 935, y: 555, hideLabel: true })
+		spawnActionNpc(this, { id: 'mv_guard', key: 'tl_npc_linhgac_s', action: 'patrol', dx: 105, duration: 4200, x: 645, y: 605, hideLabel: true })
+		spawnActionNpc(this, { id: 'mv_water', v3Key: 'miner', action: 'water_carry', dx: 105, duration: 4500, x: 825, y: 605, hideLabel: true })
 
 		// Chó canh trại, khói lò rèn & cờ kháng ma
 		spawnVillagePet(this, { petKey: 'pet_shiba', x: 820, y: 580, dx: 76, duration: 3500 })
-		spawnAmbientSmoke(this, 1005, 370, { color: 0x64748b, radius: 10, height: 66 })
+		spawnAmbientSmoke(this, 1065, 345, { color: 0x64748b, radius: 10, height: 66 })
 		spawnAmbientBanner(this, 630, 415, { color: 0x991b1b, accent: 0x38bdf8 })
 		spawnAmbientBanner(this, 1085, 420, { color: 0x991b1b, accent: 0x38bdf8 })
 
-		// Thầy cúng áo trùm đứng niệm quanh vòng tròn triệu hồi Ma Vương
+		// === TRẠM 5: ĐÀN TẾ CỔ NGỮ (x = 4930..5230) ===
 		;[[4930, 520, false], [5230, 520, true]].forEach(([cx, cy, fl], i) => {
 			spawnActionNpc(this, { id: `mv_cult_${i}`, v3Key: 'cultist', action: 'mage', x: cx, y: cy, flip: fl, hideLabel: true })
 		})
