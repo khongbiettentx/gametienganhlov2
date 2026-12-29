@@ -14,6 +14,15 @@ import equipment from '../equipment.js';
 import pets from '../pets.js';
 import { storyProgress } from '../ui/cutscenes.js';
 import { openNpcDialogue } from '../ui/npcDialogue.js';
+import { openCraftingModal } from '../ui/craftingModal.js';
+import { attachOpenWorldSystems } from './OpenWorldSystems.js';
+import {
+	TIME_PHASES,
+	ZONE_WEATHER_CYCLE,
+	WEATHER_META,
+	ZONE_EXPLORATION_POINTS,
+	ZONE_RESOURCE_NODES,
+} from '../data/openWorldSystems.js';
 import {
 	registerPhaserGame,
 	isAnyDomModalOpen,
@@ -1059,8 +1068,47 @@ export function attachAmbientLighting(scene) {
 	scene.events.on('update', onAtmTick);
 
 	let moodIdx = 0;
+	const weatherList = ZONE_WEATHER_CYCLE[zoneKey] || ['sunny', 'fog'];
+	let weatherIdx = 0;
+	let autoPhaseTimer = 0;
+	scene.__worldPhase = TIME_PHASES[0].key;
+	scene.__worldWeather = weatherList[0];
+
+	// Pool dải mưa nhẹ (chỉ hiển thị khi thời tiết = 'rain')
+	const rainDrops = [];
+	for (let i = 0; i < 24; i++) {
+		const rd = scene.add
+			.rectangle((i * 57) % 1280, (i * 83) % 720, 2, 18, 0xbae6fd, 0.42)
+			.setAngle(14)
+			.setScrollFactor(0)
+			.setDepth(8955)
+			.setVisible(false);
+		rainDrops.push({ spr: rd, x: rd.x, y: rd.y, spd: 520 + (i % 4) * 65 });
+	}
+
+	const onWeatherTick = (_t, delta) => {
+		const dt = Math.min(delta || 16, 60) / 1000;
+		autoPhaseTimer += dt;
+		if (autoPhaseTimer >= 75) {
+			autoPhaseTimer = 0;
+			moodIdx = (moodIdx + 1) % TIME_PHASES.length;
+			applyMood();
+		}
+		const wKey = weatherList[weatherIdx];
+		if (wKey === 'rain') {
+			for (let i = 0; i < rainDrops.length; i++) {
+				const d = rainDrops[i];
+				d.x -= d.spd * 0.24 * dt;
+				d.y += d.spd * dt;
+				if (d.y > 740) { d.y = -24; d.x = Math.random() * 1380; }
+				d.spr.setPosition(d.x, d.y).setVisible(true);
+			}
+		}
+	};
+	scene.events.on('update', onWeatherTick);
+
 	const btn = scene.add
-		.text(952, 692, AMBIENT_MOODS[0].label, {
+		.text(952, 692, TIME_PHASES[0].label, {
 			fontFamily: '"Noto Serif", Georgia, serif',
 			fontSize: '13px',
 			fontStyle: 'bold',
@@ -1073,19 +1121,49 @@ export function attachAmbientLighting(scene) {
 		.setDepth(9220)
 		.setInteractive({ useHandCursor: true });
 
+	const weatherBtn = scene.add
+		.text(858, 692, WEATHER_META[weatherList[0]].label, {
+			fontFamily: '"Noto Serif", Georgia, serif',
+			fontSize: '12.5px',
+			fontStyle: 'bold',
+			color: '#bae6fd',
+			backgroundColor: 'rgba(27, 30, 43, 0.92)',
+			padding: { x: 9, y: 7 },
+		})
+		.setOrigin(1, 1)
+		.setScrollFactor(0)
+		.setDepth(9220)
+		.setInteractive({ useHandCursor: true });
+
 	const applyMood = () => {
-		const m = AMBIENT_MOODS[moodIdx];
-		overlay.setFillStyle(m.color ?? atm.wash, Math.min(0.32, atm.washA * m.alphaMult + (moodIdx === 2 ? 0.08 : 0)));
+		const m = TIME_PHASES[moodIdx];
+		const wKey = weatherList[weatherIdx];
+		const wm = WEATHER_META[wKey] || WEATHER_META.sunny;
+		scene.__worldPhase = m.key;
+		scene.__worldWeather = wKey;
+		overlay.setFillStyle(m.key === 'morning' ? atm.wash : m.wash, m.key === 'morning' ? atm.washA : m.alpha);
 		btn.setText(m.label);
-		for (const wg of scene.__warmGlows || []) {
-			if (wg.glow?.active) wg.glow.setAlpha(Math.min(0.68, wg.baseAlpha * m.glowMult));
+		weatherBtn.setText(wm.label);
+		rainDrops.forEach((d) => d.spr.setVisible(Boolean(wm.rain)));
+		for (const mb of mistBands) {
+			mb.spr.setAlpha(Math.min(0.32, atm.mistA * wm.mistMult));
 		}
+		for (const wg of scene.__warmGlows || []) {
+			if (wg.glow?.active) wg.glow.setAlpha(Math.min(0.72, wg.baseAlpha * m.glowMult));
+		}
+		scene.events.emit('world-time-weather', { phase: m.key, weather: wKey });
 	};
 	const cycle = () => {
-		moodIdx = (moodIdx + 1) % AMBIENT_MOODS.length;
+		autoPhaseTimer = 0;
+		moodIdx = (moodIdx + 1) % TIME_PHASES.length;
+		applyMood();
+	};
+	const cycleWeather = () => {
+		weatherIdx = (weatherIdx + 1) % weatherList.length;
 		applyMood();
 	};
 	btn.on('pointerdown', cycle);
+	weatherBtn.on('pointerdown', cycleWeather);
 	// Dùng window keydown (capture) thay vì Phaser JustDown để phím L luôn nhạy sau khi đóng DOM modal
 	const onKeyL = (ev) => {
 		if (ev.repeat || ev.ctrlKey || ev.altKey || ev.metaKey) return;
@@ -1102,11 +1180,14 @@ export function attachAmbientLighting(scene) {
 	window.addEventListener('keydown', onKeyL, true);
 	scene.events.once('shutdown', () => {
 		scene.events.off('update', onAtmTick);
+		scene.events.off('update', onWeatherTick);
 		window.removeEventListener('keydown', onKeyL, true);
 		mistBands.forEach((b) => b.spr.destroy());
 		motes.forEach((m) => m.spr.destroy());
+		rainDrops.forEach((d) => d.spr.destroy());
 		overlay.destroy();
 		btn.destroy();
+		weatherBtn.destroy();
 	});
 	applyMood();
 }
@@ -1521,6 +1602,19 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 		.setScrollFactor(0)
 		.setDepth(9152)
 		.setInteractive({ useHandCursor: true });
+	const quickCraft = scene.add
+		.text(mmX + mmW / 2, mmY + mmH + 90, '⚒ Chế tạo [C]', {
+			fontFamily: '"Noto Serif", Georgia, serif',
+			fontSize: '11.5px',
+			fontStyle: 'bold',
+			color: '#dcfce7',
+			backgroundColor: 'rgba(20, 83, 45, 0.92)',
+			padding: { x: 12, y: 4 },
+		})
+		.setOrigin(0.5, 0)
+		.setScrollFactor(0)
+		.setDepth(9152)
+		.setInteractive({ useHandCursor: true });
 
 	const openOverlayModal = (kind) => {
 		const battle = scene.scene.get('BattleScene');
@@ -1542,10 +1636,23 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 			ui.showBag100?.(onDone, () => refreshHeroVisualEquipment(scene));
 		}
 		if (kind === 'skill') ui.showSkillTree?.(() => { uiEl.style.display = 'none'; restoreGameFocus(scene); });
+		if (kind === 'craft') openCraftingModal(ui.root || document.body, { onCrafted: () => scene.zoneHud?.refresh?.(), onClose: onDone });
+	};
+	scene.__openCraftingModal = (tab = 'alchemy') => {
+		const battle = scene.scene.get('BattleScene');
+		const ui = battle?.game?.ui;
+		const uiEl = document.getElementById('ui');
+		if (uiEl) uiEl.style.display = '';
+		openCraftingModal(ui?.root || document.body, {
+			initialTab: tab,
+			onCrafted: () => scene.zoneHud?.refresh?.(),
+			onClose: () => { if (uiEl) uiEl.style.display = 'none'; refreshHeroVisualEquipment(scene); restoreGameFocus(scene); },
+		});
 	};
 	quickBag.on('pointerdown', () => openOverlayModal('bag'));
 	quickSkill.on('pointerdown', () => openOverlayModal('skill'));
 	quickParty.on('pointerdown', () => openOverlayModal('party'));
+	quickCraft.on('pointerdown', () => openOverlayModal('craft'));
 	const guardTextInput = (ev) => {
 		const tag = (ev?.target?.tagName || '').toUpperCase();
 		return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
@@ -1558,8 +1665,13 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 		if (guardTextInput(ev) || isAnyDomModalOpen()) return;
 		openOverlayModal('skill');
 	};
+	const onKeyC = (ev) => {
+		if (guardTextInput(ev) || isAnyDomModalOpen()) return;
+		openOverlayModal('craft');
+	};
 	scene.input.keyboard.on('keydown-I', onKeyI);
 	scene.input.keyboard.on('keydown-K', onKeyK);
+	scene.input.keyboard.on('keydown-C', onKeyC);
 
 	// World Map Overlay bằng HTML/CSS — khung gỗ cổ trang kiểu Stardew Valley (tránh lệch hit-test Phaser Container)
 	let modalOpen = false;
@@ -1625,27 +1737,43 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 
 		const legend = document.createElement('div');
 		legend.className = 'wm-legend';
-		legend.innerHTML = '<span>✦ Truyền tống</span><span>· 👹 Boss</span><span>· 🧑 NPC</span><span>· 🌊 Danh lam</span>';
+		legend.innerHTML = '<span>✦ Truyền tống</span><span>· 👹 Boss</span><span>· 📦 Bí mật</span><span>· 🌿 Tài nguyên</span>';
 		sidePane.appendChild(legend);
+
+		// 2.9. Nhật ký Khám phá ngay trong [M]
+		const expStats = storyProgress.getZoneExplorationStats(
+			ZONE_EXPLORATION_POINTS[curZoneKey] || [],
+			ZONE_RESOURCE_NODES[curZoneKey] || [],
+			WORLD_EXPANSION[curZoneKey]?.addedNpcs || []
+		);
+		const logBox = document.createElement('div');
+		logBox.style.cssText = 'margin:6px 0 8px;padding:7px 9px;border-radius:8px;background:rgba(15,23,42,0.72);border:1px solid rgba(201,162,75,0.45);font-size:11.5px;line-height:1.5;color:#fef3c7;';
+		logBox.innerHTML = `<div style="font-weight:700;color:#7dd3fc;margin-bottom:2px;">📖 Nhật ký Khám phá</div>` +
+			`📦 Rương: <b>${expStats.chestsDone}/${expStats.chestsTotal}</b> · 📜 Bia: <b>${expStats.runesDone}/${expStats.runesTotal}</b><br>` +
+			`🕳 Bí mật: <b>${expStats.secretsDone}/${expStats.secretsTotal}</b> · 🌿 TN: <b>${expStats.resDone}/${expStats.resTotal}</b> · 🧑 NPC: <b>${expStats.npcsDone}/${expStats.npcsTotal}</b>`;
+		sidePane.appendChild(logBox);
 
 		const subList = ZONE_SUBZONES[curZoneKey] || [];
 		subList.forEach((sz, idx) => {
 			const visited = idx === 0 || storyProgress.isSubzoneVisited(sz.id);
+			const wpUnlocked = (curZoneKey === 'son_mon' && idx === 0) || storyProgress.isWaypointUnlocked(sz.id);
 			const card = document.createElement('div');
 			card.className = `wm-sub-card ${visited ? 'visited' : ''}`;
 			card.innerHTML = `<div class="wm-sub-top"><b>${idx + 1}. ${sz.name}</b><span class="wm-sub-badge ${sz.safe ? 'safe' : 'danger'}">${sz.recLevel}</span></div><div class="wm-sub-desc">${sz.desc}</div>`;
 			const tpBtn = document.createElement('button');
 			tpBtn.type = 'button';
 			tpBtn.className = 'wm-tp-btn';
-			tpBtn.textContent = visited ? '⚡ Dịch chuyển nhanh' : '⚡ Tới điểm mốc';
+			tpBtn.textContent = wpUnlocked ? '⚡ Dịch chuyển nhanh' : '🔒 Tới mốc để mở (Chỉ đường)';
 			tpBtn.onclick = () => {
 				closeDomWorldMap();
-				if (scene.player && (sz.spawn || sz.teleport)) {
+				if (wpUnlocked && scene.player && (sz.spawn || sz.teleport)) {
 					const dest = sz.spawn || sz.teleport;
 					storyProgress.markSubzoneVisited(sz.id);
 					scene.player.setPosition(dest.x, dest.y);
 					scene.cameras?.main?.flash?.(180, 255, 244, 214);
 					scene.__forceSubzoneCheck?.();
+				} else if (sz.teleport) {
+					scene.showNotice?.(`🧭 Hãy tới gần ${sz.name} (${sz.teleport.x}, ${sz.teleport.y}) để kích hoạt điểm dịch chuyển!`);
 				}
 			};
 			card.appendChild(tpBtn);
@@ -1704,10 +1832,11 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 			const tag = document.createElement('div');
 			tag.className = 'wm-pin-tag';
 			if (!unlocked) {
-				tag.innerHTML = `<div class="wm-tag-name">???</div><div class="wm-tag-meta">Mở: ${m.unlockText}</div>`;
+				tag.innerHTML = `<div class="wm-tag-name">🔒 ${m.name}</div><div class="wm-tag-meta">${m.recLevel} · ${m.unlockText}</div>`;
 			} else {
+				const wpTag = storyProgress.isWaypointUnlocked(m.zone) ? '✦' : '🔒';
 				const extra = chestLeft > 0 ? ` · 📦${chestLeft}` : '';
-				tag.innerHTML = `<div class="wm-tag-name">${m.name}</div><div class="wm-tag-meta">${visitedCnt}/${zSubs.length || 5} khu${extra}${isCurrent ? ' · ✦ Ở đây' : ''}</div>`;
+				tag.innerHTML = `<div class="wm-tag-name">${wpTag} ${m.name}</div><div class="wm-tag-meta">${visitedCnt}/${zSubs.length || 5} khu${extra}${isCurrent ? ' · Ở đây' : ''}</div>`;
 			}
 
 			wrap.append(pin, tag);
@@ -1973,21 +2102,60 @@ export function spawnPatrolMonsters(scene, zone, spots = []) {
 	ensureSprintDustTexture(scene);
 	const onTouchUpdate = (_time, delta) => {
 		const dt = Math.min(delta || 16, 50) / 1000;
+		const heroLv = progress.getLevel ? progress.getLevel() : (progress.state?.level || 1);
 		for (const e of activeEntries) {
 			if (!e.active || !e.spr?.active) continue;
-			let nx = e.spr.x + e.dir * e.speed * dt;
-			if (nx >= e.maxX) { nx = e.maxX; e.dir = -1; }
-			else if (nx <= e.minX) { nx = e.minX; e.dir = 1; }
-			const rx = Math.round(nx);
-			e.spr.x = rx;
-			e.spr.setFlipX(e.dir < 0);
-			e.sh.x = rx;
-			e.tag.x = rx;
+			if (!e.homeX) { e.homeX = e.spr.x; e.homeY = e.spr.y; }
+			if (!e.alertTag && scene.add) {
+				e.alertTag = scene.add.text(e.spr.x, e.spr.y - 68, '!', {
+					fontSize: '18px', fontStyle: 'bold', color: '#ef4444', stroke: '#0f172a', strokeThickness: 3,
+				}).setOrigin(0.5).setDepth(e.spr.y + 12).setVisible(false);
+			}
+			let chasing = false;
+			let fleeing = false;
+			if (!triggering && scene.player && !scene.isFlyingSword) {
+				const dist = Phaser.Math.Distance.Between(scene.player.x, scene.player.y, e.spr.x, e.spr.y);
+				const leash = Phaser.Math.Distance.Between(e.homeX, e.homeY, e.spr.x, e.spr.y);
+				if (dist <= 195 && leash <= 240) {
+					const dx = scene.player.x - e.spr.x;
+					const dy = scene.player.y - e.spr.y;
+					const len = Math.max(1, Math.hypot(dx, dy));
+					const tier = e.monster?.tier || 1;
+					if (!e.isBoss && heroLv >= tier * 4 + 2) {
+						fleeing = true;
+						e.spr.x -= (dx / len) * e.speed * 1.15 * dt;
+						e.spr.y -= (dy / len) * e.speed * 0.65 * dt;
+						e.spr.setFlipX(dx > 0);
+					} else {
+						chasing = true;
+						e.spr.x += (dx / len) * e.speed * 1.45 * dt;
+						e.spr.y += (dy / len) * e.speed * 0.85 * dt;
+						e.spr.setFlipX(dx < 0);
+					}
+				}
+			}
+			if (!chasing && !fleeing) {
+				let nx = e.spr.x + e.dir * e.speed * dt;
+				if (nx >= e.maxX) { nx = e.maxX; e.dir = -1; }
+				else if (nx <= e.minX) { nx = e.minX; e.dir = 1; }
+				e.spr.x = Math.round(nx);
+				e.spr.setFlipX(e.dir < 0);
+			}
+			const rx = Math.round(e.spr.x);
+			const ry = Math.round(e.spr.y);
+			e.spr.setDepth(ry);
+			e.sh.setPosition(rx, ry + 4);
+			e.tag.setPosition(rx, ry - (e.isBoss ? 112 : 66));
+			if (e.alertTag) {
+				e.alertTag.setPosition(rx, ry - (e.isBoss ? 132 : 84))
+					.setText(fleeing ? '💨' : '!')
+					.setVisible(chasing || fleeing);
+			}
 			e.dustT += dt;
 			if (e.spr.visible && e.dustT >= 0.42) {
 				e.dustT = 0;
-				const puff = scene.add.image(rx - e.dir * 8, e.spr.y - 2, 'sprint_dust_puff').setDepth(Math.max(4, e.spr.y - 3)).setAlpha(0.5).setScale(e.isBoss ? 0.9 : 0.6);
-				scene.tweens.add({ targets: puff, y: e.spr.y - 10, alpha: 0, scale: 1.25, duration: 300, onComplete: () => puff.destroy() });
+				const puff = scene.add.image(rx - e.dir * 8, ry - 2, 'sprint_dust_puff').setDepth(Math.max(4, ry - 3)).setAlpha(0.5).setScale(e.isBoss ? 0.9 : 0.6);
+				scene.tweens.add({ targets: puff, y: ry - 10, alpha: 0, scale: 1.25, duration: 300, onComplete: () => puff.destroy() });
 			}
 			if (!triggering && scene.player) {
 				const d = Phaser.Math.Distance.Between(scene.player.x, scene.player.y, e.spr.x, e.spr.y);
@@ -2168,12 +2336,13 @@ export function populateZoneNpcsAndSecrets(scene, { zoneKey, npcs = [], chests =
 					n.onInteract(notify);
 					return;
 				}
-				const rawText = String(n.dialog || '').replace(/^[^"“”]+:\s*/, '').replace(/^["“]|["”]$/g, '');
+				const dynText = scene.__getNpcDynamicDialog ? scene.__getNpcDynamicDialog(n) : (n.dialog || '');
+				const rawText = String(dynText).replace(/^[^"“”]+:\s*/, '').replace(/^["“]|["”]$/g, '');
 				const portrait = baseImg && SAMPLE_ASSETS.npcStand?.[baseImg]
 					? { src: SAMPLE_ASSETS.npcStand[baseImg] }
 					: undefined;
 				openNpcDialogue({
-					lines: [{ speaker: n.name, text: rawText || n.dialog, portrait }],
+					lines: [{ speaker: n.name, text: rawText || dynText, portrait }],
 				});
 			};
 			spr.on('pointerdown', trigger);
@@ -2189,6 +2358,7 @@ export function populateZoneNpcsAndSecrets(scene, { zoneKey, npcs = [], chests =
 				target: spr,
 			};
 			if (scene.interactables) scene.interactables.push(inter);
+			if (!scene.__npcEntries) scene.__npcEntries = npcEntries;
 			npcEntries.push({
 				id: n.id,
 				name: n.name,
@@ -2899,6 +3069,17 @@ export function attachSubzoneSystem(scene, zoneKey) {
 				scene.cameras?.main?.flash?.(120, 125, 211, 252);
 			}
 		}
+		// 2.10. Tự kích hoạt điểm dịch chuyển khi người chơi lại gần <= 140px
+		if (cur.teleport) {
+			const dWp = Phaser.Math.Distance.Between(scene.player.x, scene.player.y, cur.teleport.x, cur.teleport.y);
+			if (dWp <= 140 && !storyProgress.isWaypointUnlocked(cur.id)) {
+				storyProgress.unlockWaypoint(cur.id);
+				storyProgress.unlockWaypoint(zoneKey);
+				const burst = scene.add.circle(cur.teleport.x, cur.teleport.y, 26, 0x38bdf8, 0.35).setStrokeStyle(3, 0xfde047, 0.95).setBlendMode(Phaser.BlendModes.ADD).setDepth(18);
+				scene.tweens.add({ targets: burst, scale: 3.4, alpha: 0, duration: 760, ease: 'Cubic.out', onComplete: () => burst.destroy() });
+				notify(`✦ Đã mở khóa điểm dịch chuyển: ${cur.name}`);
+			}
+		}
 	};
 	scene.__forceSubzoneCheck = () => checkSubzone(true);
 	let acc = 0;
@@ -2961,6 +3142,10 @@ export function spawnZoneBuildingsAndExpansion(scene, zoneKey, { colliderMode = 
 		if (spr && (b.dialog || b.label)) {
 			const trigger = () => {
 				if (isAnyDomModalOpen() || wasModalClosedRecently()) return;
+				if ((b.id === 'sm_forge_hall' || b.id === 'sm_pill_shop') && scene.__openCraftingModal) {
+					scene.__openCraftingModal(b.id === 'sm_pill_shop' ? 'alchemy' : 'weapon');
+					return;
+				}
 				if (b.dialog) openNpcDialogue({ lines: [{ speaker: b.label || b.id, text: b.dialog }] });
 				else notify(`🏯 ${b.label}`);
 			};
@@ -3026,4 +3211,7 @@ export function spawnZoneBuildingsAndExpansion(scene, zoneKey, { colliderMode = 
 
 	// Áp dụng quy luật trang trí sân chữ nhật đối xứng, hàng rào mép sân & cây đóng khung
 	decorateCourtyardFramework(scene, zoneKey);
+
+	// Tích hợp trọn bộ hệ thống thế giới mở 2.1–2.8 (hồ nước/đường tắt/hang, 8 điểm khám phá, tài nguyên, lịch NPC)
+	attachOpenWorldSystems(scene, zoneKey, scene.spatialGuard);
 }

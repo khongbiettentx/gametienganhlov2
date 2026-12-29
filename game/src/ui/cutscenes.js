@@ -103,6 +103,13 @@ function loadStoryState() {
 			endingSeen: Boolean(raw.endingSeen),
 			unlockedFeatures: raw.unlockedFeatures && typeof raw.unlockedFeatures === 'object' ? raw.unlockedFeatures : {},
 			visitedSubzones: raw.visitedSubzones && typeof raw.visitedSubzones === 'object' ? raw.visitedSubzones : {},
+			unlockedWaypoints: raw.unlockedWaypoints && typeof raw.unlockedWaypoints === 'object' ? { son_mon: true, sm_plaza: true, ...raw.unlockedWaypoints } : { son_mon: true, sm_plaza: true },
+			discoveredSecrets: raw.discoveredSecrets && typeof raw.discoveredSecrets === 'object' ? raw.discoveredSecrets : {},
+			activatedViewpoints: raw.activatedViewpoints && typeof raw.activatedViewpoints === 'object' ? raw.activatedViewpoints : {},
+			foundLostItems: raw.foundLostItems && typeof raw.foundLostItems === 'object' ? raw.foundLostItems : {},
+			metNpcs: raw.metNpcs && typeof raw.metNpcs === 'object' ? raw.metNpcs : {},
+			collectedResources: raw.collectedResources && typeof raw.collectedResources === 'object' ? raw.collectedResources : {},
+			solvedRunes: raw.solvedRunes && typeof raw.solvedRunes === 'object' ? raw.solvedRunes : {},
 		}
 	} catch {
 		return {
@@ -114,6 +121,13 @@ function loadStoryState() {
 			endingSeen: false,
 			unlockedFeatures: {},
 			visitedSubzones: {},
+			unlockedWaypoints: { son_mon: true, sm_plaza: true },
+			discoveredSecrets: {},
+			activatedViewpoints: {},
+			foundLostItems: {},
+			metNpcs: {},
+			collectedResources: {},
+			solvedRunes: {},
 		}
 	}
 }
@@ -175,6 +189,75 @@ export const storyProgress = {
 		if (storyState.visitedSubzones[id]) return
 		storyState.visitedSubzones[id] = true
 		saveStoryState()
+	},
+	isWaypointUnlocked: (id) => id === 'son_mon' || id === 'sm_plaza' || Boolean(storyState.unlockedWaypoints?.[id]),
+	unlockWaypoint(id) {
+		if (!id) return false
+		if (!storyState.unlockedWaypoints) storyState.unlockedWaypoints = { son_mon: true, sm_plaza: true }
+		if (storyState.unlockedWaypoints[id]) return false
+		storyState.unlockedWaypoints[id] = true
+		saveStoryState()
+		return true
+	},
+	isSecretDiscovered: (id) => Boolean(storyState.discoveredSecrets?.[id]),
+	markSecretDiscovered(id) {
+		if (!id) return
+		if (!storyState.discoveredSecrets) storyState.discoveredSecrets = {}
+		storyState.discoveredSecrets[id] = true
+		saveStoryState()
+	},
+	isViewpointActivated: (id) => Boolean(storyState.activatedViewpoints?.[id]),
+	markViewpointActivated(id) {
+		if (!id) return
+		if (!storyState.activatedViewpoints) storyState.activatedViewpoints = {}
+		storyState.activatedViewpoints[id] = true
+		saveStoryState()
+	},
+	isLostItemFound: (id) => Boolean(storyState.foundLostItems?.[id]),
+	markLostItemFound(id) {
+		if (!id) return
+		if (!storyState.foundLostItems) storyState.foundLostItems = {}
+		storyState.foundLostItems[id] = true
+		saveStoryState()
+	},
+	isNpcMet: (id) => Boolean(storyState.metNpcs?.[id]),
+	markNpcMet(id) {
+		if (!id) return
+		if (!storyState.metNpcs) storyState.metNpcs = {}
+		if (storyState.metNpcs[id]) return
+		storyState.metNpcs[id] = true
+		saveStoryState()
+	},
+	markResourceCollected(id) {
+		if (!id) return
+		if (!storyState.collectedResources) storyState.collectedResources = {}
+		storyState.collectedResources[id] = (storyState.collectedResources[id] || 0) + 1
+		saveStoryState()
+	},
+	isResourceCollected: (id) => Boolean(storyState.collectedResources?.[id]),
+	isRuneSolved: (id) => Boolean(storyState.solvedRunes?.[id]),
+	markRuneSolved(id) {
+		if (!id) return
+		if (!storyState.solvedRunes) storyState.solvedRunes = {}
+		storyState.solvedRunes[id] = true
+		saveStoryState()
+	},
+	getZoneExplorationStats(pts = [], resources = [], npcs = []) {
+		const chests = pts.filter((p) => p.type === 'secret_chest')
+		const runes = pts.filter((p) => p.type === 'stele_rune' || p.type === 'ruin')
+		const secrets = pts.filter((p) => p.type === 'cave' || p.type === 'secret_realm' || p.type === 'viewpoint' || p.type === 'lost_item')
+		return {
+			chestsDone: chests.filter((c) => storyState.openedChests?.[c.id] || storyState.discoveredSecrets?.[c.id]).length,
+			chestsTotal: chests.length,
+			runesDone: runes.filter((r) => storyState.solvedRunes?.[r.id]).length,
+			runesTotal: runes.length,
+			secretsDone: secrets.filter((s) => storyState.discoveredSecrets?.[s.id] || storyState.activatedViewpoints?.[s.id] || storyState.foundLostItems?.[s.id]).length,
+			secretsTotal: secrets.length,
+			resDone: resources.filter((r) => storyState.collectedResources?.[r.id]).length,
+			resTotal: resources.length,
+			npcsDone: npcs.filter((n) => storyState.metNpcs?.[n.id]).length,
+			npcsTotal: npcs.length,
+		}
 	},
 }
 

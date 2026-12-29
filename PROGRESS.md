@@ -1,8 +1,8 @@
 # Tiến độ Phát triển Game: Kiếm Khách Chuyển Sinh – Bí Mật Cổ Ngữ
 
-- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K (`a6ff1e4`, `d45b801`), Polish World (`aa7eeb1`), UI Overhaul 5 màn hình (`ff3b515`), Cleanup (`963ca1d`), Nâng cấp 6/6 vùng (`aaa27b8`..`2625696`), Grand Architecture (`06665e3`), 4 Quy luật Bố cục Khế Linh Đạo (`3a23975`), Sửa 6 lỗi hiển thị & va chạm (`a93ee02`), 7 nâng cấp gameplay & thế giới sống (`5fe3ea3`), Sửa màn hình đen `Khiêu Chiến` & cụm làng/phố (`523bfee`), **Nâng cấp đồ họa indie atmospheric 6 vùng (feathered grass/stone edges + hoa dại + tán tiền cảnh tự mờ + ambient wash/sương mù/đom đóm + vòng cổ ngữ xoay `ancient_rune_ring`), 4 nhà làng/phố mới từ Google Flow (`vil_sm_teahouse`, `vil_ts_log_cabin`, `vil_tk_reading_pav`, `vil_tl_stilt_house`, `0 tín dụng`), VFX/Khiên Ngọc/loot pill badges, fix lỗi `reading 'cut'` khi click quái trực tiếp ngoài map**
+- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K (`a6ff1e4`, `d45b801`), Polish World (`aa7eeb1`), UI Overhaul 5 màn hình (`ff3b515`), Cleanup (`963ca1d`), Nâng cấp 6/6 vùng (`aaa27b8`..`2625696`), Grand Architecture (`06665e3`), 4 Quy luật Bố cục Khế Linh Đạo (`3a23975`), Sửa 6 lỗi hiển thị & va chạm (`a93ee02`), 7 nâng cấp gameplay & thế giới sống (`5fe3ea3`), Sửa màn hình đen `Khiêu Chiến` & cụm làng/phố (`523bfee`), Đồ họa indie atmospheric & 4 nhà Flow mới (`0cd7393`), **Tích hợp trọn bộ 10 hệ thống thế giới mở (2.1 → 2.10: hồ/đường tắt/hang, phản hồi tương tác, đủ 8 loại điểm khám phá tại Sơn Môn, lịch sinh hoạt NPC & manh mối, AI quái `!` đuổi/chạy trốn, chu kỳ 4 buổi + thời tiết vùng + `Nguyệt Lộ Thảo` đêm/sương, đủ 8 kiểu nhiệm vụ, thu thập 4 loại tài nguyên + modal Chế tạo `[C]` 4 tab + Nâng cấp Pháp Bảo, Nhật ký Khám phá `[M]` + mở khóa từng điểm dịch chuyển)**
 - `DANG_LAM_DO:` Không
-- `BUOC_TIEP_THEO:` Sinh thêm 2 prompt còn lại trong `CAN_VE.md` trên trình duyệt thường khi muốn bổ sung NPC & quầy Ma Vực/Thiên Giới mới
+- `BUOC_TIEP_THEO:` Chơi thử trực tiếp trên `http://localhost:8000/` (`[L]` đổi buổi, `[C]` Chế tạo, `[M]` Nhật ký & điểm dịch chuyển); sinh thêm 2 sheet NPC/Ma Vực trong `CAN_VE.md` khi rảnh
 - `ASSET_MOI:` Giữ nguyên toàn bộ asset hiện có (không sinh sprite mới); đã kiểm toán thành phần rời trên toàn bộ 24 `grand_*.png` và giữ nguyên đèn lồng/ghế/tia lửa gốc sau khi dọn 7 ảnh lỗi cắt ở `3a23975`
 - `TON_DONG:` Xem `CAN_VE.md` (`walk_N` của `thon_truong`/`tieu_thuong`, video Flow `24 tín dụng/clip`) và `BUGS.md` (6/6 đã sửa)
 
@@ -325,5 +325,21 @@
    - Giãn tuần tra `sm_add_02` ở Sơn Môn (`x: 4996`, `4932..5008`) tránh đứng đè lên `sm_add_04`.
 - **Kiểm định:** `npm.cmd run build` (`62 modules`, `0` lỗi), `node --test scripts/test_battle_rules.mjs` (**8/8 PASS**), `node scripts/verify_world_layout.mjs all` (**6/6 PASS**), và **6 ảnh chụp thật từ `http://localhost:8000/`**:
   - `evidence_1_son_mon_atmosphere.png`, `evidence_2_water_bridge_sword.png`, `evidence_3_truc_lam_foreground.png`, `evidence_4_battle_ice_shield.png`, `evidence_5_victory_loot.png`, `evidence_6_map_click_battle.png` (`0` lỗi `reading 'cut'`, `0` màn hình đen, `0` lỗi HTTP).
+
+---
+
+## 15. Tích Hợp Trọn Bộ 10 Hệ Thống Thế Giới Mở (2.1 → 2.10)
+1. **Dữ liệu & Lưu trữ thuần JS (`openWorldSystems.js`, `cutscenes.js`, `quests.js`, `equipment.js`):**
+   - `TIME_PHASES` (`Sáng → Trưa → Chiều → Tối`), `ZONE_WEATHER_CYCLE` (`sunny`, `rain`, `fog`, `snow`), `ZONE_SCENIC_FEATURES` (hồ nước nhỏ có bờ rêu & collider, đường mòn đất tắt, lối hang ẩn), `ZONE_EXPLORATION_POINTS` (Sơn Môn đủ 8/8 loại: `secret_chest`, `cave`, `ruin`, `stele_rune`, `herb` đêm/sương, `lost_item`, `secret_realm`, `viewpoint`), `ZONE_RESOURCE_NODES` (4 loại: `herb`, `ore`, `wood`, `fish`), `NPC_SCHEDULES` (lịch 4 buổi + thoại manh mối), `CRAFT_RECIPES` (4 tab: Luyện đan, Rèn vũ khí, Trang bị, Nâng cấp Pháp Bảo).
+   - Mở rộng `storyProgress` lưu `unlockedWaypoints`, `discoveredSecrets`, `activatedViewpoints`, `foundLostItems`, `metNpcs`, `collectedResources`, `solvedRunes` và `getZoneExplorationStats`.
+   - Mở rộng `quests.js` đủ 8 kiểu (`Khám phá`, `Điều tra`, `Giải đố`, `Thu thập`, `Hộ tống`, `Truy tìm`, `Đánh Boss`, `Cổ Ngữ`) với chuỗi 6 nhiệm vụ Sơn Môn + `getQuestStage`.
+   - Mở rộng `equipment.js` thêm 7 vật phẩm nguyên liệu/chế tạo, `getBagCount`, `consumeItems`, `getArtifactLevel`, `upgradeArtifact` (`+4 ATK / +18 HP` mỗi cấp).
+2. **UI & Gameplay (`craftingModal.js`, `OpenWorldSystems.js`, `MapNavigation.js`):**
+   - `craftingModal.js`: modal **Lò Rèn & Đài Đan `[C]`** 4 tab nối trực tiếp tài nguyên thu thập ngoài map vào chế tạo & nâng cấp Pháp Bảo (đăng ký LIFO `Esc` trong `modalManager.js`).
+   - `OpenWorldSystems.js`: hồ tự nhiên, đường mòn đất, đủ 8 loại điểm khám phá (có modal **Cổ Ngữ Puzzle 4 đáp án**, `Nguyệt Lộ Thảo` chỉ hiện buổi Tối/Sương mù), 4 loại điểm tài nguyên hồi sau 25s, phản hồi tương tác (`playInteractFeedback`), lịch NPC theo buổi & thoại động kèm manh mối.
+   - `MapNavigation.js`: chu kỳ Ngày/Đêm 4 buổi tự trôi mỗi `75s` (nút `[L]`) + nút Thời tiết vùng (có hạt mưa nhẹ), AI quái tuần tra ngoài `SAFE_ZONE_RADIUS` phát hiện **`!`** đuổi theo (`1.45×`) hoặc chạy trốn **`💨`** nếu quá yếu, **Nhật ký Khám phá** ngay trong `[M]`, xem trước tên/cấp vùng khóa, mở khóa **từng** điểm dịch chuyển con khi tới gần `<= 140 px` (chỉ mở sẵn `sm_plaza`), gắn nút `⚒ Chế tạo [C]` dưới Minimap và mở Lò Rèn/Đài Đan khi click `sm_forge_hall`/`sm_pill_shop`.
+- **Kiểm định:** `npm.cmd run build` (`65 modules`, `0` lỗi), `node --test scripts/test_battle_rules.mjs` (**8/8 PASS**), `node --test scripts/test_open_world_systems.mjs` (**5/5 PASS**), `node scripts/verify_world_layout.mjs all` (**6/6 PASS**), và **4 ảnh chụp thật từ `http://localhost:8000/`** (`0` console error, `0` HTTP 4xx/5xx):
+  - `ow_1_son_mon_systems.png`, `ow_2_crafting_modal.png`, `ow_3_world_map_log.png`, `ow_4_monster_ai.png`.
+- **Bản vá sau QA:** Sửa kiểm tra `wpUnlocked` trong `[M]` để chỉ kiểm tra từng `sz.id` thay vì `curZoneKey` (để các phân khu 2–5 chưa tới hiện đúng `🔒 Tới mốc để mở (Chỉ đường)`).
 
 

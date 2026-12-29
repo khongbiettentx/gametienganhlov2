@@ -285,6 +285,84 @@ const QUEST_DEFS = [
 		xp: 120,
 		coins: 100,
 	},
+	// 2.7. Chuỗi nhiệm vụ Khám phá đa dạng (đủ 8 kiểu: Khám phá, Điều tra, Giải đố, Thu thập, Hộ tống, Truy tìm, Đánh Boss, Cổ Ngữ)
+	{
+		id: 'sm_exp_cave',
+		zone: 'son_mon',
+		type: 'Khám phá',
+		category: 'Khám phá',
+		title: 'Lối Hang Phía Bắc',
+		desc: 'Tìm lối vào Động Phủ Sơn Môn Ẩn cạnh Hồ Sen Nhỏ.',
+		event: 'sm_cave_found',
+		xp: 60,
+		coins: 45,
+	},
+	{
+		id: 'sm_puz_stele',
+		zone: 'son_mon',
+		type: 'Giải đố',
+		category: 'Giải đố',
+		title: 'Mật Mã Bia Cổ Ngữ',
+		desc: 'Giải câu đố tiếng Anh trên Bia Đá Cổ Ngữ Bắc.',
+		event: 'sm_rune_solved',
+		xp: 55,
+		coins: 45,
+	},
+	{
+		id: 'sm_col_herbs',
+		zone: 'son_mon',
+		type: 'Thu thập',
+		category: 'Thu thập',
+		title: 'Hái Thảo & Chế Tạo',
+		desc: 'Thu thập tài nguyên quanh Sơn Môn và chế tạo 1 vật phẩm tại Lò [C].',
+		event: 'sm_craft_done',
+		xp: 50,
+		coins: 40,
+	},
+	{
+		id: 'sm_trk_lost',
+		zone: 'son_mon',
+		type: 'Truy tìm',
+		category: 'Truy tìm',
+		title: 'Ngọc Bội Thất Lạc',
+		desc: 'Truy tìm chiếc Ngọc Bội rơi giữa Phố Nam và Quảng Trường.',
+		event: 'sm_lost_found',
+		xp: 55,
+		coins: 50,
+	},
+	{
+		id: 'sm_inv_night',
+		zone: 'son_mon',
+		type: 'Điều tra',
+		category: 'Điều tra',
+		title: 'Thảo Dược Ánh Trăng',
+		desc: 'Đổi sang buổi Tối [L] hoặc Sương mù để tìm Nguyệt Lộ Thảo cạnh Hồ Sen.',
+		event: 'sm_night_herb_done',
+		xp: 65,
+		coins: 55,
+	},
+	{
+		id: 'sm_esc_disciple',
+		zone: 'son_mon',
+		type: 'Hộ tống',
+		category: 'Hộ tống',
+		title: 'Hộ Tống Đường Tắt',
+		desc: 'Ghé Vọng Lâu kích hoạt Điểm Quan Sát mở sáng đường tắt cho đệ tử.',
+		event: 'sm_viewpoint_done',
+		xp: 60,
+		coins: 50,
+	},
+	{
+		id: 'tk_translate_scroll',
+		zone: 'tang_kinh_cac',
+		type: 'Cổ Ngữ',
+		category: 'Cổ Ngữ',
+		title: 'Dịch Bản Cổ Thư',
+		desc: 'Dịch đúng câu khắc trên Bia Cổ Ngữ Tàng Kinh.',
+		event: 'tk_translate_done',
+		xp: 80,
+		coins: 65,
+	},
 ]
 export { QUEST_DEFS }
 
@@ -295,6 +373,13 @@ function defaultState() {
 			main_1: 'available',
 			main_2: 'locked',
 			side_1: 'available',
+			sm_exp_cave: 'active',
+			sm_puz_stele: 'active',
+			sm_col_herbs: 'active',
+			sm_trk_lost: 'active',
+			sm_inv_night: 'active',
+			sm_esc_disciple: 'active',
+			tk_translate_scroll: 'active',
 			zone_truc_lam: 'active',
 			zone_tang_kinh_cac: 'active',
 			zone_tuyet_son: 'active',
@@ -337,8 +422,15 @@ const quests = {
 
 	getStatus: (id) => state.status[id] || 'locked',
 
+	getQuestStage(id) {
+		const s = this.getStatus(id)
+		if (s === 'ready' || s === 'claimed') return 'done'
+		if (s === 'active') return 'active'
+		return 'before'
+	},
+
 	getAll() {
-		return QUEST_DEFS.map((q) => ({ ...q, status: this.getStatus(q.id) }))
+		return QUEST_DEFS.map((q) => ({ ...q, category: q.category || (q.event?.includes('boss') ? 'Đánh Boss' : q.type), status: this.getStatus(q.id) }))
 	},
 
 	getZoneActiveQuest(zoneKey) {

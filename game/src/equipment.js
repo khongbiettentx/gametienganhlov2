@@ -120,6 +120,78 @@ export const EQUIP_ITEM_DEFS = {
 		stats: { atk: 14, hp: 50, spd: 10 },
 		desc: 'Cánh lông vàng linh khí nâng toàn diện chỉ số.',
 	},
+	go_tung: {
+		id: 'go_tung',
+		name: 'Gỗ Tùng',
+		slot: null,
+		group: 'nguyen_lieu',
+		rarity: 'Thường',
+		icon: 'assets/items/linh_thao.png',
+		stats: {},
+		desc: 'Gỗ tùng chắc chắn dùng chế tạo trang bị & nâng cấp pháp bảo.',
+	},
+	quang_linh_thach: {
+		id: 'quang_linh_thach',
+		name: 'Quặng Linh Thạch',
+		slot: null,
+		group: 'nguyen_lieu',
+		rarity: 'Hiếm',
+		icon: 'assets/items/khoang_thach.png',
+		stats: {},
+		desc: 'Khoáng thạch chứa linh khí dùng rèn vũ khí & nâng cấp pháp bảo.',
+	},
+	ca_suoi_ngoc: {
+		id: 'ca_suoi_ngoc',
+		name: 'Cá Suối Ngọc',
+		slot: null,
+		group: 'nguyen_lieu',
+		rarity: 'Thường',
+		icon: 'assets/items/linh_thao.png',
+		stats: {},
+		desc: 'Cá suối giàu linh lực dùng luyện Hồi Xuân Đan.',
+	},
+	nguyet_lo_thao: {
+		id: 'nguyet_lo_thao',
+		name: 'Nguyệt Lộ Thảo',
+		slot: null,
+		group: 'nguyen_lieu',
+		rarity: 'Sử thi',
+		icon: 'assets/items/linh_thao.png',
+		stats: {},
+		desc: 'Linh thảo hiếm chỉ nở vào buổi Tối hoặc khi có sương mù!',
+	},
+	tu_linh_dan: {
+		id: 'tu_linh_dan',
+		name: 'Tụ Linh Đan',
+		slot: null,
+		group: 'thuoc',
+		rarity: 'Hiếm',
+		icon: 'assets/items/thuoc.png',
+		stats: {},
+		desc: 'Đan dược quý luyện từ Nguyệt Lộ Thảo, tăng +25 KN tu luyện.',
+	},
+	thanh_phong_kiem: {
+		id: 'thanh_phong_kiem',
+		name: 'Thanh Phong Kiếm',
+		slot: 'vu_khi',
+		group: 'trang_bi',
+		rarity: 'Hiếm',
+		icon: 'assets/items/kiem.png',
+		stats: { atk: 16, crit: 6, spd: 3 },
+		visual: { auraColor: 0x6ee7b7, swordGlow: '0 0 14px rgba(110,231,183,0.9)' },
+		desc: 'Thanh kiếm gió ngọc rèn từ Quặng Linh Thạch & Huyền Thiết.',
+	},
+	han_bang_giap: {
+		id: 'han_bang_giap',
+		name: 'Hàn Băng Giáp',
+		slot: 'ao',
+		group: 'trang_bi',
+		rarity: 'Sử thi',
+		icon: 'assets/items/ao.png',
+		stats: { hp: 70, def: 10, spd: 2 },
+		visual: {},
+		desc: 'Áo giáp nhẹ chế từ Gỗ Tùng & Hàn Băng Tinh.',
+	},
 	dan_hoi_xuan: {
 		id: 'dan_hoi_xuan',
 		name: 'Hồi Xuân Đan',
@@ -298,6 +370,7 @@ let state = {
 		hero_1: { ao: 'ao_thanh_truc', vu_khi: 'kiem_thiet' },
 	},
 	partyIds: [...DEFAULT_PARTY],
+	artifactLevel: 0,
 }
 
 try {
@@ -307,6 +380,7 @@ try {
 			bag: { ...DEFAULT_BAG, ...(raw.bag || {}) },
 			equipped: raw.equipped && typeof raw.equipped === 'object' ? raw.equipped : state.equipped,
 			partyIds: Array.isArray(raw.partyIds) && raw.partyIds.length ? raw.partyIds.slice(0, 4) : [...DEFAULT_PARTY],
+			artifactLevel: Number(raw.artifactLevel || 0),
 		}
 	}
 } catch {}
@@ -388,6 +462,27 @@ export default {
 		state.bag[itemId] = (state.bag[itemId] || 0) + qty
 		save()
 	},
+	getBagCount(itemId) {
+		return Number(state.bag[itemId] || 0)
+	},
+	consumeItems(reqs = []) {
+		for (const r of reqs) {
+			if (this.getBagCount(r.id) < (r.qty || 1)) return false
+		}
+		for (const r of reqs) {
+			state.bag[r.id] = Math.max(0, this.getBagCount(r.id) - (r.qty || 1))
+		}
+		save()
+		return true
+	},
+	getArtifactLevel() {
+		return Number(state.artifactLevel || 0)
+	},
+	upgradeArtifact() {
+		state.artifactLevel = Number(state.artifactLevel || 0) + 1
+		save()
+		return state.artifactLevel
+	},
 	getEquipped(heroId) {
 		return state.equipped[heroId] || {}
 	},
@@ -428,6 +523,11 @@ export default {
 			tot.def += def.stats.def || 0
 			tot.crit += def.stats.crit || 0
 			tot.spd += def.stats.spd || 0
+		}
+		const artLv = Number(state.artifactLevel || 0)
+		if (artLv > 0) {
+			tot.atk += artLv * 4
+			tot.hp += artLv * 18
 		}
 		tot.power = Math.round(tot.hp * 2.5 + tot.atk * 18 + tot.def * 15 + tot.crit * 25 + tot.spd * 12)
 		return tot
