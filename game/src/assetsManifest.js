@@ -32,7 +32,7 @@ export const SAMPLE_ASSETS = {
 		mage: { key: 'v3_npc_mage_anim', path: 'assets/v3/npc/anim/v3_npc_mage_anim.png', frameWidth: 96, frameHeight: 96, frames: 4, frameRate: 5 },
 		chess_elder: { key: 'v3_npc_chess_elder_anim', path: 'assets/v3/npc/anim/v3_npc_chess_elder_anim.png', frameWidth: 96, frameHeight: 96, frames: 4, frameRate: 4 },
 		peach_fairy: { key: 'v3_npc_peach_fairy_anim', path: 'assets/v3/npc/anim/v3_npc_peach_fairy_anim.png', frameWidth: 96, frameHeight: 96, frames: 4, frameRate: 5 },
-		// Pending 1 role (Flow human verification): cultist(4f)
+		cultist: { key: 'v3_npc_cultist_anim', path: 'assets/v3/npc/anim/v3_npc_cultist_anim.png', frameWidth: 96, frameHeight: 96, frames: 4, frameRate: 5 },
 	},
 	v3Wildlife: {
 		wild_boar: 'assets/v3/wildlife/v3_wild_boar.png',
