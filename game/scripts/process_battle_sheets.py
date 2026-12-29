@@ -129,6 +129,73 @@ def segment_cols(row_arr: np.ndarray, expected_n: int):
     return [(cuts[i], cuts[i + 1]) for i in range(expected_n)]
 
 
+def extract_frames_from_row(row_arr: np.ndarray, expected_n: int):
+    """Prefer connected-component masking so overlapping horns/tails/weapons are never sliced."""
+    fg = row_arr[..., 3] > 0
+    total_fg = int(fg.sum())
+    if total_fg == 0:
+        return [np.zeros((1, 1, 4), dtype=np.uint8) for _ in range(expected_n)]
+
+    lbl, n = ndimage.label(fg)
+    if n == 0:
+        return [trim_crop(row_arr[:, x0:x1]) for (x0, x1) in segment_cols(row_arr, expected_n)]
+
+    sizes = np.bincount(lbl.ravel())
+    min_major = max(600, int(total_fg * 0.04 / max(1, expected_n)))
+    major = [i for i in range(1, n + 1) if sizes[i] >= min_major]
+
+    if not major or len(major) > expected_n:
+        cols = segment_cols(row_arr, expected_n)
+        return [trim_crop(row_arr[:, cx0:cx1]) for (cx0, cx1) in cols]
+
+    xs_by_id = {}
+    mean_x_by_id = {}
+    for bi in major:
+        xs = np.where(lbl == bi)[1]
+        xs_by_id[bi] = (int(xs.min()), int(xs.max()) + 1)
+        mean_x_by_id[bi] = float(xs.mean())
+    major.sort(key=lambda i: mean_x_by_id[i])
+
+    # Assign small detached wisps/sparks/debris (>=55 px) to nearest major component horizontally
+    owner = np.zeros(n + 1, dtype=np.int32)
+    for k, bi in enumerate(major, 1):
+        owner[bi] = k
+    maj_centers = [mean_x_by_id[bi] for bi in major]
+    for i in range(1, n + 1):
+        if owner[i] == 0 and sizes[i] >= 55:
+            cx = float(np.where(lbl == i)[1].mean())
+            owner[i] = int(np.argmin([abs(cx - c) for c in maj_centers])) + 1
+
+    if len(major) == expected_n:
+        crops = []
+        for k in range(1, expected_n + 1):
+            comp = row_arr.copy()
+            comp[owner[lbl] != k] = 0
+            crops.append(trim_crop(comp))
+        return crops
+
+    # 1 <= len(major) < expected_n: allocate frame counts k_i >= 1 by component width
+    widths = [max(1, xs_by_id[bi][1] - xs_by_id[bi][0]) for bi in major]
+    alloc = [1] * len(major)
+    rem = expected_n - len(major)
+    while rem > 0:
+        idx = max(range(len(major)), key=lambda i: widths[i] / alloc[i])
+        alloc[idx] += 1
+        rem -= 1
+
+    crops = []
+    for k, count in enumerate(alloc, 1):
+        comp = row_arr.copy()
+        comp[owner[lbl] != k] = 0
+        if count == 1:
+            crops.append(trim_crop(comp))
+        else:
+            sub_cols = segment_cols(comp, count)
+            for (cx0, cx1) in sub_cols:
+                crops.append(trim_crop(comp[:, cx0:cx1]))
+    return crops
+
+
 def trim_crop(crop: np.ndarray):
     ys, xs = np.where(crop[..., 3] > 0)
     if len(xs) == 0:
@@ -199,8 +266,7 @@ def process_character(name: str, out_dir: Path, file_specs, raw_dir: Path, cell_
         print(f"[{name}] {src.name} shape={arr.shape[:2]} rows={rows}")
         for (ry0, ry1), (st_name, n_frames) in zip(rows, states):
             row_arr = arr[ry0:ry1, :]
-            cols = segment_cols(row_arr, n_frames)
-            crops = [trim_crop(row_arr[:, cx0:cx1]) for (cx0, cx1) in cols]
+            crops = extract_frames_from_row(row_arr, n_frames)
             raw_states[st_name] = crops
             print(f"  -> {st_name}: {len(crops)} frames sizes={[c.shape[:2] for c in crops]}")
 
