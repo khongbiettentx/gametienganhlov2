@@ -356,6 +356,17 @@ export const SAMPLE_ASSETS = {
 				death: { path: 'assets/sheets/bosses/boss_stone_golem/death.png', frames: 6, fps: 8, repeat: 0 },
 			},
 		},
+		boss_white_tiger: {
+			frameWidth: 128,
+			frameHeight: 128,
+			states: {
+				idle: { path: 'assets/sheets/bosses/boss_white_tiger/idle.png', frames: 4, fps: 6, repeat: -1 },
+				walk: { path: 'assets/sheets/bosses/boss_white_tiger/walk.png', frames: 6, fps: 9, repeat: -1 },
+				attack: { path: 'assets/sheets/bosses/boss_white_tiger/attack.png', frames: 6, fps: 12, repeat: 0 },
+				hit: { path: 'assets/sheets/bosses/boss_white_tiger/hit.png', frames: 2, fps: 10, repeat: 0 },
+				death: { path: 'assets/sheets/bosses/boss_white_tiger/death.png', frames: 6, fps: 8, repeat: 0 },
+			},
+		},
 	},
 	arenas: {
 		truc_lam: 'assets/maps/arenas/arena_truc_lam.png',

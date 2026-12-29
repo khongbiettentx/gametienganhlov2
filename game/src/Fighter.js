@@ -23,6 +23,8 @@ const CHAR_SHEET_MAP = {
 	v3_boss_bandit_lord: 'boss_bandit_lord',
 	solo_mob_v3_boss_stone_golem: 'boss_stone_golem',
 	v3_boss_stone_golem: 'boss_stone_golem',
+	solo_mob_v3_boss_white_tiger: 'boss_white_tiger',
+	v3_boss_white_tiger: 'boss_white_tiger',
 }
 
 export default class Fighter {
