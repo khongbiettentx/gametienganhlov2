@@ -3140,10 +3140,19 @@ export function spawnZoneBuildingsAndExpansion(scene, zoneKey, { colliderMode = 
 		}
 		attachBuildingLivingDetails(scene, b);
 		if (spr && (b.dialog || b.label)) {
+			const CRAFT_BUILDING_TABS = {
+				sm_forge_hall: 'weapon',
+				sm_pill_shop: 'alchemy',
+				tl_doc_stilt: 'alchemy',
+				tk_ink_shop: 'armor',
+				ts_lodge_med: 'alchemy',
+				mv_smithy: 'weapon',
+				tg_cloud_tea: 'artifact',
+			};
 			const trigger = () => {
 				if (isAnyDomModalOpen() || wasModalClosedRecently()) return;
-				if ((b.id === 'sm_forge_hall' || b.id === 'sm_pill_shop') && scene.__openCraftingModal) {
-					scene.__openCraftingModal(b.id === 'sm_pill_shop' ? 'alchemy' : 'weapon');
+				if (CRAFT_BUILDING_TABS[b.id] && scene.__openCraftingModal) {
+					scene.__openCraftingModal(CRAFT_BUILDING_TABS[b.id]);
 					return;
 				}
 				if (b.dialog) openNpcDialogue({ lines: [{ speaker: b.label || b.id, text: b.dialog }] });

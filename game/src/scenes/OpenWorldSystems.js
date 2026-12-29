@@ -134,12 +134,13 @@ export function attachOpenWorldSystems(scene, zoneKey, guard) {
 	scene.__explorationMarkers = []
 	for (const pt of points) {
 		const meta = POINT_META[pt.type] || POINT_META.secret_chest
-		const alreadyDone =
+		const isPointDone = () =>
 			(pt.type === 'secret_chest' && (storyProgress.isChestOpened(pt.id) || storyProgress.isSecretDiscovered(pt.id))) ||
 			((pt.type === 'stele_rune' || pt.type === 'ruin') && storyProgress.isRuneSolved(pt.id)) ||
 			(pt.type === 'viewpoint' && storyProgress.isViewpointActivated(pt.id)) ||
 			(pt.type === 'lost_item' && storyProgress.isLostItemFound(pt.id)) ||
 			((pt.type === 'cave' || pt.type === 'secret_realm') && storyProgress.isSecretDiscovered(pt.id))
+		const alreadyDone = isPointDone()
 
 		const aura = scene.add.circle(pt.x, pt.y - 16, 26, meta.color, 0.22).setStrokeStyle(2, meta.color, 0.85).setBlendMode(Phaser.BlendModes.ADD).setDepth(pt.y - 1)
 		scene.tweens.add({ targets: aura, scale: 1.24, alpha: 0.42, duration: 1350, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
@@ -172,7 +173,7 @@ export function attachOpenWorldSystems(scene, zoneKey, guard) {
 				notify('🌙 Nguyệt Lộ Thảo chỉ hiện vào buổi Tối [L] hoặc khi có Sương mù!')
 				return
 			}
-			if (alreadyDone && pt.type !== 'viewpoint' && pt.type !== 'cave') {
+			if (isPointDone() && pt.type !== 'viewpoint' && pt.type !== 'cave') {
 				notify(`✓ Đã khám phá: ${pt.label}`)
 				return
 			}
@@ -186,7 +187,7 @@ export function attachOpenWorldSystems(scene, zoneKey, guard) {
 				else if (pt.type === 'stele_rune' || pt.type === 'ruin') storyProgress.markRuneSolved(pt.id)
 				else if (pt.type === 'viewpoint') {
 					storyProgress.markViewpointActivated(pt.id)
-					quests.recordEvent('sm_viewpoint_done')
+					if (zoneKey === 'son_mon') quests.recordEvent('sm_viewpoint_done')
 					scene.cameras?.main?.flash?.(180, 125, 211, 252)
 				} else if (pt.type === 'lost_item') storyProgress.markLostItemFound(pt.id)
 				else if (pt.type === 'herb') storyProgress.markResourceCollected(pt.id)
@@ -291,7 +292,10 @@ export function attachOpenWorldSystems(scene, zoneKey, guard) {
 		const phase = scene.__worldPhase || 'morning'
 		const actNote = sch?.[phase]?.note ? `\n[${sch[phase].note}]` : ''
 		const clue = sch?.clue ? `\n💡 ${sch.clue}` : ''
-		const qHint = quests.getQuestStage('sm_lost_found') === 'done' ? '' : (npc.id === 'sm_add_01' ? '\n📜 Nhiệm vụ: Hãy tìm giúp Ngọc Bội Thất Lạc giữa Phố Nam và Quảng Trường!' : '')
+		const schHint = sch?.questHint && quests.getQuestStage(sch.questHint.questId) !== 'done'
+			? `\n📜 Nhiệm vụ: ${sch.questHint.text}`
+			: ''
+		const qHint = schHint || (quests.getQuestStage('sm_lost_found') === 'done' ? '' : (npc.id === 'sm_add_01' ? '\n📜 Nhiệm vụ: Hãy tìm giúp Ngọc Bội Thất Lạc giữa Phố Nam và Quảng Trường!' : ''))
 		return `${base}${actNote}${clue}${qHint}`
 	}
 }

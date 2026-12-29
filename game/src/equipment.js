@@ -222,6 +222,26 @@ export const EQUIP_ITEM_DEFS = {
 		stats: {},
 		desc: 'Khoáng thạch hiếm dùng rèn trang bị.',
 	},
+	bi_kip_co_ngu: {
+		id: 'bi_kip_co_ngu',
+		name: 'Cuộn Cổ Ngữ Hiếm',
+		slot: null,
+		group: 'nhiem_vu',
+		rarity: 'Sử thi',
+		icon: 'assets/items/flow_icon_scroll_bamboo.png',
+		stats: {},
+		desc: 'Cuộn kinh cổ ghi lại mật tự thất lạc của Tàng Kinh Các.',
+	},
+	tinh_the_co_ngu: {
+		id: 'tinh_the_co_ngu',
+		name: 'Tinh Thể Cổ Ngữ',
+		slot: null,
+		group: 'nguyen_lieu',
+		rarity: 'Hiếm',
+		icon: 'assets/items/flow_icon_gem_spirit.png',
+		stats: {},
+		desc: 'Tinh thể ngưng tụ từ Cổ Ngữ sau trận chiến, dùng tinh luyện Pháp Bảo.',
+	},
 	// Vật phẩm đặc trưng cho đủ 6 vùng (giữ nguyên toàn bộ đồ cũ)
 	ngoc_son_mon: {
 		id: 'ngoc_son_mon',

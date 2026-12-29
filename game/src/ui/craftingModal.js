@@ -78,7 +78,7 @@ export function openCraftingModal(root = document.body, { initialTab = 'alchemy'
 							<div class="cr-card">
 								<img class="cr-ico" src="${r.icon}" alt="${r.name}" />
 								<div class="cr-info">
-									<div class="cr-name">${r.name}${r.isArtifactUpgrade ? ` (→ Cấp ${artLv + 1})` : ''}</div>
+									<div class="cr-name">${r.name}${r.isArtifactUpgrade ? ` (→ Cấp ${artLv + 1})` : ''}${r.zoneLabel ? ` <span style="font-size:11px;font-weight:700;padding:2px 7px;margin-left:6px;border-radius:999px;background:rgba(201,162,75,0.2);border:1px solid rgba(201,162,75,0.5);color:#fde68a;vertical-align:middle;">${r.zoneLabel}</span>` : ''}</div>
 									<div class="cr-desc">${r.desc}</div>
 									<div class="cr-costs">
 										${r.cost.map((c) => {
@@ -115,7 +115,8 @@ export function openCraftingModal(root = document.body, { initialTab = 'alchemy'
 				audio.item?.()
 				if (rec.isArtifactUpgrade) {
 					const nl = equipment.upgradeArtifact?.() || 1
-					msg = `✨ Đã nâng cấp Pháp Bảo lên Cấp ${nl}! (+${nl * 4} ATK, +${nl * 18} HP)`
+					if (rec.xpBonus) progress.reward(rec.xpBonus, 0)
+					msg = `✨ Đã nâng cấp Pháp Bảo lên Cấp ${nl}! (+${nl * 4} ATK, +${nl * 18} HP)${rec.xpBonus ? ` · +${rec.xpBonus} KN` : ''}`
 				} else {
 					equipment.addItem(rec.output.id, rec.output.qty || 1)
 					if (rec.xpBonus) progress.reward(rec.xpBonus, 0)

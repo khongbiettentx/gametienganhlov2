@@ -1,8 +1,8 @@
 # Tiến độ Phát triển Game: Kiếm Khách Chuyển Sinh – Bí Mật Cổ Ngữ
 
-- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K (`a6ff1e4`, `d45b801`), Polish World (`aa7eeb1`), UI Overhaul 5 màn hình (`ff3b515`), Cleanup (`963ca1d`), Nâng cấp 6/6 vùng (`aaa27b8`..`2625696`), Grand Architecture (`06665e3`), 4 Quy luật Bố cục Khế Linh Đạo (`3a23975`), Sửa 6 lỗi hiển thị & va chạm (`a93ee02`), 7 nâng cấp gameplay & thế giới sống (`5fe3ea3`), Sửa màn hình đen `Khiêu Chiến` & cụm làng/phố (`523bfee`), Đồ họa indie atmospheric & 4 nhà Flow mới (`0cd7393`), **Tích hợp trọn bộ 10 hệ thống thế giới mở (2.1 → 2.10: hồ/đường tắt/hang, phản hồi tương tác, đủ 8 loại điểm khám phá tại Sơn Môn, lịch sinh hoạt NPC & manh mối, AI quái `!` đuổi/chạy trốn, chu kỳ 4 buổi + thời tiết vùng + `Nguyệt Lộ Thảo` đêm/sương, đủ 8 kiểu nhiệm vụ, thu thập 4 loại tài nguyên + modal Chế tạo `[C]` 4 tab + Nâng cấp Pháp Bảo, Nhật ký Khám phá `[M]` + mở khóa từng điểm dịch chuyển)**
+- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K (`a6ff1e4`, `d45b801`), Polish World (`aa7eeb1`), UI Overhaul 5 màn hình (`ff3b515`), Cleanup (`963ca1d`), Nâng cấp 6/6 vùng (`aaa27b8`..`2625696`), Grand Architecture (`06665e3`), 4 Quy luật Bố cục Khế Linh Đạo (`3a23975`), Sửa 6 lỗi hiển thị & va chạm (`a93ee02`), 7 nâng cấp gameplay & thế giới sống (`5fe3ea3`), Sửa màn hình đen `Khiêu Chiến` & cụm làng/phố (`523bfee`), Đồ họa indie atmospheric & 4 nhà Flow mới (`0cd7393`), Trọn bộ 10 hệ thống thế giới mở (`ce5793f`), **Phủ kín 10 hệ thống thế giới mở cho cả 6/6 vùng (8/8 điểm khám phá, 4/4 tài nguyên, hồ/đường tắt/hang, 18 lịch NPC + manh mối, 13 công thức chế tạo vùng, nhiệm vụ hang/bia 5 vùng, kiểm tra `CRAFT_BUILDING_TABS` & test chặt 14/14 PASS)**
 - `DANG_LAM_DO:` Không
-- `BUOC_TIEP_THEO:` Chơi thử trực tiếp trên `http://localhost:8000/` (`[L]` đổi buổi, `[C]` Chế tạo, `[M]` Nhật ký & điểm dịch chuyển); sinh thêm 2 sheet NPC/Ma Vực trong `CAN_VE.md` khi rảnh
+- `BUOC_TIEP_THEO:` Chơi thử trực tiếp cả 6 vùng trên `http://localhost:8000/` (`[L]` đổi buổi/thời tiết, `[C]` Chế tạo 13 công thức, `[M]` Nhật ký & điểm dịch chuyển, click công trình chế tạo vùng); sinh thêm 2 sheet NPC/Ma Vực trong `CAN_VE.md` khi rảnh
 - `ASSET_MOI:` Giữ nguyên toàn bộ asset hiện có (không sinh sprite mới); đã kiểm toán thành phần rời trên toàn bộ 24 `grand_*.png` và giữ nguyên đèn lồng/ghế/tia lửa gốc sau khi dọn 7 ảnh lỗi cắt ở `3a23975`
 - `TON_DONG:` Xem `CAN_VE.md` (`walk_N` của `thon_truong`/`tieu_thuong`, video Flow `24 tín dụng/clip`) và `BUGS.md` (6/6 đã sửa)
 
@@ -341,5 +341,26 @@
 - **Kiểm định:** `npm.cmd run build` (`65 modules`, `0` lỗi), `node --test scripts/test_battle_rules.mjs` (**8/8 PASS**), `node --test scripts/test_open_world_systems.mjs` (**5/5 PASS**), `node scripts/verify_world_layout.mjs all` (**6/6 PASS**), và **4 ảnh chụp thật từ `http://localhost:8000/`** (`0` console error, `0` HTTP 4xx/5xx):
   - `ow_1_son_mon_systems.png`, `ow_2_crafting_modal.png`, `ow_3_world_map_log.png`, `ow_4_monster_ai.png`.
 - **Bản vá sau QA:** Sửa kiểm tra `wpUnlocked` trong `[M]` để chỉ kiểm tra từng `sz.id` thay vì `curZoneKey` (để các phân khu 2–5 chưa tới hiện đúng `🔒 Tới mốc để mở (Chỉ đường)`).
+
+---
+
+## 16. Phủ Kín 10 Hệ Thống Thế Giới Mở Cho Đủ 6/6 Vùng
+1. **Dữ liệu 5 vùng (`truc_lam`, `tang_kinh_cac`, `tuyet_son`, `ma_vuc`, `thien_gioi`) đạt chuẩn Sơn Môn (`openWorldSystems.js`, `equipment.js`):**
+   - Bổ sung 2 định nghĩa vật phẩm còn thiếu trong `EQUIP_ITEM_DEFS`: `bi_kip_co_ngu` (`Cuộn Cổ Ngữ Hiếm`) và `tinh_the_co_ngu` (`Tinh Thể Cổ Ngữ`).
+   - `ZONE_SCENIC_FEATURES`: cả 6/6 vùng đều có `>= 2` hồ nước nhỏ (`ponds`), `>= 3` đường mòn đất tắt (`shortcuts`) và `>= 1` lối hang ẩn (`caves`) khớp tọa độ điểm `cave`.
+   - `ZONE_EXPLORATION_POINTS`: cả 6/6 vùng đủ **8/8 loại** (`secret_chest` ×2, `cave`, `ruin` kèm `puzzle`, `stele_rune` kèm `puzzle` + `clue`, `herb` `nightOrFogOnly: true`, `lost_item`, `secret_realm`, `viewpoint` ×2), câu đố tiếng Anh đúng chủ đề từng vùng.
+   - `ZONE_RESOURCE_NODES`: cả 6/6 vùng đủ **4/4 loại** (`herb`, `ore`, `wood`, `fish`) gắn đúng nguyên liệu từng vùng.
+   - `NPC_SCHEDULES`: mở rộng lên **18 NPC không tuần tra** (3 NPC/vùng × 6 vùng), đủ lịch 4 buổi (`morning`/`noon`/`afternoon`/`night`), `clue` và `questHint`.
+   - `CRAFT_RECIPES`: mở rộng từ 5 → **13 công thức** phủ đủ 4 tab (`alchemy`, `weapon`, `armor`, `artifact`) và nguyên liệu đặc trưng cả 6 vùng.
+2. **Đồng bộ logic (`OpenWorldSystems.js`, `quests.js`, `MapNavigation.js`, `craftingModal.js`):**
+   - `OpenWorldSystems.js`: đổi `alreadyDone` sang hàm động `isPointDone()` chặn nhận thưởng lặp, giới hạn `quests.recordEvent('sm_viewpoint_done')` đúng ở `son_mon`, và hỗ trợ `sch.questHint` tổng quát cho mọi NPC có lịch.
+   - `quests.js`: thêm 9 nhiệm vụ Khám phá & Giải đố cho 5 vùng (`tl_exp_cave`, `tl_puz_stele`, `tk_exp_cave`, `ts_exp_cave`, `ts_puz_stele`, `mv_exp_cave`, `mv_puz_stele`, `tg_exp_cave`, `tg_puz_stele`).
+   - `MapNavigation.js`: mở rộng `CRAFT_BUILDING_TABS` cho 5 vùng (`tl_doc_stilt`, `tk_ink_shop`, `ts_lodge_med`, `mv_smithy`, `tg_cloud_tea`) click mở đúng tab Lò Rèn & Đài Đan `[C]`.
+   - `craftingModal.js`: hiển thị nhãn vùng `zoneLabel` và cộng `xpBonus` cho cả nhánh `isArtifactUpgrade`.
+3. **Kiểm định:**
+   - Mở rộng `game/scripts/test_open_world_systems.mjs` kiểm tra chặt cả 6 vùng (đủ 8/8 điểm khám phá, 4/4 tài nguyên, `ponds`/`shortcuts`/`caves`, 4 đáp án puzzle, item/icon tồn tại thật, 18 lịch NPC 4 buổi không tuần tra, ID duy nhất, tránh lòng 2 sông & công trình, `SAFE_ZONE_RADIUS >= 420px`).
+   - `node --test scripts/test_battle_rules.mjs scripts/test_open_world_systems.mjs`: **14/14 PASS**.
+   - `node scripts/verify_world_layout.mjs all`: **6/6 PASS**.
+   - `npm.cmd run build`: **0 lỗi** (`65 modules`, `dist/assets/index.d9c516e4.js`, `2163.42 KiB / gzip: 542.18 KiB`).
 
 
