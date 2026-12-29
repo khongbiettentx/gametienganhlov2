@@ -46,7 +46,7 @@ export const WORLD_EXPANSION = {
 			// 1. Quảng Trường (4 NPC — 2 cặp tương tác trước nhà, 100% Sơn Môn biome)
 			{ id: 'sm_add_01', name: 'Chấp sự ghi danh', imgKey: 'sm_disc_read', x: 4308, y: 6164, action: 'sit_read', dialog: 'Ghi tên vào sổ rồi bắt đầu hành trình khôi phục Cổ Ngữ tại Sơn Môn nhé!' },
 			{ id: 'sm_add_03', name: 'Đệ tử quét sân Tây', imgKey: 'sm_disc_sweep', x: 4396, y: 6164, action: 'sweep', flip: true, dialog: 'Bệ Truyền Tống giữa quảng trường luôn sạch bóng linh quang.' },
-			{ id: 'sm_add_02', name: 'Đệ tử quét sân Đông', imgKey: 'sm_disc_sweep', x: 5012, y: 6164, action: 'sweep', patrol: [{ x: 4980, y: 6164 }, { x: 5032, y: 6164 }], dialog: 'Quét sạch lá đào mỗi sáng, tâm sáng thì chữ tự nhớ lâu!' },
+			{ id: 'sm_add_02', name: 'Đệ tử quét sân Đông', imgKey: 'sm_disc_sweep', x: 4996, y: 6164, action: 'sweep', patrol: [{ x: 4932, y: 6164 }, { x: 5008, y: 6164 }], dialog: 'Quét sạch lá đào mỗi sáng, tâm sáng thì chữ tự nhớ lâu!' },
 			{ id: 'sm_add_04', name: 'Lính gác cổng', imgKey: 'sm_disc_sword1', x: 5100, y: 6164, action: 'spar', flip: true, dialog: 'Chào mừng tới Chính Điện Sơn Môn! Đủ cả 6 vùng đất đã kết nối trên Bản đồ [M].' },
 			// 2. Học Viện (4 NPC — 2 cặp đọc sách đối thoại, 100% Sơn Môn biome)
 			{ id: 'sm_add_05', name: 'Giảng sư Cổ Ngữ', sheetKey: 'su_phu_sheet', x: 6004, y: 4296, action: 'sit_read', dialog: 'Học đều mỗi ngày tốt hơn nhồi nhét một lần — giữ chuỗi Streak nhé!' },

@@ -331,6 +331,11 @@ export const SAMPLE_ASSETS = {
 		grand_tg_sky_library: 'assets/maps/grand/grand_tg_sky_library.png',
 		grand_tg_water_pavilion: 'assets/maps/grand/grand_tg_water_pavilion.png',
 		grand_tg_cloud_bridge: 'assets/maps/grand/grand_tg_cloud_bridge.png',
+		// Cụm làng/phố mới từ Google Flow (Nano Banana 2.1, 0 tín dụng)
+		vil_sm_teahouse: 'assets/maps/villages/vil_sm_teahouse.png',
+		vil_ts_log_cabin: 'assets/maps/villages/vil_ts_log_cabin.png',
+		vil_tk_reading_pav: 'assets/maps/villages/vil_tk_reading_pav.png',
+		vil_tl_stilt_house: 'assets/maps/villages/vil_tl_stilt_house.png',
 	},
 	npcStand: {
 		// Đợt 1 — Sơn Môn & Trúc Lâm (hướng S, 64×64 neo foot_y=60)

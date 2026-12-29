@@ -295,6 +295,9 @@ export function decorateCourtyardFramework(scene, zoneKey) {
 
 	// 5. Lấp đầy các khoảng trống thành Cụm Làng / Phố Nhỏ có sức sống (nhà mới + NPC quây quần + thoại tiếng Anh)
 	spawnVillageClusters(scene, zoneKey, guard)
+
+	// 6. Lớp tiền cảnh có chiều sâu (tán đào/trúc/thông/mây sáng ở depth > player.depth, tự mờ khi lại gần!)
+	attachForegroundFraming(scene, zoneKey, guard)
 }
 
 function addMicroSign(scene, x, y, label) {
@@ -442,7 +445,7 @@ export function spawnRegionalMicroZones(scene, zoneKey, guard) {
 const VILLAGE_CLUSTER_SPECS = {
 	son_mon: {
 		structures: [
-			{ x: 4720, y: 4224, key: 'bamboo_pavilion', scale: 0.96, hw: 76, hh: 30, label: 'Trà Quán Phố Bắc', dialog: 'Ngồi nhâm nhi trà sen và ôn 3 từ vựng mới mỗi sáng.' },
+			{ x: 4720, y: 4224, key: 'vil_sm_teahouse', scale: 1.0, hw: 84, hh: 34, label: 'Trà Quán Phố Bắc', dialog: 'Ngồi nhâm nhi trà sen và ôn 3 từ vựng mới mỗi sáng.' },
 			{ x: 5040, y: 4224, key: 'sm_bld_hoc_vien', scale: 0.78, hw: 86, hh: 32, label: 'Tiệm Thuốc Phố Bắc', dialog: 'Bán thảo dược và đan dược hồi sức cho đệ tử mới nhập môn.' },
 			{ x: 4720, y: 4620, key: 'lang_truc_sap_cho', scale: 1.72, hw: 72, hh: 22, label: 'Sạp Đèn Lồng', dialog: 'Đèn lồng giấy vẽ chữ Cổ Ngữ treo rực rỡ khắp dãy phố.' },
 			{ x: 5040, y: 4620, key: 'sm_bld_ren_phuong', scale: 0.76, hw: 84, hh: 32, label: 'Kho Lương Sơn Môn', dialog: 'Chứa lương thực và vật tư cho toàn bộ nội môn.', smoke: { ox: -22, oy: -98 } },
@@ -464,7 +467,7 @@ const VILLAGE_CLUSTER_SPECS = {
 	},
 	truc_lam: {
 		structures: [
-			{ x: 4688, y: 4224, key: 'grand_tl_stilt_house', scale: 0.9, hw: 86, hh: 34, label: 'Nhà Sàn Tre Bắc', dialog: 'Nhà sàn dựng cao trên cọc tre đón gió rừng mát rượi.' },
+			{ x: 4688, y: 4224, key: 'vil_tl_stilt_house', scale: 0.98, hw: 86, hh: 34, label: 'Nhà Sàn Tre Bắc', dialog: 'Nhà sàn dựng cao trên cọc tre đón gió rừng mát rượi.' },
 			{ x: 5024, y: 4224, key: 'tl_prop_xuong_giay', scale: 0.92, hw: 94, hh: 28, label: 'Lò Đan Lát Tre', dialog: 'Đan rổ rá, nón lá và giỏ đựng Linh Thảo cho cả làng.', smoke: { ox: 0, oy: -82 } },
 			{ x: 4464, y: 6880, key: 'grand_tl_teahouse', scale: 0.9, hw: 90, hh: 34, label: 'Quán Chè Làng Trúc', dialog: 'Chè xanh nấu nước suối ngọt thanh giải mệt sau khi săn quái.' },
 			{ x: 4928, y: 6880, key: 'tl_prop_choi_cau', scale: 1.05, hw: 60, hh: 22, label: 'Chòi Phơi Giấy', dialog: 'Phơi giấy dó làm từ vỏ tre non để chép kinh Cổ Ngữ.' },
@@ -484,7 +487,7 @@ const VILLAGE_CLUSTER_SPECS = {
 		structures: [
 			{ x: 4688, y: 4224, key: 'bookshelf_ancient', scale: 1.08, hw: 56, hh: 22, label: 'Sạp Sách Cổ Bắc', dialog: 'Bày bán bản chép tay và từ điển Cổ Ngữ bỏ túi.' },
 			{ x: 5024, y: 4224, key: 'grand_tk_water_pavilion', scale: 0.88, hw: 88, hh: 34, label: 'Đình Uống Trà Đọc Sách', dialog: 'Không gian yên tĩnh nhâm nhi trà nóng bên trang sách.' },
-			{ x: 4464, y: 6880, key: 'tk_str_shelf_arch', scale: 1.05, hw: 58, hh: 24, label: 'Hành Lang Đọc Kinh', dialog: 'Hành lang mái gỗ ấm ánh đèn giúp đọc rõ từng dòng chữ.' },
+			{ x: 4464, y: 6880, key: 'vil_tk_reading_pav', scale: 0.96, hw: 88, hh: 34, label: 'Hành Lang Đọc Kinh', dialog: 'Hành lang mái gỗ ấm ánh đèn giúp đọc rõ từng dòng chữ.' },
 			{ x: 4928, y: 6880, key: 'tk_str_desk', scale: 1.25, hw: 56, hh: 22, label: 'Bàn Mài Mực Nam', dialog: 'Mài mực thông tuyết thơm dịu lan tỏa khắp gian Nam.' },
 		],
 		npcs: [
@@ -502,11 +505,11 @@ const VILLAGE_CLUSTER_SPECS = {
 	},
 	tuyet_son: {
 		structures: [
-			{ x: 4688, y: 4224, key: 'grand_ts_lodge', scale: 0.9, hw: 94, hh: 36, label: 'Nhà Gỗ Ống Khói Bắc', dialog: 'Lò sưởi củi thông bập bùng sưởi ấm cả góc bản làng tuyết.', smoke: { ox: 52, oy: -140, color: 0xf1f5f9 } },
+			{ x: 4688, y: 4224, key: 'vil_ts_log_cabin', scale: 1.0, hw: 88, hh: 34, label: 'Nhà Gỗ Ống Khói Bắc', dialog: 'Lò sưởi củi thông bập bùng sưởi ấm cả góc bản làng tuyết.', smoke: { ox: 46, oy: -162, color: 0xf1f5f9 } },
 			{ x: 5040, y: 4224, key: 'ts_str_tent', scale: 0.98, hw: 82, hh: 34, label: 'Lều Thợ Săn Tuyết', dialog: 'Thợ săn kiểm tra bẫy tuyết và chia sẻ kinh nghiệm tránh bão.' },
 			{ x: 4688, y: 4592, key: 'ts_prop_lua_trai', scale: 1.1, hw: 34, hh: 18, label: 'Lửa Trại Chung Bản', dialog: 'Ngọn lửa chung ấm áp giữa đêm đông Tuyết Sơn.', anim: true },
 			{ x: 4464, y: 6880, key: 'lang_truc_sap_cho', scale: 1.72, hw: 72, hh: 22, label: 'Quầy Áo Lông Yak', dialog: 'Áo lông dày giữ ấm cơ thể trước cái rét thấu xương.' },
-			{ x: 4928, y: 6880, key: 'grand_ts_lodge', scale: 0.88, hw: 92, hh: 34, label: 'Quán Canh Nóng Nam', dialog: 'Bát canh gừng nóng hổi giúp hồi phục thể lực tức thì!', smoke: { ox: 50, oy: -136, color: 0xf1f5f9 } },
+			{ x: 4928, y: 6880, key: 'vil_ts_log_cabin', scale: 0.96, hw: 86, hh: 34, label: 'Quán Canh Nóng Nam', dialog: 'Bát canh gừng nóng hổi giúp hồi phục thể lực tức thì!', smoke: { ox: 44, oy: -156, color: 0xf1f5f9 } },
 		],
 		npcs: [
 			{ x: 4644, y: 4312, key: 'ts_npc_tieuphu_s', name: 'Thợ mỏ pha lê', chat: ['Sưởi bên warm fire nào!', 'Ấm quá đi! ♪'], dialog: 'Có nhà gỗ ống khói này, mùa đông chẳng còn lạnh nữa!' },
@@ -581,6 +584,16 @@ export function spawnVillageClusters(scene, zoneKey, guard) {
 			scene.addChimneySmoke(st.x + st.smoke.ox, st.y + st.smoke.oy, st.smoke.color || 0xe2e8f0)
 		}
 		if (st.anim) addWarmGlow(scene, st.x, st.y - 26, 62, kit.glowColor || 0xf97316, 0.28)
+		else if (hasTex(kit.lanternKey)) {
+			const lx = st.x + (st.hw || 72) + 12
+			const ly = st.y + 12
+			if (guard.canPlace(lx, ly, 16, 8)) {
+				const ln = createAnimatedProp(scene, lx, ly, kit.lanternKey, { scale: 0.72, depth: ly })
+				if (ln && /lantern|den/i.test(kit.lanternKey)) registerWindFlora(scene, ln, { mode: 'lantern', amp: 0.036 })
+				addWarmGlow(scene, lx, ly - 24, 46, kit.glowColor || 0xffb85c, 0.22)
+				guard.reserve(lx, ly, 16, `vil_lan_${st.label}`)
+			}
+		}
 		const tag = addMicroSign(scene, st.x, st.y - 118 * sc, st.label)
 		if (st.hw && st.hh && st.label) {
 			scene.addObstacle?.(st.x, st.y, st.hw, st.hh)
@@ -665,6 +678,76 @@ export function spawnVillageClusters(scene, zoneKey, guard) {
 		scene.events.on('update', onVilTick)
 		scene.events.once('shutdown', () => scene.events.off('update', onVilTick))
 	}
+}
+
+const FOREGROUND_FRAMING_SPECS = {
+	son_mon: { keys: ['sm_flora_peach', 'peach_tree'], scale: 1.08, tint: 0xffd6e5 },
+	truc_lam: { keys: ['tl_flora_bamboo_tall', 'bamboo_dense'], scale: 1.12, tint: 0xb7e4c7 },
+	tang_kinh_cac: { keys: ['tk_dec_bonsai_plum', 'tk_dec_bonsai_pine'], scale: 1.02, tint: 0xfde68a },
+	tuyet_son: { keys: ['ts_flora_pine_tall', 'pine_snow'], scale: 1.1, tint: 0xe0f2fe },
+	ma_vuc: { keys: ['mv_flora_dead_tree_1', 'mv_flora_dead_tree_2'], scale: 1.06, tint: 0xfca5a5 },
+	thien_gioi: { keys: ['cloud_cluster', 'tg_flora_peach_1'], scale: 1.18, tint: 0xfef9c3 },
+}
+
+export function attachForegroundFraming(scene, zoneKey, guard) {
+	const spec = FOREGROUND_FRAMING_SPECS[zoneKey] || FOREGROUND_FRAMING_SPECS.son_mon
+	const keys = spec.keys.filter((k) => scene.textures.exists(k))
+	if (!keys.length) return
+	const subs = ZONE_SUBZONES[zoneKey] || []
+	const roads = getZoneRoads(zoneKey)
+	const rivers = getZoneRivers(zoneKey)
+	const isOnAnyRoad = (x, y, pad = 74) => roads.some((r) => distToSegment(x, y, r[0], r[1], r[2], r[3]) <= pad)
+	const isInAnyRiver = (x, y, pad = 48) => rivers.some((rv) => Math.abs(x - rv.x) < rv.halfW + pad)
+
+	const fgList = []
+	for (let si = 0; si < subs.length; si++) {
+		const c = subs[si].courtyard
+		if (!c) continue
+		// Đặt tán tiền cảnh ở 2 góc dưới mỗi sân để tạo khung nhìn sâu kiểu indie atmospheric
+		const spots = [
+			{ x: c.x0 + 48, y: c.y1 + 54 },
+			{ x: c.x1 - 48, y: c.y1 + 54 },
+			{ x: (c.x0 + c.x1) * 0.5 - 240, y: c.y1 + 66 },
+			{ x: (c.x0 + c.x1) * 0.5 + 240, y: c.y1 + 66 },
+		]
+		spots.forEach((pt, idx) => {
+			if (isOnAnyRoad(pt.x, pt.y, 92) || isInAnyRiver(pt.x, pt.y, 56)) return
+			if (guard && !guard.canPlace(pt.x, pt.y, 34, 8)) return
+			const key = keys[(si + idx) % keys.length]
+			const spr = scene.add
+				.image(pt.x, pt.y, key)
+				.setOrigin(0.5, 0.92)
+				.setScale(spec.scale)
+				.setFlipX(idx % 2 === 1)
+				.setTint(spec.tint)
+				.setAlpha(0.92)
+				.setDepth(pt.y + 260)
+			if (scene.cullables) scene.cullables.push(spr)
+			if (/pine|peach|bamboo|bonsai|tree/i.test(key)) registerWindFlora(scene, spr, { amp: 0.032 })
+			fgList.push(spr)
+		})
+	}
+	if (!fgList.length) return
+	let acc = 0
+	const onFgTick = (_t, delta) => {
+		if (!scene.player) return
+		acc += delta || 16
+		if (acc < 80) return
+		acc = 0
+		const px = scene.player.x
+		const py = scene.player.y
+		for (let i = 0; i < fgList.length; i++) {
+			const spr = fgList[i]
+			if (!spr?.active || !spr.visible) continue
+			const d = Math.hypot(px - spr.x, py - (spr.y - 44))
+			const targetAlpha = d <= 145 ? 0.30 : 0.92
+			if (Math.abs(spr.alpha - targetAlpha) > 0.02) {
+				spr.setAlpha(spr.alpha + (targetAlpha - spr.alpha) * 0.28)
+			}
+		}
+	}
+	scene.events.on('update', onFgTick)
+	scene.events.once('shutdown', () => scene.events.off('update', onFgTick))
 }
 
 // Chỉ dẫn đường đi kiểu vệt sáng vàng mờ (chấm sáng + mũi tên + nhãn khoảng cách nhỏ)

@@ -126,7 +126,10 @@ export default class BattleScene extends Phaser.Scene {
 		addSakura(this)
 		applyScenery(this, 0)
 		this.events.on('wake', () => {
-			this.cameras?.main?.resetFX?.()
+			if (this.cameras?.main) {
+				this.cameras.main.resetFX?.()
+				this.cameras.main.setAlpha?.(1)
+			}
 		})
 		// mở khóa âm thanh ở lần chạm đầu tiên
 		this.input.once('pointerdown', () => audio.unlock())
@@ -275,6 +278,7 @@ export default class BattleScene extends Phaser.Scene {
 					const uiEl = document.getElementById('ui')
 					if (uiEl) uiEl.style.display = ''
 					this.cameras?.main?.resetFX?.()
+					this.cameras?.main?.setAlpha?.(1)
 					if (this.scene.isSleeping('BattleScene')) this.scene.wake('BattleScene')
 					this.scene.bringToTop('BattleScene')
 					try {

@@ -266,8 +266,16 @@ export default class Game {
 				alive: true,
 			}
 			if (f) {
-				f.setCharacter(hData)
-				f.setEquipVisual?.({ ...eqVis, layers: equipment.getHeroEquipVisualLayers(hData.id) })
+				try {
+					f.setCharacter(hData)
+				} catch (err) {
+					console.warn(`[Game] setCharacter lỗi cho hero ${hData?.id}:`, err)
+				}
+				try {
+					f.setEquipVisual?.({ ...eqVis, layers: equipment.getHeroEquipVisualLayers(hData.id) })
+				} catch (err) {
+					console.warn(`[Game] setEquipVisual lỗi cho hero ${hData?.id}:`, err)
+				}
 				f.setUnitHp?.(u.hp, u.maxHp)
 				f.setVisible(true)
 			}
@@ -611,24 +619,33 @@ export default class Game {
 		const ty = heroTarget.fighter.feetY
 		const playElemVfx = () => {
 			if (fxProf === 'ice') {
-				this.scene.vfx.playAtlas('magic-circle-cast', tx, ty + 8, { scale: 1.75, originX: 0.5, originY: 0.9, tint: 0x38bdf8, depth: 16 })
-				this.scene.vfx.playAtlas('dagger-flurry', tx, ty - 56, { flipX: true, scale: 1.9, originX: 0.5, originY: 0.5, tint: 0xbae6fd, depth: 16.5 })
-				this.scene.vfx.burst(tx, ty - 56, 22, { color: 0x7dd3fc, speed: 340, size: 1.3 })
-				// Khung băng giá đóng quanh nhân vật bị trúng chiêu Băng
-				const frostBox = this.scene.add.rectangle(tx, ty - 60, 96, 128, 0x38bdf8, 0.24).setStrokeStyle(3, 0xbae6fd, 0.95).setDepth(17)
-				this.scene.tweens.add({ targets: frostBox, alpha: 0, scale: 1.12, duration: 680, onComplete: () => frostBox.destroy() })
+				this.scene.vfx.playAtlas('magic-circle-cast', tx, ty + 8, { scale: 1.95, originX: 0.5, originY: 0.9, tint: 0x38bdf8, depth: 16 })
+				this.scene.vfx.playAtlas('dagger-flurry', tx, ty - 56, { flipX: true, scale: 2.1, originX: 0.5, originY: 0.5, tint: 0xe0f2fe, depth: 16.5 })
+				this.scene.vfx.burst(tx, ty - 56, 28, { color: 0x7dd3fc, speed: 380, size: 1.45 })
+				// 3 gai băng nhô chéo + khung băng giá đóng quanh nhân vật bị trúng chiêu Băng
+				for (const [ox, ang] of [[-26, -18], [0, 0], [26, 18]]) {
+					const shard = this.scene.add.triangle(tx + ox, ty - 16, 0, 56, 14, 0, 28, 56, 0xbae6fd, 0.9).setStrokeStyle(2, 0x0284c7, 0.95).setAngle(ang).setDepth(17.2)
+					this.scene.tweens.add({ targets: shard, y: ty - 48, scaleY: 1.25, alpha: 0, duration: 760, ease: 'Cubic.out', onComplete: () => shard.destroy() })
+				}
+				const frostBox = this.scene.add.rectangle(tx, ty - 60, 106, 138, 0x38bdf8, 0.28).setStrokeStyle(3.5, 0xe0f2fe, 0.98).setDepth(17)
+				this.scene.tweens.add({ targets: frostBox, alpha: 0, scale: 1.14, duration: 860, onComplete: () => frostBox.destroy() })
 			} else if (fxProf === 'fire') {
-				this.scene.vfx.playAtlas(unit.data.isBoss ? 'fire-tornado' : 'fire-ring', tx, ty + 8, { scale: 1.85, originX: 0.5, originY: 0.92, tint: 0xf97316, depth: 16.2 })
-				this.scene.vfx.burst(tx, ty - 54, 24, { color: 0xfb923c, speed: 380, size: 1.4 })
+				this.scene.vfx.playAtlas(unit.data.isBoss ? 'fire-tornado' : 'fire-ring', tx, ty + 8, { scale: 2.05, originX: 0.5, originY: 0.92, tint: 0xf97316, depth: 16.2 })
+				this.scene.vfx.burst(tx, ty - 54, 30, { color: 0xfb923c, speed: 420, size: 1.5 })
+				const flameRing = this.scene.add.circle(tx, ty - 54, 58, 0xf97316, 0.2).setStrokeStyle(3, 0xfde047, 0.92).setBlendMode(Phaser.BlendModes.ADD).setDepth(16.8)
+				this.scene.tweens.add({ targets: flameRing, scale: 1.35, alpha: 0, duration: 540, onComplete: () => flameRing.destroy() })
 			} else if (fxProf === 'lightning') {
-				this.scene.vfx.playAtlas('lightning-strike', tx, ty + 6, { scale: 2.0, originX: 0.5, originY: 0.94, tint: 0xfef08a, depth: 16.5 })
-				this.scene.vfx.burst(tx, ty - 70, 20, { color: 0x60a5fa, speed: 420, size: 1.3 })
+				this.scene.cameras?.main?.flash?.(90, 186, 230, 253)
+				this.scene.vfx.playAtlas('lightning-strike', tx, ty + 6, { scale: 2.2, originX: 0.5, originY: 0.94, tint: 0xfef08a, depth: 16.5 })
+				this.scene.vfx.burst(tx, ty - 70, 24, { color: 0x60a5fa, speed: 460, size: 1.4 })
 			} else if (fxProf === 'poison') {
-				this.scene.vfx.playAtlas('leaf-storm', tx, ty + 6, { scale: 1.8, originX: 0.5, originY: 0.9, tint: 0x4ade80, depth: 16 })
-				this.scene.vfx.playAtlas('poison-cloud', tx, ty + 8, { scale: 1.4, originX: 0.5, originY: 0.9, tint: 0xa855f7, depth: 16.3 })
+				this.scene.vfx.playAtlas('leaf-storm', tx, ty + 6, { scale: 2.0, originX: 0.5, originY: 0.9, tint: 0x4ade80, depth: 16 })
+				this.scene.vfx.playAtlas('poison-cloud', tx, ty + 8, { scale: 1.65, originX: 0.5, originY: 0.9, tint: 0xa855f7, depth: 16.3 })
+				const vineRing = this.scene.add.ellipse(tx, ty - 14, 96, 36, 0x22c55e, 0.24).setStrokeStyle(3, 0xc084fc, 0.92).setDepth(16.8)
+				this.scene.tweens.add({ targets: vineRing, scaleX: 1.3, scaleY: 1.25, alpha: 0, duration: 680, onComplete: () => vineRing.destroy() })
 			} else {
-				this.scene.vfx.playAtlas('dash-strike', tx, ty + 4, { flipX: true, scale: 1.9, originX: 0.5, originY: 0.9, tint: 0xc084fc, depth: 16.2 })
-				this.scene.vfx.playAtlas('dark-explosion', tx, ty - 48, { scale: 1.5, originX: 0.5, originY: 0.5, tint: 0xa855f7, depth: 16.4 })
+				this.scene.vfx.playAtlas('dash-strike', tx, ty + 4, { flipX: true, scale: 2.05, originX: 0.5, originY: 0.9, tint: 0xc084fc, depth: 16.2 })
+				this.scene.vfx.playAtlas('dark-explosion', tx, ty - 48, { scale: 1.7, originX: 0.5, originY: 0.5, tint: 0xa855f7, depth: 16.4 })
 			}
 		}
 
@@ -1130,9 +1147,16 @@ export default class Game {
 		if (actionId === 'guard') {
 			unit.guard = true
 			unit.tu += TU_COSTS.guard
-			this.ui.setCombatCue(`🛡️ ${unit.data.name} Phòng thủ (+${TU_COSTS.guard} TU, -50% ST)`, 'parry')
+			const ux = unit.fighter.sprite.x
+			const uy = unit.fighter.feetY
+			// Hiệu ứng Khiên Ngọc (Jade Shield) nổi bật quanh nhân vật khi phòng thủ
+			this.scene.vfx.playAtlas('divine-shield', ux, uy + 4, { scale: 2.35, originX: 0.5, originY: 0.9, tint: 0x34d399, depth: 16.5 })
+			const shieldRing = this.scene.add.circle(ux, uy - 58, 66, 0x34d399, 0.2).setStrokeStyle(3.5, 0xa7f3d0, 0.95).setBlendMode(Phaser.BlendModes.ADD).setDepth(17)
+			this.scene.tweens.add({ targets: shieldRing, scale: 1.18, alpha: 0, duration: 720, ease: 'Cubic.out', onComplete: () => shieldRing.destroy() })
+			this.scene.vfx.skillName(ux, uy - 148, '🛡️ Khiên Ngọc (-50% ST)', '#6ee7b7', 1, 'PHÒNG THỦ')
+			this.ui.setCombatCue(`🛡️ ${unit.data.name} dựng Khiên Ngọc (+${TU_COSTS.guard} TU, -50% ST)`, 'parry')
 			this.state = 'resolving'
-			await this.wait(280)
+			await this.wait(320)
 			if (this.run !== run) return
 			return this.stepNextTurn()
 		}

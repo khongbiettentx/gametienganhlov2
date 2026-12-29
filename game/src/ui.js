@@ -1604,11 +1604,33 @@ export default class UI {
 
 		this.rLoot.replaceChildren()
 		if (win) {
-			const lootTxt = loot.length ? loot.map((d) => `${d.name} x${d.qty}`).join(' · ') : 'Không có'
-			this.rLoot.append(
-				h('div', null, `+${xpGain} kinh nghiệm   +${coinGain} linh thạch`),
-				h('div', null, `Nhặt được: ${lootTxt}`)
-			)
+			const header = h('div', null, `⭐ +${xpGain} kinh nghiệm   ·   💎 +${coinGain} linh thạch`)
+			header.style.marginBottom = '8px'
+			header.style.fontWeight = '700'
+			header.style.color = '#fde68a'
+			const rowWrap = h('div', null)
+			rowWrap.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;'
+			if (loot.length) {
+				const iconFor = (id = '', name = '') => {
+					const s = `${id} ${name}`.toLowerCase()
+					if (/bang|tuyet|ice/.test(s)) return '❄️'
+					if (/ma|huyet|hoa|fire/.test(s)) return '🔥'
+					if (/truc|moc|leaf/.test(s)) return '🌿'
+					if (/muc|co_ngu|tinh_the|bi_kip/.test(s)) return '✨'
+					if (/tien|ngoc|quang/.test(s)) return '🌟'
+					if (/dan|thuoc|hoi/.test(s)) return '🧪'
+					if (/kiem|dao|thiet/.test(s)) return '⚔️'
+					return '🎁'
+				}
+				for (const d of loot) {
+					const pill = h('span', null, `${iconFor(d.id, d.name)} ${d.name} ×${d.qty}`)
+					pill.style.cssText = 'padding:5px 11px;border-radius:999px;background:rgba(27,30,43,0.92);border:1.5px solid #c9a24b;color:#f6efd9;font-size:13px;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,0.28);'
+					rowWrap.append(pill)
+				}
+			} else {
+				rowWrap.append(h('span', null, 'Không có vật phẩm rơi thêm'))
+			}
+			this.rLoot.append(header, rowWrap)
 		} else {
 			const cnt = Math.max(1, (wrong || []).length || 3)
 			this.rLoot.append(h('div', null, `Ôn lại ${cnt} từ trả lời sai để hồi sinh đầy máu`))

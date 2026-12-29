@@ -43,6 +43,15 @@ function distToSegment(px, py, x1, y1, x2, y2) {
 	return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy))
 }
 
+const ZONE_GROUND_FLORA = {
+	son_mon: { edgeGrass: [0x587a3d, 0x6f964e], flowers: [0xfef08a, 0xfbcfe8, 0xffffff], moss: 0x4d6b3c, feather: 0x6e8554 },
+	truc_lam: { edgeGrass: [0x3d6e42, 0x528a54], flowers: [0xfde68a, 0xe9d5ff, 0xf0fdf4], moss: 0x2d5434, feather: 0x4a7048 },
+	tang_kinh_cac: { edgeGrass: [0x7c5b34, 0x997343], flowers: [0xfde68a, 0xfed7aa, 0xfef9c3], moss: 0x5e4228, feather: 0x735233 },
+	tuyet_son: { edgeGrass: [0xb8d4e8, 0xdbeafe], flowers: [0xe0f2fe, 0xffffff, 0xc7d2fe], moss: 0x64748b, feather: 0x94a3b8 },
+	ma_vuc: { edgeGrass: [0x5c2b29, 0x7c2d12], flowers: [0xfb923c, 0xf87171, 0xc084fc], moss: 0x3b1f22, feather: 0x4a2525 },
+	thien_gioi: { edgeGrass: [0xcbe5da, 0xe2efe9], flowers: [0xfbcfe8, 0xfef08a, 0xffffff], moss: 0x86a89c, feather: 0x9ec2b8 },
+}
+
 export default class ChunkManager {
 	constructor(scene, cfg) {
 		this.scene = scene
@@ -253,46 +262,70 @@ export default class ChunkManager {
 		const cy0 = originY
 		const cx1 = originX + CHUNK_SIZE
 		const cy1 = originY + CHUNK_SIZE
+		const gf = ZONE_GROUND_FLORA[this.zoneKey] || ZONE_GROUND_FLORA.son_mon
+		const rng = mulberry32(hashSeed(this.seed + 7919, originX >> 10, originY >> 10))
 
-		// A. Viền bo gọn cho từng sân gạch/đá chữ nhật (bỏ qua đoạn đường trục chạy qua)
+		// A. Viền mờ/loang tự nhiên (feathered alpha edge) + cỏ/rêu chen mép quanh từng sân gạch/đá (xóa đường cắt cứng!)
 		for (let i = 0; i < this.allPlazas.length; i++) {
 			const c = this.allPlazas[i]
-			if (c.x1 < cx0 - 8 || c.x0 > cx1 + 8 || c.y1 < cy0 - 8 || c.y0 > cy1 + 8) continue
+			if (c.x1 < cx0 - 24 || c.x0 > cx1 + 24 || c.y1 < cy0 - 24 || c.y0 > cy1 + 24) continue
 
-			// Vẽ từng đoạn 32px để chừa sạch lối vào đường trục
 			const step = 32
 			// Viền Bắc & Nam
 			for (const [edgeY, outDir] of [[c.y0, -1], [c.y1, 1]]) {
-				if (edgeY < cy0 - 10 || edgeY > cy1 + 10) continue
+				if (edgeY < cy0 - 20 || edgeY > cy1 + 20) continue
 				const sx = Math.max(c.x0, cx0)
 				const ex = Math.min(c.x1, cx1)
 				for (let x = sx; x < ex; x += step) {
 					const mx = x + step * 0.5
 					if (this.isOnRoad(mx, edgeY + outDir * 16, this.roadHalfW - 2)) continue
-					g.fillStyle(this.curbOuterColor, 0.72)
-					g.fillRect(x, edgeY + (outDir > 0 ? 0 : -4), Math.min(step, ex - x), 4)
-					g.fillStyle(this.curbColor, 0.88)
-					g.fillRect(x, edgeY + (outDir > 0 ? -4 : 0), Math.min(step, ex - x), 4)
+					const segW = Math.min(step, ex - x)
+					// 3 lớp loang alpha mềm hòa sân đá vào nền cỏ/tuyết/đất
+					g.fillStyle(gf.feather, 0.34)
+					g.fillRect(x, edgeY + (outDir > 0 ? -4 : 0), segW, 5)
+					g.fillStyle(gf.feather, 0.18)
+					g.fillRect(x, edgeY + (outDir > 0 ? 1 : -6), segW, 6)
+					g.fillStyle(gf.feather, 0.08)
+					g.fillRect(x, edgeY + (outDir > 0 ? 7 : -14), segW, 8)
+					// Cỏ rêu mọc chen mép đá tự nhiên
+					for (let k = 0; k < 3; k++) {
+						const gx = x + rng() * segW
+						const gy = edgeY + outDir * (-2 + rng() * 10)
+						g.fillStyle(rng() > 0.4 ? gf.edgeGrass[0] : gf.moss, 0.62)
+						g.fillRect(gx, gy, 3 + rng() * 3, 2 + rng() * 3)
+					}
+					if (rng() < 0.28) {
+						g.fillStyle(gf.flowers[Math.floor(rng() * gf.flowers.length)], 0.85)
+						g.fillCircle(x + rng() * segW, edgeY + outDir * (4 + rng() * 8), 2.2)
+					}
 				}
 			}
 			// Viền Tây & Đông
 			for (const [edgeX, outDir] of [[c.x0, -1], [c.x1, 1]]) {
-				if (edgeX < cx0 - 10 || edgeX > cx1 + 10) continue
+				if (edgeX < cx0 - 20 || edgeX > cx1 + 20) continue
 				const sy = Math.max(c.y0, cy0)
 				const ey = Math.min(c.y1, cy1)
 				for (let y = sy; y < ey; y += step) {
 					const my = y + step * 0.5
 					if (this.isOnRoad(edgeX + outDir * 16, my, this.roadHalfW - 2)) continue
-					g.fillStyle(this.curbOuterColor, 0.72)
-					g.fillRect(edgeX + (outDir > 0 ? 0 : -4), y, 4, Math.min(step, ey - y))
-					g.fillStyle(this.curbColor, 0.88)
-					g.fillRect(edgeX + (outDir > 0 ? -4 : 0), y, 4, Math.min(step, ey - y))
+					const segH = Math.min(step, ey - y)
+					g.fillStyle(gf.feather, 0.34)
+					g.fillRect(edgeX + (outDir > 0 ? -4 : 0), y, 5, segH)
+					g.fillStyle(gf.feather, 0.18)
+					g.fillRect(edgeX + (outDir > 0 ? 1 : -6), y, 6, segH)
+					g.fillStyle(gf.feather, 0.08)
+					g.fillRect(edgeX + (outDir > 0 ? 7 : -14), y, 8, segH)
+					for (let k = 0; k < 3; k++) {
+						const gx = edgeX + outDir * (-2 + rng() * 10)
+						const gy = y + rng() * segH
+						g.fillStyle(rng() > 0.4 ? gf.edgeGrass[1] : gf.moss, 0.62)
+						g.fillRect(gx, gy, 2 + rng() * 3, 3 + rng() * 3)
+					}
 				}
 			}
 		}
 
-		// B. Viền mép đường trục nhẹ nhàng cho nổi khối rõ trên nền cỏ
-		g.lineStyle(2, this.curbOuterColor, 0.35)
+		// B. Viền loang mềm + cỏ mọc chen hai bên mép đường trục (bỏ đường kẻ cứng!)
 		for (let i = 0; i < this.roads.length; i++) {
 			const [x1, y1, x2, y2] = this.roads[i]
 			const isHoriz = Math.abs(y2 - y1) < 2
@@ -300,30 +333,70 @@ export default class ChunkManager {
 			if (isHoriz) {
 				const rx0 = Math.max(Math.min(x1, x2), cx0)
 				const rx1 = Math.min(Math.max(x1, x2), cx1)
-				if (rx1 <= rx0 || y1 + this.roadHalfW < cy0 || y1 - this.roadHalfW > cy1) continue
-				for (let x = rx0; x < rx1; x += 32) {
-					const mx = x + 16
-					if (this.isInCourtyard(mx, y1 - this.roadHalfW - 6, 0)) continue
-					g.lineBetween(x, y1 - this.roadHalfW, Math.min(rx1, x + 32), y1 - this.roadHalfW)
-				}
-				for (let x = rx0; x < rx1; x += 32) {
-					const mx = x + 16
-					if (this.isInCourtyard(mx, y1 + this.roadHalfW + 6, 0)) continue
-					g.lineBetween(x, y1 + this.roadHalfW, Math.min(rx1, x + 32), y1 + this.roadHalfW)
+				if (rx1 <= rx0 || y1 + this.roadHalfW + 18 < cy0 || y1 - this.roadHalfW - 18 > cy1) continue
+				for (const side of [-1, 1]) {
+					const ey = y1 + side * this.roadHalfW
+					for (let x = rx0; x < rx1; x += 32) {
+						const mx = x + 16
+						if (this.isInCourtyard(mx, ey + side * 6, 0)) continue
+						const sw = Math.min(32, rx1 - x)
+						g.fillStyle(gf.feather, 0.24)
+						g.fillRect(x, ey + (side > 0 ? -3 : -1), sw, 4)
+						g.fillStyle(gf.feather, 0.11)
+						g.fillRect(x, ey + (side > 0 ? 1 : -9), sw, 8)
+						if (rng() < 0.72) {
+							g.fillStyle(gf.edgeGrass[Math.floor(rng() * gf.edgeGrass.length)], 0.56)
+							g.fillRect(x + rng() * sw, ey + side * (rng() * 8), 4, 3)
+						}
+						if (rng() < 0.24) {
+							g.fillStyle(gf.flowers[Math.floor(rng() * gf.flowers.length)], 0.85)
+							g.fillCircle(x + rng() * sw, ey + side * (6 + rng() * 10), 2.1)
+						}
+					}
 				}
 			} else if (isVert) {
 				const ry0 = Math.max(Math.min(y1, y2), cy0)
 				const ry1 = Math.min(Math.max(y1, y2), cy1)
-				if (ry1 <= ry0 || x1 + this.roadHalfW < cx0 || x1 - this.roadHalfW > cx1) continue
-				for (let y = ry0; y < ry1; y += 32) {
-					const my = y + 16
-					if (this.isInCourtyard(x1 - this.roadHalfW - 6, my, 0)) continue
-					g.lineBetween(x1 - this.roadHalfW, y, x1 - this.roadHalfW, Math.min(ry1, y + 32))
+				if (ry1 <= ry0 || x1 + this.roadHalfW + 18 < cx0 || x1 - this.roadHalfW - 18 > cx1) continue
+				for (const side of [-1, 1]) {
+					const ex = x1 + side * this.roadHalfW
+					for (let y = ry0; y < ry1; y += 32) {
+						const my = y + 16
+						if (this.isInCourtyard(ex + side * 6, my, 0)) continue
+						const sh = Math.min(32, ry1 - y)
+						g.fillStyle(gf.feather, 0.24)
+						g.fillRect(ex + (side > 0 ? -3 : -1), y, 4, sh)
+						g.fillStyle(gf.feather, 0.11)
+						g.fillRect(ex + (side > 0 ? 1 : -9), y, 8, sh)
+						if (rng() < 0.72) {
+							g.fillStyle(gf.edgeGrass[Math.floor(rng() * gf.edgeGrass.length)], 0.56)
+							g.fillRect(ex + side * (rng() * 8), y + rng() * sh, 3, 4)
+						}
+					}
 				}
-				for (let y = ry0; y < ry1; y += 32) {
-					const my = y + 16
-					if (this.isInCourtyard(x1 + this.roadHalfW + 6, my, 0)) continue
-					g.lineBetween(x1 + this.roadHalfW, y, x1 + this.roadHalfW, Math.min(ry1, y + 32))
+			}
+		}
+
+		// B2. Cụm thảm cỏ cao thấp, bụi hoa dại & lá rụng tự nhiên trên bãi đất ngoài đường/sân
+		for (let cl = 0; cl < 18; cl++) {
+			const bx = cx0 + 40 + rng() * (CHUNK_SIZE - 80)
+			const by = cy0 + 40 + rng() * (CHUNK_SIZE - 80)
+			if (this.isInCourtyard(bx, by, 14) || this.isOnRoad(bx, by, this.roadHalfW + 14) || this.isInRiver(bx, by, 38)) continue
+			// Cụm cỏ mềm
+			const blades = 5 + Math.floor(rng() * 5)
+			for (let b = 0; b < blades; b++) {
+				const ox = (rng() - 0.5) * 44
+				const oy = (rng() - 0.5) * 30
+				g.fillStyle(gf.edgeGrass[b % gf.edgeGrass.length], 0.42 + rng() * 0.28)
+				g.fillRect(bx + ox, by + oy, 3, 5 + rng() * 4)
+			}
+			// Bụi hoa dại theo cụm màu vùng
+			if (rng() < 0.65) {
+				const fcol = gf.flowers[Math.floor(rng() * gf.flowers.length)]
+				const dots = 2 + Math.floor(rng() * 4)
+				for (let d = 0; d < dots; d++) {
+					g.fillStyle(fcol, 0.86)
+					g.fillCircle(bx + (rng() - 0.5) * 36, by + (rng() - 0.5) * 24, 2.0 + rng() * 1.1)
 				}
 			}
 		}

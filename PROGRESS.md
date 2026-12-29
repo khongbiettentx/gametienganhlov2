@@ -1,8 +1,8 @@
 # Tiến độ Phát triển Game: Kiếm Khách Chuyển Sinh – Bí Mật Cổ Ngữ
 
-- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K (`a6ff1e4`, `d45b801`), Polish World (`aa7eeb1`), UI Overhaul 5 màn hình (`ff3b515`), Cleanup (`963ca1d`), Nâng cấp 6/6 vùng (`aaa27b8`..`2625696`), Grand Architecture (`06665e3`), 4 Quy luật Bố cục Khế Linh Đạo (`3a23975`), Sửa 6 lỗi hiển thị & va chạm (`a93ee02`), 7 nâng cấp gameplay & thế giới sống (`5fe3ea3`), **Sửa lỗi màn hình đen khi `Khiêu Chiến`, lấp đầy 6 vùng thành cụm làng/phố mới, VFX/AI/Loot riêng cho từng quái**
+- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K (`a6ff1e4`, `d45b801`), Polish World (`aa7eeb1`), UI Overhaul 5 màn hình (`ff3b515`), Cleanup (`963ca1d`), Nâng cấp 6/6 vùng (`aaa27b8`..`2625696`), Grand Architecture (`06665e3`), 4 Quy luật Bố cục Khế Linh Đạo (`3a23975`), Sửa 6 lỗi hiển thị & va chạm (`a93ee02`), 7 nâng cấp gameplay & thế giới sống (`5fe3ea3`), Sửa màn hình đen `Khiêu Chiến` & cụm làng/phố (`523bfee`), **Nâng cấp đồ họa indie atmospheric 6 vùng (feathered grass/stone edges + hoa dại + tán tiền cảnh tự mờ + ambient wash/sương mù/đom đóm + vòng cổ ngữ xoay `ancient_rune_ring`), 4 nhà làng/phố mới từ Google Flow (`vil_sm_teahouse`, `vil_ts_log_cabin`, `vil_tk_reading_pav`, `vil_tl_stilt_house`, `0 tín dụng`), VFX/Khiên Ngọc/loot pill badges, fix lỗi `reading 'cut'` khi click quái trực tiếp ngoài map**
 - `DANG_LAM_DO:` Không
-- `BUOC_TIEP_THEO:` Sinh thêm 3 sheet làng/phố trong `CAN_VE.md` trên trình duyệt thường (Google Flow `0 tín dụng`, tránh reCAPTCHA) nếu muốn thay biến thể hiện có; kiểm tra trực quan 5 ảnh trên `http://localhost:8000/`
+- `BUOC_TIEP_THEO:` Sinh thêm 2 prompt còn lại trong `CAN_VE.md` trên trình duyệt thường khi muốn bổ sung NPC & quầy Ma Vực/Thiên Giới mới
 - `ASSET_MOI:` Giữ nguyên toàn bộ asset hiện có (không sinh sprite mới); đã kiểm toán thành phần rời trên toàn bộ 24 `grand_*.png` và giữ nguyên đèn lồng/ghế/tia lửa gốc sau khi dọn 7 ảnh lỗi cắt ở `3a23975`
 - `TON_DONG:` Xem `CAN_VE.md` (`walk_N` của `thon_truong`/`tieu_thuong`, video Flow `24 tín dụng/clip`) và `BUGS.md` (6/6 đã sửa)
 
@@ -304,5 +304,26 @@
 3. **VFX, AI Pattern & Loot Table riêng từng loài quái (`monsters.js`, `equipment.js`, `game.js`):**
    - Gắn `aiPattern` (`melee`, `ranged`, `healer`, `tank`, `boss` cuồng nộ `<= 50% HP`), `fxProfile` (`fire`, `ice` kèm khung đóng băng & `+18 TU`, `lightning` kèm `+12 TU`, `poison` kèm độc, `shadow`) và `lootTable` nguyên liệu đặc trưng từng vùng + Tinh Thể Cổ Ngữ hiển thị trên màn hình thắng trận.
 - **Kiểm định CLI:** `npm.cmd run build` (`62 modules`, `0` lỗi), `node --test scripts/test_battle_rules.mjs` (**8/8 PASS**), `node scripts/verify_world_layout.mjs all` (**6/6 PASS**). Kiểm tra trình duyệt dừng ở lượt 2 trận Tuyết Sơn do người dùng nhấn Stop (`agent-tab-12`).
+
+---
+
+## 14. Nâng Cấp Đồ Họa Indie Atmospheric 6 Vùng, 4 Nhà Flow Mới, VFX/Khiên Ngọc & Sửa Lỗi Click Quái Map
+1. **Google Flow 1-Image Smoke Test & Tích Hợp 4 Công Trình Mới (`0 tín dụng`, `Nano Banana 2.1`, `#FF00FF`):**
+   - Thử 1 ảnh trước thành công (`Pixel_art_wuxia_village_buildings_bec4b638.png`), hậu kỳ qua `game/scripts/slice_village_buildings.py` xuất **4/4 PNG sạch** (`alpha=[0,255], mag=0, half=0`) vào `game/public/assets/maps/villages/`: `vil_sm_teahouse`, `vil_ts_log_cabin`, `vil_tk_reading_pav`, `vil_tl_stilt_house`, đăng ký ở `assetsManifest.js`, preload ở `MapNavigation.js` và gắn vào `VILLAGE_CLUSTER_SPECS` (`CourtyardLayout.js`).
+   - Đợt 2 dính `BOT_CHECK_DETECTED` trước khi gửi nên dừng ngay; 2 prompt còn lại giữ trong `CAN_VE.md`.
+2. **Phối cảnh cây cối, đường đất & tiền cảnh (`ChunkManager.js`, `CourtyardLayout.js`):**
+   - Thay đường cắt cứng sân/đường bằng viền loang alpha 3 lớp + cỏ rêu chen mép đá + cụm cỏ & hoa dại theo từng biome (`ZONE_GROUND_FLORA`).
+   - Bổ sung `attachForegroundFraming` đặt tán đào/trúc/thông/mây tiền cảnh (`depth: y + 260`), tự mờ mượt xuống `alpha = 0.30` khi người chơi lại gần `<= 145 px`.
+3. **Ánh sáng môi trường, sương mù, vòng cổ ngữ xoay & kiếm bay (`MapNavigation.js`):**
+   - `attachAmbientLighting` áp `ZONE_ATMOSPHERE` riêng từng vùng + **Layered Ground Mist** (pool 10 dải sương bán trong suốt trôi ngang) + 18 hạt không khí (`ADD`: cánh đào / đom đóm / bụi vàng / tuyết nghiêng / tàn tro), giữ phím `[L]` chuyển Sáng/Hoàng hôn/Đêm.
+   - Tạo texture `ancient_rune_ring` gắn 2 vòng cổ ngữ xoay ngược chiều (`ADD`) cho mọi cổng dịch chuyển và `Bệ Truyền Tống`.
+   - Nâng cấp `fly_sword_jade` (`scale: 1.44`) kèm vệt sáng cyan/vàng ở đuôi kiếm; làm giàu bảng màu `WATER_FX_PALETTE` theo ánh sáng vùng.
+4. **Sửa lỗi chiến đấu, `Khiên Ngọc` & Loot Badges (`monsters.js`, `game.js`, `ui.js`, `BattleScene.js`, `MapNavigation.js`):**
+   - Sửa `Hàn Băng Tuyết Yêu 1` và quái băng sang đúng `element: 'Băng'`, `fxProfile: 'ice'`.
+   - Thêm hiệu ứng **`Khiên Ngọc`** (`divine-shield` + vòng ngọc lục bảo `0x34d399`) khi bấm **`🛡 Thủ`**, tăng tương phản VFX cho cả 5 hệ (gai băng + khung băng đóng quanh nhân vật, vòng lửa, sét dọc + flash, lốc lá + độc tím, chém bóng tối), và hiển thị **loot pill badges** rõ ràng trên màn hình `CHIẾN THẮNG`.
+   - Sửa lỗi `TypeError: Cannot read properties of null (reading 'cut')` khi click quái trực tiếp ngoài map (`mgr.stop`/`mgr.wake`/`bringToTop` + `setTimeout(..., 0)` + `try/catch` quanh `setCharacter`/`setEquipVisual`).
+   - Giãn tuần tra `sm_add_02` ở Sơn Môn (`x: 4996`, `4932..5008`) tránh đứng đè lên `sm_add_04`.
+- **Kiểm định:** `npm.cmd run build` (`62 modules`, `0` lỗi), `node --test scripts/test_battle_rules.mjs` (**8/8 PASS**), `node scripts/verify_world_layout.mjs all` (**6/6 PASS**), và **6 ảnh chụp thật từ `http://localhost:8000/`**:
+  - `evidence_1_son_mon_atmosphere.png`, `evidence_2_water_bridge_sword.png`, `evidence_3_truc_lam_foreground.png`, `evidence_4_battle_ice_shield.png`, `evidence_5_victory_loot.png`, `evidence_6_map_click_battle.png` (`0` lỗi `reading 'cut'`, `0` màn hình đen, `0` lỗi HTTP).
 
 

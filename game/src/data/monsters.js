@@ -116,11 +116,23 @@ const ZONE_LOOT_MATS = {
 	thien_gioi: { id: 'nl_tien_lo', name: 'Cửu Thiên Tiên Lộ', bonus: ['bi_kip_co_ngu', 'Cuộn Cổ Ngữ Hiếm'] },
 };
 
+function resolveElementForMonster(baseElem, prefix, type, zone) {
+	const label = `${prefix || ''} ${type || ''}`;
+	if (/Hàn Băng|Băng|Tuyết|Sương|Lạnh Giá/.test(label)) return 'Băng';
+	if (/Dung Nham|Liệt Hỏa|Hỏa/.test(label)) return 'Hỏa';
+	if (/Lôi/.test(label)) return 'Lôi';
+	if (/Độc|Xà/.test(label)) return 'Độc';
+	if (/Kiếm/.test(label)) return 'Kiếm';
+	return baseElem || (zone === 'tuyet_son' ? 'Băng' : 'Kiếm');
+}
+
 function resolveFxProfile(elem, zone) {
 	if (elem === 'Hỏa') return 'fire';
-	if (elem === 'Băng' || zone === 'tuyet_son') return elem === 'Độc' ? 'poison' : 'ice';
+	if (elem === 'Băng') return 'ice';
 	if (elem === 'Lôi') return 'lightning';
-	if (elem === 'Độc' || zone === 'truc_lam') return 'poison';
+	if (elem === 'Độc') return 'poison';
+	if (zone === 'tuyet_son') return 'ice';
+	if (zone === 'truc_lam') return 'poison';
 	return 'shadow';
 }
 
@@ -131,7 +143,7 @@ ZONE_DEFS.forEach((z, zIdx) => {
 	for (let i = 1; i <= 19; i++) {
 		const prefix = z.prefixes[(i - 1) % z.prefixes.length];
 		const type = z.types[Math.floor((i - 1) / 4) % z.types.length];
-		const elem = ELEMENTS[(zIdx + i) % ELEMENTS.length];
+		const elem = resolveElementForMonster(ELEMENTS[(zIdx + i) % ELEMENTS.length], prefix, type, z.zone);
 		const isTL = z.zone === 'truc_lam';
 		const pixelId = isTL ? String(i).padStart(2, '0') : '01';
 		const hdSprite = isTL
