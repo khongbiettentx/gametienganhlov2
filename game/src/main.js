@@ -17,6 +17,10 @@ const config = {
 	width: GAME_W,
 	height: GAME_H,
 	backgroundColor: '#14161c',
+	render: {
+		roundPixels: true,
+		antialias: true,
+	},
 	scale: {
 		mode: Phaser.Scale.FIT,
 		autoCenter: Phaser.Scale.CENTER_BOTH,

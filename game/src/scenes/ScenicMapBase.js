@@ -153,7 +153,11 @@ export function createScenicWorld(scene, cfg) {
 	scene.colliders = []
 	scene.__livingNpcRoster = []
 	scene.__cullingStats = { total: 0, visible: 0, culled: 0 }
+	scene.__scenicOwnsCulling = true
+	scene.__cullAccum = 999
+	scene.__lastCullCamX = -99999
 	scene.__patrolReactors = []
+	scene.cameras.main.roundPixels = true
 	scene.isTransitioning = false
 	scene.inBattle = false
 	scene.__scenicWaypoints = waypoints
@@ -998,55 +1002,61 @@ export function updateScenicScene(scene, delta) {
 		if (p.spr.x < -12) p.spr.x = 1290
 		if (p.spr.x > 1290) p.spr.x = -10
 	}
-	// Camera Culling chặt chẽ cho toàn bộ VFX pixelfx + NPC + thú nuôi + cờ + khói + quái ngoài màn hình
-	const cx0 = (scene.cameras?.main?.scrollX ?? 0) - 220
-	const cx1 = cx0 + 1720
-	let cullTotal = 0
-	let cullVis = 0
-	for (const fx of scene.__pixelfxLoops || []) {
-		cullTotal++
-		const vis = fx.x >= cx0 && fx.x <= cx1
-		if (vis) cullVis++
-		if (fx.sp.visible !== vis) {
-			fx.sp.setVisible(vis)
-			if (vis) fx.sp.anims?.resume?.()
-			else fx.sp.anims?.pause?.()
-		}
-	}
-	for (const c of scene.cullables || []) {
-		cullTotal++
-		const wx = c.getX ? c.getX() : c.x
-		const vis = wx >= cx0 && wx <= cx1
-		if (vis) cullVis++
-		if (c.lastVis !== vis) {
-			c.lastVis = vis
-			if (c.objs) {
-				for (const o of c.objs) {
-					if (o && o.active !== false && typeof o.setVisible === 'function') o.setVisible(vis)
-				}
-			}
-			if (c.tweens) {
-				for (const tw of c.tweens) {
-					if (!tw) continue
-					if (vis) tw.resume?.()
-					else tw.pause?.()
-				}
-			}
-			if (c.sprites) {
-				for (const sp of c.sprites) {
-					if (!sp || !sp.anims) continue
-					if (vis) sp.anims.resume?.()
-					else sp.anims.pause?.()
-				}
-			}
-			if (c.timers) {
-				for (const tm of c.timers) {
-					if (tm) tm.paused = !vis
-				}
+	// Camera Culling tiết lưu (chạy khi qua 90ms hoặc camera cuộn >= 28px để giữ ~60 FPS ổn định)
+	scene.__cullAccum = (scene.__cullAccum || 0) + (dt * 1000)
+	const curCamX = Math.round(scene.cameras?.main?.scrollX ?? 0)
+	if (scene.__cullAccum >= 90 || Math.abs(curCamX - (scene.__lastCullCamX ?? -99999)) >= 28) {
+		scene.__cullAccum = 0
+		scene.__lastCullCamX = curCamX
+		const cx0 = curCamX - 220
+		const cx1 = cx0 + 1720
+		let cullTotal = 0
+		let cullVis = 0
+		for (const fx of scene.__pixelfxLoops || []) {
+			cullTotal++
+			const vis = fx.x >= cx0 && fx.x <= cx1
+			if (vis) cullVis++
+			if (fx.sp.visible !== vis) {
+				fx.sp.setVisible(vis)
+				if (vis) fx.sp.anims?.resume?.()
+				else fx.sp.anims?.pause?.()
 			}
 		}
+		for (const c of scene.cullables || []) {
+			cullTotal++
+			const wx = c.getX ? c.getX() : c.x
+			const vis = wx >= cx0 && wx <= cx1
+			if (vis) cullVis++
+			if (c.lastVis !== vis) {
+				c.lastVis = vis
+				if (c.objs) {
+					for (const o of c.objs) {
+						if (o && o.active !== false && typeof o.setVisible === 'function') o.setVisible(vis)
+					}
+				}
+				if (c.tweens) {
+					for (const tw of c.tweens) {
+						if (!tw) continue
+						if (vis) tw.resume?.()
+						else tw.pause?.()
+					}
+				}
+				if (c.sprites) {
+					for (const sp of c.sprites) {
+						if (!sp || !sp.anims) continue
+						if (vis) sp.anims.resume?.()
+						else sp.anims.pause?.()
+					}
+				}
+				if (c.timers) {
+					for (const tm of c.timers) {
+						if (tm) tm.paused = !vis
+					}
+				}
+			}
+		}
+		scene.__cullingStats = { total: cullTotal, visible: cullVis, culled: cullTotal - cullVis }
 	}
-	scene.__cullingStats = { total: cullTotal, visible: cullVis, culled: cullTotal - cullVis }
 	if (scene.isTransitioning || !scene.player) return
 
 	let ix = 0, iy = 0
@@ -1076,15 +1086,6 @@ export function updateScenicScene(scene, delta) {
 		const wk = scene.avatarCfg?.anims?.walk?.key
 		if (wk && scene.player.anims?.currentAnim?.key !== wk && scene.anims.exists(wk)) scene.player.play(wk)
 		if (scene.player.anims) scene.player.anims.timeScale = Phaser.Math.Clamp(curSpd / baseSpd, 0.75, 1.85)
-		// Bụi chân nhẹ khi chạy nhanh (Shift)
-		if (curSpd > baseSpd * 1.25 && !scene.isFlyingSword) {
-			scene.__footDustT = (scene.__footDustT || 0) + dt
-			if (scene.__footDustT > 0.14) {
-				scene.__footDustT = 0
-				const puff = scene.add.circle(scene.player.x + (Math.random() - 0.5) * 14, scene.player.y - 2, 3.2, 0xe7dfd0, 0.55).setDepth(Math.max(4, scene.player.y - 3))
-				scene.tweens.add({ targets: puff, y: puff.y - 8, alpha: 0, scale: 1.7, duration: 280, onComplete: () => puff.destroy() })
-			}
-		}
 	} else {
 		const ik = scene.avatarCfg?.anims?.idle?.key
 		if (ik && scene.player.anims?.currentAnim?.key !== ik && scene.anims.exists(ik)) scene.player.play(ik)

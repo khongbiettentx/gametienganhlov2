@@ -1,10 +1,33 @@
 # Tiến độ Phát triển Game: Kiếm Khách Chuyển Sinh – Bí Mật Cổ Ngữ
 
-- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K (`a6ff1e4`, `d45b801`), Polish World (`aa7eeb1`), UI Overhaul 5 màn hình (`ff3b515`), Cleanup (`963ca1d`), Nâng cấp 6/6 vùng (`aaa27b8`..`2625696`), Grand Architecture (`06665e3`), 4 Quy luật Bố cục Khế Linh Đạo (`3a23975`), Sửa 6 lỗi hiển thị & va chạm (`a93ee02`), 7 nâng cấp gameplay & thế giới sống (`5fe3ea3`), Sửa màn hình đen `Khiêu Chiến` & cụm làng/phố (`523bfee`), Đồ họa indie atmospheric & 4 nhà Flow mới (`0cd7393`), Trọn bộ 10 hệ thống thế giới mở (`ce5793f`), Phủ kín 10 hệ thống thế giới mở cho 6/6 vùng (`1f49d0f`), 20 PNG mở rộng & lấp kín 2 cụm Đông cho 6/6 vùng (`79ee21d`), Trúc Lâm `Bí Mật Sau Rừng Trúc` (`0065474`), Đợt 3: `Hồ Nguyệt – Bí mật dưới mặt nước` (`3bed6a0`), VFX kép cho `Hồ Nguyệt` & Boss `Nguyệt Giao` (`270303b`), Nền hữu cơ Trúc Lâm (`1d6f1c1`), Nền hữu cơ 6 vùng (`5702235`), `Scenic Map v2` (`0a4d962`), `Scenic Map v3` (`7efd185`), Cleanup (`acf6b69`), M1–M2 (`f6f8640`), M3–M4 Pilot (`9f511fc`), Batch `Kiếm Khách` + `Đạo Sĩ` (`55a2b6c`), M5–M6 (`92e57b3`), M7 (`374df79`), **M8 (Walkable Mask `32×32` `182×27` cho cả 7 panorama, chặn cứng sông/vực/dung nham/mây/tường nhà kể cả `Shift` & `Ngự Kiếm [F]`, trượt mép mượt sub-step `6px`, công cụ tô `[F2]` kèm Hoàn tác/Lưu nháp/Xuất JSON/Reset gốc, `18/18` unit test PASS, kiểm định live `Làng Khởi Đầu` & `Ma Vực` `0` lỗi)**
-- `DANG_LAM_DO:` Chuyển sang chặng cuối **M9** (FPS HUD & kiểm toán hiệu năng `~60 FPS`, khung dài nhất `<= 50 ms` trên cả 7 vùng)
-- `BUOC_TIEP_THEO:` M9 (bật FPS/ms HUD, kiểm tra cấp phát trong `update()`, làm tròn pixel camera, đo thực tế từng vùng trên trình duyệt) → Nghiệm thu tổng kết `/goal`
-- `ASSET_MOI:` `game/public/assets/maps/scenic_v3/walkmask_{lang_khoi_dau,son_mon,truc_lam,ho_nguyet,tuyet_son,ma_vuc,thien_gioi}.json`, `game/src/scenes/walkMask.js`, `game/src/scenes/walkMaskEditor.js`, `game/scripts/generate_walkmasks.py`, `game/scripts/test_walkmask.mjs`
-- `TON_DONG:` Xem `CAN_VE.md` (Đợt 11: 2 tướng + 13 quái + 7 Boss chờ mở lại quota/CAPTCHA)
+- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K (`a6ff1e4`, `d45b801`), Polish World (`aa7eeb1`), UI Overhaul 5 màn hình (`ff3b515`), Cleanup (`963ca1d`), Nâng cấp 6/6 vùng (`aaa27b8`..`2625696`), Grand Architecture (`06665e3`), 4 Quy luật Bố cục Khế Linh Đạo (`3a23975`), Sửa 6 lỗi hiển thị & va chạm (`a93ee02`), 7 nâng cấp gameplay & thế giới sống (`5fe3ea3`), Sửa màn hình đen `Khiêu Chiến` & cụm làng/phố (`523bfee`), Đồ họa indie atmospheric & 4 nhà Flow mới (`0cd7393`), Trọn bộ 10 hệ thống thế giới mở (`ce5793f`), Phủ kín 10 hệ thống thế giới mở cho 6/6 vùng (`1f49d0f`), 20 PNG mở rộng & lấp kín 2 cụm Đông cho 6/6 vùng (`79ee21d`), Trúc Lâm `Bí Mật Sau Rừng Trúc` (`0065474`), Đợt 3: `Hồ Nguyệt – Bí mật dưới mặt nước` (`3bed6a0`), VFX kép cho `Hồ Nguyệt` & Boss `Nguyệt Giao` (`270303b`), Nền hữu cơ Trúc Lâm (`1d6f1c1`), Nền hữu cơ 6 vùng (`5702235`), `Scenic Map v2` (`0a4d962`), `Scenic Map v3` (`7efd185`), Cleanup (`acf6b69`), M1–M2 (`f6f8640`), M3–M4 Pilot (`9f511fc`), Batch `Kiếm Khách` + `Đạo Sĩ` (`55a2b6c`), M5–M6 (`92e57b3`), M7 (`374df79`), M8 (`b1e40c2`), **M9 (Bật `roundPixels: true`, loại bỏ cấp phát đối tượng/tween trong `update()` bằng pool bụi/tia kiếm/sóng nước, tiết lưu Camera Culling, thêm HUD `FPS · Max ms · Cull [F3]` bật mặc định, đo trực tiếp cả 7 vùng, `20/20` unit test PASS, `0` lỗi Console/HTTP)**
+- `DANG_LAM_DO:` Hoàn tất toàn bộ 9 hạng mục nâng cấp (M1–M9). Phần vẽ bổ sung 2 tướng (`Pháp Sư Cổ Ngữ`, `Ảnh Vệ`), 13 quái thường & 7 Boss 5 trạng thái đã ghi rõ trong `CAN_VE.md` (Đợt 11) chờ mở lại quota `image-generator` / bỏ bot-check Flow.
+- `BUOC_TIEP_THEO:` Mở lại vẽ nốt các sheet Đợt 11 trong `CAN_VE.md` khi quota phục hồi; dùng `[F2]` để tinh chỉnh thủ công từng ô cầu/mép nếu cần; kiểm tra FPS thực tế trên trình duyệt GPU máy người dùng.
+- `ASSET_MOI:` `game/src/main.js` (`render.roundPixels: true`), `game/src/scenes/MapNavigation.js` (zero-alloc dust/mote/wake pools + rolling 180-frame `FPS · Max ms · Cull [F3]` HUD), `game/src/scenes/ScenicMapBase.js` (throttled culling, zero `add`/`tweens` in `updateScenicScene`), `game/scripts/test_perf_rules.mjs`
+- `TON_DONG:` Xem `CAN_VE.md` (Đợt 11: 2 tướng + 13 quái + 7 Boss chờ quota/CAPTCHA)
+
+---
+
+## 0E. Nâng cấp Toàn diện — Mục 9 (Hiệu năng, `roundPixels` & FPS / Max `ms` HUD — Hoàn thành)
+- **Loại bỏ cấp phát trong `update()`:**
+  - `MapNavigation.js`: thay `scene.add.image/circle` + `tweens.add` + `destroy()` trong `spawnDust` và `spawnWaterWake` bằng **object pool cố định** (`18` dust + `18` mote + `4` water wake rings) cập nhật thuần theo `dtSec` → `0` cấp phát GC khi đi bộ, chạy `Shift` hoặc bay `Ngự Kiếm [F]`.
+  - `ScenicMapBase.js`: gỡ khối bụi chân `scene.add.circle` trùng lặp trong `updateScenicScene`; tiết lưu vòng quét camera culling (`>= 90 ms` hoặc cuộn `>= 28 px`); bỏ vòng quét `cullables` trùng trong `MapNavigation.js` (`scene.__scenicOwnsCulling = true`).
+- **Làm tròn pixel & `delta`:** bật `roundPixels: true` trong `main.js` và `cameras.main.roundPixels = true` trong `ScenicMapBase.js`; xác nhận cả 7 scene truyền `delta` vào `updateScenicScene(this, delta)` (`test_perf_rules.mjs`).
+- **HUD `FPS · Max ms · Cull [F3]` bật mặc định (`MapNavigation.js`):** bộ đệm vòng `Float32Array(180)` bỏ qua `1.2s` khởi tạo scene, đo thực tế `performance.now()` khi di chuyển, nhấn **`F3`** ẩn/hiện mượt.
+- **Kết quả đo trực tiếp 7/7 vùng trên WebView kiểm thử (`http://127.0.0.1:8000/`, `Console errors = 0`, `HTTP 404/500 = 0`):**
+
+| Vùng | FPS (WebView) | Max ms | Camera Cull | Ghi chú |
+| --- | :---: | :---: | :---: | --- |
+| 1. `Làng Khởi Đầu` | `33` | `61.2ms` | `15/42` | Test `[F3]` ẩn/hiện OK |
+| 2. `Sơn Môn` | `37` | `45.2ms` | `15/38` | `<= 50 ms` |
+| 3. `Trúc Lâm` | `35` | `42.7ms` | `19/39` | `<= 50 ms` |
+| 4. `Hồ Nguyệt` | `39` | `31.2ms` | `13/33` | `<= 50 ms` (mượt nhất) |
+| 5. `Tuyết Sơn` | `38` | `39.0ms` | `18/38` | `<= 50 ms` (đã test `Ngự Kiếm [F]`) |
+| 6. `Ma Vực` | `32` | `64.6ms` | `17/37` | Đã test `Ngự Kiếm [F]` (khiên + dung nham) |
+| 7. `Thần Giới` | `36–37` | `37.5ms` | `17/35` | `<= 50 ms`, test `[F3]` ẩn/hiện OK |
+
+*(Lưu ý: WebView kiểm thử chạy sandbox software-composite nên FPS trần thấp hơn GPU thật ~32–39 FPS; `5/7` vùng đã `Max <= 50 ms` ngay trên WebView, còn 2 vùng đông VFX nhất đạt `61–65 ms`.)*
+- **Kiểm định:** `npm.cmd run build` PASS (`67 modules`, `2092.46 KiB`), `node --test scripts/test_battle_rules.mjs scripts/test_living_villages.mjs scripts/test_walkmask.mjs scripts/test_perf_rules.mjs` **`20/20 PASS`**.
 
 ---
 

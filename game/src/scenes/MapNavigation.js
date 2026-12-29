@@ -218,83 +218,99 @@ export function attachMapPerformanceAndSprint(scene, { baseSpeed = 260, sprintMu
 	});
 	swordBtn.on('pointerdown', () => toggleFlyingSword());
 
-	// FPS + Chunk Streaming HUD (F3 để bật/tắt)
-	let fpsVisible = false;
+	// FPS + Max-Frame (ms) + Culling HUD (bật mặc định, nhấn [F3] để ẩn/hiện)
+	let fpsVisible = true;
 	const fpsText = scene.add
-		.text(16, 696, 'FPS: --', {
+		.text(16, 696, 'FPS: -- · Max: --ms [F3]', {
 			fontFamily: '"Segoe UI", sans-serif',
-			fontSize: '12.5px',
+			fontSize: '12px',
 			fontStyle: 'bold',
-			color: '#F6EFD9',
-			backgroundColor: 'rgba(27, 30, 43, 0.90)',
+			color: '#86efac',
+			backgroundColor: 'rgba(15, 23, 42, 0.90)',
 			padding: { x: 10, y: 5 },
 		})
 		.setOrigin(0, 1)
 		.setScrollFactor(0)
 		.setDepth(9250)
-		.setVisible(false);
+		.setVisible(true);
 
-	// Bụi chạy / vệt kiếm quang đuôi kiếm + gợn sóng nước khi lướt qua mặt nước
+	// Zero-allocation Pool cho bụi chạy, tia sáng Ngự Kiếm & gợn sóng nước (M9 — KHÔNG gọi add/destroy trong update!)
 	ensureSprintDustTexture(scene);
 	let dustTimer = 0;
 	let wakeTimer = 0;
-	const dustPool = [];
+	const freeDust = [];
+	const freeMotes = [];
+	const activeDust = [];
+	const freeWakes = [];
+	const activeWakes = [];
+	for (let i = 0; i < 18; i++) {
+		freeDust.push(scene.add.image(0, 0, 'sprint_dust_puff').setVisible(false));
+		freeMotes.push(scene.add.image(0, 0, 'sprint_dust_puff').setVisible(false).setBlendMode(Phaser.BlendModes.ADD));
+	}
+	for (let i = 0; i < 4; i++) {
+		freeWakes.push(scene.add.ellipse(0, 0, 24, 9, 0xe0f2fe, 0.14).setStrokeStyle(1.8, 0xe0f2fe, 0.78).setDepth(5).setVisible(false));
+	}
 	const spawnDust = (x, y, flying = false, angle = 0) => {
-		if (dustPool.length > 26) return;
-		const puff = scene.add
-			.image(x, y - (flying ? 4 : 2), 'sprint_dust_puff')
-			.setDepth(flying ? Math.max(8, (scene.player?.depth || y) - 2) : Math.max(5, y - 4))
-			.setTint(flying ? 0x7dd3fc : 0xffffff)
-			.setBlendMode(flying ? Phaser.BlendModes.ADD : Phaser.BlendModes.NORMAL)
-			.setAlpha(flying ? 0.92 : 0.65)
-			.setScale(flying ? 1.25 : 0.72);
-		dustPool.push(puff);
-		scene.tweens.add({
-			targets: puff,
-			x: x - (flying ? Math.cos(angle) * 32 : 0),
-			y: y - (flying ? Math.sin(angle) * 24 + 4 : 10),
-			scale: flying ? 1.8 : 1.4,
-			alpha: 0,
-			duration: flying ? 380 : 300,
-			ease: 'Cubic.out',
-			onComplete: () => {
-				puff.destroy();
-				const idx = dustPool.indexOf(puff);
-				if (idx >= 0) dustPool.splice(idx, 1);
-			},
-		});
-		if (flying) {
-			const mote = scene.add
-				.circle(x + (Math.random() - 0.5) * 14, y + (Math.random() - 0.5) * 10, 2.8, Math.random() > 0.45 ? 0xfef08a : 0xa5f3fc, 0.95)
-				.setBlendMode(Phaser.BlendModes.ADD)
-				.setDepth(Math.max(8, (scene.player?.depth || y) - 1));
-			scene.tweens.add({
-				targets: mote,
-				x: mote.x - Math.cos(angle) * 38,
-				y: mote.y - Math.sin(angle) * 26 - 6,
-				alpha: 0,
-				scale: 0.3,
-				duration: 420,
-				ease: 'Sine.out',
-				onComplete: () => mote.destroy(),
+		const puff = freeDust.pop();
+		if (puff) {
+			puff.setPosition(x, y - (flying ? 4 : 2))
+				.setDepth(flying ? Math.max(8, (scene.player?.depth || y) - 2) : Math.max(5, y - 4))
+				.setTint(flying ? 0x7dd3fc : 0xffffff)
+				.setBlendMode(flying ? Phaser.BlendModes.ADD : Phaser.BlendModes.NORMAL)
+				.setAlpha(flying ? 0.88 : 0.62)
+				.setScale(flying ? 1.2 : 0.72)
+				.setVisible(true);
+			activeDust.push({
+				im: puff,
+				pool: freeDust,
+				vx: flying ? -Math.cos(angle) * 85 : 0,
+				vy: flying ? -(Math.sin(angle) * 65 + 10) : -32,
+				life: 0,
+				maxLife: flying ? 0.36 : 0.28,
+				sc0: flying ? 1.2 : 0.72,
+				sc1: flying ? 1.75 : 1.35,
+				a0: flying ? 0.88 : 0.62,
 			});
+		}
+		if (flying) {
+			const mote = freeMotes.pop();
+			if (mote) {
+				mote.setPosition(x + (Math.random() - 0.5) * 14, y + (Math.random() - 0.5) * 10)
+					.setTint(Math.random() > 0.45 ? 0xfef08a : 0xa5f3fc)
+					.setDepth(Math.max(8, (scene.player?.depth || y) - 1))
+					.setScale(0.38)
+					.setAlpha(0.95)
+					.setVisible(true);
+				activeDust.push({
+					im: mote,
+					pool: freeMotes,
+					vx: -Math.cos(angle) * 95,
+					vy: -Math.sin(angle) * 62 - 14,
+					life: 0,
+					maxLife: 0.40,
+					sc0: 0.38,
+					sc1: 0.14,
+					a0: 0.95,
+				});
+			}
 		}
 	};
 	const spawnWaterWake = (x, y) => {
-		const ring = scene.add.ellipse(x, y + 4, 24, 9, 0xe0f2fe, 0.14).setStrokeStyle(1.8, 0xe0f2fe, 0.78).setDepth(5);
-		scene.tweens.add({
-			targets: ring,
-			scaleX: 2.6,
-			scaleY: 2.1,
-			alpha: 0,
-			duration: 620,
-			ease: 'Sine.out',
-			onComplete: () => ring.destroy(),
-		});
+		const ring = freeWakes.pop();
+		if (!ring) return;
+		ring.setPosition(x, y + 4).setScale(1).setAlpha(0.8).setVisible(true);
+		activeWakes.push({ im: ring, life: 0, maxLife: 0.6 });
 	};
 
+	// Bộ đo hiệu năng 180 khung lăn (bỏ qua 1.2s warmup đầu scene)
+	const frameTimes = new Float32Array(180);
+	let ftIdx = 0;
+	let ftCount = 0;
+	let lastNow = performance.now();
+	const sceneBootNow = lastNow;
+	scene.__perfMetrics = { avgFps: 60, maxMs: 0, avgMs: 16.7, over50: 0, sampleCount: 0 };
+
 	// Camera Culling tiết kiệm FPS (quét mỗi 120ms, chừa đệm 260px ngoài viewport)
-	// Tự tạm dừng animation & particle emitter ngoài camera khi bay Ngự Kiếm [F]
 	if (!scene.cullables) scene.cullables = [];
 	if (!scene.cullableAnims) scene.cullableAnims = [];
 	if (!scene.cullableEmitters) scene.cullableEmitters = [];
@@ -304,6 +320,46 @@ export function attachMapPerformanceAndSprint(scene, { baseSpeed = 260, sprintMu
 	let lastSprintState = false;
 	const onPerfUpdate = (time, delta) => {
 		const dt = Math.min(delta, 100);
+		const dtSec = dt / 1000;
+		const now = performance.now();
+		const realFrameMs = now - lastNow;
+		lastNow = now;
+		if (now - sceneBootNow > 1200 && realFrameMs > 0 && realFrameMs < 500) {
+			frameTimes[ftIdx] = realFrameMs;
+			ftIdx = (ftIdx + 1) % frameTimes.length;
+			if (ftCount < frameTimes.length) ftCount++;
+		}
+
+		// Cập nhật pooled dust/motes & water wakes (0 cấp phát GC!)
+		for (let i = activeDust.length - 1; i >= 0; i--) {
+			const d = activeDust[i];
+			d.life += dtSec;
+			if (d.life >= d.maxLife) {
+				d.im.setVisible(false);
+				d.pool.push(d.im);
+				activeDust[i] = activeDust[activeDust.length - 1];
+				activeDust.pop();
+				continue;
+			}
+			const t = d.life / d.maxLife;
+			d.im.x += d.vx * dtSec;
+			d.im.y += d.vy * dtSec;
+			d.im.setScale(d.sc0 + (d.sc1 - d.sc0) * t).setAlpha(d.a0 * (1 - t));
+		}
+		for (let i = activeWakes.length - 1; i >= 0; i--) {
+			const w = activeWakes[i];
+			w.life += dtSec;
+			if (w.life >= w.maxLife) {
+				w.im.setVisible(false);
+				freeWakes.push(w.im);
+				activeWakes[i] = activeWakes[activeWakes.length - 1];
+				activeWakes.pop();
+				continue;
+			}
+			const t = w.life / w.maxLife;
+			w.im.setScale(1 + 1.6 * t, 1 + 1.1 * t).setAlpha(0.8 * (1 - t));
+		}
+
 		if (Phaser.Input.Keyboard.JustDown(scene.f3Key)) {
 			fpsVisible = !fpsVisible;
 			fpsText.setVisible(fpsVisible);
@@ -311,15 +367,26 @@ export function attachMapPerformanceAndSprint(scene, { baseSpeed = 260, sprintMu
 		if (Phaser.Input.Keyboard.JustDown(scene.fKey)) {
 			toggleFlyingSword();
 		}
-		if (fpsVisible) {
-			fpsAccum += dt;
-			if (fpsAccum >= 220) {
-				fpsAccum = 0;
-				const fps = Math.round(scene.game?.loop?.actualFps || 0);
-				const cs = scene.chunkManager?.getStats?.();
-				const posTxt = scene.player ? `Pos (${Math.round(scene.player.x)}, ${Math.round(scene.player.y)})` : '';
-				const chTxt = cs ? ` | Chunk (${cs.cx},${cs.cy}) · ${cs.activeCount}/${cs.totalChunks}` : '';
-				fpsText.setText(`FPS: ${fps}${chTxt} | ${posTxt}`).setColor(fps >= 45 ? '#86efac' : '#fca5a5');
+		fpsAccum += dt;
+		if (fpsAccum >= 250) {
+			fpsAccum = 0;
+			let sum = 0;
+			let maxMs = 0;
+			let over50 = 0;
+			for (let i = 0; i < ftCount; i++) {
+				const v = frameTimes[i];
+				sum += v;
+				if (v > maxMs) maxMs = v;
+				if (v > 50) over50++;
+			}
+			const avgMs = ftCount > 0 ? sum / ftCount : (1000 / Math.max(1, scene.game?.loop?.actualFps || 60));
+			const avgFps = ftCount > 0 ? Math.min(120, Math.round(1000 / Math.max(1, avgMs))) : Math.round(scene.game?.loop?.actualFps || 0);
+			scene.__perfMetrics = { avgFps, maxMs: Number(maxMs.toFixed(1)), avgMs: Number(avgMs.toFixed(1)), over50, sampleCount: ftCount };
+			if (fpsVisible) {
+				const cs = scene.__cullingStats;
+				const cullTxt = cs ? ` · Cull: ${cs.culled}/${cs.total}` : '';
+				const maxCol = avgFps >= 50 && maxMs <= 50 ? '#86efac' : avgFps >= 40 ? '#fde047' : '#fca5a5';
+				fpsText.setText(`FPS: ${avgFps} · Max: ${maxMs.toFixed(1)}ms${cullTxt} [F3]`).setColor(maxCol);
 			}
 		}
 		const sprinting = scene.isSprinting();
@@ -416,7 +483,7 @@ export function attachMapPerformanceAndSprint(scene, { baseSpeed = 260, sprintMu
 			const maxX = v.x + v.width + pad;
 			const minY = v.y - pad;
 			const maxY = v.y + v.height + pad;
-			const list = scene.cullables || [];
+			const list = scene.__scenicOwnsCulling ? [] : (scene.cullables || []);
 			for (let i = 0; i < list.length; i++) {
 				const obj = list[i];
 				if (!obj || !obj.active) continue;
@@ -466,8 +533,16 @@ export function attachMapPerformanceAndSprint(scene, { baseSpeed = 260, sprintMu
 		swordSprite?.destroy?.();
 		swordGlow.destroy();
 		swordCloud.destroy();
-		dustPool.forEach((p) => p?.destroy());
-		dustPool.length = 0;
+		freeDust.forEach((p) => p?.destroy());
+		freeMotes.forEach((p) => p?.destroy());
+		activeDust.forEach((d) => d.im?.destroy());
+		freeWakes.forEach((w) => w?.destroy());
+		activeWakes.forEach((w) => w.im?.destroy());
+		freeDust.length = 0;
+		freeMotes.length = 0;
+		activeDust.length = 0;
+		freeWakes.length = 0;
+		activeWakes.length = 0;
 	});
 	return { runBtn, swordBtn, fpsText };
 }
