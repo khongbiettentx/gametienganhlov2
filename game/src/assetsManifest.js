@@ -444,6 +444,17 @@ export const SAMPLE_ASSETS = {
 				death: { path: 'assets/sheets/monsters/ice_golem/death.png', frames: 6, fps: 8, repeat: 0 },
 			},
 		},
+		fire_imp: {
+			frameWidth: 64,
+			frameHeight: 64,
+			states: {
+				idle: { path: 'assets/sheets/monsters/fire_imp/idle.png', frames: 4, fps: 7, repeat: -1 },
+				walk: { path: 'assets/sheets/monsters/fire_imp/walk.png', frames: 6, fps: 11, repeat: -1 },
+				attack: { path: 'assets/sheets/monsters/fire_imp/attack.png', frames: 6, fps: 13, repeat: 0 },
+				hit: { path: 'assets/sheets/monsters/fire_imp/hit.png', frames: 2, fps: 10, repeat: 0 },
+				death: { path: 'assets/sheets/monsters/fire_imp/death.png', frames: 6, fps: 9, repeat: 0 },
+			},
+		},
 		boss_bandit_lord: {
 			frameWidth: 128,
 			frameHeight: 128,

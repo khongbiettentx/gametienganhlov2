@@ -128,11 +128,9 @@
 ## Đợt 11 — Sprite Sheet Chiến Đấu 5 Trạng Thái (M3: `idle` 4f / `walk` 6f / `attack` 6f / `hit` 2f / `death` 6f)
 *(Quy chuẩn: `64×64` cho Tướng & quái thường, `128×128` cho Boss, neo `foot_y=60`, `alpha=[0,255]`, `magenta_px=0`, `NEAREST`, hậu kỳ qua `game/scripts/process_battle_sheets.py`)*
 
-- ✅ **ĐÃ HOÀN TẤT (115 strip PNG sạch — 5/5 Tướng + 7/7 Boss `128×128` + 11/14 quái):**
+- ✅ **ĐÃ HOÀN TẤT (120 strip PNG sạch — 5/5 Tướng + 7/7 Boss `128×128` + 12/14 quái):**
   - `game/public/assets/sheets/heroes/{kiem_khach,dao_si,nu_hiep,phap_su,anh_ve}/{idle,walk,attack,hit,death}.png` (**5/5 Tướng**, `64×64`)
   - `game/public/assets/sheets/bosses/{boss_bandit_lord,boss_stone_golem,boss_white_tiger,boss_moon_dragon,boss_ice_yeti,boss_demon_lord,boss_golden_dragon}/{idle,walk,attack,hit,death}.png` (**7/7 Boss**, `128×128`, `boss_golden_dragon` chuẩn 1 đầu duy nhất)
-  - `game/public/assets/sheets/monsters/{ma_dao_thu,wild_boar,bandit,grey_wolf,monkey,bamboo_snake,giant_spider,lake_crab,water_wraith,snow_wolf,ice_golem}/{idle,walk,attack,hit,death}.png` (**11/14 quái**, `grey_wolf` & `snow_wolf` `walk=5f` — `64×64`)
-- 🟡 **ĐÃ TẢI 2/3 ẢNH RAW (tạm dừng ở anti-bot Google Flow):**
-  - `Hỏa Quỷ` (`fire_imp`): đã lưu `fi_idle_walk.png` & `fi_attack.png` trong `068a6be0-.../scratch/raw_m3/`, chỉ còn thiếu **`fi_hit_death`**.
-- ⏳ **CHỜ NGƯỜI DÙNG XÁC MINH TRÊN GOOGLE FLOW (`Dot11_Battle_Sheets`, `Nano Banana 2.1`, `0 tín dụng`) — 7 ảnh raw cuối:**
-  - `fi_hit_death` (1 ảnh) + `Cốt Kỵ Binh` (`skeleton_knight`, 3 ảnh) + `Kim Giáp Thần Binh` (`golden_guard`, 3 ảnh).
+  - `game/public/assets/sheets/monsters/{ma_dao_thu,wild_boar,bandit,grey_wolf,monkey,bamboo_snake,giant_spider,lake_crab,water_wraith,snow_wolf,ice_golem,fire_imp}/{idle,walk,attack,hit,death}.png` (**12/14 quái**, `grey_wolf` & `snow_wolf` `walk=5f` — `64×64`)
+- ⏳ **ĐANG TẠO TỪ TỪ (1 ảnh/lượt) TRÊN GOOGLE FLOW (`Nano Banana 2.1`, `0 tín dụng`) — 2 quái cuối (6 ảnh):**
+  - `Cốt Kỵ Binh` (`skeleton_knight`, 3 ảnh) + `Kim Giáp Thần Binh` (`golden_guard`, 3 ảnh).

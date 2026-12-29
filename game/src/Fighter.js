@@ -39,6 +39,8 @@ const CHAR_SHEET_MAP = {
 	v3_snow_wolf: 'snow_wolf',
 	solo_mob_v3_mob_ice_golem: 'ice_golem',
 	v3_mob_ice_golem: 'ice_golem',
+	solo_mob_v3_mob_fire_imp: 'fire_imp',
+	v3_mob_fire_imp: 'fire_imp',
 	solo_mob_v3_boss_bandit_lord: 'boss_bandit_lord',
 	v3_boss_bandit_lord: 'boss_bandit_lord',
 	solo_mob_v3_boss_stone_golem: 'boss_stone_golem',
