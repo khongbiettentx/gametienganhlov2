@@ -1,9 +1,9 @@
 # Tiến độ Phát triển Game: Kiếm Khách Chuyển Sinh – Bí Mật Cổ Ngữ
 
-- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K (`a6ff1e4`, `d45b801`), Polish World (`aa7eeb1`), UI Overhaul 5 màn hình (`ff3b515`), Cleanup (`963ca1d`), Nâng cấp 6/6 vùng (`aaa27b8`..`2625696`), Grand Architecture (`06665e3`), 4 Quy luật Bố cục Khế Linh Đạo (`3a23975`), Sửa 6 lỗi hiển thị & va chạm (`a93ee02`), 7 nâng cấp gameplay & thế giới sống (`5fe3ea3`), Sửa màn hình đen `Khiêu Chiến` & cụm làng/phố (`523bfee`), Đồ họa indie atmospheric & 4 nhà Flow mới (`0cd7393`), Trọn bộ 10 hệ thống thế giới mở (`ce5793f`), **Phủ kín 10 hệ thống thế giới mở cho cả 6/6 vùng (8/8 điểm khám phá, 4/4 tài nguyên, hồ/đường tắt/hang, 18 lịch NPC + manh mối, 13 công thức chế tạo vùng, nhiệm vụ hang/bia 5 vùng, kiểm tra `CRAFT_BUILDING_TABS` & test chặt 14/14 PASS)**
+- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K (`a6ff1e4`, `d45b801`), Polish World (`aa7eeb1`), UI Overhaul 5 màn hình (`ff3b515`), Cleanup (`963ca1d`), Nâng cấp 6/6 vùng (`aaa27b8`..`2625696`), Grand Architecture (`06665e3`), 4 Quy luật Bố cục Khế Linh Đạo (`3a23975`), Sửa 6 lỗi hiển thị & va chạm (`a93ee02`), 7 nâng cấp gameplay & thế giới sống (`5fe3ea3`), Sửa màn hình đen `Khiêu Chiến` & cụm làng/phố (`523bfee`), Đồ họa indie atmospheric & 4 nhà Flow mới (`0cd7393`), Trọn bộ 10 hệ thống thế giới mở (`ce5793f`), Phủ kín 10 hệ thống thế giới mở cho 6/6 vùng (`1f49d0f`), **Bổ sung 20 PNG asset mới (8 nhà, 4 NPC, 4 quái HD + 4 dải đi tuần `quai_v2`), phủ rừng/vách núi kín hành lang (`ChunkManager.js`) & mở rộng 2 cụm Làng/Trạm phía Đông cho cả 6/6 vùng**
 - `DANG_LAM_DO:` Không
-- `BUOC_TIEP_THEO:` Chơi thử trực tiếp cả 6 vùng trên `http://localhost:8000/` (`[L]` đổi buổi/thời tiết, `[C]` Chế tạo 13 công thức, `[M]` Nhật ký & điểm dịch chuyển, click công trình chế tạo vùng); sinh thêm 2 sheet NPC/Ma Vực trong `CAN_VE.md` khi rảnh
-- `ASSET_MOI:` Giữ nguyên toàn bộ asset hiện có (không sinh sprite mới); đã kiểm toán thành phần rời trên toàn bộ 24 `grand_*.png` và giữ nguyên đèn lồng/ghế/tia lửa gốc sau khi dọn 7 ảnh lỗi cắt ở `3a23975`
+- `BUOC_TIEP_THEO:` Chơi thử trực tiếp cả 6 vùng trên `http://localhost:8000/` (xem cụm Làng/Trạm Đông Bắc & Đông Nam mới, rừng kín hành lang, 4 NPC dân làng mới & 4 quái mới trên map + trong trận HD)
+- `ASSET_MOI:` **20 PNG sạch** từ 4 sheet `2×2` Nano Banana (`image-generator`, **0 tín dụng Flow/Veo3**): 8 nhà (`vil_mv_forge_stall`, `vil_mv_basalt_house`, `vil_tg_jade_tea`, `vil_tg_crane_pav`, `vil_sm_inn`, `vil_tl_watermill`, `vil_tk_scroll_shop`, `vil_ts_hotspring_hut`), 4 NPC (`vil_npc_peddler_s`, `vil_npc_scholar_s`, `vil_npc_soup_vendor_s`, `vil_npc_peach_maiden_s`), 4 quái HD (`ink_slime`, `snow_yeti`, `lava_hound`, `cloud_kirin`) & 4 dải đi tuần (`quai_v2/<zone>/02/di_chuyen.png`) — **`TOTAL_BAD=0`, `alpha=[0,255], mag=0, half=0`**
 - `TON_DONG:` Xem `CAN_VE.md` (`walk_N` của `thon_truong`/`tieu_thuong`, video Flow `24 tín dụng/clip`) và `BUGS.md` (6/6 đã sửa)
 
 > File ghi chú tiến độ chính thức của dự án (`Phaser 3 + Vite + Howler`). Mỗi khi hoàn thành tính năng hoặc giai đoạn mới, cập nhật thêm vào đây.
@@ -362,5 +362,20 @@
    - `node --test scripts/test_battle_rules.mjs scripts/test_open_world_systems.mjs`: **14/14 PASS**.
    - `node scripts/verify_world_layout.mjs all`: **6/6 PASS**.
    - `npm.cmd run build`: **0 lỗi** (`65 modules`, `dist/assets/index.d9c516e4.js`, `2163.42 KiB / gzip: 542.18 KiB`).
+
+---
+
+## 17. Bổ Sung 20 PNG Asset Mới & Lấp Kín Vùng Trống Cả 6/6 Vùng
+1. **4 sheet `2×2` mới qua Nano Banana (`image-generator`, `0` tín dụng Flow/Veo3, hậu kỳ `game/scripts/slice_expansion_pack.py` — `20/20` PNG `alpha=[0,255], mag=0, half=0, TOTAL_BAD=0`):**
+   - **8 công trình mới** (`assets/maps/villages/`): `vil_mv_forge_stall`, `vil_mv_basalt_house`, `vil_tg_jade_tea`, `vil_tg_crane_pav`, `vil_sm_inn`, `vil_tl_watermill`, `vil_tk_scroll_shop`, `vil_ts_hotspring_hut`.
+   - **4 NPC dân làng mới** (`assets/npc/`, `64×64` neo `foot_y=60`): `vil_npc_peddler_s`, `vil_npc_scholar_s`, `vil_npc_soup_vendor_s`, `vil_npc_peach_maiden_s`.
+   - **4 quái vật mới** cho 4 vùng sau: HD (`assets/monsters/`: `ink_slime`, `snow_yeti`, `lava_hound`, `cloud_kirin`) + 4 dải đi tuần 4 khung (`assets/monsters/quai_v2/<zone>/02/di_chuyen.png`, `256×64`).
+2. **Đăng ký & tích hợp (`assetsManifest.js`, `MapNavigation.js`, `monsters.js`):**
+   - Preload đủ 8 nhà + 4 NPC mới trong `preloadOpenWorldAssets`; mở rộng `buildZoneExclusions` loại trừ hồ nước (`ponds`), điểm khám phá và tài nguyên để rừng dày không đè lên điểm tương tác.
+   - Gắn 4 quái mới vào `ZONE_DEFS` của `tang_kinh_cac`, `tuyet_son`, `ma_vuc`, `thien_gioi` và đổi `pixelId` xen kẽ `'01'`/`'02'` để quái tuần tra ngoài map phong phú hơn.
+3. **Lấp kín mọi khoảng trống bản đồ (`ChunkManager.js`, `subzones.js`, `CourtyardLayout.js`):**
+   - `ChunkManager.js`: thêm `distOutsideEstate`, tạo vành đai vách núi tự nhiên ngoài `estateBounds + 240px`, bỏ giới hạn cứng `nearCourtyard <= 280px`, tăng mật độ cây/bụi (`20..26`/chunk) và cụm cỏ hoa (`26`/chunk).
+   - `subzones.js`: bổ sung 2 sân lát đá Đông-Bắc & Đông-Nam + nhánh đường trục nối vào cho cả **6/6 vùng**.
+   - `CourtyardLayout.js`: nâng cấp cụm Tây của `ma_vuc`/`thien_gioi` bằng 4 nhà mới và thêm **2 cụm Làng/Trạm phía Đông** (nhà, đèn lồng, lửa trại, 4 NPC mới + thoại tiếng Anh) cho **tất cả 6/6 vùng**, giữ nguyên `WORLD_EXPANSION` và `SAFE_ZONE_RADIUS >= 420px`.
 
 

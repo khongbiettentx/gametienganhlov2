@@ -35,7 +35,7 @@ const ZONE_DEFS = [
 		bossName: 'Tàng Kinh Hộ Pháp',
 		bossElement: 'Lôi',
 		bossSprite: 'assets/monsters/boss_tang_kinh_ho_phap.png',
-		sprites: ['assets/monsters/scroll_spirit.png'],
+		sprites: ['assets/monsters/scroll_spirit.png', 'assets/monsters/ink_slime.png'],
 		baseHp: 115,
 		baseAtk: 12,
 		prefixes: ['Cổ Tự', 'Kim Văn', 'Mặc Ảnh', 'Huyền Quyển', 'Thư Hồn'],
@@ -47,7 +47,7 @@ const ZONE_DEFS = [
 		bossName: 'Băng Long',
 		bossElement: 'Băng',
 		bossSprite: 'assets/monsters/boss_bang_long.png',
-		sprites: ['assets/monsters/frost_wolf.png', 'assets/monsters/ice_golem.png'],
+		sprites: ['assets/monsters/frost_wolf.png', 'assets/monsters/ice_golem.png', 'assets/monsters/snow_yeti.png'],
 		baseHp: 145,
 		baseAtk: 15,
 		prefixes: ['Hàn Băng', 'Tuyết Vực', 'Sương Mù', 'Bạch Lang', 'Lạnh Giá'],
@@ -59,7 +59,7 @@ const ZONE_DEFS = [
 		bossName: 'Ma Long',
 		bossElement: 'Hỏa',
 		bossSprite: 'assets/monsters/boss_ma_long.png',
-		sprites: ['assets/monsters/demon_soldier.png'],
+		sprites: ['assets/monsters/demon_soldier.png', 'assets/monsters/lava_hound.png'],
 		baseHp: 180,
 		baseAtk: 18,
 		prefixes: ['Huyết Ma', 'Dung Nham', 'Hắc Ám', 'Liệt Hỏa', 'U Minh'],
@@ -71,7 +71,7 @@ const ZONE_DEFS = [
 		bossName: 'Cổ Ngữ Thần Long',
 		bossElement: 'Kiếm',
 		bossSprite: 'assets/monsters/boss_co_ngu_than_long.png',
-		sprites: ['assets/monsters/heaven_guard.png'],
+		sprites: ['assets/monsters/heaven_guard.png', 'assets/monsters/cloud_kirin.png'],
 		baseHp: 220,
 		baseAtk: 22,
 		prefixes: ['Thiên Kiếp', 'Kim Quang', 'Thái Cổ', 'Ngọc Tiêu', 'Vân Hải'],
@@ -145,7 +145,7 @@ ZONE_DEFS.forEach((z, zIdx) => {
 		const type = z.types[Math.floor((i - 1) / 4) % z.types.length];
 		const elem = resolveElementForMonster(ELEMENTS[(zIdx + i) % ELEMENTS.length], prefix, type, z.zone);
 		const isTL = z.zone === 'truc_lam';
-		const pixelId = isTL ? String(i).padStart(2, '0') : '01';
+		const pixelId = isTL ? String(i).padStart(2, '0') : (i % 2 === 0 ? '02' : '01');
 		const hdSprite = isTL
 			? (TRUC_LAM_HD_SPRITES[i] || z.sprites[(i - 1) % z.sprites.length])
 			: z.sprites[(i - 1) % z.sprites.length];

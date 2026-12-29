@@ -336,6 +336,15 @@ export const SAMPLE_ASSETS = {
 		vil_ts_log_cabin: 'assets/maps/villages/vil_ts_log_cabin.png',
 		vil_tk_reading_pav: 'assets/maps/villages/vil_tk_reading_pav.png',
 		vil_tl_stilt_house: 'assets/maps/villages/vil_tl_stilt_house.png',
+		// Mở rộng cụm Đông & Ma Vực/Thiên Giới (Nano Banana, 0 tín dụng Flow)
+		vil_mv_forge_stall: 'assets/maps/villages/vil_mv_forge_stall.png',
+		vil_mv_basalt_house: 'assets/maps/villages/vil_mv_basalt_house.png',
+		vil_tg_jade_tea: 'assets/maps/villages/vil_tg_jade_tea.png',
+		vil_tg_crane_pav: 'assets/maps/villages/vil_tg_crane_pav.png',
+		vil_sm_inn: 'assets/maps/villages/vil_sm_inn.png',
+		vil_tl_watermill: 'assets/maps/villages/vil_tl_watermill.png',
+		vil_tk_scroll_shop: 'assets/maps/villages/vil_tk_scroll_shop.png',
+		vil_ts_hotspring_hut: 'assets/maps/villages/vil_ts_hotspring_hut.png',
 	},
 	npcStand: {
 		// Đợt 1 — Sơn Môn & Trúc Lâm (hướng S, 64×64 neo foot_y=60)
@@ -376,6 +385,11 @@ export const SAMPLE_ASSETS = {
 		tg_npc_hacdong_s: 'assets/npc/tg_npc_hacdong_s.png',
 		tg_npc_giuvuon_s: 'assets/npc/tg_npc_giuvuon_s.png',
 		tg_npc_suquan_s: 'assets/npc/tg_npc_suquan_s.png',
+		// NPC Dân làng & Thợ thủ công mở rộng (Nano Banana, 0 tín dụng Flow)
+		vil_npc_peddler_s: 'assets/npc/vil_npc_peddler_s.png',
+		vil_npc_scholar_s: 'assets/npc/vil_npc_scholar_s.png',
+		vil_npc_soup_vendor_s: 'assets/npc/vil_npc_soup_vendor_s.png',
+		vil_npc_peach_maiden_s: 'assets/npc/vil_npc_peach_maiden_s.png',
 	},
 	pets: {
 		pet_shiba: { key: 'pet_shiba_walk', path: 'assets/pets/pet_shiba_walk.png', frameWidth: 48, frameHeight: 48 },
@@ -403,6 +417,10 @@ export const SAMPLE_ASSETS = {
 		boss_bang_long: 'assets/monsters/boss_bang_long.png',
 		boss_ma_long: 'assets/monsters/boss_ma_long.png',
 		boss_co_ngu_than_long: 'assets/monsters/boss_co_ngu_than_long.png',
+		ink_slime: 'assets/monsters/ink_slime.png',
+		snow_yeti: 'assets/monsters/snow_yeti.png',
+		lava_hound: 'assets/monsters/lava_hound.png',
+		cloud_kirin: 'assets/monsters/cloud_kirin.png',
 	},
 	items: {
 		kiem: 'assets/items/kiem.png',

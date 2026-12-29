@@ -20,6 +20,7 @@ import {
 	TIME_PHASES,
 	ZONE_WEATHER_CYCLE,
 	WEATHER_META,
+	ZONE_SCENIC_FEATURES,
 	ZONE_EXPLORATION_POINTS,
 	ZONE_RESOURCE_NODES,
 } from '../data/openWorldSystems.js';
@@ -1266,9 +1267,16 @@ export function preloadOpenWorldAssets(scene) {
 		'ow_cliff_rock', 'ow_cliff_ice', 'ow_cliff_lava', 'ow_cliff_jade',
 		'ow_wall_ruin', 'ow_waypoint_pad', 'ow_signpost', 'ow_bridge_grand',
 		'vil_sm_teahouse', 'vil_ts_log_cabin', 'vil_tk_reading_pav', 'vil_tl_stilt_house',
+		'vil_mv_forge_stall', 'vil_mv_basalt_house', 'vil_tg_jade_tea', 'vil_tg_crane_pav',
+		'vil_sm_inn', 'vil_tl_watermill', 'vil_tk_scroll_shop', 'vil_ts_hotspring_hut',
 	]) {
 		if (SAMPLE_ASSETS.obstacles?.[k] && !scene.textures.exists(k)) {
 			scene.load.image(k, SAMPLE_ASSETS.obstacles[k]);
+		}
+	}
+	for (const nk of ['vil_npc_peddler_s', 'vil_npc_scholar_s', 'vil_npc_soup_vendor_s', 'vil_npc_peach_maiden_s']) {
+		if (SAMPLE_ASSETS.npcStand?.[nk] && !scene.textures.exists(nk)) {
+			scene.load.image(nk, SAMPLE_ASSETS.npcStand[nk]);
 		}
 	}
 	if (SAMPLE_ASSETS.items?.kiem && !scene.textures.exists('fly_sword_jade')) {
@@ -1319,6 +1327,15 @@ export function buildZoneExclusions(zoneKey, extra = []) {
 		for (const br of data.bridges || []) {
 			out.push({ x: br.x, y: br.y, r: br.r || 190 });
 		}
+	}
+	for (const pd of ZONE_SCENIC_FEATURES[zoneKey]?.ponds || []) {
+		out.push({ x: pd.x, y: pd.y, r: Math.max(pd.rx, pd.ry) + 28 });
+	}
+	for (const ep of ZONE_EXPLORATION_POINTS[zoneKey] || []) {
+		out.push({ x: ep.x, y: ep.y, r: 92 });
+	}
+	for (const rn of ZONE_RESOURCE_NODES[zoneKey] || []) {
+		out.push({ x: rn.x, y: rn.y, r: 72 });
 	}
 	return out;
 }

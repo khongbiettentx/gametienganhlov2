@@ -451,6 +451,11 @@ const VILLAGE_CLUSTER_SPECS = {
 			{ x: 5040, y: 4620, key: 'sm_bld_ren_phuong', scale: 0.76, hw: 84, hh: 32, label: 'Kho Lương Sơn Môn', dialog: 'Chứa lương thực và vật tư cho toàn bộ nội môn.', smoke: { ox: -22, oy: -98 } },
 			{ x: 4144, y: 6864, key: 'lang_truc_nha_1', scale: 0.88, hw: 108, hh: 32, label: 'Nhà Đệ Tử Phố Nam', dialog: 'Khu nhà ở ấm cúng nối liền Cổng Trúc Lâm.', smoke: { ox: 28, oy: -102 } },
 			{ x: 4320, y: 7216, key: 'lang_truc_sap_cho', scale: 1.72, hw: 72, hh: 22, label: 'Quầy Hàng Rong Nam', dialog: 'Bánh bao nóng và cuộn ghi chú từ vựng tiện mang theo!' },
+			// Cụm Đông Bắc & Đông Nam Sơn Môn (lấp kín rìa Đông!)
+			{ x: 8620, y: 4272, key: 'vil_sm_inn', scale: 0.98, hw: 94, hh: 36, label: 'Khách Trọ Đông Bắc', dialog: 'Khách trọ 2 tầng ngói ngọc đón lữ khách nghỉ chân ngắm thác.' },
+			{ x: 8880, y: 4612, key: 'lang_truc_sap_cho', scale: 1.7, hw: 70, hh: 22, label: 'Sạp Trà Đông Bắc', dialog: 'Trà nóng & bánh ngọt tiếp sức trước khi vào Bí Cảnh!' },
+			{ x: 8620, y: 6864, key: 'vil_sm_inn', scale: 0.94, flip: true, hw: 92, hh: 36, label: 'Quán Nghỉ Đông Nam', dialog: 'Quán nghỉ ấm cúng cạnh Bãi Tu Luyện phía Nam.' },
+			{ x: 8880, y: 7200, key: 'vil_sm_teahouse', scale: 0.92, hw: 80, hh: 32, label: 'Trà Hiên Đông Nam', dialog: 'Ngồi thưởng trà nghe tiếng thác đổ vang vọng.' },
 		],
 		npcs: [
 			{ x: 4676, y: 4312, key: 'sm_disc_read', name: 'Cô bán trà', chat: ['Uống tea ấm rồi học tiếp!', 'Thơm quá đi! ♪'], dialog: 'Trà quán Phố Bắc lúc nào cũng đông vui!' },
@@ -459,6 +464,10 @@ const VILLAGE_CLUSTER_SPECS = {
 			{ x: 5084, y: 4692, key: 'sm_disc_meditate1', name: 'Trẻ nhỏ Sơn Môn', flip: true, dialog: 'Con thích ngắm đèn lồng treo dọc phố lắm!' },
 			{ x: 4100, y: 6956, key: 'sm_disc_read', name: 'Đệ tử Phố Nam 1', chat: ['Đi street này xuống Trúc Lâm!', 'Rất tiện luôn! ♪'], dialog: 'Phố Nam sáng đèn suốt đêm để đón khách qua lại.' },
 			{ x: 4188, y: 6956, key: 'sm_disc_sword2', name: 'Đệ tử Phố Nam 2', flip: true, dialog: 'Từ đây rẽ phải là tới ngay Cổng Trúc Lâm.' },
+			{ x: 8576, y: 4364, key: 'vil_npc_peddler_s', name: 'Người bán rong Đông', chat: ['Ghé inn nghỉ chân nào!', 'Đủ mọi món ngon! ♪'], dialog: 'Khách trọ Đông Bắc lúc nào cũng sáng đèn đón đạo hữu!' },
+			{ x: 8668, y: 4364, key: 'vil_npc_scholar_s', name: 'Học sĩ du phương', flip: true, dialog: 'Ta đang chép lại những Cổ Ngữ mới học trên đường ngao du.' },
+			{ x: 8576, y: 6956, key: 'vil_npc_soup_vendor_s', name: 'Cô bán canh Đông Nam', chat: ['Hot soup ấm bụng lắm!', 'Uống khỏe ngay! !'], dialog: 'Ăn bát canh nóng rồi ghé Bãi Tu Luyện tĩnh tọa nhé.' },
+			{ x: 8668, y: 6956, key: 'vil_npc_peach_maiden_s', name: 'Tiên cô hái đào', flip: true, dialog: 'Gió từ phía thác thổi qua dễ chịu quá!' },
 		],
 		innerProps: [
 			{ x: 4380, y: 5600, key: 'var_flower_bed', scale: 0.9 },
@@ -471,12 +480,21 @@ const VILLAGE_CLUSTER_SPECS = {
 			{ x: 5024, y: 4224, key: 'tl_prop_xuong_giay', scale: 0.92, hw: 94, hh: 28, label: 'Lò Đan Lát Tre', dialog: 'Đan rổ rá, nón lá và giỏ đựng Linh Thảo cho cả làng.', smoke: { ox: 0, oy: -82 } },
 			{ x: 4464, y: 6880, key: 'grand_tl_teahouse', scale: 0.9, hw: 90, hh: 34, label: 'Quán Chè Làng Trúc', dialog: 'Chè xanh nấu nước suối ngọt thanh giải mệt sau khi săn quái.' },
 			{ x: 4928, y: 6880, key: 'tl_prop_choi_cau', scale: 1.05, hw: 60, hh: 22, label: 'Chòi Phơi Giấy', dialog: 'Phơi giấy dó làm từ vỏ tre non để chép kinh Cổ Ngữ.' },
+			// Cụm Đông Bắc & Đông Nam Trúc Lâm
+			{ x: 8620, y: 4272, key: 'vil_tl_watermill', scale: 0.98, hw: 90, hh: 34, label: 'Cối Xay Nước Tre', dialog: 'Bánh xe nước quay đều giã bột tre làm giấy dó.' },
+			{ x: 8880, y: 4612, key: 'vil_tl_stilt_house', scale: 0.88, hw: 76, hh: 30, label: 'Nhà Canh Bờ Đông', dialog: 'Canh giữ tuyến rừng Đông Bắc dẫn vào Bí Cảnh Thanh Trúc.' },
+			{ x: 8620, y: 6864, key: 'vil_tl_watermill', scale: 0.94, flip: true, hw: 88, hh: 34, label: 'Xưởng Tre Đông Nam', dialog: 'Nơi đan rổ tre và trữ gỗ tùng của Làng Trúc.' },
+			{ x: 8880, y: 7200, key: 'lang_truc_sap_cho', scale: 1.7, hw: 70, hh: 22, label: 'Sạp Măng Đông Nam', dialog: 'Măng non tươi hái mỗi sáng thơm giòn ngọt lịm!' },
 		],
 		npcs: [
 			{ x: 4644, y: 4312, key: 'tl_npc_bena_s', name: 'Cô dệt chiếu', chat: ['Dệt mat bằng tre non nè!', 'Khéo tay quá! ♪'], dialog: 'Chiếu tre Làng Trúc nằm cực kỳ mát lưng.' },
 			{ x: 4732, y: 4312, key: 'tl_npc_linhgac_s', name: 'Tiều phu rừng tre', flip: true, dialog: 'Chặt tre già chừa măng non, rừng mới xanh mãi!' },
 			{ x: 4420, y: 6968, key: 'tl_npc_thogiay_s', name: 'Bà bán chè', chat: ['Mời chén green tea nhé!', 'Mát lòng lắm! !'], dialog: 'Ghé quán chè nghỉ chân trước khi sang Đầm Sương nhé.' },
 			{ x: 4508, y: 6968, key: 'tl_npc_beti_s', name: 'Trẻ phơi giấy', flip: true, dialog: 'Giấy khô rồi, chuẩn bị đóng thành sách mới thôi!' },
+			{ x: 8576, y: 4364, key: 'vil_npc_peddler_s', name: 'Thương nhân tre', chat: ['Mua bamboo shoots nào!', 'Tươi ngon lắm! ♪'], dialog: 'Cối xay nước này chạy êm cả ngày lẫn đêm.' },
+			{ x: 8668, y: 4364, key: 'vil_npc_scholar_s', name: 'Khách tìm giấy dó', flip: true, dialog: 'Giấy dó Trúc Lâm viết chữ Cổ Ngữ bền trăm năm.' },
+			{ x: 8576, y: 6956, key: 'tl_npc_lukhach_s', name: 'Lữ khách Đông Nam', chat: ['Forest đẹp thanh bình quá!', 'Mát rượi luôn! !'], dialog: 'Đi thêm chút về phía Bắc là tới Miếu Cổ Trúc Yêu Vương.' },
+			{ x: 8668, y: 6956, key: 'vil_npc_soup_vendor_s', name: 'Người bán súp măng', flip: true, dialog: 'Canh măng rừng nóng hổi giúp hồi lực thật nhanh!' },
 		],
 		innerProps: [
 			{ x: 4220, y: 5180, key: 'tl_prop_chum_vai', scale: 0.95 },
@@ -489,12 +507,21 @@ const VILLAGE_CLUSTER_SPECS = {
 			{ x: 5024, y: 4224, key: 'grand_tk_water_pavilion', scale: 0.88, hw: 88, hh: 34, label: 'Đình Uống Trà Đọc Sách', dialog: 'Không gian yên tĩnh nhâm nhi trà nóng bên trang sách.' },
 			{ x: 4464, y: 6880, key: 'vil_tk_reading_pav', scale: 0.96, hw: 88, hh: 34, label: 'Hành Lang Đọc Kinh', dialog: 'Hành lang mái gỗ ấm ánh đèn giúp đọc rõ từng dòng chữ.' },
 			{ x: 4928, y: 6880, key: 'tk_str_desk', scale: 1.25, hw: 56, hh: 22, label: 'Bàn Mài Mực Nam', dialog: 'Mài mực thông tuyết thơm dịu lan tỏa khắp gian Nam.' },
+			// Cụm Đông Bắc & Đông Nam Tàng Kinh Các
+			{ x: 8620, y: 4272, key: 'vil_tk_scroll_shop', scale: 0.98, hw: 90, hh: 34, label: 'Tiệm Đóng Cuộn Kinh', dialog: 'Khâu gáy và đóng cuộn lại những bộ cổ thư quý giá.' },
+			{ x: 8880, y: 4612, key: 'vil_tk_reading_pav', scale: 0.88, hw: 80, hh: 32, label: 'Thư Hiên Đông Bắc', dialog: 'Nơi đọc nhanh từ vựng trước khi tiến vào Mật Thất.' },
+			{ x: 8620, y: 6864, key: 'vil_tk_scroll_shop', scale: 0.94, flip: true, hw: 88, hh: 34, label: 'Kho Cổ Bản Đông Nam', dialog: 'Bảo quản bản thảo cổ bằng gỗ trầm thơm.' },
+			{ x: 8880, y: 7200, key: 'vil_tk_reading_pav', scale: 0.88, hw: 80, hh: 32, label: 'Gian Đọc Đông Nam', dialog: 'Yên tĩnh tuyệt đối cho người luyện kỹ năng Reading.' },
 		],
 		npcs: [
 			{ x: 4644, y: 4304, key: 'tk_npc_hocgia_s', name: 'Thư sinh Bắc', chat: ['Đọc chapter mới chưa?', 'Hay lắm luôn! ♪'], dialog: 'Sạp sách cổ ở đây có nhiều bản hiếm lắm!' },
 			{ x: 4732, y: 4304, key: 'tk_npc_baquet_s', name: 'Lão giữ đèn', flip: true, dialog: 'Ta châm dầu đèn mỗi tối để thư sinh đọc không mỏi mắt.' },
 			{ x: 4420, y: 6968, key: 'tk_npc_laochep_s', name: 'Thư sinh Nam', chat: ['Luyện writing mỗi ngày!', 'Chữ đẹp hẳn ra! !'], dialog: 'Hành lang đọc kinh này yên tĩnh tuyệt đối.' },
 			{ x: 4508, y: 6968, key: 'tk_npc_tieudong_s', name: 'Tiểu đồng mài mực', flip: true, dialog: 'Mực đen nhánh viết lên giấy dó cực kỳ sắc nét!' },
+			{ x: 8576, y: 4364, key: 'vil_npc_scholar_s', name: 'Nghiên cứu sinh', chat: ['Đọc ancient scroll nào!', 'Rất sâu sắc! ♪'], dialog: 'Tiệm đóng cuộn kinh này có cả sách ngữ pháp nâng cao.' },
+			{ x: 8668, y: 4364, key: 'tk_npc_thuthu_s', name: 'Phụ tá thủ thư', flip: true, dialog: 'Trả sách đúng chỗ giúp giữ vạn quyển kinh không thất lạc!' },
+			{ x: 8576, y: 6956, key: 'vil_npc_peddler_s', name: 'Người bán bút lông', chat: ['Mua fine brush đi!', 'Viết êm tay lắm! !'], dialog: 'Bút lông sói và mực thông là đôi bạn thân của thư sinh.' },
+			{ x: 8668, y: 6956, key: 'tk_npc_hocgia_s', name: 'Độc giả Đông Nam', flip: true, dialog: 'Đọc xong nhớ nhấn [C] chế Cổ Ngữ Quan nhé.' },
 		],
 		innerProps: [
 			{ x: 6400, y: 4448, key: 'tk_str_desk', scale: 1.2 },
@@ -510,12 +537,21 @@ const VILLAGE_CLUSTER_SPECS = {
 			{ x: 4688, y: 4592, key: 'ts_prop_lua_trai', scale: 1.1, hw: 34, hh: 18, label: 'Lửa Trại Chung Bản', dialog: 'Ngọn lửa chung ấm áp giữa đêm đông Tuyết Sơn.', anim: true },
 			{ x: 4464, y: 6880, key: 'lang_truc_sap_cho', scale: 1.72, hw: 72, hh: 22, label: 'Quầy Áo Lông Yak', dialog: 'Áo lông dày giữ ấm cơ thể trước cái rét thấu xương.' },
 			{ x: 4928, y: 6880, key: 'vil_ts_log_cabin', scale: 0.96, hw: 86, hh: 34, label: 'Quán Canh Nóng Nam', dialog: 'Bát canh gừng nóng hổi giúp hồi phục thể lực tức thì!', smoke: { ox: 44, oy: -156, color: 0xf1f5f9 } },
+			// Cụm Đông Bắc & Đông Nam Tuyết Sơn
+			{ x: 8620, y: 4272, key: 'vil_ts_hotspring_hut', scale: 0.98, hw: 90, hh: 34, label: 'Nhà Suối Nước Nóng', dialog: 'Hơi nước ấm bốc lên tan biến cái rét vùng băng tuyết!', smoke: { ox: 26, oy: -135, color: 0xf1f5f9 } },
+			{ x: 8880, y: 4612, key: 'ts_prop_lua_trai', scale: 1.1, hw: 34, hh: 18, label: 'Lửa Trại Đông Bắc', dialog: 'Sưởi ấm tay trước khi thám hiểm Bí Cảnh Băng Tâm.', anim: true },
+			{ x: 8620, y: 6864, key: 'vil_ts_hotspring_hut', scale: 0.94, flip: true, hw: 88, hh: 34, label: 'Trạm Tắm Khoáng Tuyết', dialog: 'Ngâm khoáng nóng hồi phục sức bền sau trận đánh dài!', smoke: { ox: -22, oy: -130, color: 0xf1f5f9 } },
+			{ x: 8880, y: 7200, key: 'vil_ts_log_cabin', scale: 0.88, hw: 78, hh: 30, label: 'Nhà Nghỉ Đông Nam', dialog: 'Cửa gỗ dày chắn gió tuyết rất ấm áp.' },
 		],
 		npcs: [
 			{ x: 4644, y: 4312, key: 'ts_npc_tieuphu_s', name: 'Thợ mỏ pha lê', chat: ['Sưởi bên warm fire nào!', 'Ấm quá đi! ♪'], dialog: 'Có nhà gỗ ống khói này, mùa đông chẳng còn lạnh nữa!' },
 			{ x: 4732, y: 4312, key: 'ts_npc_thosan_s', name: 'Thợ săn bản tuyết', flip: true, dialog: 'Mọi người quây quần quanh lửa trại chung vui như hội!' },
 			{ x: 4420, y: 6968, key: 'ts_npc_ysi_s', name: 'Người bán canh nóng', chat: ['Hot soup đây, mời dùng!', 'Ngon tuyệt vời! !'], dialog: 'Uống bát canh nóng rồi hẵng lên Cầu Treo nhé!' },
 			{ x: 4508, y: 6968, key: 'ts_npc_cobeyak_s', name: 'Cô bé chăn yak', flip: true, dialog: 'Đàn yak cũng thích sưởi gần quán canh lắm!' },
+			{ x: 8576, y: 4364, key: 'vil_npc_soup_vendor_s', name: 'Chủ quán canh tuyết', chat: ['Warm hot spring!', 'Ấm sực người! ♪'], dialog: 'Vào suối nước nóng thư giãn rồi hẵng đánh Băng Long nhé!' },
+			{ x: 8668, y: 4364, key: 'ts_npc_doitruong_s', name: 'Đội phó trại Đông', flip: true, dialog: 'Cẩn thận Người Tuyết mới xuất hiện quanh sườn núi!' },
+			{ x: 8576, y: 6956, key: 'vil_npc_peddler_s', name: 'Người bán củi khô', chat: ['Dry wood ấm lắm!', 'Cháy cả đêm! !'], dialog: 'Ta vừa chở củi từ sườn thông sang Trạm Tắm.' },
+			{ x: 8668, y: 6956, key: 'ts_npc_ysi_s', name: 'Y sư suối khoáng', flip: true, dialog: 'Nước khoáng ở đây có hơi ấm từ lòng đất.' },
 		],
 		innerProps: [
 			{ x: 4704, y: 5720, key: 'ts_prop_lua_trai', scale: 1.0, anim: true },
@@ -525,16 +561,25 @@ const VILLAGE_CLUSTER_SPECS = {
 	},
 	ma_vuc: {
 		structures: [
-			{ x: 4688, y: 4224, key: 'mv_str_camp', scale: 0.98, hw: 86, hh: 34, label: 'Quán Đèn Dầu Lưu Vong', dialog: 'Thắp sáng ngọn đèn dầu giữa vùng tro tàn Ma Vực.', smoke: { ox: 0, oy: -88, color: 0xc2b2b8 } },
+			{ x: 4688, y: 4224, key: 'vil_mv_forge_stall', scale: 0.98, hw: 88, hh: 34, label: 'Quán Đèn Dầu & Lò Rèn', dialog: 'Lò rèn hắc diện thạch rực lửa dầu giữa vùng tro tàn Ma Vực.', smoke: { ox: 0, oy: -98, color: 0xc2b2b8 } },
 			{ x: 5024, y: 4224, key: 'mv_str_forge', scale: 0.98, hw: 74, hh: 32, label: 'Lò Rèn Hắc Thạch', dialog: 'Rèn giáp kháng Hỏa từ hắc diện thạch.' },
-			{ x: 4464, y: 6880, key: 'mv_prop_nha_chay', scale: 1.02, hw: 80, hh: 32, label: 'Nhà Đá Nứt Đuốc Sáng', dialog: 'Dân lưu vong dựng lại mái ấm bên ngọn đuốc sáng.' },
+			{ x: 4464, y: 6880, key: 'vil_mv_basalt_house', scale: 0.98, hw: 86, hh: 34, label: 'Nhà Đá Nứt Đuốc Sáng', dialog: 'Dân lưu vong dựng lại mái ấm bằng đá bazan bên ngọn đuốc sáng.' },
 			{ x: 4928, y: 6880, key: 'mv_str_camp', scale: 0.98, flip: true, hw: 86, hh: 34, label: 'Lều Lính Gác Nam', dialog: 'Canh giữ tuyến đường nối Lò Đảo Nghĩa và Đồng Dung Nham.' },
+			// Cụm Đông Bắc & Đông Nam Ma Vực
+			{ x: 8620, y: 4272, key: 'vil_mv_forge_stall', scale: 0.94, flip: true, hw: 86, hh: 34, label: 'Trạm Rèn Tiền Tuyến', dialog: 'Sửa kiếm và rèn Huyết Ma Đao ngay trước Điện Ma Long!' },
+			{ x: 8880, y: 4612, key: 'demon_brazier', scale: 0.95, hw: 34, hh: 18, label: 'Đài Lửa Đông Bắc', dialog: 'Ánh lửa soi sáng tuyến đường vào Bí Cảnh Luyện Hồn.', anim: true },
+			{ x: 8620, y: 6864, key: 'vil_mv_basalt_house', scale: 0.94, flip: true, hw: 86, hh: 34, label: 'Trại Bazan Đông Nam', dialog: 'Nơi nghỉ ngơi kín gió cho thợ mỏ dung nham.' },
+			{ x: 8880, y: 7200, key: 'vil_mv_forge_stall', scale: 0.88, hw: 82, hh: 32, label: 'Sạp Đá Lửa Đông Nam', dialog: 'Trao đổi Huyết Ma Hạch & Huyền Thiết quý giá.' },
 		],
 		npcs: [
 			{ x: 4644, y: 4312, key: 'mv_npc_thoren_s', name: 'Phu mỏ hắc thạch', chat: ['Rèn iron blade mới thôi!', 'Lửa mạnh lắm! ⚔'], dialog: 'Hắc thạch luyện cùng lửa ma tạo nên thép cực bền.' },
 			{ x: 4732, y: 4312, key: 'mv_npc_laibuon_s', name: 'Kẻ đổi đồ Bắc', flip: true, dialog: 'Ai có mảnh Cổ Ngữ hay khoáng thạch đều đổi được hết!' },
 			{ x: 4420, y: 6968, key: 'mv_npc_khai_s', name: 'Lính lưu vong Nam', chat: ['Giữ vững torch sáng nhé!', 'Không lùi bước! !'], dialog: 'Có ánh đuốc thì oán khí không dám lại gần.' },
 			{ x: 4508, y: 6968, key: 'mv_npc_thaydong_s', name: 'Thầy thuốc Ma Vực', flip: true, dialog: 'Chuẩn bị sẵn Đan Hồi Xuân trước khi vào Điện Ma Long!' },
+			{ x: 8576, y: 4364, key: 'vil_npc_soup_vendor_s', name: 'Bà bán nước mát', chat: ['Stay cool near lava!', 'Uống mát đi! ♪'], dialog: 'Dung nham nóng lắm, uống chút nước giải nhiệt nhé!' },
+			{ x: 8668, y: 4364, key: 'mv_npc_thoren_s', name: 'Thợ rèn tiền tuyến', flip: true, dialog: 'Cẩn thận Chó Săn Dung Nham vừa xuất hiện ở vùng Đông!' },
+			{ x: 8576, y: 6956, key: 'vil_npc_peddler_s', name: 'Thương nhân tro tàn', chat: ['Sell rare ore!', 'Giá tốt lắm! !'], dialog: 'Ta mua đủ loại khoáng thạch hắc diện.' },
+			{ x: 8668, y: 6956, key: 'mv_npc_hontre_s', name: 'Linh hồn gác đá', flip: true, dialog: 'Ánh đuốc bazan giúp giữ tâm sáng giữa Ma Vực.' },
 		],
 		innerProps: [
 			{ x: 4704, y: 5620, key: 'demon_brazier', scale: 0.85, anim: true },
@@ -543,16 +588,25 @@ const VILLAGE_CLUSTER_SPECS = {
 	},
 	thien_gioi: {
 		structures: [
-			{ x: 4688, y: 4224, key: 'tg_str_pavilion', scale: 0.98, hw: 82, hh: 34, label: 'Đình Bạch Ngọc Bắc', dialog: 'Đình ngọc trắng tinh khôi giữa biển mây Thiên Giới.' },
+			{ x: 4688, y: 4224, key: 'vil_tg_jade_tea', scale: 0.98, hw: 88, hh: 34, label: 'Đình Bạch Ngọc Bắc', dialog: 'Đình trà bạch ngọc viền vàng tinh khôi giữa biển mây Thiên Giới.' },
 			{ x: 5024, y: 4224, key: 'grand_tg_water_pavilion', scale: 0.86, hw: 88, hh: 34, label: 'Quầy Tiên Trà Bắc', dialog: 'Thưởng trà tiên hương đào nghìn năm.' },
-			{ x: 4464, y: 6880, key: 'tg_str_pavilion', scale: 0.96, flip: true, hw: 82, hh: 34, label: 'Gác Hạc Đưa Thư', dialog: 'Đàn hạc trắng đậu nghỉ trước khi bay khắp cửu thiên.' },
+			{ x: 4464, y: 6880, key: 'vil_tg_crane_pav', scale: 0.98, hw: 88, hh: 34, label: 'Gác Hạc Đưa Thư', dialog: 'Gác hạc mái vàng đưa tin khắp cửu thiên.' },
 			{ x: 4928, y: 6880, key: 'lm_pergola_flower', scale: 1.0, hw: 52, hh: 24, label: 'Hiên Treo Lồng Đèn Mây', dialog: 'Hoa đào rủ xuống hiên ngọc rực rỡ sắc xuân.' },
+			// Cụm Đông Bắc & Đông Nam Thiên Giới
+			{ x: 8620, y: 4272, key: 'vil_tg_crane_pav', scale: 0.94, flip: true, hw: 86, hh: 34, label: 'Đình Hạc Đông Bắc', dialog: 'Cổng dừng chân của sứ giả trời trước Đại Điện Trang Cuối.' },
+			{ x: 8880, y: 4612, key: 'vil_tg_jade_tea', scale: 0.88, hw: 82, hh: 32, label: 'Quán Tiên Lộ Đông Bắc', dialog: 'Phục hồi linh lực bằng Cửu Thiên Tiên Lộ.' },
+			{ x: 8620, y: 6864, key: 'vil_tg_jade_tea', scale: 0.94, flip: true, hw: 86, hh: 34, label: 'Trà Điện Đông Nam', dialog: 'Thưởng trà mây ngắm ánh kim quang rực rỡ.' },
+			{ x: 8880, y: 7200, key: 'vil_tg_crane_pav', scale: 0.88, hw: 82, hh: 32, label: 'Lầu Canh Sao Đông Nam', dialog: 'Ngắm nhìn dải ngân hà lấp lánh dưới chân.' },
 		],
 		npcs: [
 			{ x: 4644, y: 4312, key: 'tg_npc_giuvuon_s', name: 'Tiên nữ hái đào', chat: ['Hoa peach nở đẹp quá!', 'Thơm ngát trời mây! ♪'], dialog: 'Đào tiên chín mọng chỉ dành cho người giữ vững Cổ Ngữ.' },
 			{ x: 4732, y: 4312, key: 'tg_npc_hacdong_s', name: 'Tiểu đồng đưa thư', flip: true, dialog: 'Ta đưa tin thắng lợi khắp các tầng mây!' },
 			{ x: 4420, y: 6968, key: 'tg_npc_van_s', name: 'Tiên trà sư', chat: ['Mời chén celestial tea!', 'Thanh tịnh quá! ♪'], dialog: 'Uống trà tiên giúp đầu óc sáng suốt trước trận quyết chiến.' },
 			{ x: 4508, y: 6968, key: 'tg_npc_suquan_s', name: 'Sử quan Gác Hạc', flip: true, dialog: 'Mọi chiến công của kiếm khách đều ghi vào Sổ Trời.' },
+			{ x: 8576, y: 4364, key: 'vil_npc_peach_maiden_s', name: 'Tiên cô Bạch Ngọc', chat: ['Golden peach ngọt lắm!', 'Linh khí tràn đầy! ♪'], dialog: 'Kỳ Lân Mây đã thức giấc gần Đại Điện Trang Cuối.' },
+			{ x: 8668, y: 4364, key: 'vil_npc_scholar_s', name: 'Tiên lại chép sử', flip: true, dialog: 'Hãy giữ vững mọi Cổ Ngữ đã học suốt hành trình!' },
+			{ x: 8576, y: 6956, key: 'vil_npc_peach_maiden_s', name: 'Sứ giả Đào Tiên', chat: ['Reach for the sky!', 'Chiến thắng đang chờ! !'], dialog: 'Đứng trên Lầu Canh Sao thấy cả lục địa dưới chân.' },
+			{ x: 8668, y: 6956, key: 'tg_npc_hacdong_s', name: 'Hạc đồng Đông Nam', flip: true, dialog: 'Cần nghỉ thì ghé Trà Điện bên cạnh nhé!' },
 		],
 		innerProps: [
 			{ x: 4704, y: 5620, key: 'tg_flora_crane_statue', scale: 0.9 },

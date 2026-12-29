@@ -151,6 +151,13 @@ export default class ChunkManager {
 		return best
 	}
 
+	distOutsideEstate(wx, wy) {
+		const b = this.estateBounds
+		const dx = Math.max(b.x0 - wx, 0, wx - b.x1)
+		const dy = Math.max(b.y0 - wy, 0, wy - b.y1)
+		return Math.hypot(dx, dy)
+	}
+
 	isInPlaza(wx, wy, pad = 420) {
 		if (this.allPlazas.length) return this.isInCourtyard(wx, wy, Math.min(pad, 64))
 		for (const sz of this.subzones) {
@@ -378,7 +385,7 @@ export default class ChunkManager {
 		}
 
 		// B2. Cụm thảm cỏ cao thấp, bụi hoa dại & lá rụng tự nhiên trên bãi đất ngoài đường/sân
-		for (let cl = 0; cl < 18; cl++) {
+		for (let cl = 0; cl < 26; cl++) {
 			const bx = cx0 + 40 + rng() * (CHUNK_SIZE - 80)
 			const by = cy0 + 40 + rng() * (CHUNK_SIZE - 80)
 			if (this.isInCourtyard(bx, by, 14) || this.isOnRoad(bx, by, this.roadHalfW + 14) || this.isInRiver(bx, by, 38)) continue
@@ -508,13 +515,16 @@ export default class ChunkManager {
 			return true
 		}
 		const rng = mulberry32(hashSeed(this.seed, cx, cy))
-		const isBorderChunk = (cx === 0 || cx === CHUNKS_X - 1 || cy === 0 || cy === CHUNKS_Y - 1)
-		if (this.cliffKeys.length && isBorderChunk) {
-			for (let gy = 0; gy < 4; gy++) {
-				for (let gx = 0; gx < 4; gx++) {
-					const wx = originX + gx * 256 + 128 + (rng() - 0.5) * 44
-					const wy = originY + gy * 256 + 128 + (rng() - 0.5) * 40
+		// 3. Vành đai vách núi tự nhiên ngay ngoài estateBounds (không chỉ tận rìa 16K) bao bọc thung lũng ấm áp
+		if (this.cliffKeys.length) {
+			let cliffCount = 0
+			for (let gy = 0; gy < 4 && cliffCount < 12; gy++) {
+				for (let gx = 0; gx < 4 && cliffCount < 12; gx++) {
+					const wx = originX + gx * 256 + 128 + (rng() - 0.5) * 48
+					const wy = originY + gy * 256 + 128 + (rng() - 0.5) * 44
 					if (wx < originX + 84 || wx > originX + CHUNK_SIZE - 84 || wy < originY + 100 || wy > originY + CHUNK_SIZE - 84) continue
+					if (this.distOutsideEstate(wx, wy) < 240) continue
+					if (this.isOnRoad(wx, wy, 120) || this.isInRiver(wx, wy, 80) || this.isExcluded(wx, wy, 90)) continue
 					if (!canPlaceLocal(wx, wy, 118)) continue
 					const ck = this.cliffKeys[Math.floor(rng() * this.cliffKeys.length)]
 					const sc = 0.92 + rng() * 0.22
@@ -523,31 +533,31 @@ export default class ChunkManager {
 					objects.push(sh, sp)
 					colliders.push({ x: wx, y: wy - 24, hw: 62 * sc, hh: 30 * sc })
 					placed.push({ x: wx, y: wy, r: 118 * sc })
+					cliffCount++
 				}
 			}
 		}
 
-		// 4. Hàng cây/hoa đóng khung sạch quanh mép ngoài các sân & đường (0 mỏm đá rác giữa bãi trống!)
+		// 4. Rừng cây/tre/hoa tự nhiên phủ đều mọi hành lang, ven sông & giữa các phân khu (bỏ giới hạn <= 280px quanh sân!)
 		if (this.floraKeys.length) {
-			const attempts = Math.max(20, Math.round(this.density * 2.2))
-			const target = Math.max(8, Math.min(14, Math.round(this.density * 1.1)))
+			const attempts = 56
+			const target = Math.max(20, Math.min(26, Math.round(this.density * 1.9)))
 			let count = 0
 			for (let a = 0; a < attempts && count < target; a++) {
-				const wx = originX + 80 + rng() * (CHUNK_SIZE - 160)
-				const wy = originY + 100 + rng() * (CHUNK_SIZE - 180)
+				const wx = originX + 64 + rng() * (CHUNK_SIZE - 128)
+				const wy = originY + 84 + rng() * (CHUNK_SIZE - 156)
 				if (this.isInCourtyard(wx, wy, 56) || this.isOnRoad(wx, wy, this.roadHalfW + 38) || this.isInRiver(wx, wy, 52) || this.isNearBridge(wx, wy, 140) || this.isExcluded(wx, wy, 64)) continue
-				const nearCourtyard = this.distToNearestCourtyardEdge(wx, wy) <= 280
-				if (!nearCourtyard) continue
-				if (!canPlaceLocal(wx, wy, 88)) continue
+				const minSpacing = this.distOutsideEstate(wx, wy) > 0 ? 96 : 88
+				if (!canPlaceLocal(wx, wy, minSpacing)) continue
 				const key = this.floraKeys[Math.floor(rng() * this.floraKeys.length)]
-				const sc = 0.86 + rng() * 0.2
+				const sc = 0.86 + rng() * 0.22
 				const isSolid = /tree|pine|bamboo_tall|banyan|maple/.test(key)
 				const sh = addContactShadow(this.scene, wx, wy - 2, 66 * sc, 16 * sc, wy - 3)
 				const sp = this.scene.add.image(wx, wy, key).setOrigin(0.5, 1).setScale(sc).setFlipX(rng() > 0.5).setDepth(wy)
 				objects.push(sh, sp)
 				if (windRe.test(key)) trackWind(sp, wx, wy)
 				if (isSolid) colliders.push({ x: wx, y: wy - 12, hw: 20 * sc, hh: 10 })
-				placed.push({ x: wx, y: wy, r: 88 })
+				placed.push({ x: wx, y: wy, r: minSpacing })
 				count++
 			}
 		}

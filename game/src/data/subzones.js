@@ -354,18 +354,24 @@ export function getZoneCourtyards(zoneKey) {
 }
 
 export function getZonePortalPlazas(zoneKey) {
-	// Các ô sân lát gạch nối liền trục đường cho Cổng dịch chuyển & Cụm Làng/Phố mới
+	// Các ô sân lát gạch nối liền trục đường cho Cổng dịch chuyển & Cụm Làng/Phố Tây + Đông
+	const eastPlazas = [
+		{ x0: 8256, y0: 4064, x1: 9024, y1: 4768 }, // Cụm Làng/Trạm Đông Bắc
+		{ x0: 8256, y0: 6656, x1: 9024, y1: 7360 }, // Cụm Làng/Trạm Đông Nam
+	]
 	if (zoneKey === 'son_mon') {
 		return [
 			{ x0: 4160, y0: 4320, x1: 4544, y1: 4768 }, // Bắc: Cổng Tàng Kinh Các
 			{ x0: 4512, y0: 6656, x1: 4896, y1: 7104 }, // Nam: Cổng Trúc Lâm
 			{ x0: 4544, y0: 4032, x1: 5216, y1: 4736 }, // Phố Bắc Sơn Môn
 			{ x0: 3968, y0: 6688, x1: 4480, y1: 7360 }, // Phố Nam Sơn Môn
+			...eastPlazas,
 		]
 	}
 	return [
 		{ x0: 4480, y0: 4032, x1: 5216, y1: 4736 }, // Cụm Làng/Phố Tây Bắc
 		{ x0: 4224, y0: 6688, x1: 5184, y1: 7424 }, // Cụm Làng/Phố Tây Nam
+		...eastPlazas,
 	]
 }
 
@@ -388,6 +394,9 @@ export function getZoneRoads(zoneKey) {
 		// Vòng Nam: South → Cầu Nam Đông → East Boss
 		[6464, 7200, 8384, 7200],
 		[8384, 5824, 8384, 7200],
+		// Nhánh vào 2 cụm Làng/Trạm phía Đông (Đông Bắc & Đông Nam)
+		[8384, 4544, 8832, 4544],
+		[8384, 7200, 8832, 7200],
 	]
 	if (zoneKey === 'son_mon') {
 		// Lối lát đá xuống Cổng Trúc Lâm, Cổng Tàng Kinh Các & 2 Phố mới

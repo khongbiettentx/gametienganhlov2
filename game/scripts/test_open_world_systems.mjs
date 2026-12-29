@@ -137,3 +137,31 @@ test('all exploration & resource points have unique ids, avoid rivers/buildings,
 		}
 	}
 })
+
+test('expansion pack assets (8 buildings, 4 NPCs, 4 HD monsters + 4 map walk strips) exist on disk', () => {
+	const files = [
+		'assets/maps/villages/vil_mv_forge_stall.png',
+		'assets/maps/villages/vil_mv_basalt_house.png',
+		'assets/maps/villages/vil_tg_jade_tea.png',
+		'assets/maps/villages/vil_tg_crane_pav.png',
+		'assets/maps/villages/vil_sm_inn.png',
+		'assets/maps/villages/vil_tl_watermill.png',
+		'assets/maps/villages/vil_tk_scroll_shop.png',
+		'assets/maps/villages/vil_ts_hotspring_hut.png',
+		'assets/npc/vil_npc_peddler_s.png',
+		'assets/npc/vil_npc_scholar_s.png',
+		'assets/npc/vil_npc_soup_vendor_s.png',
+		'assets/npc/vil_npc_peach_maiden_s.png',
+		'assets/monsters/ink_slime.png',
+		'assets/monsters/snow_yeti.png',
+		'assets/monsters/lava_hound.png',
+		'assets/monsters/cloud_kirin.png',
+		'assets/monsters/quai_v2/tang_kinh_cac/02/di_chuyen.png',
+		'assets/monsters/quai_v2/tuyet_son/02/di_chuyen.png',
+		'assets/monsters/quai_v2/ma_vuc/02/di_chuyen.png',
+		'assets/monsters/quai_v2/thien_gioi/02/di_chuyen.png',
+	]
+	for (const rel of files) {
+		assert.ok(fs.existsSync(path.join(PUB, rel)), `Missing expansion asset ${rel}`)
+	}
+})
