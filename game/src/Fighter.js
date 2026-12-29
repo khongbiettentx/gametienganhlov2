@@ -25,6 +25,8 @@ const CHAR_SHEET_MAP = {
 	v3_boss_stone_golem: 'boss_stone_golem',
 	solo_mob_v3_boss_white_tiger: 'boss_white_tiger',
 	v3_boss_white_tiger: 'boss_white_tiger',
+	solo_mob_v3_boss_moon_dragon: 'boss_moon_dragon',
+	v3_boss_moon_dragon: 'boss_moon_dragon',
 }
 
 export default class Fighter {
