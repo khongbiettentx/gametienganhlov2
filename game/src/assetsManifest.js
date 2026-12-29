@@ -268,6 +268,28 @@ export const SAMPLE_ASSETS = {
 		cg_ending_sotroi: 'assets/ui/cg_ending_sotroi.png',
 	},
 	battleSheets: {
+		kiem_khach: {
+			frameWidth: 64,
+			frameHeight: 64,
+			states: {
+				idle: { path: 'assets/sheets/heroes/kiem_khach/idle.png', frames: 4, fps: 7, repeat: -1 },
+				walk: { path: 'assets/sheets/heroes/kiem_khach/walk.png', frames: 6, fps: 11, repeat: -1 },
+				attack: { path: 'assets/sheets/heroes/kiem_khach/attack.png', frames: 6, fps: 13, repeat: 0 },
+				hit: { path: 'assets/sheets/heroes/kiem_khach/hit.png', frames: 2, fps: 10, repeat: 0 },
+				death: { path: 'assets/sheets/heroes/kiem_khach/death.png', frames: 6, fps: 9, repeat: 0 },
+			},
+		},
+		dao_si: {
+			frameWidth: 64,
+			frameHeight: 64,
+			states: {
+				idle: { path: 'assets/sheets/heroes/dao_si/idle.png', frames: 4, fps: 7, repeat: -1 },
+				walk: { path: 'assets/sheets/heroes/dao_si/walk.png', frames: 6, fps: 10, repeat: -1 },
+				attack: { path: 'assets/sheets/heroes/dao_si/attack.png', frames: 6, fps: 13, repeat: 0 },
+				hit: { path: 'assets/sheets/heroes/dao_si/hit.png', frames: 2, fps: 10, repeat: 0 },
+				death: { path: 'assets/sheets/heroes/dao_si/death.png', frames: 6, fps: 9, repeat: 0 },
+			},
+		},
 		nu_hiep: {
 			frameWidth: 64,
 			frameHeight: 64,

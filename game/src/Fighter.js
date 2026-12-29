@@ -12,6 +12,8 @@ const CAM_PAN = 64
 const ELEM_BADGES = { Hỏa: '🔥', Băng: '❄️', Lôi: '⚡', Độc: '☠', Kiếm: '⚔' }
 
 const CHAR_SHEET_MAP = {
+	hero_1: 'kiem_khach',
+	hero_2: 'dao_si',
 	hero_3: 'nu_hiep',
 	solo_mob_v3_mob_crypt_brute: 'ma_dao_thu',
 	v3_mob_crypt_brute: 'ma_dao_thu',
