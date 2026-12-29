@@ -190,7 +190,7 @@ export const storyProgress = {
 		storyState.visitedSubzones[id] = true
 		saveStoryState()
 	},
-	isWaypointUnlocked: (id) => id === 'son_mon' || id === 'sm_plaza' || Boolean(storyState.unlockedWaypoints?.[id]),
+	isWaypointUnlocked: (id) => id === 'lang_khoi_dau' || id === 'son_mon' || id === 'sm_plaza' || Boolean(storyState.unlockedWaypoints?.[id]),
 	unlockWaypoint(id) {
 		if (!id) return false
 		if (!storyState.unlockedWaypoints) storyState.unlockedWaypoints = { son_mon: true, sm_plaza: true }

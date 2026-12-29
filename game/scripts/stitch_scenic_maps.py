@@ -160,8 +160,10 @@ def stitch_strip(paths, orientation: str, overlap: int = 128, max_dim: int = 384
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", help="JSON mapping zone -> {orientation, paths, out, overlap?, max_dim?}")
+    parser.add_argument("--out-dir", help="Optional override output directory")
     args = parser.parse_args()
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    out_dir = Path(args.out_dir) if args.out_dir else OUT_DIR
+    out_dir.mkdir(parents=True, exist_ok=True)
     if not args.config:
         print("Provide --config <json_path>")
         return 1
@@ -174,7 +176,7 @@ def main():
             overlap=int(spec.get("overlap", 128)),
             max_dim=int(spec.get("max_dim", 3600)),
         )
-        out_path = OUT_DIR / spec["out"]
+        out_path = out_dir / spec["out"]
         Image.fromarray(arr).save(out_path, optimize=True)
         kb = out_path.stat().st_size // 1024
         print(f"STITCHED [{zone}] -> {out_path.name}: {arr.shape[1]}x{arr.shape[0]} ({kb} KB)")

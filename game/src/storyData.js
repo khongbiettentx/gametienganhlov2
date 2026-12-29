@@ -1,6 +1,10 @@
 // Dữ liệu cốt truyện dùng chung cho 6 vùng: Banner mở vùng, Hội thoại chuyển sinh, Hội thoại gặp Boss & Kết thúc
 
 export const ZONE_BANNERS = {
+	lang_khoi_dau: {
+		title: '🏡 LÀNG KHỞI ĐẦU',
+		sub: 'Sân Võ Tân Thủ · Ruộng Guồng Nước · Sơn Trại — nơi hành trình Cổ Ngữ bắt đầu.',
+	},
 	son_mon: {
 		title: '⛩ SƠN MÔN',
 		sub: 'Nơi linh quang chuyển sinh khai mở — khởi đầu hành trình lĩnh hội Cổ Ngữ.',
@@ -10,8 +14,8 @@ export const ZONE_BANNERS = {
 		sub: 'Rừng trúc mù sương vọng tiếng Cổ Ngữ, ẩn náu Trúc Yêu Vương nơi cuối suối.',
 	},
 	tang_kinh_cac: {
-		title: '📚 TÀNG KINH CÁC',
-		sub: 'Kho bí kíp ngàn năm — nơi ánh đèn lồng soi sáng các pho kinh Cổ Ngữ thất truyền.',
+		title: '🌙 HỒ NGUYỆT',
+		sub: 'Hồ trăng ngàn năm — nơi ánh đèn lồng soi sáng Thủy Cung cổ chìm dưới đáy nước.',
 	},
 	tuyet_son: {
 		title: '❄️ TUYẾT SƠN',
@@ -22,7 +26,7 @@ export const ZONE_BANNERS = {
 		sub: 'Biển dung nham đỏ thẫm rền vang ma khí — cửa ải sống còn trước khi phi thăng.',
 	},
 	thien_gioi: {
-		title: '✨ THIÊN GIỚI',
+		title: '✨ THẦN GIỚI',
 		sub: 'Đảo mây bạch ngọc và cầu ánh sáng — nơi Cổ Ngữ Thần Long canh giữ ấn ký tối thượng.',
 	},
 }

@@ -1,17 +1,19 @@
 import Phaser from 'phaser'
 import { SAMPLE_ASSETS } from '../assetsManifest.js'
+import { V3_VIDEO_ROSTER } from '../data/monsters.js'
 import {
 	preloadScenicCommons,
 	createScenicWorld,
-	spawnScenicNpc,
+	spawnActionNpc,
 	spawnScenicPatrol,
+	spawnPixelfxLoop,
 	updateScenicScene,
 } from './ScenicMapBase.js'
 
-const MAP = SAMPLE_ASSETS.scenicV2.ma_vuc
+const MAP = SAMPLE_ASSETS.scenicV3.ma_vuc
 
-// Ma Vực — Scenic Map v2 theo sát Clip 1 (00:20–00:26):
-// Phế tích tường thành đá tối + chậu lửa & cờ rách đỏ → Cầu đá nứt vượt vực dung nham & bãi bia Cổ Ngữ nghiêng → Đấu trường Boss tròn đá đen viền vòng Cổ Ngữ đỏ phát sáng.
+// Vùng 6 — Ma Vực (chuẩn 1:1 theo mavuc.mp4 người dùng gửi!):
+// Trại Kháng Ma Kết Giới Xanh → Sông Dung Nham & 2 Cầu Đá (Hỏa Quỷ) → Pháo Đài Rực Lửa & Nghĩa Địa (Cốt Kỵ Binh, Ma Đao Thủ) → Đấu Trường 6 Trụ Đỏ (Boss Ma Vương Liệt Diễm)
 export default class MaVucScene extends Phaser.Scene {
 	constructor() {
 		super('MaVucScene')
@@ -22,8 +24,10 @@ export default class MaVucScene extends Phaser.Scene {
 		preloadScenicCommons(this, {
 			mapKey: MAP.key,
 			mapPath: MAP.path,
-			extraNpcStand: ['mv_npc_khai_s', 'mv_npc_thaydong_s', 'mv_npc_laibuon_s', 'mv_npc_thoren_s'],
-			extraNpcAnim: ['mv_npc_khai_s', 'mv_npc_thaydong_s', 'mv_npc_laibuon_s', 'mv_npc_thoren_s'],
+			vfxKeys: ['campfire', 'brazier', 'torch', 'shadow_flames'],
+			v3NpcKeys: ['blacksmith', 'mage', 'cultist', 'martial'],
+			v3MobKeys: ['fire_imp', 'skeleton_knight', 'crypt_brute'],
+			v3BossKeys: ['demon_lord'],
 		})
 	}
 
@@ -32,21 +36,14 @@ export default class MaVucScene extends Phaser.Scene {
 	}
 
 	create() {
-		const sx = this.spawnPos?.x ?? 720
-		const sy = this.spawnPos?.y ?? 530
+		const sx = this.spawnPos?.x ?? 860
+		const sy = this.spawnPos?.y ?? 515
 
 		const solidRects = [
-			{ x: 0, y: 0, w: 660, h: 240 },          // Thành cổ phía trên trái
+			{ x: 0, y: 0, w: 5800, h: 90 },
 		]
-		const waterRects = [
-			{ x: 1620, y: 0, w: 860, h: 920 },       // Vực dung nham sâu dưới cầu đá
-			{ x: 3420, y: 0, w: 1238, h: 240 },      // Vực tím trên đấu trường Boss
-			{ x: 3420, y: 690, w: 1238, h: 230 },    // Vực tím dưới đấu trường Boss
-		]
-		const bridgeRects = [
-			{ x: 1580, y: 310, w: 960, h: 360 },     // Cầu đá nứt bắc qua khe dung nham
-			{ x: 3420, y: 240, w: 1120, h: 460 },    // Hành lang & đấu trường Boss tròn
-		]
+		const waterRects = []
+		const bridgeRects = []
 
 		createScenicWorld(this, {
 			zoneKey: 'ma_vuc',
@@ -59,50 +56,81 @@ export default class MaVucScene extends Phaser.Scene {
 			solidRects,
 			waterRects,
 			bridgeRects,
-			baseSpeed: 245,
+			baseSpeed: 260,
 			fadeColor: [24, 10, 14],
-			glows: [
-				{ x: 645, y: 495, r: 95, color: 0xf97316, alpha: 0.25 },
-				{ x: 2040, y: 590, r: 135, color: 0xff5a1f, alpha: 0.26 },
-				{ x: 4160, y: 470, r: 175, color: 0xf43f5e, alpha: 0.24 },
-			],
 			particles: { kind: 'ember', count: 26, vx: [-14, 16], vy: [-62, -26] },
+			glows: [
+				{ x: 860, y: 465, r: 190, color: 0x38bdf8, alpha: 0.22 },
+				{ x: 2220, y: 500, r: 140, color: 0xf97316, alpha: 0.28 },
+				{ x: 5080, y: 420, r: 210, color: 0xf43f5e, alpha: 0.30 },
+			],
 			waypoints: [
-				{ name: 'Pháo Đài Đổ Nát', safe: true, x: 720, y: 530, desc: 'Tường thành vỡ, cờ rách đỏ & chậu lửa giữa tro tàn.' },
-				{ name: 'Cầu Đá & Bãi Bia Cổ', safe: false, x: 2060, y: 445, desc: 'Cầu đá nứt bắc qua vực dung nham tới 5 bia Cổ Ngữ nghiêng.' },
-				{ name: 'Đấu Trường Boss Tròn', safe: false, x: 3970, y: 525, desc: 'Vòng Cổ Ngữ đỏ phát sáng — Boss Ma Long & Huyết Ma Hộ Pháp!' },
+				{ name: 'Trại Kết Giới Xanh', safe: true, x: 860, y: 515, desc: 'Vòm khiên phép thuật xanh bảo vệ lửa trại, lều dược & lò rèn.' },
+				{ name: 'Sông Dung Nham & Cầu Đá', safe: false, x: 2200, y: 485, desc: 'Hai cầu đá nứt vượt thác dung nham & bầy Hỏa Quỷ tuần tra.' },
+				{ name: 'Pháo Đài & Nghĩa Địa Cốt Binh', safe: false, x: 3600, y: 510, desc: 'Pháo đài rực lửa dẫn ra nghĩa địa bia mộ cổ & Cốt Kỵ Binh.' },
+				{ name: 'Đấu Trường Ma Vương', safe: false, x: 4820, y: 495, desc: '6 trụ cổ ngữ đỏ phóng tia sáng & Boss Ma Vương Liệt Diễm!' },
 			],
 			portals: [
-				{ id: 'mv_to_ts', x: 360, y: 575, color: 0x7dd3fc, label: '❄️ Về Tuyết Sơn', prompt: '[E] hoặc Click: Quay về Tuyết Sơn', onTrigger: () => this.goToTuyetSon() },
-				{ id: 'mv_to_tg', x: 4480, y: 485, color: 0xfef08a, label: '✨ Phi thăng Thiên Giới', prompt: '[E] hoặc Click: Lên Thiên Giới', onTrigger: () => this.goToThienGioi() },
+				{ id: 'mv_to_ts', x: 185, y: 555, color: 0x7dd3fc, label: '❄️ Về Tuyết Sơn', prompt: '[E] hoặc Click: Quay về Tuyết Sơn (Vùng 5)', onTrigger: () => this.goToTuyetSon() },
+				{ id: 'mv_to_tg', x: 5625, y: 445, color: 0xfef08a, label: '✨ Lên Thần Giới', prompt: '[E] hoặc Click: Phi thăng Thần Giới (Vùng 7)', onTrigger: () => this.goToThienGioi() },
 			],
 		})
 
-		spawnScenicNpc(this, {
-			id: 'mv_khai', key: 'mv_npc_khai_s', name: 'Tướng Khải', x: 560, y: 560,
-			dialog: 'Bọn ma tướng đảo ngược nghĩa Cổ Ngữ! Vượt cầu đá dung nham sang đấu trường tròn phía Đông nhé.',
+		// Hiệu ứng vòm khiên xanh nhấp nháy nhẹ quanh trại kháng ma (giống hệt mavuc.mp4 00:00–00:02!)
+		const shieldRing = this.add.circle(860, 445, 315, 0x38bdf8, 0.06).setStrokeStyle(3.2, 0x67e8f9, 0.62).setBlendMode(Phaser.BlendModes.ADD).setDepth(720)
+		this.tweens.add({ targets: shieldRing, alpha: 0.34, scale: 1.015, duration: 1800, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
+
+		// VFX pixel-art thật (pixelfx)
+		spawnPixelfxLoop(this, 'campfire', 860, 440, { scale: 0.88 })
+		spawnPixelfxLoop(this, 'brazier', 1020, 415, { scale: 0.72 })
+		spawnPixelfxLoop(this, 'torch', 2160, 425, { scale: 0.70 })
+		spawnPixelfxLoop(this, 'brazier', 3160, 275, { scale: 0.92 })
+		spawnPixelfxLoop(this, 'brazier', 3855, 295, { scale: 0.85 })
+		spawnPixelfxLoop(this, 'shadow_flames', 4850, 395, { scale: 0.85 })
+		spawnPixelfxLoop(this, 'shadow_flames', 5310, 395, { scale: 0.85 })
+		spawnPixelfxLoop(this, 'brazier', 4845, 515, { scale: 0.74 })
+		spawnPixelfxLoop(this, 'brazier', 5315, 515, { scale: 0.74 })
+
+		// NPCs trong Trại Kết Giới Xanh
+		spawnActionNpc(this, {
+			id: 'mv_smith', v3Key: 'blacksmith', action: 'forge', name: 'Thợ Rèn Ma Vực', x: 1005, y: 455, scale: 0.66,
+			dialog: 'Nhấn [C] rèn thêm binh khí kháng Hỏa! Kết giới này chỉ giữ được khi còn đủ Cổ Ngữ.',
 		})
-		spawnScenicNpc(this, {
-			id: 'mv_smith', key: 'mv_npc_thoren_s', name: 'Thợ Rèn Ma Vực', x: 965, y: 500,
-			dialog: 'Nhấn [C] rèn thêm binh khí kháng Hỏa trước khi bước lên đấu trường đỏ!',
+		spawnActionNpc(this, {
+			id: 'mv_mage', v3Key: 'mage', action: 'mage', name: 'Pháp Sư Giữ Khiên', x: 755, y: 425, scale: 0.62,
+			dialog: 'Chúng ta đang duy trì kết giới xanh ngăn lửa dung nham! Ngoài kia là Hỏa Quỷ & Cốt Kỵ Binh.',
 		})
-		spawnScenicNpc(this, {
-			id: 'mv_shaman', key: 'mv_npc_thaydong_s', name: 'Thầy Đồng', x: 2980, y: 430,
-			dialog: '5 bia đá cổ ngữ nghiêng kia vẫn lưu lại lời thề chưa bị bẻ nghĩa.',
+		spawnActionNpc(this, {
+			id: 'mv_khai', v3Key: 'martial', action: 'martial', name: 'Tướng Khải', x: 700, y: 505, scale: 0.62,
+			dialog: 'Vượt qua pháo đài và nghĩa địa cổ phía Đông sẽ đối đầu Ma Vương Liệt Diễm!',
 		})
 
-		// Đấu trường Boss tròn + Khiêu chiến Huyết Ma Hộ Pháp (kèm Ấn Ma Đỏ phát sáng)
-		const trialAura = this.add.ellipse(3820, 455, 58, 22, 0xf43f5e, 0.32).setStrokeStyle(2, 0xfca5a5, 0.9).setBlendMode(Phaser.BlendModes.ADD).setDepth(7)
-		const trialCore = this.add.circle(3820, 434, 14, 0xf43f5e, 0.52).setStrokeStyle(2, 0xfef08a, 0.85).setBlendMode(Phaser.BlendModes.ADD).setDepth(450)
-		this.tweens.add({ targets: [trialAura, trialCore], scale: 1.18, alpha: 0.18, duration: 1050, yoyo: true, repeat: -1 })
+		// Thầy cúng áo trùm đứng niệm quanh vòng tròn triệu hồi Ma Vương
+		;[[4930, 520, false], [5230, 520, true]].forEach(([cx, cy, fl], i) => {
+			spawnActionNpc(this, { id: `mv_cult_${i}`, v3Key: 'cultist', action: 'mage', x: cx, y: cy, flip: fl, hideLabel: true, scale: 0.60 })
+		})
+
+		// Ấn Khiêu Chiến Huyết Ma Hộ Pháp (kèm chiến binh Ma Vực canh giữ)
+		const trialAura = this.add.ellipse(4745, 520, 62, 22, 0xf43f5e, 0.34).setStrokeStyle(2, 0xfca5a5, 0.9).setBlendMode(Phaser.BlendModes.ADD).setDepth(7)
+		const trialCore = this.add.circle(4745, 496, 12, 0xf43f5e, 0.52).setStrokeStyle(2, 0xfef08a, 0.85).setBlendMode(Phaser.BlendModes.ADD).setDepth(450)
+		this.tweens.add({ targets: [trialAura, trialCore], scale: 1.16, alpha: 0.18, duration: 1050, yoyo: true, repeat: -1 })
+		if (this.textures.exists('v3_mob_crypt_brute')) {
+			const guardSpr = this.add.image(4745, 520, 'v3_mob_crypt_brute').setOrigin(0.5, 1).setScale(0.68).setTint(0xff9a9a).setDepth(520)
+			this.tweens.add({ targets: guardSpr, scaleY: 0.71, duration: 1200, yoyo: true, repeat: -1 })
+		}
 		this.addInteractable({
-			id: 'mv_trial_boss', x: 3820, y: 455, radius: 92, label: '👹 Huyết Ma Hộ Pháp', labelOffset: 54, labelColor: '#fca5a5', ringColor: 0xf43f5e,
+			id: 'mv_trial_boss', x: 4745, y: 520, radius: 92, label: '👹 Huyết Ma Hộ Pháp', labelOffset: 108, labelColor: '#fca5a5', ringColor: 0xf43f5e,
 			prompt: '[E] hoặc Click: Khiêu chiến Huyết Ma Hộ Pháp',
 			onTrigger: () => this.openBossChallenge(),
 		})
 
-		spawnScenicPatrol(this, { zoneKey: 'ma_vuc', monsterId: 'ma_vuc_m2', x: 2880, y: 505, dx: 48, safePos: { x: 720, y: 530 } })
-		spawnScenicPatrol(this, { zoneKey: 'ma_vuc', monsterId: 'boss_ma_long', isBoss: true, x: 4160, y: 470, dx: 24, safePos: { x: 720, y: 530 }, label: '👑 Boss Ma Long' })
+		// Quái vật & Boss chuẩn 1:1 mavuc.mp4
+		spawnScenicPatrol(this, { zoneKey: 'ma_vuc', monsterObj: V3_VIDEO_ROSTER.fire_imp, x: 2040, y: 495, dx: 56, scale: 0.56, safePos: { x: 860, y: 515 } })
+		spawnScenicPatrol(this, { zoneKey: 'ma_vuc', monsterObj: V3_VIDEO_ROSTER.fire_imp, x: 2370, y: 525, dx: -54, scale: 0.56, safePos: { x: 860, y: 515 } })
+		spawnScenicPatrol(this, { zoneKey: 'ma_vuc', monsterObj: V3_VIDEO_ROSTER.skeleton_knight, x: 3280, y: 525, dx: 62, scale: 0.62, safePos: { x: 860, y: 515 } })
+		spawnScenicPatrol(this, { zoneKey: 'ma_vuc', monsterObj: V3_VIDEO_ROSTER.skeleton_knight, x: 3680, y: 560, dx: -58, scale: 0.62, safePos: { x: 860, y: 515 } })
+		spawnScenicPatrol(this, { zoneKey: 'ma_vuc', monsterObj: V3_VIDEO_ROSTER.crypt_brute, x: 4040, y: 535, dx: 42, scale: 0.72, safePos: { x: 860, y: 515 } })
+		spawnScenicPatrol(this, { zoneKey: 'ma_vuc', monsterObj: V3_VIDEO_ROSTER.boss_demon_lord, isBoss: true, x: 5080, y: 455, dx: 22, scale: 1.18, safePos: { x: 860, y: 515 }, label: '👑 Ma Vương Liệt Diễm' })
 	}
 
 	openBossChallenge() {
@@ -118,14 +146,14 @@ export default class MaVucScene extends Phaser.Scene {
 		if (this.isTransitioning) return
 		this.isTransitioning = true
 		this.scene.stop('MaVucScene')
-		this.scene.start('TuyetSonScene', { spawn: { x: 3980, y: 615 } })
+		this.scene.start('TuyetSonScene', { spawn: { x: 5440, y: 525 } })
 	}
 
 	goToThienGioi() {
 		if (this.isTransitioning) return
 		this.isTransitioning = true
 		this.scene.stop('MaVucScene')
-		this.scene.start('ThienGioiScene')
+		this.scene.start('ThienGioiScene', { spawn: { x: 380, y: 485 } })
 	}
 
 	exitToLobby() {

@@ -4,10 +4,7 @@ import { MONSTERS_BY_ZONE } from '../data/monsters.js';
 import { ZONE_BANNERS } from '../storyData.js';
 import { ZONE_SUBZONES, findSubzoneAt, ESTATE_MINIMAP_BOUNDS, getZoneRoads, getZoneRivers } from '../data/subzones.js';
 import { WORLD_EXPANSION } from '../data/worldExpansion.js';
-import { decorateCourtyardFramework, attachGroundQuestTrail, getBuildingDef, ZONE_FRAMING_KIT } from './CourtyardLayout.js';
 import SpatialGuard from '../utils/SpatialGuard.js';
-
-export { decorateCourtyardFramework, attachGroundQuestTrail, getBuildingDef, ZONE_FRAMING_KIT };
 import quests from '../quests.js';
 import progress from '../progress.js';
 import equipment from '../equipment.js';
@@ -15,7 +12,6 @@ import pets from '../pets.js';
 import { storyProgress } from '../ui/cutscenes.js';
 import { openNpcDialogue } from '../ui/npcDialogue.js';
 import { openCraftingModal } from '../ui/craftingModal.js';
-import { attachOpenWorldSystems } from './OpenWorldSystems.js';
 import {
 	TIME_PHASES,
 	ZONE_WEATHER_CYCLE,
@@ -966,6 +962,7 @@ export function addWarmGlow(scene, x, y, radius = 64, color = 0xffb85c, baseAlph
 }
 
 const SCENE_TO_ZONE = {
+	LangKhoiDauScene: 'lang_khoi_dau',
 	SonMonPreviewScene: 'son_mon',
 	TrucLamScene: 'truc_lam',
 	TangKinhCacScene: 'tang_kinh_cac',
@@ -1257,16 +1254,17 @@ export function resolveHeroAvatar(scene) {
 }
 
 export const WORLD_MAPS = [
-	{ key: 'SonMonPreviewScene', zone: 'son_mon', icon: '⛩', name: 'Sơn Môn', recLevel: 'Cấp 1–5', resources: 'Thảo dược nhập môn, Đá mài', teaser: 'Điểm khởi hành của mọi kiếm khách.', unlockText: 'Đã mở sẵn', x: 196, y: 292, color: 0xfbbf24 },
-	{ key: 'TrucLamScene', zone: 'truc_lam', icon: '🎋', name: 'Trúc Lâm', recLevel: 'Cấp 5–15', resources: 'Linh thảo, Gỗ linh', teaser: 'Tre ngả trong sương mờ — ẩn giấu Động Phủ Vô Danh.', unlockText: 'Hoàn tất mở đầu Sơn Môn', x: 356, y: 504, color: 0x34d399 },
-	{ key: 'TangKinhCacScene', zone: 'tang_kinh_cac', icon: '📚', name: 'Tàng Kinh Các · Hồ Nguyệt', recLevel: 'Cấp 15–25', resources: 'Thủy tinh, Ngọc nguyệt / Cổ thư', teaser: 'Một cửa sổ còn sáng đèn soi xuống Thủy Cung dưới trăng.', unlockText: 'Hạ Boss Trúc Yêu Vương', x: 566, y: 368, color: 0xf59e0b },
-	{ key: 'TuyetSonScene', zone: 'tuyet_son', icon: '❄️', name: 'Tuyết Sơn', recLevel: 'Cấp 25–35', resources: 'Hàn thiết, Băng tinh', teaser: 'Đỉnh núi trắng sau mây.', unlockText: 'Hạ Boss Tàng Kinh Hộ Pháp', x: 706, y: 198, color: 0x38bdf8 },
-	{ key: 'MaVucScene', zone: 'ma_vuc', icon: '🔥', name: 'Ma Vực', recLevel: 'Cấp 35–50', resources: 'Ma tinh, Hồn thạch', teaser: 'Ánh lửa đỏ cuối chân trời.', unlockText: 'Hạ Boss Băng Long', x: 896, y: 492, color: 0xef4444 },
-	{ key: 'ThienGioiScene', zone: 'thien_gioi', icon: '✨', name: 'Thiên Giới', recLevel: 'Cấp 50+', resources: 'Thiên tinh, Cổ văn', teaser: 'Một bóng rồng giữa mây.', unlockText: 'Hạ Boss Ma Long', x: 1018, y: 248, color: 0xfef08a },
+	{ key: 'LangKhoiDauScene', zone: 'lang_khoi_dau', icon: '🏡', name: 'Làng Khởi Đầu', recLevel: 'Cấp 1–5', resources: 'Thảo dược, Lúa gạo, Gỗ trúc', teaser: 'Ngôi làng yên bình đầu tiên trên hành trình.', unlockText: 'Đã mở sẵn', x: 146, y: 468, color: 0xfbbf24 },
+	{ key: 'SonMonPreviewScene', zone: 'son_mon', icon: '⛩', name: 'Sơn Môn', recLevel: 'Cấp 5–10', resources: 'Đá mài, Tùng lộ', teaser: 'Võ đường & cầu treo trên đỉnh núi mây.', unlockText: 'Đã mở sẵn', x: 268, y: 248, color: 0xf59e0b },
+	{ key: 'TrucLamScene', zone: 'truc_lam', icon: '🎋', name: 'Trúc Lâm', recLevel: 'Cấp 10–18', resources: 'Linh thảo, Gỗ linh', teaser: 'Rừng trúc sương mờ — ẩn giấu Bạch Hổ Linh Vương.', unlockText: 'Đã mở sẵn', x: 432, y: 492, color: 0x34d399 },
+	{ key: 'TangKinhCacScene', zone: 'tang_kinh_cac', icon: '🌙', name: 'Hồ Nguyệt', recLevel: 'Cấp 18–26', resources: 'Thủy tinh, Ngọc nguyệt', teaser: 'Hồ trăng & Thủy Cung chìm dưới mặt nước.', unlockText: 'Hạ Boss Trúc Lâm', x: 598, y: 288, color: 0x38bdf8 },
+	{ key: 'TuyetSonScene', zone: 'tuyet_son', icon: '❄️', name: 'Tuyết Sơn', recLevel: 'Cấp 26–36', resources: 'Hàn thiết, Băng tinh', teaser: 'Mỏ pha lê băng & hang Tuyết Quái Vương.', unlockText: 'Hạ Boss Hồ Nguyệt', x: 758, y: 178, color: 0x7dd3fc },
+	{ key: 'MaVucScene', zone: 'ma_vuc', icon: '🔥', name: 'Ma Vực', recLevel: 'Cấp 36–48', resources: 'Ma tinh, Hồn thạch', teaser: 'Kết giới xanh giữa biển lửa dung nham.', unlockText: 'Hạ Boss Tuyết Sơn', x: 912, y: 496, color: 0xef4444 },
+	{ key: 'ThienGioiScene', zone: 'thien_gioi', icon: '✨', name: 'Thần Giới', recLevel: 'Cấp 50+', resources: 'Thiên tinh, Cổ văn', teaser: 'Thiên cung trên mây & Cổ Ngữ Thần Long.', unlockText: 'Hạ Boss Ma Vực', x: 1038, y: 238, color: 0xfef08a },
 ];
 
 export function isZoneUnlocked(zoneKey) {
-	if (zoneKey === 'son_mon' || zoneKey === 'truc_lam') return true;
+	if (zoneKey === 'lang_khoi_dau' || zoneKey === 'son_mon' || zoneKey === 'truc_lam') return true;
 	try {
 		if (localStorage.getItem('kktv_unlock_all_dev') === '1') return true;
 		// Giữ mở toàn bộ cho người chơi cũ (đã có tiến độ > cấp 1 hoặc save trước khi có progressive unlock)
@@ -1282,12 +1280,13 @@ export function isZoneUnlocked(zoneKey) {
 }
 
 export const ZONE_SAFE_SPAWN = {
-	SonMonPreviewScene: { x: 4704, y: 5936 },
-	TrucLamScene: { x: 4512, y: 5920 },
-	TangKinhCacScene: { x: 4704, y: 5936 },
-	TuyetSonScene: { x: 4704, y: 5936 },
-	MaVucScene: { x: 4704, y: 5936 },
-	ThienGioiScene: { x: 4704, y: 5936 },
+	LangKhoiDauScene: { x: 420, y: 500 },
+	SonMonPreviewScene: { x: 420, y: 500 },
+	TrucLamScene: { x: 420, y: 500 },
+	TangKinhCacScene: { x: 420, y: 500 },
+	TuyetSonScene: { x: 420, y: 500 },
+	MaVucScene: { x: 420, y: 500 },
+	ThienGioiScene: { x: 420, y: 500 },
 };
 
 export function preloadOpenWorldAssets(scene) {
@@ -1487,12 +1486,13 @@ export function attachBuildingLivingDetails(scene, b) {
 }
 
 const ZONE_MM_TITLE = {
+	LangKhoiDauScene: 'Làng Khởi Đầu',
 	SonMonPreviewScene: 'Sơn Môn',
 	TrucLamScene: 'Trúc Lâm',
-	TangKinhCacScene: 'Tàng Kinh Các',
+	TangKinhCacScene: 'Hồ Nguyệt',
 	TuyetSonScene: 'Tuyết Sơn',
 	MaVucScene: 'Ma Vực',
-	ThienGioiScene: 'Thiên Giới',
+	ThienGioiScene: 'Thần Giới',
 };
 
 export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], currentKey, features = [], viewBounds = ESTATE_MINIMAP_BOUNDS, mapTextureKey = null }) {
@@ -1506,7 +1506,8 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 	const toMmX = (wx) => mmX + Phaser.Math.Clamp((wx - vb.x0) / vbW, 0.02, 0.98) * mmW;
 	const toMmY = (wy) => mmY + Phaser.Math.Clamp((wy - vb.y0) / vbH, 0.04, 0.96) * mmH;
 	const mmZoneMap = {
-		SonMonPreviewScene: 'son_mon',
+		LangKhoiDauScene: 'lang_khoi_dau',
+	SonMonPreviewScene: 'son_mon',
 		TrucLamScene: 'truc_lam',
 		TangKinhCacScene: 'tang_kinh_cac',
 		TuyetSonScene: 'tuyet_son',
@@ -1756,7 +1757,7 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 
 		const header = document.createElement('div');
 		header.className = 'wm-header';
-		header.innerHTML = `<div class="wm-title-pill">🗺️ Bản Đồ Lục Địa — 6 Vùng Cổ Ngữ</div>`;
+		header.innerHTML = `<div class="wm-title-pill">🗺️ Bản Đồ Lục Địa — 7 Thế Giới Cổ Ngữ</div>`;
 		mapPane.appendChild(header);
 
 		const curZoneObj = WORLD_MAPS.find((m) => m.key === currentKey) || WORLD_MAPS[0];
@@ -3347,9 +3348,5 @@ export function spawnZoneBuildingsAndExpansion(scene, zoneKey, { colliderMode = 
 		populateZoneNpcsAndSecrets(scene, { zoneKey, npcs: data.addedNpcs });
 	}
 
-	// Áp dụng quy luật trang trí sân chữ nhật đối xứng, hàng rào mép sân & cây đóng khung
-	decorateCourtyardFramework(scene, zoneKey);
-
-	// Tích hợp trọn bộ hệ thống thế giới mở 2.1–2.8 (hồ nước/đường tắt/hang, 8 điểm khám phá, tài nguyên, lịch NPC)
-	attachOpenWorldSystems(scene, zoneKey, scene.spatialGuard);
+	// Legacy open-world helper retired in Scenic Map v3
 }

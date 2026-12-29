@@ -1,0 +1,86 @@
+{
+  "lang_khoi_dau": {
+    "orientation": "horizontal",
+    "overlap": 116,
+    "max_dim": 4800,
+    "out": "map_lang_khoi_dau.png",
+    "paths": [
+      "C:/Users/Phuongdungcoltd/.gemini/antigravity/brain/94a2b57b-c712-4805-b15d-65294b8e6cf5/browser_sandbox/downloads/Chinese_starter_village_pixel_ar__b6d1d432.png",
+      "C:/Users/Phuongdungcoltd/.gemini/antigravity/brain/94a2b57b-c712-4805-b15d-65294b8e6cf5/browser_sandbox/downloads/Isometric_pixel_art_game_map_3a4c27da.png",
+      "C:/Users/Phuongdungcoltd/.gemini/antigravity/brain/94a2b57b-c712-4805-b15d-65294b8e6cf5/browser_sandbox/downloads/Winding_dirt_road_in_bamboo_aab49087.png",
+      "C:/Users/Phuongdungcoltd/.gemini/antigravity/brain/94a2b57b-c712-4805-b15d-65294b8e6cf5/browser_sandbox/downloads/Isometric_bandit_fortress_game_map_2ab6d2a9.png"
+    ]
+  },
+  "son_mon": {
+    "orientation": "horizontal",
+    "overlap": 116,
+    "max_dim": 4800,
+    "out": "map_son_mon.png",
+    "paths": [
+      "C:/Users/Phuongdungcoltd/.gemini/antigravity/brain/94a2b57b-c712-4805-b15d-65294b8e6cf5/browser_sandbox/downloads/Wuxia_pixel_art_RPG_map_681e5dde.png",
+      "C:/Users/Phuongdungcoltd/.gemini/antigravity/brain/94a2b57b-c712-4805-b15d-65294b8e6cf5/browser_sandbox/downloads/Isometric_pixel_art_mountain_map_b5f2482c.png",
+      "C:/Users/Phuongdungcoltd/.gemini/antigravity/brain/94a2b57b-c712-4805-b15d-65294b8e6cf5/browser_sandbox/downloads/Pixel_art_mountain_road_landscape_30e08dd4.png",
+      "C:/Users/Phuongdungcoltd/.gemini/antigravity/brain/94a2b57b-c712-4805-b15d-65294b8e6cf5/browser_sandbox/downloads/Isometric_mountain_road_game_map_c6c5729b.png"
+    ]
+  },
+  "truc_lam": {
+    "orientation": "horizontal",
+    "overlap": 116,
+    "max_dim": 4800,
+    "out": "map_truc_lam.png",
+    "paths": [
+      "C:/Users/Phuongdungcoltd/.gemini/antigravity/brain/94a2b57b-c712-4805-b15d-65294b8e6cf5/browser_sandbox/downloads/Bamboo_forest_village_pixel_art_f70e7cb3.png",
+      "C:/Users/Phuongdungcoltd/.gemini/antigravity/brain/94a2b57b-c712-4805-b15d-65294b8e6cf5/browser_sandbox/downloads/Bamboo_forest_RPG_map_background_6cffea30.png",
+      "C:/Users/Phuongdungcoltd/.gemini/antigravity/brain/94a2b57b-c712-4805-b15d-65294b8e6cf5/browser_sandbox/downloads/Isometric_wuxia_pixel_art_landscape_cdf14265.png",
+      "C:/Users/Phuongdungcoltd/.gemini/antigravity/brain/94a2b57b-c712-4805-b15d-65294b8e6cf5/browser_sandbox/downloads/Isometric_bamboo_cavern_and_ruin__58ea8d0b.png"
+    ]
+  },
+  "ho_nguyet": {
+    "orientation": "horizontal",
+    "overlap": 116,
+    "max_dim": 4800,
+    "out": "map_ho_nguyet.png",
+    "paths": [
+      "C:/Users/Phuongdungcoltd/.gemini/antigravity/brain/94a2b57b-c712-4805-b15d-65294b8e6cf5/browser_sandbox/downloads/Moonlit_Chinese_canal_town_backg__ffac72da.png",
+      "C:/Users/Phuongdungcoltd/.gemini/antigravity/brain/94a2b57b-c712-4805-b15d-65294b8e6cf5/browser_sandbox/downloads/Moonlit_lotus_marsh_pixel_art_48e93f41.png",
+      "C:/Users/Phuongdungcoltd/.gemini/antigravity/brain/94a2b57b-c712-4805-b15d-65294b8e6cf5/browser_sandbox/downloads/Moonlit_pixel_art_RPG_map_18aff610.png",
+      "C:/Users/Phuongdungcoltd/.gemini/antigravity/brain/94a2b57b-c712-4805-b15d-65294b8e6cf5/browser_sandbox/downloads/Moonlit_temple_ruins_game_map_b6e5e4ab.png"
+    ]
+  },
+  "tuyet_son": {
+    "orientation": "horizontal",
+    "overlap": 116,
+    "max_dim": 4800,
+    "out": "map_tuyet_son.png",
+    "paths": [
+      "C:/Users/Phuongdungcoltd/.gemini/antigravity/brain/94a2b57b-c712-4805-b15d-65294b8e6cf5/browser_sandbox/downloads/Snowy_mountain_village_pixel_art_5756ba6b.png",
+      "C:/Users/Phuongdungcoltd/.gemini/antigravity/brain/94a2b57b-c712-4805-b15d-65294b8e6cf5/browser_sandbox/downloads/Snowy_alpine_bridges_pixel_art_cd168112.png",
+      "C:/Users/Phuongdungcoltd/.gemini/antigravity/brain/94a2b57b-c712-4805-b15d-65294b8e6cf5/browser_sandbox/downloads/Terraced_icy_mountain_mine_map_9a0873e9.png",
+      "C:/Users/Phuongdungcoltd/.gemini/antigravity/brain/94a2b57b-c712-4805-b15d-65294b8e6cf5/browser_sandbox/downloads/Frozen_lake_with_ice_cave_a24147ca.png"
+    ]
+  },
+  "ma_vuc": {
+    "orientation": "horizontal",
+    "overlap": 116,
+    "max_dim": 4800,
+    "out": "map_ma_vuc.png",
+    "paths": [
+      "C:/Users/Phuongdungcoltd/.gemini/antigravity/brain/94a2b57b-c712-4805-b15d-65294b8e6cf5/browser_sandbox/downloads/Dark_fantasy_volcanic_game_map_4cd1935a.png",
+      "C:/Users/Phuongdungcoltd/.gemini/antigravity/brain/94a2b57b-c712-4805-b15d-65294b8e6cf5/browser_sandbox/downloads/Volcanic_pixel_art_game_map_30c79fa9.png",
+      "C:/Users/Phuongdungcoltd/.gemini/antigravity/brain/94a2b57b-c712-4805-b15d-65294b8e6cf5/browser_sandbox/downloads/Volcanic_fortress_and_haunted_gr__8fca825b.png",
+      "C:/Users/Phuongdungcoltd/.gemini/antigravity/brain/94a2b57b-c712-4805-b15d-65294b8e6cf5/browser_sandbox/downloads/Demon_Lord_Summoning_Arena_a2fc0c8a.png"
+    ]
+  },
+  "thien_gioi": {
+    "orientation": "horizontal",
+    "overlap": 116,
+    "max_dim": 4800,
+    "out": "map_thien_gioi.png",
+    "paths": [
+      "C:/Users/Phuongdungcoltd/.gemini/antigravity/brain/94a2b57b-c712-4805-b15d-65294b8e6cf5/browser_sandbox/downloads/Isometric_pixel_art_celestial_te__234e427e.png",
+      "C:/Users/Phuongdungcoltd/.gemini/antigravity/brain/94a2b57b-c712-4805-b15d-65294b8e6cf5/browser_sandbox/downloads/Isometric_cloud-market_pixel_art__2853ea1b.png",
+      "C:/Users/Phuongdungcoltd/.gemini/antigravity/brain/94a2b57b-c712-4805-b15d-65294b8e6cf5/browser_sandbox/downloads/Isometric_game_map_background_d95e1760.png",
+      "C:/Users/Phuongdungcoltd/.gemini/antigravity/brain/94a2b57b-c712-4805-b15d-65294b8e6cf5/browser_sandbox/downloads/Isometric_celestial_dawn_game_map_8695890e.png"
+    ]
+  }
+}

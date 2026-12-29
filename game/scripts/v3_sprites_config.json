@@ -1,0 +1,76 @@
+{
+  "sheets": [
+    {
+      "path": "C:/Users/Phuongdungcoltd/.gemini/antigravity/brain/94a2b57b-c712-4805-b15d-65294b8e6cf5/browser_sandbox/downloads/Four_martial_arts_character_sprites_0becb4f7.png",
+      "outputs": [
+        { "out": "game/public/assets/v3/npc/v3_npc_martial.png", "max_size": 120 },
+        { "out": "game/public/assets/v3/npc/v3_npc_farmer.png", "max_size": 120 },
+        { "out": "game/public/assets/v3/npc/v3_npc_blacksmith.png", "max_size": 124 },
+        { "out": "game/public/assets/v3/npc/v3_npc_tea_vendor.png", "max_size": 120 }
+      ]
+    },
+    {
+      "path": "C:/Users/Phuongdungcoltd/.gemini/antigravity/brain/94a2b57b-c712-4805-b15d-65294b8e6cf5/browser_sandbox/downloads/Pixel_art_RPG_character_sprites_c90b3483.png",
+      "outputs": [
+        { "out": "game/public/assets/v3/npc/v3_npc_fisherman.png", "max_size": 124 },
+        { "out": "game/public/assets/v3/npc/v3_npc_miner.png", "max_size": 120 },
+        { "out": "game/public/assets/v3/npc/v3_npc_peach_fairy.png", "max_size": 124 },
+        { "out": "game/public/assets/v3/npc/v3_npc_mage.png", "max_size": 124 }
+      ]
+    },
+    {
+      "path": "C:/Users/Phuongdungcoltd/.gemini/antigravity/brain/94a2b57b-c712-4805-b15d-65294b8e6cf5/browser_sandbox/downloads/Pixel_art_creature_sprite_sheet_8175bf68.png",
+      "outputs": [
+        { "out": "game/public/assets/v3/wildlife/v3_wild_boar.png", "max_size": 120 },
+        { "out": "game/public/assets/v3/wildlife/v3_wild_grey_wolf.png", "max_size": 124 },
+        { "out": "game/public/assets/v3/wildlife/v3_wild_monkey.png", "max_size": 116 },
+        { "out": "game/public/assets/v3/wildlife/v3_wild_panda.png", "max_size": 124 }
+      ]
+    },
+    {
+      "path": "C:/Users/Phuongdungcoltd/.gemini/antigravity/brain/94a2b57b-c712-4805-b15d-65294b8e6cf5/browser_sandbox/downloads/Pixel_art_RPG_creature_sprites_e15929d9.png",
+      "outputs": [
+        { "out": "game/public/assets/v3/wildlife/v3_wild_snow_wolf.png", "max_size": 124 },
+        { "out": "game/public/assets/v3/wildlife/v3_wild_lake_crab.png", "max_size": 124 },
+        { "out": "game/public/assets/v3/wildlife/v3_wild_water_wraith.png", "max_size": 128 },
+        { "out": "game/public/assets/v3/wildlife/v3_wild_golden_guard.png", "max_size": 136 }
+      ]
+    },
+    {
+      "path": "C:/Users/Phuongdungcoltd/.gemini/antigravity/brain/94a2b57b-c712-4805-b15d-65294b8e6cf5/browser_sandbox/downloads/Monster_sprite_sheet_grid_6751dfcc.png",
+      "outputs": [
+        { "out": "game/public/assets/v3/monsters/v3_mob_bandit.png", "max_size": 128 },
+        { "out": "game/public/assets/v3/monsters/v3_mob_bamboo_snake.png", "max_size": 124 },
+        { "out": "game/public/assets/v3/monsters/v3_mob_giant_spider.png", "max_size": 136 },
+        { "out": "game/public/assets/v3/monsters/v3_mob_ice_golem.png", "max_size": 144 }
+      ]
+    },
+    {
+      "path": "C:/Users/Phuongdungcoltd/.gemini/antigravity/brain/94a2b57b-c712-4805-b15d-65294b8e6cf5/browser_sandbox/downloads/Pixel_art_RPG_monster_sprites_4a283234.png",
+      "outputs": [
+        { "out": "game/public/assets/v3/monsters/v3_mob_fire_imp.png", "max_size": 128 },
+        { "out": "game/public/assets/v3/monsters/v3_mob_skeleton_knight.png", "max_size": 132 },
+        { "out": "game/public/assets/v3/bosses/v3_boss_bandit_lord.png", "max_size": 176 },
+        { "out": "game/public/assets/v3/bosses/v3_boss_stone_golem.png", "max_size": 176 }
+      ]
+    },
+    {
+      "path": "C:/Users/Phuongdungcoltd/.gemini/antigravity/brain/94a2b57b-c712-4805-b15d-65294b8e6cf5/browser_sandbox/downloads/Boss_sprite_sheet_grid_5fd7d716.png",
+      "outputs": [
+        { "out": "game/public/assets/v3/bosses/v3_boss_white_tiger.png", "max_size": 180 },
+        { "out": "game/public/assets/v3/bosses/v3_boss_moon_dragon.png", "max_size": 184 },
+        { "out": "game/public/assets/v3/bosses/v3_boss_ice_yeti.png", "max_size": 180 },
+        { "out": "game/public/assets/v3/bosses/v3_boss_demon_lord.png", "max_size": 188 }
+      ]
+    },
+    {
+      "path": "C:/Users/Phuongdungcoltd/.gemini/antigravity/brain/94a2b57b-c712-4805-b15d-65294b8e6cf5/browser_sandbox/downloads/Pixel_art_RPG_character_spritesheet_65061668.png",
+      "outputs": [
+        { "out": "game/public/assets/v3/bosses/v3_boss_golden_dragon.png", "max_size": 188 },
+        { "out": "game/public/assets/v3/npc/v3_npc_cultist.png", "max_size": 124 },
+        { "out": "game/public/assets/v3/monsters/v3_mob_crypt_brute.png", "max_size": 144 },
+        { "out": "game/public/assets/v3/npc/v3_npc_chess_elder.png", "max_size": 124 }
+      ]
+    }
+  ]
+}

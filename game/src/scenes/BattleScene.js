@@ -273,7 +273,7 @@ export default class BattleScene extends Phaser.Scene {
 				onLobby: () => this.game.backToLobby(),
 				onSoloMonster: (monster) => {
 					audio.unlock()
-					const worldKeys = ['SonMonPreviewScene', 'TrucLamScene', 'TangKinhCacScene', 'TuyetSonScene', 'MaVucScene', 'ThienGioiScene']
+					const worldKeys = ['LangKhoiDauScene', 'SonMonPreviewScene', 'TrucLamScene', 'TangKinhCacScene', 'TuyetSonScene', 'MaVucScene', 'ThienGioiScene']
 					let activeWorld = null
 					for (const sk of worldKeys) {
 						if (this.scene.isActive(sk)) {
@@ -322,11 +322,11 @@ export default class BattleScene extends Phaser.Scene {
 					const uiEl = document.getElementById('ui')
 					if (uiEl) uiEl.style.display = 'none'
 					this.setFightersVisible(false)
-					if (this.scene.isActive('SonMonPreviewScene') || this.scene.isSleeping('SonMonPreviewScene')) {
-						this.scene.stop('SonMonPreviewScene')
+					for (const sk of ['LangKhoiDauScene', 'SonMonPreviewScene', 'TrucLamScene', 'TangKinhCacScene', 'TuyetSonScene', 'MaVucScene', 'ThienGioiScene']) {
+						if (this.scene.isActive(sk) || this.scene.isSleeping(sk)) this.scene.stop(sk)
 					}
 					this.scene.sleep('BattleScene')
-					this.scene.launch('SonMonPreviewScene')
+					this.scene.launch('LangKhoiDauScene')
 				},
 				onScreenChange: (screen) => this.setFightersVisible(screen === 'battle'),
 			},

@@ -1,9 +1,9 @@
 # Tiến độ Phát triển Game: Kiếm Khách Chuyển Sinh – Bí Mật Cổ Ngữ
 
-- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K (`a6ff1e4`, `d45b801`), Polish World (`aa7eeb1`), UI Overhaul 5 màn hình (`ff3b515`), Cleanup (`963ca1d`), Nâng cấp 6/6 vùng (`aaa27b8`..`2625696`), Grand Architecture (`06665e3`), 4 Quy luật Bố cục Khế Linh Đạo (`3a23975`), Sửa 6 lỗi hiển thị & va chạm (`a93ee02`), 7 nâng cấp gameplay & thế giới sống (`5fe3ea3`), Sửa màn hình đen `Khiêu Chiến` & cụm làng/phố (`523bfee`), Đồ họa indie atmospheric & 4 nhà Flow mới (`0cd7393`), Trọn bộ 10 hệ thống thế giới mở (`ce5793f`), Phủ kín 10 hệ thống thế giới mở cho 6/6 vùng (`1f49d0f`), 20 PNG mở rộng & lấp kín 2 cụm Đông cho 6/6 vùng (`79ee21d`), Trúc Lâm `Bí Mật Sau Rừng Trúc` (`0065474`), Đợt 3: `Hồ Nguyệt – Bí mật dưới mặt nước` (`3bed6a0`), VFX kép cho `Hồ Nguyệt` & Boss `Nguyệt Giao` (`270303b`), Nền hữu cơ Trúc Lâm (`1d6f1c1`), Nền hữu cơ 6 vùng (`5702235`), **Tái dựng trọn bộ 6/6 bản đồ cảnh quan liền mạch `Scenic Map v2` chuẩn 1:1 theo 2 video tham chiếu (18/18 plate Google Flow `0 tín dụng` → 6 panorama xóa sạch watermark + `ScenicMapBase.js` 1 draw call + giảm bundle `2292.78 → 2030.53 KiB` + QA 6/6 vùng `0` lỗi)**
+- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K (`a6ff1e4`, `d45b801`), Polish World (`aa7eeb1`), UI Overhaul 5 màn hình (`ff3b515`), Cleanup (`963ca1d`), Nâng cấp 6/6 vùng (`aaa27b8`..`2625696`), Grand Architecture (`06665e3`), 4 Quy luật Bố cục Khế Linh Đạo (`3a23975`), Sửa 6 lỗi hiển thị & va chạm (`a93ee02`), 7 nâng cấp gameplay & thế giới sống (`5fe3ea3`), Sửa màn hình đen `Khiêu Chiến` & cụm làng/phố (`523bfee`), Đồ họa indie atmospheric & 4 nhà Flow mới (`0cd7393`), Trọn bộ 10 hệ thống thế giới mở (`ce5793f`), Phủ kín 10 hệ thống thế giới mở cho 6/6 vùng (`1f49d0f`), 20 PNG mở rộng & lấp kín 2 cụm Đông cho 6/6 vùng (`79ee21d`), Trúc Lâm `Bí Mật Sau Rừng Trúc` (`0065474`), Đợt 3: `Hồ Nguyệt – Bí mật dưới mặt nước` (`3bed6a0`), VFX kép cho `Hồ Nguyệt` & Boss `Nguyệt Giao` (`270303b`), Nền hữu cơ Trúc Lâm (`1d6f1c1`), Nền hữu cơ 6 vùng (`5702235`), `Scenic Map v2` (`0a4d962`), **Tái dựng trọn bộ `Scenic Map v3` — 7 thế giới liên thông chuẩn 1:1 theo 7 video (`Làng Khởi Đầu → Sơn Môn → Trúc Lâm → Hồ Nguyệt → Tuyết Sơn → Ma Vực → Thần Giới`), 37/37 ảnh Google Flow `0 tín dụng`, 32/32 sprite V3 `BAD=0` (gồm 7 Boss video & Rồng Vàng 1 đầu), 14/14 atlas VFX pixel-art thật từ `tools/pixelfx-main`, xóa toàn bộ scene cũ nặng nề, QA 7/7 vùng `0` lỗi**
 - `DANG_LAM_DO:` Không
-- `BUOC_TIEP_THEO:` Đợt tùy chọn tiếp theo: bổ sung video VFX `vfx_nguyet_giao_wave.mp4` khi cài `ffmpeg`, hoặc 2 sheet `walk_N` của `thon_truong`/`tieu_thuong` trong `CAN_VE.md`
-- `ASSET_MOI:` 6 panorama liền mạch `game/public/assets/maps/scenic_v2/map_{son_mon,truc_lam,ho_nguyet,tuyet_son,ma_vuc,thien_gioi}.png` (ghép từ 18/18 ảnh Google Flow `Nano Banana 2.1`, `0 tín dụng`), `game/scripts/stitch_scenic_maps.py`, `game/scripts/scenic_stitch_config.json`, `game/scripts/verify_scenic_maps.mjs`, `game/src/scenes/ScenicMapBase.js`
+- `BUOC_TIEP_THEO:` Sẵn sàng mở rộng nhiệm vụ cốt truyện / lồng tiếng hoặc xuất video cutscene Veo 3 khi người dùng duyệt tín dụng
+- `ASSET_MOI:` 7 panorama `4800×715` `game/public/assets/maps/scenic_v3/map_*.png`, 32 sprite `game/public/assets/v3/{npc,wildlife,monsters,bosses}/*.png` (`TOTAL=32, BAD=0`), 14 atlas `pixelfx` `game/public/vfx/world/vfx_world_*.{png,json}`, `game/scripts/process_v3_sprites.py`, `game/scripts/scenic_v3_config.json`, `game/scripts/v3_sprites_config.json`
 - `TON_DONG:` Xem `CAN_VE.md` (`walk_N` của `thon_truong`/`tieu_thuong`, video Flow `24 tín dụng/clip`) và `BUGS.md` (6/6 đã sửa)
 
 > File ghi chú tiến độ chính thức của dự án (`Phaser 3 + Vite + Howler`). Mỗi khi hoàn thành tính năng hoặc giai đoạn mới, cập nhật thêm vào đây.
@@ -514,6 +514,25 @@
    - `node --test scripts/test_battle_rules.mjs scripts/test_open_world_systems.mjs`: **19/19 PASS**.
    - `node scripts/verify_scenic_maps.mjs`: **6/6 PASS**.
    - Browser QA chốt cả **6/6 vùng** (`http://127.0.0.1:8000/`, `1280×720`): **0 console error, 0 failed HTTP request (`50/50`)**, **6/6 minimap live**, xóa sạch watermark Flow, teleport `[M]` snap tức thì `<700ms`, toàn bộ NPC/gà/yak/vòng tuần tra/cổng/Boss căn chỉnh sạch đẹp (`final_step_162.png`).
+
+---
+
+## 24. Tái Dựng Trọn Bộ 7 Thế Giới Liên Thông `Scenic Map v3` — Chuẩn 1:1 Theo 7 Video (`tools/nb3-pixel-craft-main` + `tools/pixelfx-main`)
+1. **37/37 Ảnh Google Flow (`Nano Banana 2.1`, tắt `Agent`, `0 tín dụng`, `16:9`, `Cao`/`1K`) — 0 lỗi CAPTCHA:**
+   - **28/28 plate nền** (7 vùng × 4 tiểu khu, gồm trọn bộ **`mavuc.mp4`** người dùng tải lên!) → ghép thành **7 panorama `4800×715`** (`worldW=5800, worldH=864`) xóa sạch 100% watermark Flow trong `game/public/assets/maps/scenic_v3/`:
+     - `map_lang_khoi_dau.png` (`6977 KB`), `map_son_mon.png` (`6923 KB`), `map_truc_lam.png` (`6893 KB`), `map_ho_nguyet.png` (`6156 KB`), `map_tuyet_son.png` (`6641 KB`), `map_ma_vuc.png` (`5408 KB`), `map_thien_gioi.png` (`6478 KB`).
+   - **8 sheet `2×2` + 1 Rồng Vàng 1 đầu** trên nền `#FF00FF`, hậu kỳ bằng `game/scripts/process_v3_sprites.py` (tự dò khe magenta chống cắt đầu/sừng, alpha nhị phân `{0,255}`, khử viền tím): **`TOTAL=32, BAD=0`** (`10` NPC hành động, `8` thú/sinh vật, `7` quái thường, **`7` Boss video** gồm `Thủ Lĩnh Sơn Tặc`, `Thạch Khổng Lồ`, `Bạch Hổ Linh Vương`, `Nguyệt Giao Long`, `Tuyết Quái Vương`, `Ma Vương Liệt Diễm`, `Cổ Ngữ Thần Long` 1 đầu).
+2. **14/14 Atlas VFX Pixel-Art Thật từ `tools/pixelfx-main` (`game/public/vfx/world/`):**
+   - `campfire`, `brazier`, `spirit_flame`, `torch`, `waterfall`, `whirlpool`, `ripples`, `ice_crystal`, `storm_cloud`, `spark_arc`, `spell_charge`, `sunburst`, `shadow_flames`, `fish_school` — phát vòng lặp thật kèm Camera Culling trong `ScenicMapBase.js`.
+3. **Dọn sạch mã cũ & Dựng lại đủ 7 thế giới có đường nối 2 chiều + `[M]` `7 Thế Giới Cổ Ngữ`:**
+   - Đã xóa `ChunkManager.js`, `CourtyardLayout.js`, `OpenWorldSystems.js`, `TrucLamSecretModule.js`, `HoNguyetSecretModule.js` và thư mục `scenic_v2/` cũ (giữ nguyên toàn bộ file dữ liệu thuần & bộ unit test cũ).
+   - `ScenicMapBase.js`: `spawnPixelfxLoop`, `spawnActionNpc` (hành động sống `martial`, `forge`, `harvest`, `mine`, `fish`, `mage`, `patrol`, `fly`), `spawnRoadExit`, hỗ trợ `V3_VIDEO_ROSTER` trực tiếp trong `spawnScenicPatrol`.
+   - Liên thông 2 chiều cả vật lý & `[M]` **`7 Thế Giới Cổ Ngữ`**: **`Làng Khởi Đầu` (`LangKhoiDauScene.js`) ↔ `Sơn Môn` ↔ `Trúc Lâm` ↔ `Hồ Nguyệt` ↔ `Tuyết Sơn` ↔ `Ma Vực` ↔ `Thần Giới`**.
+4. **Kiểm định:**
+   - `node --test scripts/test_battle_rules.mjs scripts/test_open_world_systems.mjs`: **19/19 PASS**.
+   - `node scripts/verify_scenic_maps.mjs`: **7/7 panorama + 32/32 sprite + 14/14 `pixelfx` PASS**.
+   - `npm.cmd run build`: **0 lỗi** (`66 modules`, `dist/assets/index.1904d495.js`, `2053.63 KiB / gzip: 510.41 KiB`).
+   - Browser QA cả **7/7 vùng** (`http://127.0.0.1:8000/`, `1280×720`): **0 console error, 0 HTTP 404/500 (`50/50`)**, thử click Boss **`Thủ Lĩnh Sơn Tặc`** vào trận solo & `Bỏ chạy` về map mượt (`final_step_220.png` — Đấu Trường Ma Vương, `final_step_247.png` — Đảo Sét & Thần Giới).
 
 
 

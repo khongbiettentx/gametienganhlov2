@@ -1,6 +1,7 @@
 import Phaser from 'phaser'
 
 import BattleScene from './scenes/BattleScene'
+import LangKhoiDauScene from './scenes/LangKhoiDauScene'
 import SonMonPreviewScene from './scenes/SonMonPreviewScene'
 import TrucLamScene from './scenes/TrucLamScene'
 import TangKinhCacScene from './scenes/TangKinhCacScene'
@@ -20,7 +21,7 @@ const config = {
 		mode: Phaser.Scale.FIT,
 		autoCenter: Phaser.Scale.CENTER_BOTH,
 	},
-	scene: [BattleScene, SonMonPreviewScene, TrucLamScene, TangKinhCacScene, TuyetSonScene, MaVucScene, ThienGioiScene],
+	scene: [BattleScene, LangKhoiDauScene, SonMonPreviewScene, TrucLamScene, TangKinhCacScene, TuyetSonScene, MaVucScene, ThienGioiScene],
 }
 
 const game = new Phaser.Game(config)

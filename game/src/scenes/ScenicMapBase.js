@@ -1,6 +1,4 @@
-// Engine bản đồ cảnh quan liền mạch 60 FPS (Scenic Map v2 — bám sát 2 video tham chiếu)
-// Thay thế hoàn toàn ChunkManager 16K nặng nề bằng 1 nền panorama sắc nét + collision rect chính xác +
-// wildlife động (gà, thuyền, bò yak, hạc, cá koi) + hiệu ứng môi trường nhẹ (<= 28 hạt/vùng).
+// Engine bản đồ cảnh quan liền mạch 60 FPS (Scenic Map v3 — 7 thế giới liên thông chuẩn 1:1 theo 7 video + VFX pixelfx thật)
 import Phaser from 'phaser'
 import {
 	attachMinimapAndWorldMap,
@@ -22,15 +20,57 @@ import { openNpcDialogue } from '../ui/npcDialogue.js'
 import { isAnyDomModalOpen, wasModalClosedRecently } from '../ui/modalManager.js'
 import { GAME_W } from '../config.js'
 
-export const HERO_SCENIC_SCALE = 1.48
-export const NPC_SCENIC_SCALE = 1.32
+export const HERO_SCENIC_SCALE = 1.18
+export const NPC_SCENIC_SCALE = 0.62
 
-export function preloadScenicCommons(scene, { mapKey, mapPath, extraObstacles = [], extraNpcStand = [], extraNpcAnim = [], extraSheets = [] } = {}) {
+export function preloadScenicCommons(
+	scene,
+	{
+		mapKey,
+		mapPath,
+		vfxKeys = [],
+		v3NpcKeys = [],
+		v3WildKeys = [],
+		v3MobKeys = [],
+		v3BossKeys = [],
+		extraObstacles = [],
+		extraNpcStand = [],
+		extraNpcAnim = [],
+		extraSheets = [],
+	} = {}
+) {
 	if (mapKey && mapPath && !scene.textures.exists(mapKey)) {
 		scene.load.image(mapKey, mapPath)
 	}
 	preloadHeroSpritesheets(scene)
-	for (const k of ['spirit_herb', 'koi_fish', 'hn_wooden_boat', 'tl_critter_ga', 'ts_prop_yak', 'vid_pink_lotus', 'ow_waypoint_pad', ...extraObstacles]) {
+
+	// Nạp atlas VFX pixel-art thật xuất từ tools/pixelfx-main
+	for (const vk of vfxKeys) {
+		const cfg = SAMPLE_ASSETS.vfxWorld?.[vk]
+		if (cfg && !scene.textures.exists(cfg.key)) {
+			scene.load.atlas(cfg.key, cfg.png, cfg.json)
+		}
+	}
+	// Nạp sprites V3 sạch nền #FF00FF hậu kỳ theo nb3-pixel-craft-main
+	for (const k of v3NpcKeys) {
+		const p = SAMPLE_ASSETS.v3Npc?.[k]
+		if (p && !scene.textures.exists(`v3_npc_${k}`)) scene.load.image(`v3_npc_${k}`, p)
+	}
+	for (const k of v3WildKeys) {
+		const p = SAMPLE_ASSETS.v3Wildlife?.[k]
+		if (p && !scene.textures.exists(`v3_wild_${k}`)) scene.load.image(`v3_wild_${k}`, p)
+	}
+	for (const k of v3MobKeys) {
+		const p = SAMPLE_ASSETS.v3Monsters?.[k]
+		if (p && !scene.textures.exists(`v3_mob_${k}`)) scene.load.image(`v3_mob_${k}`, p)
+	}
+	for (const k of v3BossKeys) {
+		const p = SAMPLE_ASSETS.v3Bosses?.[k]
+		if (p && !scene.textures.exists(`v3_boss_${k}`)) scene.load.image(`v3_boss_${k}`, p)
+	}
+
+	// Các đạo cụ/động vật bổ sung dùng lại
+	for (const k of ['spirit_herb', 'koi_fish', 'hn_wooden_boat', 'tl_critter_ga', 'ts_prop_yak', ...extraObstacles]) {
 		const p = SAMPLE_ASSETS.obstacles?.[k]
 		if (p && !scene.textures.exists(k)) scene.load.image(k, p)
 	}
@@ -83,7 +123,7 @@ export function createScenicWorld(scene, cfg) {
 		glows = [],
 		waterfalls = [],
 		particles = null,
-		baseSpeed = 240,
+		baseSpeed = 255,
 		extraHud = '',
 		fadeColor = [0, 0, 0],
 	} = cfg
@@ -103,13 +143,13 @@ export function createScenicWorld(scene, cfg) {
 	scene.__scenicSolidRects = solidRects
 	scene.__scenicWaterRects = waterRects
 	scene.__scenicBridgeRects = bridgeRects
-	scene.__activePatrols = []
 	scene.__ambientParticles = []
+	scene.__pixelfxLoops = []
 
-	// 1. Nền bản đồ cảnh quan liền mạch (1 draw call duy nhất → 60 FPS tuyệt đối!)
+	// 1. Nền bản đồ cảnh quan liền mạch 4 tiểu khu (1 draw call duy nhất → 60 FPS tuyệt đối!)
 	scene.add.image(0, 0, mapKey).setOrigin(0, 0).setDisplaySize(worldW, worldH).setDepth(0)
 
-	// 2. Quầng sáng radial mượt cho đèn lồng / lửa trại / cổ ngữ (KHÔNG viền tròn sắc cạnh)
+	// 2. Quầng sáng radial mượt cho đèn lồng / lửa trại / cổ ngữ
 	for (const gl of glows) {
 		addWarmGlow(scene, gl.x, gl.y, gl.r ?? 64, gl.color ?? 0xffc86b, gl.alpha ?? 0.24)
 	}
@@ -123,7 +163,7 @@ export function createScenicWorld(scene, cfg) {
 		scene.tweens.add({ targets: ring, scaleX: 1.48, scaleY: 1.38, alpha: 0, duration: 1500, repeat: -1, ease: 'Sine.out' })
 	}
 
-	// 4. Hạt môi trường nhẹ (<= 26 hạt màn hình, không gây lag)
+	// 4. Hạt môi trường nhẹ (<= 26 hạt màn hình, 0 lag)
 	if (particles) {
 		const count = Math.min(26, particles.count || 20)
 		const kind = particles.kind || 'mote'
@@ -138,9 +178,9 @@ export function createScenicWorld(scene, cfg) {
 			} else if (kind === 'snow') {
 				spr = scene.add.circle(px, py, i % 3 === 0 ? 3 : 2, i % 2 ? 0xffffff : 0xe0f2fe, 0.8)
 			} else if (kind === 'ember') {
-				spr = scene.add.circle(px, py, i % 3 === 0 ? 2.5 : 1.8, i % 2 ? 0xf97316 : 0xfef08a, 0.82)
+				spr = scene.add.circle(px, py, i % 3 === 0 ? 2.5 : 1.8, i % 2 ? 0xf97316 : 0xfef08a, 0.85)
 			} else {
-				spr = scene.add.circle(px, py, i % 3 === 0 ? 3 : 2, particles.color ?? 0xfef08a, 0.72).setBlendMode(Phaser.BlendModes.ADD)
+				spr = scene.add.circle(px, py, i % 3 === 0 ? 3 : 2, particles.color ?? 0xfef08a, 0.75).setBlendMode(Phaser.BlendModes.ADD)
 			}
 			spr.setScrollFactor(0).setDepth(8950)
 			scene.__ambientParticles.push({
@@ -152,11 +192,11 @@ export function createScenicWorld(scene, cfg) {
 		}
 	}
 
-	// 5. Nhân vật chính + nhãn + camera bám gọn đúng kích thước bản đồ cảnh quan
+	// 5. Nhân vật chính + nhãn + camera bám gọn đúng kích thước panorama
 	const avatar = resolveHeroAvatar(scene)
 	scene.avatarCfg = avatar
 	const activeHero = HEROES.find((h) => h.id === getActiveHeroId(scene)) || HEROES[0]
-	scene.playerShadow = addContactShadow(scene, spawnX, spawnY + 2, 34, 11, Math.max(4, spawnY - 2))
+	scene.playerShadow = addContactShadow(scene, spawnX, spawnY + 2, 30, 10, Math.max(4, spawnY - 2))
 	scene.player = scene.add.sprite(spawnX, spawnY, avatar.key, 0).setOrigin(0.5, 1).setScale(HERO_SCENIC_SCALE).setDepth(spawnY)
 	applyHeroVisualEquipment(scene, scene.player)
 	if (avatar.anims?.idle?.key && scene.anims.exists(avatar.anims.idle.key)) {
@@ -166,18 +206,19 @@ export function createScenicWorld(scene, cfg) {
 		.text(spawnX, spawnY + 6, activeHero.name, {
 			font: 'bold 12px "Noto Serif", serif',
 			color: '#9ee7ff',
-			backgroundColor: 'rgba(15,23,42,0.78)',
+			backgroundColor: 'rgba(15,23,42,0.8)',
 			padding: { x: 6, y: 2 },
 		})
 		.setOrigin(0.5, 0)
 		.setDepth(Math.max(12, spawnY + 12))
 
-	scene.cameras.main.setBounds(0, 0, worldW, worldH).startFollow(scene.player, true, 0.12, 0.12)
+	scene.cameras.main.setBounds(0, 0, worldW, worldH).startFollow(scene.player, true, 0.14, 0.14)
+	scene.cameras.main.centerOn(spawnX, spawnY)
 
-	// 6. Va chạm chính xác: solidRects + waterRects (chừa bridgeRects & cho Ngự Kiếm [F] bay qua!)
+	// 6. Va chạm: solidRects + waterRects (chừa bridgeRects & cho Ngự Kiếm [F] bay qua!)
 	const pad = { hw: 14, hh: 9 }
 	scene.overlapsCollider = (x, y) => {
-		if (x < 36 || x > worldW - 36 || y < 48 || y > worldH - 24) return true
+		if (x < 32 || x > worldW - 32 || y < 56 || y > worldH - 22) return true
 		const flying = Boolean(scene.isFlyingSword)
 		if (!flying) {
 			for (const r of solidRects) {
@@ -198,18 +239,18 @@ export function createScenicWorld(scene, cfg) {
 		if (dy !== 0 && !scene.overlapsCollider(scene.player.x, scene.player.y + dy)) scene.player.y += dy
 	}
 
-	// 7. Helper đăng ký tương tác gọn nhẹ (vòng sáng mảnh + nhãn hover/near + click/[E])
+	// 7. Helper đăng ký tương tác gọn nhẹ
 	scene.addInteractable = (it) => {
 		if (it.ring !== false) {
 			const ring = scene.add
-				.ellipse(it.x, it.y + 2, it.ringW ?? 52, it.ringH ?? 18, it.ringColor ?? 0xfbbf24, 0.16)
+				.ellipse(it.x, it.y + 2, it.ringW ?? 48, it.ringH ?? 16, it.ringColor ?? 0xfbbf24, 0.16)
 				.setStrokeStyle(1.8, it.ringColor ?? 0xfbbf24, 0.8)
 				.setDepth(6)
 			it.ringObj = ring
 		}
 		if (it.label) {
 			const tag = scene.add
-				.text(it.x, it.y - (it.labelOffset ?? 86), it.label, {
+				.text(it.x, it.y - (it.labelOffset ?? 80), it.label, {
 					fontFamily: '"Noto Serif", Georgia, serif',
 					fontSize: '11.5px',
 					fontStyle: 'bold',
@@ -282,7 +323,7 @@ export function createScenicWorld(scene, cfg) {
 	scene.refreshHud = (extra = '') => scene.zoneHud?.refresh?.(extra)
 
 	const exitBtn = scene.add
-		.text(GAME_W - 20, 12, '⛩ Về Sảnh', {
+		.text(GAME_W - 20, 12, '⛩ Về Làng', {
 			fontFamily: '"Noto Serif", Georgia, serif',
 			fontSize: '13px',
 			fontStyle: 'bold',
@@ -296,32 +337,15 @@ export function createScenicWorld(scene, cfg) {
 		.setInteractive({ useHandCursor: true })
 	exitBtn.on('pointerdown', () => {
 		if (scene.exitToLobby) scene.exitToLobby()
-		else scene.scene.start('SonMonPreviewScene')
+		else scene.scene.start('LangKhoiDauScene')
 	})
 
-	// Cổng dịch chuyển 2 chiều sắc nét trên map
+	// Cổng đường nối 2 chiều vật lý giữa 7 thế giới
 	for (const pt of portals) {
-		const ring = scene.add
-			.ellipse(pt.x, pt.y, 76, 30, pt.color ?? 0x38bdf8, 0.24)
-			.setStrokeStyle(2.4, pt.color ?? 0x38bdf8, 0.92)
-			.setBlendMode(Phaser.BlendModes.ADD)
-			.setDepth(8)
-		scene.tweens.add({ targets: ring, scaleX: 1.15, scaleY: 1.15, alpha: 0.45, duration: 1200, yoyo: true, repeat: -1 })
-		scene.addInteractable({
-			id: pt.id,
-			x: pt.x,
-			y: pt.y,
-			radius: pt.radius ?? 76,
-			label: pt.label,
-			labelOffset: 44,
-			labelColor: pt.labelColor ?? '#bae6fd',
-			prompt: pt.prompt ?? `[E] hoặc Click: ${pt.label}`,
-			ring: false,
-			onTrigger: pt.onTrigger,
-		})
+		spawnRoadExit(scene, pt)
 	}
 
-	attachMapPerformanceAndSprint(scene, { baseSpeed, sprintMult: 1.65, swordMult: 3.0 })
+	attachMapPerformanceAndSprint(scene, { baseSpeed, sprintMult: 1.7, swordMult: 3.1 })
 	attachMinimapAndWorldMap(scene, {
 		worldW,
 		worldH,
@@ -333,7 +357,7 @@ export function createScenicWorld(scene, cfg) {
 
 	scene.input.keyboard.on('keydown-ESC', () => {
 		if (isAnyDomModalOpen() || wasModalClosedRecently()) return
-		if (scene.scene.key !== 'SonMonPreviewScene' && scene.exitToLobby) scene.exitToLobby()
+		if (scene.scene.key !== 'LangKhoiDauScene' && scene.exitToLobby) scene.exitToLobby()
 	})
 
 	playZoneIntroCutscene(zoneKey)
@@ -341,16 +365,76 @@ export function createScenicWorld(scene, cfg) {
 		scene.noticeTimer?.remove?.()
 		scene.__ambientParticles.forEach((p) => p.spr?.destroy?.())
 		scene.__ambientParticles = []
+		scene.__pixelfxLoops = []
 	})
 }
 
-export function spawnScenicNpc(scene, npc) {
-	const animCfg = SAMPLE_ASSETS.animatedNpcSheets?.[npc.key]
-	const sheetCfg = SAMPLE_ASSETS.spritesheets?.[npc.sheetKey]
+// Cổng đường nối vật lý (mũi tên phát sáng & vòng cổ ngữ) giữa 2 bản đồ liền kề
+export function spawnRoadExit(scene, pt) {
+	const col = pt.color ?? 0x38bdf8
+	const ring = scene.add
+		.ellipse(pt.x, pt.y, 82, 30, col, 0.24)
+		.setStrokeStyle(2.4, col, 0.94)
+		.setBlendMode(Phaser.BlendModes.ADD)
+		.setDepth(8)
+	scene.tweens.add({ targets: ring, scaleX: 1.16, scaleY: 1.16, alpha: 0.45, duration: 1150, yoyo: true, repeat: -1 })
+	scene.addInteractable({
+		id: pt.id,
+		x: pt.x,
+		y: pt.y,
+		radius: pt.radius ?? 86,
+		label: pt.label,
+		labelOffset: 44,
+		labelColor: pt.labelColor ?? '#fef3c7',
+		prompt: pt.prompt ?? `[E] hoặc Click: ${pt.label}`,
+		ring: false,
+		onTrigger: pt.onTrigger,
+	})
+}
+
+// Phát VFX pixel-art thật từ tools/pixelfx-main (Aseprite JSON array atlas) với Camera Culling tự động
+export function spawnPixelfxLoop(scene, vfxKey, x, y, { scale = 1.0, alpha = 0.92, depth = null, blend = 'ADD', originY = 0.86 } = {}) {
+	const cfg = SAMPLE_ASSETS.vfxWorld?.[vfxKey]
+	if (!cfg || !scene.textures.exists(cfg.key)) return null
+	const animKey = `${cfg.key}_loop`
+	if (!scene.anims.exists(animKey)) {
+		const tex = scene.textures.get(cfg.key)
+		const frameNames = tex.getFrameNames().sort((a, b) => {
+			const na = parseInt((a.match(/\d+$/) || ['0'])[0], 10)
+			const nb = parseInt((b.match(/\d+$/) || ['0'])[0], 10)
+			return na - nb
+		})
+		if (!frameNames.length) return null
+		scene.anims.create({
+			key: animKey,
+			frames: frameNames.map((fn) => ({ key: cfg.key, frame: fn })),
+			frameRate: cfg.fps || 18,
+			repeat: -1,
+		})
+	}
+	const sp = scene.add
+		.sprite(x, y, cfg.key)
+		.setOrigin(0.5, originY)
+		.setScale(scale)
+		.setAlpha(alpha)
+		.setDepth(depth ?? Math.max(9, y + 6))
+	if (blend === 'ADD') sp.setBlendMode(Phaser.BlendModes.ADD)
+	sp.play(animKey)
+	scene.__pixelfxLoops?.push({ sp, x, y })
+	return sp
+}
+
+// NPC sống động với hành động đặc trưng theo nb3-pixel-craft-main/references/living-motion-guide.md
+export function spawnActionNpc(scene, npc) {
+	const texKey = npc.v3Key ? `v3_npc_${npc.v3Key}` : npc.wildKey ? `v3_wild_${npc.wildKey}` : npc.key
+	const animCfg = npc.key ? SAMPLE_ASSETS.animatedNpcSheets?.[npc.key] : null
+	const sheetCfg = npc.sheetKey ? SAMPLE_ASSETS.spritesheets?.[npc.sheetKey] : null
 	let spr
+	const sc = npc.scale ?? (npc.v3Key || npc.wildKey ? NPC_SCENIC_SCALE : 1.15)
+
 	if (sheetCfg && scene.textures.exists(sheetCfg.key)) {
 		const frame = sheetCfg.standFrames?.S ?? 0
-		spr = scene.add.sprite(npc.x, npc.y, sheetCfg.key, frame).setOrigin(0.5, 1).setScale(npc.scale ?? NPC_SCENIC_SCALE).setDepth(npc.y)
+		spr = scene.add.sprite(npc.x, npc.y, sheetCfg.key, frame).setOrigin(0.5, 1).setScale(sc).setDepth(npc.y)
 		const idleAnim = sheetCfg.anims?.idle?.key
 		if (idleAnim && scene.anims.exists(idleAnim)) spr.play(idleAnim)
 	} else if (animCfg && scene.textures.exists(animCfg.key)) {
@@ -358,15 +442,73 @@ export function spawnScenicNpc(scene, npc) {
 		if (!scene.anims.exists(ak)) {
 			scene.anims.create({ key: ak, frames: scene.anims.generateFrameNumbers(animCfg.key, { start: 0, end: 3 }), frameRate: animCfg.frameRate || 4, repeat: -1 })
 		}
-		spr = scene.add.sprite(npc.x, npc.y, animCfg.key, 0).setOrigin(0.5, 1).setScale(npc.scale ?? NPC_SCENIC_SCALE).setDepth(npc.y).play(ak)
-	} else if (npc.key && scene.textures.exists(npc.key)) {
-		spr = scene.add.image(npc.x, npc.y, npc.key).setOrigin(0.5, 1).setScale(npc.scale ?? NPC_SCENIC_SCALE).setDepth(npc.y)
+		spr = scene.add.sprite(npc.x, npc.y, animCfg.key, 0).setOrigin(0.5, 1).setScale(sc).setDepth(npc.y).play(ak)
+	} else if (texKey && scene.textures.exists(texKey)) {
+		spr = scene.add.image(npc.x, npc.y, texKey).setOrigin(0.5, 1).setScale(sc).setDepth(npc.y)
 	}
-	if (spr && npc.flip) spr.setFlipX(true)
-	addContactShadow(scene, npc.x, npc.y + 2, 30, 10, Math.max(4, npc.y - 2))
+	if (!spr) return null
+	if (npc.flip) spr.setFlipX(true)
+	const sh = addContactShadow(scene, npc.x, npc.y + 2, 26, 9, Math.max(4, npc.y - 2))
+
+	// Gắn nhịp hành động sống theo đúng loại NPC trong 7 video
+	const act = npc.action || 'breathe'
+	const phase = (npc.x * 13 + npc.y * 7) % 1200
+	if (act === 'martial') {
+		scene.tweens.add({ targets: spr, scaleY: sc * 1.04, scaleX: sc * 0.96, angle: npc.flip ? -7 : 7, duration: 360, delay: phase, yoyo: true, repeat: -1, repeatDelay: 1700, ease: 'Cubic.out' })
+	} else if (act === 'forge') {
+		scene.tweens.add({ targets: spr, angle: npc.flip ? -10 : 10, scaleY: sc * 0.93, duration: 220, delay: phase, yoyo: true, repeat: -1, repeatDelay: 1100, ease: 'Expo.in' })
+		const forgeSpark = () => {
+			if (!scene.sys?.isActive?.()) return
+			if (Math.abs(scene.cameras.main.scrollX + 640 - npc.x) < 760) {
+				for (let i = 0; i < 3; i++) {
+					const spk = scene.add.circle(npc.x + (npc.flip ? -14 : 14), npc.y - 28, 2.5, 0xfef08a, 0.95).setBlendMode(Phaser.BlendModes.ADD).setDepth(npc.y + 12)
+					scene.tweens.add({ targets: spk, x: spk.x + (Math.random() - 0.5) * 34, y: spk.y - 16 - Math.random() * 18, alpha: 0, duration: 480, onComplete: () => spk.destroy() })
+				}
+			}
+			scene.time.delayedCall(1320, forgeSpark)
+		}
+		scene.time.delayedCall(phase, forgeSpark)
+	} else if (act === 'harvest' || act === 'mine') {
+		scene.tweens.add({ targets: spr, angle: npc.flip ? -11 : 11, scaleY: sc * 0.94, duration: 310, delay: phase, yoyo: true, repeat: -1, repeatDelay: 1200, ease: 'Sine.inOut' })
+		if (act === 'mine') {
+			const chip = () => {
+				if (!scene.sys?.isActive?.()) return
+				if (Math.abs(scene.cameras.main.scrollX + 640 - npc.x) < 760) {
+					const gl = scene.add.circle(npc.x + 12, npc.y - 16, 3, 0x67e8f9, 0.92).setBlendMode(Phaser.BlendModes.ADD).setDepth(npc.y + 12)
+					scene.tweens.add({ targets: gl, x: gl.x + 16, y: gl.y - 18, alpha: 0, duration: 500, onComplete: () => gl.destroy() })
+				}
+				scene.time.delayedCall(1510, chip)
+			}
+			scene.time.delayedCall(phase, chip)
+		}
+	} else if (act === 'fish') {
+		scene.tweens.add({ targets: spr, angle: npc.flip ? -5 : 5, duration: 1500, delay: phase, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
+	} else if (act === 'mage') {
+		scene.tweens.add({ targets: spr, y: npc.y - 8, duration: 1700, delay: phase, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
+	} else if (act === 'patrol' && npc.dx) {
+		scene.tweens.add({
+			targets: [spr, sh],
+			x: `+=${npc.dx}`,
+			duration: npc.duration || 3600,
+			delay: phase * 0.4,
+			yoyo: true,
+			repeat: -1,
+			ease: 'Sine.inOut',
+			onYoyo: () => spr.setFlipX?.(!npc.flip),
+			onRepeat: () => spr.setFlipX?.(Boolean(npc.flip)),
+		})
+	} else if (act === 'fly' && npc.dx) {
+		sh?.setAlpha?.(0.32)
+		scene.tweens.add({ targets: [spr, sh], x: `+=${npc.dx}`, duration: npc.duration || 4800, yoyo: true, repeat: -1, ease: 'Sine.inOut', onYoyo: () => spr.setFlipX?.(!npc.flip), onRepeat: () => spr.setFlipX?.(Boolean(npc.flip)) })
+		scene.tweens.add({ targets: spr, y: npc.y - 14, duration: 1600, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
+	} else {
+		scene.tweens.add({ targets: spr, scaleY: sc * 1.03, duration: 1700, delay: phase, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
+	}
+
+	if (!npc.dialog && !npc.onTrigger) return spr
 
 	const trigger = npc.onTrigger || (() => {
-		const portraitPath = SAMPLE_ASSETS.npcStand?.[npc.key] || sheetCfg?.path
+		const portraitPath = (npc.v3Key && SAMPLE_ASSETS.v3Npc?.[npc.v3Key]) || (npc.key && SAMPLE_ASSETS.npcStand?.[npc.key]) || sheetCfg?.path
 		openNpcDialogue({
 			lines: [{
 				speaker: npc.name,
@@ -377,25 +519,30 @@ export function spawnScenicNpc(scene, npc) {
 	})
 
 	scene.addInteractable({
-		id: npc.id,
+		id: npc.id || `npc_${npc.x}_${npc.y}`,
 		x: npc.x,
 		y: npc.y,
 		radius: npc.radius ?? 86,
-		label: npc.name,
-		labelOffset: npc.labelOffset ?? 78,
+		label: npc.hideLabel ? '' : npc.name,
+		labelOffset: npc.labelOffset ?? 72,
 		labelColor: '#fde68a',
 		prompt: npc.prompt ?? `[E] hoặc Click: ${npc.name}`,
 		ringColor: npc.ringColor ?? 0xfbbf24,
+		ring: npc.ring ?? !npc.hideLabel,
 		sprite: spr,
 		onTrigger: trigger,
 	})
 	return spr
 }
 
-export function spawnScenicPatrol(scene, { zoneKey, monsterId, isBoss = false, x, y, dx = 54, label = null, safePos = null, groupIds = [] }) {
+// Giữ tương thích ngược cho tên hàm cũ
+export const spawnScenicNpc = spawnActionNpc
+
+export function spawnScenicPatrol(scene, { zoneKey, monsterId, monsterObj = null, isBoss = false, x, y, dx = 54, scale = null, label = null, safePos = null, groupIds = [] }) {
 	const pool = MONSTERS_BY_ZONE[zoneKey] || []
-	const mon = pool.find((m) => m.id === monsterId) || (isBoss ? pool.find((m) => m.isBoss) : pool[0])
+	const mon = monsterObj || pool.find((m) => m.id === monsterId) || (isBoss ? pool.find((m) => m.isBoss) : pool[0])
 	if (!mon) return null
+	const bossFlag = isBoss || Boolean(mon.isBoss)
 
 	const launchBattle = () => {
 		if (scene.isTransitioning || isAnyDomModalOpen() || wasModalClosedRecently()) return
@@ -424,35 +571,40 @@ export function spawnScenicPatrol(scene, { zoneKey, monsterId, isBoss = false, x
 	}
 
 	const texKey = `scenic_mon_${mon.id}`
-	const fallbackKey = isBoss ? 0xef4444 : 0xf97316
 	const makeVisual = () => {
 		if (!scene.sys) return
-		const sc = isBoss ? 0.56 : 0.36
+		const sc = scale ?? (bossFlag ? 1.05 : 0.56)
 		const spr = scene.textures.exists(texKey)
 			? scene.add.image(x, y, texKey).setOrigin(0.5, 1).setScale(sc).setDepth(y)
-			: scene.add.circle(x, y - 22, isBoss ? 28 : 18, fallbackKey, 0.9).setDepth(y)
-		const sh = addContactShadow(scene, x, y + 2, isBoss ? 68 : 42, isBoss ? 18 : 12, Math.max(4, y - 2))
+			: scene.add.circle(x, y - 22, bossFlag ? 30 : 18, bossFlag ? 0xef4444 : 0xf97316, 0.9).setDepth(y)
+		const sh = addContactShadow(scene, x, y + 2, bossFlag ? 76 : 40, bossFlag ? 20 : 12, Math.max(4, y - 2))
 		const tag = scene.add
-			.text(x, y - (isBoss ? 108 : 74), label || `${isBoss ? '👑 ' : '⚔ '}${mon.name}`, {
+			.text(x, y - (bossFlag ? 128 : 74), label || `${bossFlag ? '👑 ' : '⚔ '}${mon.name}`, {
 				fontFamily: '"Noto Serif", Georgia, serif',
-				fontSize: '11.5px',
+				fontSize: bossFlag ? '12.5px' : '11.5px',
 				fontStyle: 'bold',
-				color: isBoss ? '#fef08a' : '#fecaca',
-				backgroundColor: isBoss ? 'rgba(127,29,29,0.92)' : 'rgba(15,23,42,0.88)',
-				padding: { x: 7, y: 2 },
+				color: bossFlag ? '#fef08a' : '#fecaca',
+				backgroundColor: bossFlag ? 'rgba(127,29,29,0.94)' : 'rgba(15,23,42,0.88)',
+				padding: { x: 8, y: 2 },
 			})
 			.setOrigin(0.5, 1)
 			.setDepth(y + 18)
+
 		const it = scene.addInteractable({
 			id: `patrol_${mon.id}_${x}`,
 			x,
 			y,
-			radius: isBoss ? 96 : 82,
+			radius: bossFlag ? 104 : 82,
 			prompt: `[E] hoặc Click: Khiêu chiến ${mon.name}`,
-			ringColor: isBoss ? 0xef4444 : 0xf97316,
+			ringColor: bossFlag ? 0xef4444 : 0xf97316,
+			ringW: bossFlag ? 74 : 48,
+			ringH: bossFlag ? 24 : 16,
 			sprite: spr,
 			onTrigger: launchBattle,
 		})
+		if (bossFlag) {
+			scene.tweens.add({ targets: spr, scaleY: sc * 1.04, duration: 1500, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
+		}
 		if (dx > 0) {
 			scene.tweens.add({
 				targets: [spr, sh, tag, it.ringObj].filter(Boolean),
@@ -516,6 +668,13 @@ export function updateScenicScene(scene, delta) {
 		if (p.spr.x < -12) p.spr.x = 1290
 		if (p.spr.x > 1290) p.spr.x = -10
 	}
+	// Camera Culling cho toàn bộ vòng lặp VFX pixelfx
+	const cx0 = (scene.cameras?.main?.scrollX ?? 0) - 240
+	const cx1 = cx0 + 1760
+	for (const fx of scene.__pixelfxLoops || []) {
+		const vis = fx.x >= cx0 && fx.x <= cx1
+		if (fx.sp.visible !== vis) fx.sp.setVisible(vis)
+	}
 	if (scene.isTransitioning || !scene.player) return
 
 	let vx = 0, vy = 0
@@ -528,7 +687,7 @@ export function updateScenicScene(scene, delta) {
 
 	if (vx !== 0 || vy !== 0) {
 		const len = Math.hypot(vx, vy)
-		const spd = scene.getMoveSpeed ? scene.getMoveSpeed() : 240
+		const spd = scene.getMoveSpeed ? scene.getMoveSpeed() : 255
 		scene.moveWithCollision((vx / len) * spd * dt, (vy / len) * spd * dt)
 		if (vx !== 0) scene.player.setFlipX(vx < 0)
 		scene.heroDirAngle = Math.atan2(vy, vx)

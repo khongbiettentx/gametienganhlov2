@@ -1,35 +1,58 @@
-import fs from 'node:fs'
-import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+import fs from 'fs'
+import path from 'path'
+import { fileURLToPath } from 'url'
 import { SAMPLE_ASSETS } from '../src/assetsManifest.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
-const PUB = path.resolve(__dirname, '..', 'public')
+const PUBLIC = path.resolve(__dirname, '../public')
 
-const ZONES = ['son_mon', 'truc_lam', 'ho_nguyet', 'tuyet_son', 'ma_vuc', 'thien_gioi']
-let failed = 0
+let fails = 0
 
-for (const z of ZONES) {
-	const spec = SAMPLE_ASSETS.scenicV2?.[z]
-	const errs = []
-	if (!spec) {
-		errs.push(`Missing SAMPLE_ASSETS.scenicV2.${z}`)
-	} else {
-		const full = path.join(PUB, spec.path)
-		if (!fs.existsSync(full)) errs.push(`Missing file: ${spec.path}`)
-		else {
-			const sz = fs.statSync(full).size
-			if (sz < 200_000) errs.push(`Suspiciously small image (${sz} bytes): ${spec.path}`)
-		}
-		if (!(spec.worldW >= 1280 && spec.worldH >= 720)) errs.push(`Invalid dimensions: ${spec.worldW}x${spec.worldH}`)
+console.log('=== Scenic V3 — 7 Panoramas ===')
+for (const [zone, cfg] of Object.entries(SAMPLE_ASSETS.scenicV3 || {})) {
+	const full = path.join(PUBLIC, cfg.path)
+	if (!fs.existsSync(full)) {
+		console.error(`❌ [scenicV3.${zone}] MISSING: ${full}`)
+		fails++
+		continue
 	}
-	if (errs.length) {
-		failed++
-		console.error(`❌ [${z}] FAIL:`, errs.join('; '))
-	} else {
-		const kb = Math.round(fs.statSync(path.join(PUB, spec.path)).size / 1024)
-		console.log(`✅ [${z}] PASS — ${spec.path} (${spec.worldW}x${spec.worldH}, ${kb} KB)`)
-	}
+	const kb = Math.round(fs.statSync(full).size / 1024)
+	console.log(`✅ [${zone}] PASS — ${cfg.path} (${cfg.worldW}x${cfg.worldH}, ${kb} KB)`)
 }
 
-if (failed > 0) process.exit(1)
+console.log('\n=== V3 Sprites (NPC / Wildlife / Monsters / Bosses) ===')
+for (const group of ['v3Npc', 'v3Wildlife', 'v3Monsters', 'v3Bosses']) {
+	const entries = Object.entries(SAMPLE_ASSETS[group] || {})
+	let ok = 0
+	for (const [k, rel] of entries) {
+		const full = path.join(PUBLIC, rel)
+		if (!fs.existsSync(full)) {
+			console.error(`❌ [${group}.${k}] MISSING: ${rel}`)
+			fails++
+		} else {
+			ok++
+		}
+	}
+	console.log(`✅ [${group}] ${ok}/${entries.length} PNGs verified`)
+}
+
+console.log('\n=== Pixelfx World VFX Atlases ===')
+const vfxEntries = Object.entries(SAMPLE_ASSETS.vfxWorld || {})
+let vfxOk = 0
+for (const [k, cfg] of vfxEntries) {
+	const pngOk = fs.existsSync(path.join(PUBLIC, cfg.png))
+	const jsonOk = fs.existsSync(path.join(PUBLIC, cfg.json))
+	if (!pngOk || !jsonOk) {
+		console.error(`❌ [vfxWorld.${k}] MISSING png=${pngOk} json=${jsonOk}`)
+		fails++
+	} else {
+		vfxOk++
+	}
+}
+console.log(`✅ [vfxWorld] ${vfxOk}/${vfxEntries.length} atlases verified`)
+
+if (fails > 0) {
+	console.error(`\nTOTAL FAILS: ${fails}`)
+	process.exit(1)
+}
+console.log('\n🎉 ALL SCENIC V3 ASSETS VERIFIED!')

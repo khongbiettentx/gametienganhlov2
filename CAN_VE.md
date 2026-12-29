@@ -115,3 +115,12 @@
   - `map_tuyet_son.png` (`3600×713`, `4707 KB`) — 3 nhà gỗ tuyết, lửa trại & chuồng yak, cầu treo vực băng, Hang Băng Cổ Ngữ xanh.
   - `map_ma_vuc.png` (`3600×711`, `3932 KB`) — Pháo đài đổ nát, cầu đá nứt vượt vực dung nham & bia Cổ Ngữ, đấu trường Boss tròn viền đỏ.
   - `map_thien_gioi.png` (`3600×720`, `4527 KB`) — Sân cẩm thạch đào tiên, cầu vòm ngọc hồ cá koi, 4 trụ Cổ Ngữ vàng & cổng Thiên Cung.
+
+## Đợt 10 — 37/37 Ảnh `Scenic Map v3` (7 Thế Giới Liên Thông Chuẩn 1:1 Theo 7 Video — Google Flow `Nano Banana 2.1`, `0 tín dụng`, HOÀN TẤT)
+- **28/28 plate nền `16:9`** → ghép **7 panorama `4800×715`** trong `game/public/assets/maps/scenic_v3/` (gồm cả `mavuc.mp4` người dùng gửi).
+- **8 sheet `2×2` + 1 Rồng Vàng 1 đầu (`#FF00FF`)** → **`32/32` sprite `BAD=0`** trong `game/public/assets/v3/{npc,wildlife,monsters,bosses}/`:
+  - `npc/` (10): `martial`, `farmer`, `blacksmith`, `tea_vendor`, `fisherman`, `miner`, `peach_fairy`, `mage`, `cultist`, `chess_elder`.
+  - `wildlife/` (8): `boar`, `grey_wolf`, `monkey`, `panda`, `snow_wolf`, `lake_crab`, `water_wraith`, `golden_guard`.
+  - `monsters/` (7): `bandit`, `bamboo_snake`, `giant_spider`, `ice_golem`, `fire_imp`, `skeleton_knight`, `crypt_brute`.
+  - `bosses/` (7): `bandit_lord`, `stone_golem`, `white_tiger`, `moon_dragon`, `ice_yeti`, `demon_lord`, `golden_dragon` (1 đầu).
+- **14/14 atlas VFX pixel-art thật** xuất từ `tools/pixelfx-main` vào `game/public/vfx/world/`.
