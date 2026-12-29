@@ -128,19 +128,9 @@
 ## Đợt 11 — Sprite Sheet Chiến Đấu 5 Trạng Thái (M3: `idle` 4f / `walk` 6f / `attack` 6f / `hit` 2f / `death` 6f)
 *(Quy chuẩn: `64×64` cho Tướng & quái thường, `128×128` cho Boss, neo `foot_y=60`, `alpha=[0,255]`, `magenta_px=0`, `NEAREST`, hậu kỳ qua `game/scripts/process_battle_sheets.py`)*
 
-- ✅ **ĐÃ HOÀN TẤT (60 strip PNG sạch — 5/5 Tướng + `Ma Đao Thủ` + 6/7 Boss `128×128`):**
-  - `game/public/assets/sheets/monsters/ma_dao_thu/{idle,walk,attack,hit,death}.png` (`Ma Đao Thủ`, pilot)
-  - `game/public/assets/sheets/heroes/nu_hiep/{idle,walk,attack,hit,death}.png` (`Nữ Hiệp`, pilot)
-  - `game/public/assets/sheets/heroes/kiem_khach/{idle,walk,attack,hit,death}.png` (`Kiếm Khách`)
-  - `game/public/assets/sheets/heroes/dao_si/{idle,walk,attack,hit,death}.png` (`Đạo Sĩ`)
-  - `game/public/assets/sheets/heroes/phap_su/{idle,walk,attack,hit,death}.png` (`Pháp Sư Cổ Ngữ`)
-  - `game/public/assets/sheets/heroes/anh_ve/{idle,walk,attack,hit,death}.png` (`Ảnh Vệ`)
-  - `game/public/assets/sheets/bosses/boss_bandit_lord/{idle,walk,attack,hit,death}.png` (`Thủ Lĩnh Sơn Tặc`, `128×128`)
-  - `game/public/assets/sheets/bosses/boss_stone_golem/{idle,walk,attack,hit,death}.png` (`Thạch Khổng Lồ`, `128×128` — Flow `NB 2.1`, `0 tín dụng`)
-  - `game/public/assets/sheets/bosses/boss_white_tiger/{idle,walk,attack,hit,death}.png` (`Bạch Hổ Linh Vương`, `128×128` — Flow `NB 2.1`, `0 tín dụng`)
-  - `game/public/assets/sheets/bosses/boss_moon_dragon/{idle,walk,attack,hit,death}.png` (`Nguyệt Giao Long`, `128×128` — Flow `NB 2.1`, `0 tín dụng`)
-  - `game/public/assets/sheets/bosses/boss_ice_yeti/{idle,walk,attack,hit,death}.png` (`Tuyết Quái Vương`, `128×128` — Flow `NB 2.1`, `0 tín dụng`)
-  - `game/public/assets/sheets/bosses/boss_demon_lord/{idle,walk,attack,hit,death}.png` (`Ma Vương Liệt Diễm`, `128×128` — Flow `NB 2.1`, `0 tín dụng`)
-- ⏳ **ĐANG VẼ TRÊN GOOGLE FLOW (`Nano Banana 2.1`, `0 tín dụng`) — 14 đơn vị còn lại:**
-  - **1 Boss cuối (`128×128`):** `Cổ Ngữ Thần Long` *(đang sinh, 1 đầu duy nhất)*.
-  - **13 Quái thường còn lại (`64×64`):** `Lợn Rừng`, `Sơn Tặc`, `Sói Xám`, `Hầu Yêu`, `Rắn Lục Trúc Lâm`, `Nhện Độc`, `Cua Tinh`, `Thủy Hồn`, `Sói Tuyết`, `Băng Cự Nhân`, `Hỏa Quỷ`, `Cốt Kỵ Binh`, `Kim Giáp Thần Binh`.
+- ✅ **ĐÃ HOÀN TẤT (65 strip PNG sạch — 5/5 Tướng + 7/7 Boss `128×128` + `Ma Đao Thủ`):**
+  - `game/public/assets/sheets/heroes/{kiem_khach,dao_si,nu_hiep,phap_su,anh_ve}/{idle,walk,attack,hit,death}.png` (**5/5 Tướng**, `64×64`)
+  - `game/public/assets/sheets/bosses/{boss_bandit_lord,boss_stone_golem,boss_white_tiger,boss_moon_dragon,boss_ice_yeti,boss_demon_lord,boss_golden_dragon}/{idle,walk,attack,hit,death}.png` (**7/7 Boss**, `128×128`, `boss_golden_dragon` chuẩn 1 đầu duy nhất)
+  - `game/public/assets/sheets/monsters/ma_dao_thu/{idle,walk,attack,hit,death}.png` (`Ma Đao Thủ`, pilot `64×64`)
+- ⏳ **ĐANG VẼ TRÊN GOOGLE FLOW (`Nano Banana 2.1`, `0 tín dụng`) — 13 quái thường (`64×64`):**
+  - `Lợn Rừng` & `Sơn Tặc` *(đang sinh)*, `Sói Xám`, `Hầu Yêu`, `Rắn Lục Trúc Lâm`, `Nhện Độc`, `Cua Tinh`, `Thủy Hồn`, `Sói Tuyết`, `Băng Cự Nhân`, `Hỏa Quỷ`, `Cốt Kỵ Binh`, `Kim Giáp Thần Binh`.

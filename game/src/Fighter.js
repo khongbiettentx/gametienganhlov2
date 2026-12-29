@@ -31,6 +31,8 @@ const CHAR_SHEET_MAP = {
 	v3_boss_ice_yeti: 'boss_ice_yeti',
 	solo_mob_v3_boss_demon_lord: 'boss_demon_lord',
 	v3_boss_demon_lord: 'boss_demon_lord',
+	solo_mob_v3_boss_golden_dragon: 'boss_golden_dragon',
+	v3_boss_golden_dragon: 'boss_golden_dragon',
 }
 
 export default class Fighter {
