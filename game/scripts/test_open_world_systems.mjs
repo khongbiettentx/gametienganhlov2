@@ -165,3 +165,109 @@ test('expansion pack assets (8 buildings, 4 NPCs, 4 HD monsters + 4 map walk str
 		assert.ok(fs.existsSync(path.join(PUB, rel)), `Missing expansion asset ${rel}`)
 	}
 })
+
+import trucLamSecret, {
+	TRUC_LAM_SEVEN_ZONES,
+	SECRET_QUEST_STEPS,
+	TRUC_LAM_SECRET_LAYOUT,
+	REGION_GUIDE_META,
+} from '../src/data/trucLamSecret.js'
+import { BOSS_THANH_TRUC_XA_VUONG } from '../src/data/monsters.js'
+
+test('Trúc Lâm secret upgrade: 7 zones, 7 steps, rune sequence lifecycle, and Boss export', () => {
+	assert.equal(TRUC_LAM_SEVEN_ZONES.length, 7)
+	assert.equal(SECRET_QUEST_STEPS.length, 7)
+	assert.equal(TRUC_LAM_SECRET_LAYOUT.pillars.length, 3)
+	assert.equal(TRUC_LAM_SECRET_LAYOUT.npcs.length, 4)
+	assert.equal(BOSS_THANH_TRUC_XA_VUONG.id, 'boss_thanh_truc_xa_vuong')
+
+	// Full quest lifecycle 0 → 1/2 → 3 → 4 → 5 → 6 → 7 → 8
+	trucLamSecret.resetForTest()
+	assert.equal(trucLamSecret.getStep(), 0)
+	assert.equal(trucLamSecret.acceptFromElder(), true)
+	assert.equal(trucLamSecret.getStep(), 2)
+	trucLamSecret.markBeastInvestigated()
+	assert.equal(trucLamSecret.getStep(), 3)
+	trucLamSecret.markDiscipleClueFound()
+	assert.equal(trucLamSecret.getStep(), 4)
+	assert.equal(trucLamSecret.solveRuneSequence(['WIND', 'WOOD', 'SPIRIT']).ok, false)
+	trucLamSecret.activatePillar('wind')
+	trucLamSecret.activatePillar('wood')
+	trucLamSecret.activatePillar('spirit')
+	assert.equal(trucLamSecret.getStep(), 5)
+	assert.equal(trucLamSecret.solveRuneSequence(['SPIRIT', 'WOOD', 'WIND']).ok, false)
+	assert.equal(trucLamSecret.solveRuneSequence(['WIND', 'WOOD', 'SPIRIT']).ok, true)
+	assert.equal(trucLamSecret.getStep(), 6)
+	trucLamSecret.markSerpentDefeated()
+	assert.equal(trucLamSecret.getStep(), 7)
+	assert.equal(trucLamSecret.discoverMaNguAndClaim().ok, true)
+	assert.equal(trucLamSecret.isCompleted(), true)
+	assert.equal(trucLamSecret.discoverMaNguAndClaim().ok, false)
+	trucLamSecret.resetForTest()
+
+	// Check zone 3 name kept as Tàng Kinh Các & exact recommended level ranges
+	assert.equal(REGION_GUIDE_META.son_mon.recLevel, 'Cấp 1–5')
+	assert.equal(REGION_GUIDE_META.truc_lam.recLevel, 'Cấp 5–15')
+	assert.equal(REGION_GUIDE_META.tang_kinh_cac.name, 'Tàng Kinh Các')
+	assert.equal(REGION_GUIDE_META.tang_kinh_cac.recLevel, 'Cấp 15–25')
+	assert.equal(REGION_GUIDE_META.tuyet_son.recLevel, 'Cấp 25–35')
+	assert.equal(REGION_GUIDE_META.ma_vuc.recLevel, 'Cấp 35–50')
+	assert.equal(REGION_GUIDE_META.thien_gioi.recLevel, 'Cấp 50+')
+})
+
+test('Trúc Lâm secret assets (27 PNGs) exist and all interactive coords respect rivers & SAFE_ZONE_RADIUS', () => {
+	const files = [
+		'assets/maps/truclam_secret/tl_sec_cave_nameless.png',
+		'assets/maps/truclam_secret/tl_sec_cave_beast.png',
+		'assets/maps/truclam_secret/tl_sec_bridge_broken.png',
+		'assets/maps/truclam_secret/tl_sec_bridge_fixed.png',
+		'assets/maps/truclam_secret/tl_sec_bush_secret.png',
+		'assets/maps/truclam_secret/tl_sec_pillar_off.png',
+		'assets/maps/truclam_secret/tl_sec_pillar_on.png',
+		'assets/maps/truclam_secret/tl_sec_spirit_tree.png',
+		'assets/maps/truclam_secret/tl_sec_waterfall_stele.png',
+		'assets/maps/truclam_secret/tl_sec_glow_bamboo.png',
+		'assets/maps/truclam_secret/tl_sec_rune_altar.png',
+		'assets/maps/truclam_secret/tl_sec_ma_ngu_shard.png',
+		'assets/npc/tl_sec_npc_lam_duoc_su.png',
+		'assets/npc/anim/tl_sec_npc_lam_duoc_su_anim.png',
+		'assets/npc/tl_sec_npc_lac_son.png',
+		'assets/npc/anim/tl_sec_npc_lac_son_anim.png',
+		'assets/npc/tl_sec_npc_gac_mieu.png',
+		'assets/npc/anim/tl_sec_npc_gac_mieu_anim.png',
+		'assets/npc/tl_sec_npc_tho_san_vuong.png',
+		'assets/npc/anim/tl_sec_npc_tho_san_vuong_anim.png',
+		'assets/monsters/tl_mob_soi_truc.png',
+		'assets/monsters/tl_mob_nhen_doc.png',
+		'assets/monsters/tl_mob_moc_linh.png',
+		'assets/monsters/boss_thanh_truc_xa_vuong.png',
+		'assets/monsters/quai_v2/truc_lam/02/di_chuyen.png',
+		'assets/monsters/quai_v2/truc_lam/05/di_chuyen.png',
+		'assets/monsters/quai_v2/truc_lam/08/di_chuyen.png',
+	]
+	for (const rel of files) {
+		assert.ok(fs.existsSync(path.join(PUB, rel)), `Missing Trúc Lâm secret asset ${rel}`)
+	}
+
+	const patrols = WORLD_EXPANSION.truc_lam?.patrolSpots || []
+	const pts = [
+		TRUC_LAM_SECRET_LAYOUT.namelessCave,
+		TRUC_LAM_SECRET_LAYOUT.beastCave,
+		TRUC_LAM_SECRET_LAYOUT.brokenBridge,
+		TRUC_LAM_SECRET_LAYOUT.secretBush,
+		TRUC_LAM_SECRET_LAYOUT.waterfallStele,
+		TRUC_LAM_SECRET_LAYOUT.discipleClue,
+		...TRUC_LAM_SECRET_LAYOUT.pillars,
+		...TRUC_LAM_SECRET_LAYOUT.spiritTrees,
+		...TRUC_LAM_SECRET_LAYOUT.glowBamboos,
+		...TRUC_LAM_SECRET_LAYOUT.npcs,
+	]
+	for (const pt of pts) {
+		assert.ok(Math.abs(pt.x - 5472) > 80, `Point (${pt.x},${pt.y}) inside west river`)
+		assert.ok(Math.abs(pt.x - 7552) > 96, `Point (${pt.x},${pt.y}) inside east river`)
+		for (const p of patrols) {
+			const d = Math.hypot(p.x - pt.x, p.y - pt.y)
+			assert.ok(d >= 420, `Patrol (${p.x},${p.y}) too close to (${pt.x},${pt.y}): ${Math.round(d)}px < 420px`)
+		}
+	}
+})

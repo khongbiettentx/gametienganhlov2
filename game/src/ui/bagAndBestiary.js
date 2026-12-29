@@ -421,11 +421,11 @@ export function renderBestiaryModal(root, onChallenge = null, opts = {}) {
 
 	const tabs = [
 		['all', 'Tất cả (100)'],
-		['truc_lam', 'Trúc Lâm'],
-		['tang_kinh_cac', 'Tàng Kinh Các'],
-		['tuyet_son', 'Tuyết Sơn'],
-		['ma_vuc', 'Ma Vực'],
-		['thien_gioi', 'Thiên Giới'],
+		['truc_lam', 'Trúc Lâm (5–15 · Linh thảo, Gỗ linh)'],
+		['tang_kinh_cac', 'Tàng Kinh Các (15–25 · Thủy tinh, Ngọc nguyệt)'],
+		['tuyet_son', 'Tuyết Sơn (25–35 · Hàn thiết, Băng tinh)'],
+		['ma_vuc', 'Ma Vực (35–50 · Ma tinh, Hồn thạch)'],
+		['thien_gioi', 'Thiên Giới (50+ · Thiên tinh, Cổ văn)'],
 		['vocab', '📚 Sổ Từ Vựng'],
 	]
 

@@ -81,13 +81,13 @@ const ZONE_DEFS = [
 
 const TRUC_LAM_V2_NAMES = [
 	'Nhớt Trúc',
-	'Sói Rừng',
+	'Sói Trúc',
 	'Lợn Lòi',
 	'Trúc Diệp Xà',
-	'Nhện Trúc',
+	'Nhện Độc',
 	'Dơi Măng',
 	'Hoa Ăn Thịt',
-	'Thạch Nhân Rêu',
+	'Mộc Linh',
 	'Sơn Tặc',
 	'Nấm Độc',
 	'Trúc Quy',
@@ -102,9 +102,11 @@ const TRUC_LAM_V2_NAMES = [
 ];
 
 const TRUC_LAM_HD_SPRITES = {
-	2: 'assets/monsters/frost_wolf.png',
+	2: 'assets/monsters/tl_mob_soi_truc.png',
 	4: 'assets/monsters/bamboo_snake.png',
+	5: 'assets/monsters/tl_mob_nhen_doc.png',
 	7: 'assets/monsters/carnivorous_plant.png',
+	8: 'assets/monsters/tl_mob_moc_linh.png',
 };
 
 const AI_PATTERNS = ['melee', 'ranged', 'healer', 'tank'];
@@ -150,9 +152,32 @@ ZONE_DEFS.forEach((z, zIdx) => {
 			? (TRUC_LAM_HD_SPRITES[i] || z.sprites[(i - 1) % z.sprites.length])
 			: z.sprites[(i - 1) % z.sprites.length];
 		const pixelPath = `assets/monsters/quai_v2/${z.zone}/${pixelId}/di_chuyen.png`;
-		const aiPattern = AI_PATTERNS[(i - 1) % AI_PATTERNS.length];
-		const fxProfile = resolveFxProfile(elem, z.zone);
+		let aiPattern = AI_PATTERNS[(i - 1) % AI_PATTERNS.length];
+		let finalElem = elem;
+		let finalRole = aiPattern === 'ranged' ? 'Đánh xa' : aiPattern === 'healer' ? 'Hồi phục' : aiPattern === 'tank' ? 'Hộ vệ' : 'Áp sát';
 		const zMat = ZONE_LOOT_MATS[z.zone] || ZONE_LOOT_MATS.truc_lam;
+		let lootTable = {
+			material: [zMat.id, zMat.name],
+			bonusItem: zMat.bonus,
+			dropChance: 0.48 + (i % 4) * 0.08,
+			vocabCrystal: i % 3 === 0,
+		};
+		if (isTL && i === 2) {
+			aiPattern = 'melee';
+			finalRole = 'Đánh nhanh';
+			lootTable = { material: ['nl_truc_linh', 'Trúc Linh'], bonusItem: ['go_linh', 'Gỗ Linh'], dropChance: 0.6, vocabCrystal: false };
+		} else if (isTL && i === 5) {
+			aiPattern = 'ranged';
+			finalElem = 'Độc';
+			finalRole = 'Gây hiệu ứng';
+			lootTable = { material: ['nl_truc_linh', 'Trúc Linh'], bonusItem: ['dan_hoi_xuan', 'Hồi Xuân Đan'], dropChance: 0.55, vocabCrystal: false };
+		} else if (isTL && i === 8) {
+			aiPattern = 'healer';
+			finalElem = 'Độc';
+			finalRole = 'Hỗ trợ';
+			lootTable = { material: ['go_linh', 'Gỗ Linh'], bonusItem: ['nl_truc_linh', 'Trúc Linh'], dropChance: 0.65, vocabCrystal: true };
+		}
+		const fxProfile = resolveFxProfile(finalElem, z.zone);
 		MONSTERS.push({
 			id: `${z.zone}_m${i}`,
 			name: isTL ? TRUC_LAM_V2_NAMES[i - 1] : `${prefix} ${type} ${i}`,
@@ -160,16 +185,11 @@ ZONE_DEFS.forEach((z, zIdx) => {
 			zoneName: z.zoneName,
 			tier: zIdx + 1,
 			isBoss: false,
-			element: elem,
-			role: aiPattern === 'ranged' ? 'Đánh xa' : aiPattern === 'healer' ? 'Hồi phục' : aiPattern === 'tank' ? 'Hộ vệ' : 'Áp sát',
+			element: finalElem,
+			role: finalRole,
 			aiPattern,
 			fxProfile,
-			lootTable: {
-				material: [zMat.id, zMat.name],
-				bonusItem: zMat.bonus,
-				dropChance: 0.48 + (i % 4) * 0.08,
-				vocabCrystal: i % 3 === 0,
-			},
+			lootTable,
 			hp: z.baseHp + i * 6,
 			attack: z.baseAtk + Math.floor(i * 0.6),
 			speed: (ZONE_SPEED[z.zone]?.base || 85) + (i % 6) * 4,
@@ -224,3 +244,37 @@ export const MONSTERS_BY_ZONE = ZONE_DEFS.reduce((acc, z) => {
 	acc[z.zone] = MONSTERS.filter((m) => m.zone === z.zone);
 	return acc;
 }, {});
+
+// Boss đặc biệt của Động Phủ Vô Danh (tách riêng giữ nguyên MONSTERS_BY_ZONE.truc_lam.length === 20)
+export const BOSS_THANH_TRUC_XA_VUONG = {
+	id: 'boss_thanh_truc_xa_vuong',
+	name: 'Thanh Trúc Xà Vương',
+	zone: 'truc_lam',
+	zoneName: 'Trúc Lâm',
+	tier: 2,
+	isBoss: true,
+	element: 'Độc',
+	role: 'Boss Độc Khí',
+	aiPattern: 'boss',
+	fxProfile: 'poison',
+	specialSkill: 'Dây Leo & Độc Khí',
+	skillName: 'Vạn Đằng Độc Khí',
+	hasHalfHpShield: true,
+	hp: 460,
+	attack: 26,
+	atk: 26,
+	speed: 102,
+	expReward: 220,
+	stoneReward: 150,
+	lootTable: {
+		material: ['nl_truc_linh', 'Trúc Linh'],
+		bonusItem: ['kiem_thanh_truc', 'Thanh Trúc Kiếm'],
+		dropChance: 1.0,
+		vocabCrystal: true,
+	},
+	sprite: 'assets/monsters/boss_thanh_truc_xa_vuong.png',
+	hdSprite: 'assets/monsters/boss_thanh_truc_xa_vuong.png',
+	pixelId: '20',
+	pixelPath: 'assets/monsters/quai_v2/truc_lam/20/di_chuyen.png',
+	pixelSize: 128,
+};

@@ -345,6 +345,19 @@ export const SAMPLE_ASSETS = {
 		vil_tl_watermill: 'assets/maps/villages/vil_tl_watermill.png',
 		vil_tk_scroll_shop: 'assets/maps/villages/vil_tk_scroll_shop.png',
 		vil_ts_hotspring_hut: 'assets/maps/villages/vil_ts_hotspring_hut.png',
+		// Trúc Lâm — Bí Mật Sau Rừng Trúc (Nano Banana, 0 tín dụng Flow)
+		tl_sec_cave_nameless: 'assets/maps/truclam_secret/tl_sec_cave_nameless.png',
+		tl_sec_cave_beast: 'assets/maps/truclam_secret/tl_sec_cave_beast.png',
+		tl_sec_bridge_broken: 'assets/maps/truclam_secret/tl_sec_bridge_broken.png',
+		tl_sec_bridge_fixed: 'assets/maps/truclam_secret/tl_sec_bridge_fixed.png',
+		tl_sec_bush_secret: 'assets/maps/truclam_secret/tl_sec_bush_secret.png',
+		tl_sec_pillar_off: 'assets/maps/truclam_secret/tl_sec_pillar_off.png',
+		tl_sec_pillar_on: 'assets/maps/truclam_secret/tl_sec_pillar_on.png',
+		tl_sec_spirit_tree: 'assets/maps/truclam_secret/tl_sec_spirit_tree.png',
+		tl_sec_waterfall_stele: 'assets/maps/truclam_secret/tl_sec_waterfall_stele.png',
+		tl_sec_glow_bamboo: 'assets/maps/truclam_secret/tl_sec_glow_bamboo.png',
+		tl_sec_rune_altar: 'assets/maps/truclam_secret/tl_sec_rune_altar.png',
+		tl_sec_ma_ngu_shard: 'assets/maps/truclam_secret/tl_sec_ma_ngu_shard.png',
 	},
 	npcStand: {
 		// Đợt 1 — Sơn Môn & Trúc Lâm (hướng S, 64×64 neo foot_y=60)
@@ -390,6 +403,10 @@ export const SAMPLE_ASSETS = {
 		vil_npc_scholar_s: 'assets/npc/vil_npc_scholar_s.png',
 		vil_npc_soup_vendor_s: 'assets/npc/vil_npc_soup_vendor_s.png',
 		vil_npc_peach_maiden_s: 'assets/npc/vil_npc_peach_maiden_s.png',
+		tl_sec_npc_lam_duoc_su: 'assets/npc/tl_sec_npc_lam_duoc_su.png',
+		tl_sec_npc_lac_son: 'assets/npc/tl_sec_npc_lac_son.png',
+		tl_sec_npc_gac_mieu: 'assets/npc/tl_sec_npc_gac_mieu.png',
+		tl_sec_npc_tho_san_vuong: 'assets/npc/tl_sec_npc_tho_san_vuong.png',
 	},
 	pets: {
 		pet_shiba: { key: 'pet_shiba_walk', path: 'assets/pets/pet_shiba_walk.png', frameWidth: 48, frameHeight: 48 },
@@ -421,6 +438,10 @@ export const SAMPLE_ASSETS = {
 		snow_yeti: 'assets/monsters/snow_yeti.png',
 		lava_hound: 'assets/monsters/lava_hound.png',
 		cloud_kirin: 'assets/monsters/cloud_kirin.png',
+		tl_mob_soi_truc: 'assets/monsters/tl_mob_soi_truc.png',
+		tl_mob_nhen_doc: 'assets/monsters/tl_mob_nhen_doc.png',
+		tl_mob_moc_linh: 'assets/monsters/tl_mob_moc_linh.png',
+		boss_thanh_truc_xa_vuong: 'assets/monsters/boss_thanh_truc_xa_vuong.png',
 	},
 	items: {
 		kiem: 'assets/items/kiem.png',
@@ -611,6 +632,10 @@ export const SAMPLE_ASSETS = {
 		tg_npc_hacdong_s: { key: 'tg_npc_hacdong_s_anim', path: 'assets/npc/anim/tg_npc_hacdong_s_anim.png', frameWidth: 64, frameHeight: 64, mode: 'strip4', frameRate: 5, walkKey: 'tg_npc_hacdong_s_walk4', walkPath: 'assets/npc/anim/tg_npc_hacdong_s_walk4.png' },
 		tg_npc_giuvuon_s: { key: 'tg_npc_giuvuon_s_anim', path: 'assets/npc/anim/tg_npc_giuvuon_s_anim.png', frameWidth: 64, frameHeight: 64, mode: 'strip4', frameRate: 5, walkKey: 'tg_npc_giuvuon_s_walk4', walkPath: 'assets/npc/anim/tg_npc_giuvuon_s_walk4.png' },
 		tg_npc_suquan_s: { key: 'tg_npc_suquan_s_anim', path: 'assets/npc/anim/tg_npc_suquan_s_anim.png', frameWidth: 64, frameHeight: 64, mode: 'strip4', frameRate: 4, walkKey: 'tg_npc_suquan_s_walk4', walkPath: 'assets/npc/anim/tg_npc_suquan_s_walk4.png' },
+		tl_sec_npc_lam_duoc_su: { key: 'tl_sec_npc_lam_duoc_su_anim', path: 'assets/npc/anim/tl_sec_npc_lam_duoc_su_anim.png', frameWidth: 64, frameHeight: 64, mode: 'strip4', frameRate: 4 },
+		tl_sec_npc_lac_son: { key: 'tl_sec_npc_lac_son_anim', path: 'assets/npc/anim/tl_sec_npc_lac_son_anim.png', frameWidth: 64, frameHeight: 64, mode: 'strip4', frameRate: 5 },
+		tl_sec_npc_gac_mieu: { key: 'tl_sec_npc_gac_mieu_anim', path: 'assets/npc/anim/tl_sec_npc_gac_mieu_anim.png', frameWidth: 64, frameHeight: 64, mode: 'strip4', frameRate: 4 },
+		tl_sec_npc_tho_san_vuong: { key: 'tl_sec_npc_tho_san_vuong_anim', path: 'assets/npc/anim/tl_sec_npc_tho_san_vuong_anim.png', frameWidth: 64, frameHeight: 64, mode: 'strip4', frameRate: 5 },
 	},
 	animatedPropSheets: {
 		wf_grand_jade: { key: 'anim_wf_grand_jade', path: 'assets/maps/anim/wf_grand_jade_anim.png', frameWidth: 520, frameHeight: 135, frames: 4, frameRate: 7 },

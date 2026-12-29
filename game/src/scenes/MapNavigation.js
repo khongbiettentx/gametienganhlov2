@@ -24,6 +24,7 @@ import {
 	ZONE_EXPLORATION_POINTS,
 	ZONE_RESOURCE_NODES,
 } from '../data/openWorldSystems.js';
+import trucLamSecret, { TRUC_LAM_SEVEN_ZONES, REGION_GUIDE_META } from '../data/trucLamSecret.js';
 import {
 	registerPhaserGame,
 	isAnyDomModalOpen,
@@ -1229,12 +1230,12 @@ export function resolveHeroAvatar(scene) {
 }
 
 export const WORLD_MAPS = [
-	{ key: 'SonMonPreviewScene', zone: 'son_mon', icon: '⛩', name: 'Sơn Môn', recLevel: 'Cấp 1–3', teaser: 'Điểm khởi hành của mọi kiếm khách.', unlockText: 'Đã mở sẵn', x: 196, y: 292, color: 0xfbbf24 },
-	{ key: 'TrucLamScene', zone: 'truc_lam', icon: '🎋', name: 'Trúc Lâm', recLevel: 'Cấp 2–6', teaser: 'Tre ngả trong sương mờ.', unlockText: 'Hoàn tất mở đầu Sơn Môn', x: 356, y: 504, color: 0x34d399 },
-	{ key: 'TangKinhCacScene', zone: 'tang_kinh_cac', icon: '📚', name: 'Tàng Kinh Các', recLevel: 'Cấp 6–11', teaser: 'Một cửa sổ còn sáng đèn.', unlockText: 'Hạ Boss Trúc Yêu Vương', x: 566, y: 368, color: 0xf59e0b },
-	{ key: 'TuyetSonScene', zone: 'tuyet_son', icon: '❄️', name: 'Tuyết Sơn', recLevel: 'Cấp 12–17', teaser: 'Đỉnh núi trắng sau mây.', unlockText: 'Hạ Boss Tàng Kinh Hộ Pháp', x: 726, y: 218, color: 0x38bdf8 },
-	{ key: 'MaVucScene', zone: 'ma_vuc', icon: '🔥', name: 'Ma Vực', recLevel: 'Cấp 18–23', teaser: 'Ánh lửa đỏ cuối chân trời.', unlockText: 'Hạ Boss Băng Long', x: 896, y: 492, color: 0xef4444 },
-	{ key: 'ThienGioiScene', zone: 'thien_gioi', icon: '✨', name: 'Thiên Giới', recLevel: 'Cấp 24–30', teaser: 'Một bóng rồng giữa mây.', unlockText: 'Hạ Boss Ma Long', x: 1102, y: 245, color: 0xfef08a },
+	{ key: 'SonMonPreviewScene', zone: 'son_mon', icon: '⛩', name: 'Sơn Môn', recLevel: 'Cấp 1–5', resources: 'Thảo dược nhập môn, Đá mài', teaser: 'Điểm khởi hành của mọi kiếm khách.', unlockText: 'Đã mở sẵn', x: 196, y: 292, color: 0xfbbf24 },
+	{ key: 'TrucLamScene', zone: 'truc_lam', icon: '🎋', name: 'Trúc Lâm', recLevel: 'Cấp 5–15', resources: 'Linh thảo, Gỗ linh', teaser: 'Tre ngả trong sương mờ — ẩn giấu Động Phủ Vô Danh.', unlockText: 'Hoàn tất mở đầu Sơn Môn', x: 356, y: 504, color: 0x34d399 },
+	{ key: 'TangKinhCacScene', zone: 'tang_kinh_cac', icon: '📚', name: 'Tàng Kinh Các', recLevel: 'Cấp 15–25', resources: 'Thủy tinh, Ngọc nguyệt / Cổ thư', teaser: 'Một cửa sổ còn sáng đèn.', unlockText: 'Hạ Boss Trúc Yêu Vương', x: 566, y: 368, color: 0xf59e0b },
+	{ key: 'TuyetSonScene', zone: 'tuyet_son', icon: '❄️', name: 'Tuyết Sơn', recLevel: 'Cấp 25–35', resources: 'Hàn thiết, Băng tinh', teaser: 'Đỉnh núi trắng sau mây.', unlockText: 'Hạ Boss Tàng Kinh Hộ Pháp', x: 726, y: 218, color: 0x38bdf8 },
+	{ key: 'MaVucScene', zone: 'ma_vuc', icon: '🔥', name: 'Ma Vực', recLevel: 'Cấp 35–50', resources: 'Ma tinh, Hồn thạch', teaser: 'Ánh lửa đỏ cuối chân trời.', unlockText: 'Hạ Boss Băng Long', x: 896, y: 492, color: 0xef4444 },
+	{ key: 'ThienGioiScene', zone: 'thien_gioi', icon: '✨', name: 'Thiên Giới', recLevel: 'Cấp 50+', resources: 'Thiên tinh, Cổ văn', teaser: 'Một bóng rồng giữa mây.', unlockText: 'Hạ Boss Ma Long', x: 1102, y: 245, color: 0xfef08a },
 ];
 
 export function isZoneUnlocked(zoneKey) {
@@ -1735,7 +1736,9 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 		hangingSign.className = 'wm-hanging-sign';
 		const updateSign = (m) => {
 			if (!m) return;
-			hangingSign.innerHTML = `<div class="wm-sign-name">${m.icon} ${m.name} · <span>${m.recLevel}</span></div><div class="wm-sign-sub">${m.teaser}</div>`;
+			const meta = REGION_GUIDE_META[m.zone];
+			const resTxt = m.resources || meta?.resources || '';
+			hangingSign.innerHTML = `<div class="wm-sign-name">${m.icon} ${m.name} · <span>${m.recLevel}</span></div><div class="wm-sign-sub">${m.teaser}${resTxt ? ` · 🌿 ${resTxt}` : ''}</div>`;
 		};
 		updateSign(curZoneObj);
 
@@ -1770,6 +1773,35 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 			`🕳 Bí mật: <b>${expStats.secretsDone}/${expStats.secretsTotal}</b> · 🌿 TN: <b>${expStats.resDone}/${expStats.resTotal}</b> · 🧑 NPC: <b>${expStats.npcsDone}/${expStats.npcsTotal}</b>`;
 		sidePane.appendChild(logBox);
 
+		if (curZoneKey === 'truc_lam') {
+			const stInfo = trucLamSecret.getCurrentStepInfo();
+			const qBox = document.createElement('div');
+			qBox.style.cssText = 'margin:0 0 8px;padding:7px 9px;border-radius:8px;background:rgba(6,78,59,0.55);border:1px solid #34d399;font-size:11.5px;line-height:1.45;color:#ecfdf5;';
+			qBox.innerHTML = `<div style="font-weight:700;color:#6ee7b7;">📜 Bí Mật Sau Rừng Trúc (${stInfo.done ? 'Hoàn tất ✓' : `Bước ${stInfo.step}/${stInfo.total}`})</div><div>${stInfo.title}</div><div style="opacity:0.86;font-size:11px;">${stInfo.short}</div>`;
+			sidePane.appendChild(qBox);
+
+			TRUC_LAM_SEVEN_ZONES.forEach((sz, idx) => {
+				const card = document.createElement('div');
+				card.className = 'wm-sub-card visited';
+				card.innerHTML = `<div class="wm-sub-top"><b>${idx + 1}. ${sz.name}</b><span class="wm-sub-badge ${sz.safe ? 'safe' : 'danger'}">${sz.recLevel}</span></div><div class="wm-sub-desc">${sz.activity} — ${sz.desc}</div>`;
+				const tpBtn = document.createElement('button');
+				tpBtn.type = 'button';
+				tpBtn.className = 'wm-tp-btn';
+				tpBtn.textContent = idx === 0 ? '⚡ Dịch chuyển tới khu vực' : '🧭 Chỉ đường / Di chuyển';
+				tpBtn.onclick = () => {
+					closeDomWorldMap();
+					if (scene.player && (idx === 0 || trucLamSecret.isNamelessUnlocked() || sz.id !== 'tl_7_nameless')) {
+						scene.player.setPosition(sz.x, sz.y);
+						scene.cameras?.main?.flash?.(180, 110, 231, 183);
+						scene.__forceSubzoneCheck?.();
+					} else {
+						scene.showNotice?.(`🧭 ${sz.name} (${sz.x}, ${sz.y}) — kích hoạt 3 cột đá cổ để mở cửa!`);
+					}
+				};
+				card.appendChild(tpBtn);
+				sidePane.appendChild(card);
+			});
+		} else {
 		const subList = ZONE_SUBZONES[curZoneKey] || [];
 		subList.forEach((sz, idx) => {
 			const visited = idx === 0 || storyProgress.isSubzoneVisited(sz.id);
@@ -1796,6 +1828,7 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 			card.appendChild(tpBtn);
 			sidePane.appendChild(card);
 		});
+		}
 
 		// SVG đường nối 6 vùng
 		const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');

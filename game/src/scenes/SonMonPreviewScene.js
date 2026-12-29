@@ -39,6 +39,7 @@ import progress from '../progress'
 import storage from '../storage'
 import { playIntroCutscene } from '../ui/cutscenes'
 import { openNpcDialogue, closeNpcDialogue } from '../ui/npcDialogue'
+import trucLamSecret from '../data/trucLamSecret'
 
 const PLAYER_HALF_W = 18
 const PLAYER_HALF_H = 10
@@ -677,6 +678,14 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 	}
 
 	openMasterDialogue() {
+		if (trucLamSecret.getStep() === 0) {
+			trucLamSecret.acceptFromElder()
+			this.refreshQuestHud()
+			return this.openDialogue([
+				{ speaker: 'Sư phụ Huyền Chân', text: 'Gần đây yêu thú xuất hiện bất thường tại Trúc Lâm (Cấp 5–15), vài đệ tử đi hái thuốc đã mất tích.' },
+				{ speaker: 'Sư phụ Huyền Chân', text: 'Ta giao nhiệm vụ chính “Bí Mật Sau Rừng Trúc” (Bước 1/7 xong)! Hãy sang Trúc Lâm điều tra Hang Yêu Thú nhé!' },
+			])
+		}
 		const res = quests.claimReady()
 		if (res.claimed.length) {
 			const names = res.claimed.map((q) => q.title).join(', ')

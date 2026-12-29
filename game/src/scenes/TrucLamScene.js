@@ -39,6 +39,7 @@ import progress from '../progress'
 import quests from '../quests'
 import { storyProgress, playZoneIntroCutscene } from '../ui/cutscenes'
 import { openNpcDialogue } from '../ui/npcDialogue'
+import { preloadTrucLamSecretAssets, attachTrucLamSecretSystem, getTrucLamSecretTarget } from './TrucLamSecretModule'
 
 const WORLD_W = OW_WORLD_W
 const WORLD_H = OW_WORLD_H
@@ -86,6 +87,7 @@ export default class TrucLamScene extends Phaser.Scene {
 			this.load.spritesheet(cfg.key, cfg.path, { frameWidth: cfg.frameWidth, frameHeight: cfg.frameHeight })
 		}
 		preloadHeroSpritesheets(this)
+		preloadTrucLamSecretAssets(this)
 		this.load.atlas('vfx_halo', 'vfx/halo.png', 'vfx/halo.json')
 		this.load.atlas('vfx_magic-circle-cast', 'vfx/magic-circle-cast.png', 'vfx/magic-circle-cast.json')
 	}
@@ -314,8 +316,13 @@ export default class TrucLamScene extends Phaser.Scene {
 		// 9. Mở rộng Trúc Lâm: 15 công trình, 12 NPC bám công trình, sân gạch chữ nhật & hàng cây đóng khung
 		spawnZoneBuildingsAndExpansion(this, 'truc_lam', { colliderMode: 'center' })
 
-		// Chỉ dẫn đường đi kiểu vệt sáng vàng mờ trên mặt đất (tự qua cầu khi khác bờ sông!)
+		// 9b. Hệ thống "Bí Mật Sau Rừng Trúc": 7 tiểu khu, 6 cơ chế, 4 NPC mới, Hang Yêu Thú & Động Phủ Vô Danh
+		attachTrucLamSecretSystem(this)
+
+		// Chỉ dẫn đường đi kiểu vệt sáng vàng mờ trên mặt đất (ưu tiên chuỗi Bí Mật Sau Rừng Trúc!)
 		attachGroundQuestTrail(this, 'truc_lam', () => {
+			const secT = getTrucLamSecretTarget()
+			if (secT) return secT
 			const q = quests.getZoneActiveQuest?.('truc_lam')
 			if (q?.id === 'tl_main_well') return { x: this.wellPos.x, y: this.wellPos.y, label: 'Giếng cổ Làng Trúc' }
 			if (q?.id === 'tl_main_paper') return { x: this.paperPos.x, y: this.paperPos.y, label: 'Thợ giấy Mộc' }

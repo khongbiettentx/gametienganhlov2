@@ -1,5 +1,6 @@
 // Quản lý cốt truyện chuyển sinh & hệ thống nhiệm vụ Sơn Môn (lưu localStorage)
 import progress from './progress'
+import trucLamSecret from './data/trucLamSecret'
 
 const KEY = 'kktv_quests_v1'
 
@@ -453,6 +454,17 @@ const QUEST_DEFS = [
 		coins: 95,
 	},
 	{
+		id: 'tl_secret_bamboo',
+		zone: 'truc_lam',
+		type: 'Chính',
+		category: 'Khám phá',
+		title: 'Bí Mật Sau Rừng Trúc',
+		desc: 'Khám phá 7 tiểu khu, kích hoạt 3 cột đá cổ, mở Động Phủ Vô Danh & hạ Thanh Trúc Xà Vương.',
+		event: 'tl_secret_bamboo_done',
+		xp: 180,
+		coins: 150,
+	},
+	{
 		id: 'tg_puz_stele',
 		zone: 'thien_gioi',
 		type: 'Giải đố',
@@ -482,6 +494,7 @@ function defaultState() {
 			tk_translate_scroll: 'active',
 			tl_exp_cave: 'active',
 			tl_puz_stele: 'active',
+			tl_secret_bamboo: 'active',
 			tk_exp_cave: 'active',
 			ts_exp_cave: 'active',
 			ts_puz_stele: 'active',
@@ -543,6 +556,17 @@ const quests = {
 	},
 
 	getZoneActiveQuest(zoneKey) {
+		if (zoneKey === 'truc_lam' && !trucLamSecret.isCompleted()) {
+			const info = trucLamSecret.getCurrentStepInfo()
+			return {
+				id: 'tl_secret_bamboo',
+				zone: 'truc_lam',
+				type: 'Chính',
+				status: 'active',
+				title: `Bí Mật Sau Rừng Trúc (Bước ${info.step}/${info.total})`,
+				desc: `${info.title} — ${info.short}`,
+			}
+		}
 		const list = this.getAll().filter((q) => q.zone === zoneKey && q.status !== 'claimed' && q.status !== 'locked')
 		return list.find((q) => q.status === 'ready') || list.find((q) => q.status === 'active') || list[0] || null
 	},

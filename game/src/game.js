@@ -21,6 +21,7 @@ import quests from './quests'
 import skillTree from './skillTree'
 import equipment from './equipment'
 import pets from './pets'
+import trucLamSecret from './data/trucLamSecret'
 import { allWords } from './library'
 import { best } from './modes'
 import { ACADEMY_BANK } from './academy'
@@ -1337,6 +1338,14 @@ export default class Game {
 			this.lastResultLoot = loot
 			if (this.level === 'boss_trial') quests.recordEvent('boss_trial_win')
 			if (isBoss && this.currentZone) quests.recordEvent(`boss_${this.currentZone}_win`)
+			if (this.currentZone === 'truc_lam') {
+				if (this.soloMonster?.id === 'boss_thanh_truc_xa_vuong') {
+					trucLamSecret.markSerpentDefeated()
+					quests.recordEvent('tl_serpent_boss_win')
+				} else if (this.level === 'solo_monster') {
+					trucLamSecret.markBeastInvestigated()
+				}
+			}
 			const activePet = pets.getActivePetDef()
 			if (activePet?.postBattleHealPct > 0) {
 				const bonusCoins = 8

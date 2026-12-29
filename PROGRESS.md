@@ -1,9 +1,9 @@
 # Tiến độ Phát triển Game: Kiếm Khách Chuyển Sinh – Bí Mật Cổ Ngữ
 
-- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K (`a6ff1e4`, `d45b801`), Polish World (`aa7eeb1`), UI Overhaul 5 màn hình (`ff3b515`), Cleanup (`963ca1d`), Nâng cấp 6/6 vùng (`aaa27b8`..`2625696`), Grand Architecture (`06665e3`), 4 Quy luật Bố cục Khế Linh Đạo (`3a23975`), Sửa 6 lỗi hiển thị & va chạm (`a93ee02`), 7 nâng cấp gameplay & thế giới sống (`5fe3ea3`), Sửa màn hình đen `Khiêu Chiến` & cụm làng/phố (`523bfee`), Đồ họa indie atmospheric & 4 nhà Flow mới (`0cd7393`), Trọn bộ 10 hệ thống thế giới mở (`ce5793f`), Phủ kín 10 hệ thống thế giới mở cho 6/6 vùng (`1f49d0f`), **Bổ sung 20 PNG asset mới (8 nhà, 4 NPC, 4 quái HD + 4 dải đi tuần `quai_v2`), phủ rừng/vách núi kín hành lang (`ChunkManager.js`) & mở rộng 2 cụm Làng/Trạm phía Đông cho cả 6/6 vùng**
+- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K (`a6ff1e4`, `d45b801`), Polish World (`aa7eeb1`), UI Overhaul 5 màn hình (`ff3b515`), Cleanup (`963ca1d`), Nâng cấp 6/6 vùng (`aaa27b8`..`2625696`), Grand Architecture (`06665e3`), 4 Quy luật Bố cục Khế Linh Đạo (`3a23975`), Sửa 6 lỗi hiển thị & va chạm (`a93ee02`), 7 nâng cấp gameplay & thế giới sống (`5fe3ea3`), Sửa màn hình đen `Khiêu Chiến` & cụm làng/phố (`523bfee`), Đồ họa indie atmospheric & 4 nhà Flow mới (`0cd7393`), Trọn bộ 10 hệ thống thế giới mở (`ce5793f`), Phủ kín 10 hệ thống thế giới mở cho 6/6 vùng (`1f49d0f`), 20 PNG mở rộng & lấp kín 2 cụm Đông cho 6/6 vùng (`79ee21d`), **Nâng cấp trọn vẹn Trúc Lâm (Cấp 5–15) — `Bí Mật Sau Rừng Trúc` (27 PNG mới, 7 tiểu khu, 6 cơ chế, 4 NPC, 3 quái + Boss `Thanh Trúc Xà Vương`, chuỗi 7 bước, kỹ năng `Thanh Trúc Tâm Pháp`, đồng bộ cấp & tài nguyên 6 vùng)**
 - `DANG_LAM_DO:` Không
-- `BUOC_TIEP_THEO:` Chơi thử trực tiếp cả 6 vùng trên `http://localhost:8000/` (xem cụm Làng/Trạm Đông Bắc & Đông Nam mới, rừng kín hành lang, 4 NPC dân làng mới & 4 quái mới trên map + trong trận HD)
-- `ASSET_MOI:` **20 PNG sạch** từ 4 sheet `2×2` Nano Banana (`image-generator`, **0 tín dụng Flow/Veo3**): 8 nhà (`vil_mv_forge_stall`, `vil_mv_basalt_house`, `vil_tg_jade_tea`, `vil_tg_crane_pav`, `vil_sm_inn`, `vil_tl_watermill`, `vil_tk_scroll_shop`, `vil_ts_hotspring_hut`), 4 NPC (`vil_npc_peddler_s`, `vil_npc_scholar_s`, `vil_npc_soup_vendor_s`, `vil_npc_peach_maiden_s`), 4 quái HD (`ink_slime`, `snow_yeti`, `lava_hound`, `cloud_kirin`) & 4 dải đi tuần (`quai_v2/<zone>/02/di_chuyen.png`) — **`TOTAL_BAD=0`, `alpha=[0,255], mag=0, half=0`**
+- `BUOC_TIEP_THEO:` Chơi thử trọn mạch `Bí Mật Sau Rừng Trúc` từ Sư phụ Huyền Chân (Sơn Môn) → Trúc Lâm (`[M]` xem 7 tiểu khu & Bước X/7, chặt `Gỗ linh`, sửa cầu hỏng, bật 3 cột đá, ghép `WIND → WOOD → SPIRIT`, hạ `Thanh Trúc Xà Vương`, nhận `Ma Ngữ` & kỹ năng `Thanh Trúc Tâm Pháp` `[K]`)
+- `ASSET_MOI:` **27 PNG mới** cho Trúc Lâm (`slice_truclam_secret.py`, **0 tín dụng Flow/Veo3**): 12 đạo cụ/công trình (`tl_sec_*`), 4 NPC + 4 anim (`Lâm Dược Sư`, `Đệ tử Lạc Sơn`, `Người Gác Miếu`, `Thợ Săn Vương`), 3 quái + 3 dải đi tuần (`Sói Trúc`, `Nhện Độc`, `Mộc Linh`) & Boss `Thanh Trúc Xà Vương` — **`TOTAL_BAD=0`, `mag=0`, `half=0`**
 - `TON_DONG:` Xem `CAN_VE.md` (`walk_N` của `thon_truong`/`tieu_thuong`, video Flow `24 tín dụng/clip`) và `BUGS.md` (6/6 đã sửa)
 
 > File ghi chú tiến độ chính thức của dự án (`Phaser 3 + Vite + Howler`). Mỗi khi hoàn thành tính năng hoặc giai đoạn mới, cập nhật thêm vào đây.
@@ -377,5 +377,21 @@
    - `ChunkManager.js`: thêm `distOutsideEstate`, tạo vành đai vách núi tự nhiên ngoài `estateBounds + 240px`, bỏ giới hạn cứng `nearCourtyard <= 280px`, tăng mật độ cây/bụi (`20..26`/chunk) và cụm cỏ hoa (`26`/chunk).
    - `subzones.js`: bổ sung 2 sân lát đá Đông-Bắc & Đông-Nam + nhánh đường trục nối vào cho cả **6/6 vùng**.
    - `CourtyardLayout.js`: nâng cấp cụm Tây của `ma_vuc`/`thien_gioi` bằng 4 nhà mới và thêm **2 cụm Làng/Trạm phía Đông** (nhà, đèn lồng, lửa trại, 4 NPC mới + thoại tiếng Anh) cho **tất cả 6/6 vùng**, giữ nguyên `WORLD_EXPANSION` và `SAFE_ZONE_RADIUS >= 420px`.
+
+---
+
+## 18. Nâng Cấp Trọn Vẹn Khu Vực Trúc Lâm (Cấp 5–15) — `Bí Mật Sau Rừng Trúc`
+1. **Bộ 27 PNG pixel-art mới (`game/scripts/slice_truclam_secret.py`, Nano Banana `0 tín dụng Flow`, `TOTAL_BAD=0`, `mag=0`, `half=0`):**
+   - **12 công trình/đạo cụ** (`assets/maps/truclam_secret/`): `tl_sec_cave_nameless`, `tl_sec_cave_beast`, `tl_sec_bridge_broken`, `tl_sec_bridge_fixed`, `tl_sec_bush_secret`, `tl_sec_pillar_off`, `tl_sec_pillar_on`, `tl_sec_spirit_tree`, `tl_sec_waterfall_stele`, `tl_sec_glow_bamboo`, `tl_sec_rune_altar`, `tl_sec_ma_ngu_shard`.
+   - **4 NPC mới + 4 dải anim 4 khung** (`assets/npc/` & `assets/npc/anim/`): `Lâm Dược Sư`, `Đệ tử Lạc Sơn`, `Người Gác Miếu`, `Thợ Săn Vương` (`scale = NPC_MAP_SCALE` ngang `Kiếm Khách`).
+   - **3 quái mới + 3 dải đi tuần + Boss** (`assets/monsters/` & `quai_v2/truc_lam/{02,05,08}/di_chuyen.png`): `Sói Trúc`, `Nhện Độc`, `Mộc Linh`, và Boss **`Thanh Trúc Xà Vương`** (`BOSS_THANH_TRUC_XA_VUONG`).
+2. **7 tiểu khu & 6 cơ chế khám phá (`trucLamSecret.js`, `TrucLamSecretModule.js`, `TrucLamScene.js`):**
+   - Hiển thị rõ đủ **7 tiểu khu** tại hiện trường & trên `[M]`: `Rừng Trúc Ngoại Vi`, `Suối Thanh Tuyền`, `Bãi Đá Linh`, `Miếu Cổ`, `Rừng Trúc Sâu`, `Hang Yêu Thú`, `Động Phủ Vô Danh`.
+   - Đủ 6 cơ chế (lưu bền `kktv_truclam_secret_v1`): **5 khóm trúc phát sáng đêm/sương**, **4 cây Gỗ linh chặt `[E]`**, **bụi trúc che lối ẩn**, **cầu gỗ hỏng nộp `2 Gỗ Linh` để sửa**, **bia đá cổ sau thác**, **3 cột đá cổ (`WIND` · `WOOD` · `SPIRIT`)** + modal ghép đúng thứ tự **`WIND → WOOD → SPIRIT`** mở `Động Phủ Vô Danh`.
+3. **Chuỗi nhiệm vụ chính 7 bước, phần thưởng & kỹ năng mới (`SonMonPreviewScene.js`, `quests.js`, `game.js`, `equipment.js`, `skillTree.js`, `progressionScreens.js`):**
+   - Nhận từ Sư phụ Huyền Chân (Bước 1) → Điều tra Hang Yêu Thú (Bước 2) → Dấu vết đệ tử mất tích (Bước 3) → Kích hoạt 3 cột đá cổ (Bước 4) → Mở `Động Phủ Vô Danh` (Bước 5) → Hạ **`Thanh Trúc Xà Vương`** (Bước 6) → Phát hiện dấu vết **Ma Ngữ** dẫn sang **`Tàng Kinh Các`** (Bước 7).
+   - Phần thưởng: `+5 Trúc Linh`, `+3 Gỗ Linh`, `Thanh Trúc Kiếm`, `Mảnh Cổ Ngữ Đầu Tiên`, mở khóa kỹ năng mới **`Thanh Trúc Tâm Pháp`** (`tl_bamboo_secret`) trong Cây Kỹ Năng `[K]` + `+1` điểm kỹ năng.
+4. **Đồng bộ cấp đề xuất & tài nguyên 6 vùng (`MapNavigation.js`, `bagAndBestiary.js` — giữ nguyên tên vùng 3 là `Tàng Kinh Các`):**
+   - `Sơn Môn` (1–5), `Trúc Lâm` (5–15 · `Linh thảo, Gỗ linh`), `Tàng Kinh Các` (15–25 · `Thủy tinh, Ngọc nguyệt / Cổ thư`), `Tuyết Sơn` (25–35 · `Hàn thiết, Băng tinh`), `Ma Vực` (35–50 · `Ma tinh, Hồn thạch`), `Thiên Giới` (50+ · `Thiên tinh, Cổ văn`).
 
 

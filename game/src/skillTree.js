@@ -1,10 +1,25 @@
 // Cây kỹ năng riêng 100% cho từng nhân vật (giữ nguyên node ID & khóa kktv_skills_v1 cũ)
 const KEY = 'kktv_skills_v1'
 
+const QUEST_SKILL_BAMBOO = {
+	id: 'tl_bamboo_secret',
+	name: 'Thanh Trúc Tâm Pháp',
+	row: 1,
+	col: 1,
+	maxLv: 2,
+	require: ['root'],
+	questUnlock: 'tl_secret_done',
+	icon: 'assets/items/flow_icon_herb_bamboo.png',
+	desc: '+10 Công, +25 HP & +4% Chí mạng/cấp (Mở từ Bí Mật Sau Rừng Trúc)',
+	lore: 'Tâm pháp ẩn trong Động Phủ Vô Danh sau Rừng Trúc.',
+	bonus: (lv) => ({ atk: lv * 10, hp: lv * 25, crit: lv * 4 }),
+}
+
 export const HERO_SKILL_TREES = {
 	hero_1: [
 		{ id: 'root', name: 'Kiếm Pháp Nhập Môn', row: 0, col: 1, maxLv: 3, require: [], icon: 'assets/items/flow_icon_sword_steel.png', desc: '+4% Công mỗi cấp', lore: 'Khởi thức căn bản của Sơn Môn kiếm đạo, lấy tĩnh chế động.', bonus: (lv) => ({ atkPct: lv * 0.04 }) },
 		{ id: 'left_mid', name: 'Kiếm Khí', row: 1, col: 0, maxLv: 3, require: ['root'], icon: 'assets/items/flow_icon_sword_bamboo.png', desc: '+6 Công & +2% Chí mạng/cấp', lore: 'Ngưng tụ linh khí nơi lưỡi kiếm thành tia sắc lạnh.', bonus: (lv) => ({ atk: lv * 6, crit: lv * 2 }) },
+		QUEST_SKILL_BAMBOO,
 		{ id: 'right_mid', name: 'Linh Giáp Hộ Thể', row: 1, col: 2, maxLv: 3, require: ['root'], icon: 'assets/items/flow_icon_armor_bamboo.png', desc: '+22 HP & +3 Thủ/cấp', lore: 'Kiếm ý xoay tròn hộ thân, hóa giải sát thương địch.', bonus: (lv) => ({ hp: lv * 22, def: lv * 3 }) },
 		{ id: 'left_low', name: 'Song Kiếm Hợp Bích', row: 2, col: 0, maxLv: 3, require: ['left_mid'], icon: 'assets/items/flow_icon_sword_frost.png', desc: '+6 Tốc độ & +4% Công/cấp', lore: 'Hai đường kiếm giao thoa chớp nhoáng khó phòng bị.', bonus: (lv) => ({ spd: lv * 6, atkPct: lv * 0.04 }) },
 		{ id: 'mid_low', name: 'Vạn Kiếm Quy Tông', row: 2, col: 1, maxLv: 2, require: ['left_mid', 'right_mid'], icon: 'assets/items/flow_icon_scroll_bamboo.png', desc: '+1 Linh Khí khởi đầu/cấp', lore: 'Mười ngàn hư ảnh kiếm hội tụ trong một hơi thở.', bonus: (lv) => ({ startSpirit: lv }) },
@@ -46,12 +61,13 @@ export const HERO_SKILL_TREES = {
 
 export const SKILL_NODE_DEFS = HERO_SKILL_TREES.hero_1
 
-let state = { points: 2, nodes: {} }
+let state = { points: 2, nodes: {}, unlockedQuestSkills: {} }
 try {
 	const raw = JSON.parse(localStorage.getItem(KEY) || '{}')
 	state = {
 		points: typeof raw.points === 'number' ? raw.points : 2,
 		nodes: raw.nodes && typeof raw.nodes === 'object' ? raw.nodes : {},
+		unlockedQuestSkills: raw.unlockedQuestSkills && typeof raw.unlockedQuestSkills === 'object' ? raw.unlockedQuestSkills : {},
 	}
 } catch {}
 
@@ -68,6 +84,23 @@ export default {
 		save()
 		return state.points
 	},
+	isQuestSkillUnlocked(key) {
+		return Boolean(state.unlockedQuestSkills?.[key])
+	},
+	unlockQuestSkill(key, grantHeroId = 'hero_1', nodeId = 'tl_bamboo_secret') {
+		state.unlockedQuestSkills = state.unlockedQuestSkills || {}
+		const firstTime = !state.unlockedQuestSkills[key]
+		state.unlockedQuestSkills[key] = true
+		if (firstTime) {
+			state.points += 1
+			if (grantHeroId && nodeId) {
+				state.nodes[grantHeroId] = state.nodes[grantHeroId] || {}
+				if (!state.nodes[grantHeroId][nodeId]) state.nodes[grantHeroId][nodeId] = 1
+			}
+		}
+		save()
+		return firstTime
+	},
 	getDefs: (heroId = 'hero_1') => HERO_SKILL_TREES[heroId] || HERO_SKILL_TREES.hero_1,
 	getNodeLevel(heroId, nodeId) {
 		return state.nodes?.[heroId]?.[nodeId] || 0
@@ -75,6 +108,7 @@ export default {
 	canUpgrade(heroId, nodeId) {
 		const def = this.getDefs(heroId).find((d) => d.id === nodeId)
 		if (!def || state.points <= 0) return false
+		if (def.questUnlock && !this.isQuestSkillUnlocked(def.questUnlock)) return false
 		const cur = this.getNodeLevel(heroId, nodeId)
 		if (cur >= def.maxLv) return false
 		if (def.require.length > 0 && !def.require.some((req) => this.getNodeLevel(heroId, req) > 0)) return false
