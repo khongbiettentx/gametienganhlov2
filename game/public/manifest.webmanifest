@@ -1,0 +1,16 @@
+{
+	"name": "Kiếm Khách Chuyển Sinh – Bí Mật Cổ Ngữ",
+	"short_name": "Kiếm Khách Cổ Ngữ",
+	"description": "Game RPG Tu Tiên kết hợp học Tiếng Anh 4 kỹ năng qua 7 thế giới cổ ngữ.",
+	"lang": "vi",
+	"start_url": "./",
+	"scope": "./",
+	"display": "standalone",
+	"orientation": "landscape",
+	"background_color": "#0d1320",
+	"theme_color": "#c9a24b",
+	"icons": [
+		{ "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+		{ "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+	]
+}

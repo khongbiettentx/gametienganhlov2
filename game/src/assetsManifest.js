@@ -1,13 +1,13 @@
 // Thông số chuẩn hóa asset mẫu (Giai đoạn 2) — dùng chung cho các Scene khám phá
 export const SAMPLE_ASSETS = {
 	scenicV3: {
-		lang_khoi_dau: { key: 'scenic_v3_lkd', path: 'assets/maps/scenic_v3/map_lang_khoi_dau.png', walkmask: 'assets/maps/scenic_v3/walkmask_lang_khoi_dau.json', worldW: 5800, worldH: 864 },
-		son_mon: { key: 'scenic_v3_sm', path: 'assets/maps/scenic_v3/map_son_mon.png', walkmask: 'assets/maps/scenic_v3/walkmask_son_mon.json', worldW: 5800, worldH: 864 },
-		truc_lam: { key: 'scenic_v3_tl', path: 'assets/maps/scenic_v3/map_truc_lam.png', walkmask: 'assets/maps/scenic_v3/walkmask_truc_lam.json', worldW: 5800, worldH: 864 },
-		ho_nguyet: { key: 'scenic_v3_hn', path: 'assets/maps/scenic_v3/map_ho_nguyet.png', walkmask: 'assets/maps/scenic_v3/walkmask_ho_nguyet.json', worldW: 5800, worldH: 864 },
-		tuyet_son: { key: 'scenic_v3_ts', path: 'assets/maps/scenic_v3/map_tuyet_son.png', walkmask: 'assets/maps/scenic_v3/walkmask_tuyet_son.json', worldW: 5800, worldH: 864 },
-		ma_vuc: { key: 'scenic_v3_mv', path: 'assets/maps/scenic_v3/map_ma_vuc.png', walkmask: 'assets/maps/scenic_v3/walkmask_ma_vuc.json', worldW: 5800, worldH: 864 },
-		thien_gioi: { key: 'scenic_v3_tg', path: 'assets/maps/scenic_v3/map_thien_gioi.png', walkmask: 'assets/maps/scenic_v3/walkmask_thien_gioi.json', worldW: 5800, worldH: 864 },
+		lang_khoi_dau: { key: 'scenic_v3_lkd', path: 'assets/maps/scenic_v3/map_lang_khoi_dau.webp', walkmask: 'assets/maps/scenic_v3/walkmask_lang_khoi_dau.json', worldW: 5800, worldH: 864 },
+		son_mon: { key: 'scenic_v3_sm', path: 'assets/maps/scenic_v3/map_son_mon.webp', walkmask: 'assets/maps/scenic_v3/walkmask_son_mon.json', worldW: 5800, worldH: 864 },
+		truc_lam: { key: 'scenic_v3_tl', path: 'assets/maps/scenic_v3/map_truc_lam.webp', walkmask: 'assets/maps/scenic_v3/walkmask_truc_lam.json', worldW: 5800, worldH: 864 },
+		ho_nguyet: { key: 'scenic_v3_hn', path: 'assets/maps/scenic_v3/map_ho_nguyet.webp', walkmask: 'assets/maps/scenic_v3/walkmask_ho_nguyet.json', worldW: 5800, worldH: 864 },
+		tuyet_son: { key: 'scenic_v3_ts', path: 'assets/maps/scenic_v3/map_tuyet_son.webp', walkmask: 'assets/maps/scenic_v3/walkmask_tuyet_son.json', worldW: 5800, worldH: 864 },
+		ma_vuc: { key: 'scenic_v3_mv', path: 'assets/maps/scenic_v3/map_ma_vuc.webp', walkmask: 'assets/maps/scenic_v3/walkmask_ma_vuc.json', worldW: 5800, worldH: 864 },
+		thien_gioi: { key: 'scenic_v3_tg', path: 'assets/maps/scenic_v3/map_thien_gioi.webp', walkmask: 'assets/maps/scenic_v3/walkmask_thien_gioi.json', worldW: 5800, worldH: 864 },
 	},
 	v3Npc: {
 		martial: 'assets/v3/npc/v3_npc_martial.png',
@@ -107,12 +107,12 @@ export const SAMPLE_ASSETS = {
 		fish_school: { key: 'vfx_w_fish_school', png: 'vfx/world/vfx_world_fish_school.png', json: 'vfx/world/vfx_world_fish_school.json', fps: 14 },
 	},
 	backgrounds: {
-		son_mon_bg: 'assets/maps/backgrounds/son_mon_bg.png',
-		truc_lam_bg: 'assets/maps/backgrounds/truc_lam_bg.png',
-		tang_kinh_cac_bg: 'assets/maps/backgrounds/tang_kinh_cac_bg.png',
-		tuyet_son_bg: 'assets/maps/backgrounds/tuyet_son_bg.png',
-		ma_vuc_bg: 'assets/maps/backgrounds/ma_vuc_bg.png',
-		thien_gioi_bg: 'assets/maps/backgrounds/thien_gioi_bg.png',
+		son_mon_bg: 'assets/maps/backgrounds/son_mon_bg.webp',
+		truc_lam_bg: 'assets/maps/backgrounds/truc_lam_bg.webp',
+		tang_kinh_cac_bg: 'assets/maps/backgrounds/tang_kinh_cac_bg.webp',
+		tuyet_son_bg: 'assets/maps/backgrounds/tuyet_son_bg.webp',
+		ma_vuc_bg: 'assets/maps/backgrounds/ma_vuc_bg.webp',
+		thien_gioi_bg: 'assets/maps/backgrounds/thien_gioi_bg.webp',
 	},
 	obstacles: {
 		son_mon_gate: 'assets/maps/areas/son_mon_gate.png',
@@ -256,14 +256,14 @@ export const SAMPLE_ASSETS = {
 		pet_crane: { key: 'pet_crane_walk', path: 'assets/pets/pet_crane_walk.png', frameWidth: 48, frameHeight: 48 },
 	},
 	stageHd: {
-		lang_khoi_dau: 'assets/maps/arenas/lkd_stage_hd.png',
-		son_mon: 'assets/maps/arenas/sm_stage_hd.png',
-		truc_lam: 'assets/maps/arenas/tl_stage_hd.png',
-		ho_nguyet: 'assets/maps/arenas/hn_stage_hd.png',
-		tang_kinh_cac: 'assets/maps/arenas/tk_stage_hd.png',
-		tuyet_son: 'assets/maps/arenas/ts_stage_hd.png',
-		ma_vuc: 'assets/maps/arenas/mv_stage_hd.png',
-		thien_gioi: 'assets/maps/arenas/tg_stage_hd.png',
+		lang_khoi_dau: 'assets/maps/arenas/lkd_stage_hd.webp',
+		son_mon: 'assets/maps/arenas/sm_stage_hd.webp',
+		truc_lam: 'assets/maps/arenas/tl_stage_hd.webp',
+		ho_nguyet: 'assets/maps/arenas/hn_stage_hd.webp',
+		tang_kinh_cac: 'assets/maps/arenas/tk_stage_hd.webp',
+		tuyet_son: 'assets/maps/arenas/ts_stage_hd.webp',
+		ma_vuc: 'assets/maps/arenas/mv_stage_hd.webp',
+		thien_gioi: 'assets/maps/arenas/tg_stage_hd.webp',
 	},
 	monsters: {
 		bamboo_snake: 'assets/monsters/bamboo_snake.png',
@@ -304,12 +304,12 @@ export const SAMPLE_ASSETS = {
 		khoang_thach: 'assets/items/khoang_thach.png',
 	},
 	ui: {
-		world_map_scroll: 'assets/ui/world_map_scroll.png',
+		world_map_scroll: 'assets/ui/world_map_scroll.webp',
 		// Đợt 4 — 4 CG Intro/Ending Anime HD (Google Flow Nano Banana 3)
-		cg_intro_study: 'assets/ui/cg_intro_study.png',
-		cg_intro_beam: 'assets/ui/cg_intro_beam.png',
-		cg_intro_votu: 'assets/ui/cg_intro_votu.png',
-		cg_ending_sotroi: 'assets/ui/cg_ending_sotroi.png',
+		cg_intro_study: 'assets/ui/cg_intro_study.webp',
+		cg_intro_beam: 'assets/ui/cg_intro_beam.webp',
+		cg_intro_votu: 'assets/ui/cg_intro_votu.webp',
+		cg_ending_sotroi: 'assets/ui/cg_ending_sotroi.webp',
 	},
 	battleSheets: {
 		kiem_khach: {
@@ -600,11 +600,11 @@ export const SAMPLE_ASSETS = {
 		},
 	},
 	arenas: {
-		truc_lam: 'assets/maps/arenas/arena_truc_lam.png',
-		tang_kinh_cac: 'assets/maps/arenas/arena_tang_kinh_cac.png',
-		tuyet_son: 'assets/maps/arenas/arena_tuyet_son.png',
-		ma_vuc: 'assets/maps/arenas/arena_ma_vuc.png',
-		thien_gioi: 'assets/maps/arenas/arena_thien_gioi.png',
+		truc_lam: 'assets/maps/arenas/arena_truc_lam.webp',
+		tang_kinh_cac: 'assets/maps/arenas/arena_tang_kinh_cac.webp',
+		tuyet_son: 'assets/maps/arenas/arena_tuyet_son.webp',
+		ma_vuc: 'assets/maps/arenas/arena_ma_vuc.webp',
+		thien_gioi: 'assets/maps/arenas/arena_thien_gioi.webp',
 	},
 	quaiV2: {
 		manifest: 'assets/monsters/quai_v2/hoat_anh.json',

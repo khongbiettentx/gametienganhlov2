@@ -570,7 +570,7 @@ export function renderBestiaryModal(root, onChallenge = null, opts = {}) {
 		// Cột phải: Sprite lớn đứng trên nền địa hình thật + biểu tượng khắc hệ
 		rightCol.replaceChildren()
 		const stage = h('div', 'cx-stage')
-		stage.style.backgroundImage = `linear-gradient(180deg, rgba(16,19,30,0.22), rgba(16,19,30,0.72)), url("assets/maps/backgrounds/${m.zone}_bg.png")`
+		stage.style.backgroundImage = `linear-gradient(180deg, rgba(16,19,30,0.22), rgba(16,19,30,0.72)), url("assets/maps/backgrounds/${m.zone}_bg.webp")`
 		const ground = h('div', 'cx-stage-ground')
 		const sp = document.createElement('img')
 		sp.src = m.hdSprite || m.sprite
@@ -726,7 +726,7 @@ export function renderBestiaryModal(root, onChallenge = null, opts = {}) {
 		// Cột phải: Thẻ Cổ Ngữ trên nền Tàng Kinh Các
 		rightCol.replaceChildren()
 		const stage = h('div', 'cx-stage cx-vocab-stage')
-		stage.style.backgroundImage = 'linear-gradient(180deg, rgba(16,19,30,0.45), rgba(16,19,30,0.88)), url("assets/maps/backgrounds/tang_kinh_cac_bg.png")'
+		stage.style.backgroundImage = 'linear-gradient(180deg, rgba(16,19,30,0.45), rgba(16,19,30,0.88)), url("assets/maps/backgrounds/tang_kinh_cac_bg.webp")'
 		stage.append(
 			h('div', 'cx-vglyph', cur ? cur.en : 'Cổ Ngữ'),
 			h('div', 'cx-vglyph-sub', cur ? cur.vi : `${all.length} từ đang lưu giữ`),

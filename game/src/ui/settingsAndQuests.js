@@ -185,7 +185,13 @@ export function buildSettingsScreen(root, onBackHome, onAudioSync) {
 	})
 	onboardRow.append(onboardBtn)
 
-	secDisp.append(fsRow, speedRow, hintRow, shakeRow, touchRow, onboardRow)
+	const shortcutRow = h('div', 'set-row')
+	shortcutRow.append(h('span', 'set-lbl', 'Bảng tra cứu phím tắt nhanh:'))
+	const shortcutBtn = h('button', 'set-toggle', '⌨ Xem Bảng Phím Tắt [H]')
+	shortcutBtn.addEventListener('click', () => renderShortcutsModal(root))
+	shortcutRow.append(shortcutBtn)
+
+	secDisp.append(fsRow, speedRow, hintRow, shakeRow, touchRow, onboardRow, shortcutRow)
 
 	// 3. Dữ liệu
 	const secData = h('div', 'set-sec')
@@ -259,6 +265,62 @@ export function buildSettingsScreen(root, onBackHome, onAudioSync) {
 	wrap.append(card)
 	root.append(wrap)
 	return wrap
+}
+
+export function renderShortcutsModal(root, opts = {}) {
+	const existing = root.querySelector('.bagmodal')
+	if (existing) existing.remove()
+	const modal = h('div', 'bagmodal')
+	modal.addEventListener('pointerdown', (e) => e.stopPropagation())
+	const head = h('div', 'baghead')
+	head.append(h('h3', null, '⌨️ BẢNG PHÍM TẮT [H]'))
+	const closeModal = () => {
+		if (!modal.isConnected) return
+		modal.remove()
+		popModal('shortcuts')
+		opts.onClose?.()
+	}
+	const close = h('button', 'back-sm', '✕ Đóng [Esc]')
+	close.addEventListener('click', (e) => { e.stopPropagation(); closeModal() })
+	pushModal('shortcuts', closeModal, () => modal.isConnected)
+	head.append(close)
+
+	const grid = h('div', 'shortcut-grid')
+	const makeCol = (title, rows) => {
+		const col = h('div', 'shortcut-col')
+		col.append(h('div', 'shortcut-col-title', title))
+		rows.forEach(([k, desc]) => {
+			const r = h('div', 'shortcut-row')
+			r.append(h('span', 'shortcut-key', k), h('span', null, desc))
+			col.append(r)
+		})
+		return col
+	}
+	grid.append(
+		makeCol('🗺 Bản đồ & Khám phá', [
+			['WASD / ↑↓←→', 'Di chuyển nhân vật'],
+			['Shift', 'Chạy nhanh'],
+			['F', 'Bật / tắt Ngự Kiếm bay'],
+			['E / Space', 'Tương tác NPC, cổng, rương'],
+			['M', 'Bản đồ 7 Thế Giới'],
+			['I', 'Hành trang & Đội hình'],
+			['K', 'Cây Kỹ Năng'],
+			['C', 'Lò Rèn & Đài Đan'],
+			['H', 'Mở bảng phím tắt này'],
+			['F2 / F3', 'Chỉnh Walkmask / FPS HUD'],
+		]),
+		makeCol('⚔️ Chiến đấu & Học tập', [
+			['A / B / C / D', 'Chọn đáp án trắc nghiệm'],
+			['1', 'Dùng Đan Hồi Máu'],
+			['2', 'Dùng Bùa Miễn Ngã'],
+			['R', 'Nghe lại câu tiếng Anh'],
+			['Esc', 'Đóng khung hiện tại'],
+			['Click NPC', 'Trò chuyện & mở tính năng'],
+			['Click Cổng', 'Chuyển vùng tức thì'],
+		])
+	)
+	modal.append(head, grid)
+	root.append(modal)
 }
 
 export function renderAchievementsModal(root, onTitleChanged = null, opts = {}) {

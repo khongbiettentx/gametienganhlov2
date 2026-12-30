@@ -222,7 +222,7 @@ export const UI_CSS = `
 .bagname{font-weight:700;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bagmeta{color:#cbd5e1;font-size:11px}
 /* Màn hình chính 2K (Đêm trăng vách đá) & Trang Cài Đặt riêng */
-#mainmenu{position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,12,24,.72) 0%,rgba(8,12,24,.18) 55%,rgba(8,12,24,.35) 100%),url('assets/ui/main_menu_moon_bg.png') center/cover no-repeat;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;padding:42px 58px 28px;pointer-events:auto;z-index:25}
+#mainmenu{position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,12,24,.72) 0%,rgba(8,12,24,.18) 55%,rgba(8,12,24,.35) 100%),url('assets/ui/main_menu_moon_bg.webp') center/cover no-repeat;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;padding:42px 58px 28px;pointer-events:auto;z-index:25}
 #mm-plaque{max-width:600px;display:flex;flex-direction:column;align-items:flex-start;text-align:left;filter:drop-shadow(0 6px 18px rgba(0,0,0,.85))}
 #mm-title{font-family:'Srisakdi','Charm','Noto Serif',Georgia,serif;font-size:44px;font-weight:800;letter-spacing:.8px;background:linear-gradient(180deg,#fffbe6 0%,#ffd34a 52%,#d97706 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 3px 6px rgba(0,0,0,.95));line-height:1.12}
 #mm-sub{font-family:'Charm','Noto Serif',Georgia,serif;font-size:24px;font-weight:700;color:#fef3c7;text-shadow:0 2px 8px #000,0 0 14px rgba(251,191,36,.7);margin-top:4px}
@@ -232,7 +232,7 @@ export const UI_CSS = `
 .mmbtn.primary{background:linear-gradient(180deg,#992622 0%,#5e1310 60%,#7c1a16 100%);border-color:#ffd954}
 #mm-ver{font-size:12px;color:#e2e8f0;background:rgba(10,15,26,.78);padding:4px 14px;border-radius:12px;border:1px solid rgba(251,191,36,.4)}
 /* Trang Cài Đặt riêng (Settings) */
-#settings{pointer-events:auto;background:radial-gradient(circle at 50% 35%,rgba(16,28,54,.82),rgba(5,9,18,.94)),url('assets/ui/main_menu_moon_bg.png') center/cover no-repeat;z-index:35;display:flex;align-items:center;justify-content:center}
+#settings{pointer-events:auto;background:radial-gradient(circle at 50% 35%,rgba(16,28,54,.82),rgba(5,9,18,.94)),url('assets/ui/main_menu_moon_bg.webp') center/cover no-repeat;z-index:35;display:flex;align-items:center;justify-content:center}
 .settings-card{position:relative;width:680px;padding:22px 28px;background:linear-gradient(180deg,rgba(12,20,38,.96),rgba(7,12,24,.97));border:2px solid #e6be5c;border-radius:14px;box-shadow:0 18px 54px rgba(0,0,0,.85);display:flex;flex-direction:column;gap:14px}
 .settings-head{display:flex;flex-direction:column;gap:2px;border-bottom:1px solid rgba(230,190,92,.35);padding-bottom:10px}
 .settings-head h2{margin:0;font-family:'Noto Serif',Georgia,serif;font-size:24px;color:#ffd954}
@@ -260,7 +260,7 @@ export const UI_CSS = `
 .quest-top{display:flex;justify-content:space-between;align-items:center;font-weight:700;color:#fef3c7}
 .quest-desc{font-size:13px;color:#cbd5e1}
 .quest-rew{font-size:12px;color:#fbbf24;font-weight:700}
-#menu{background-image:linear-gradient(rgba(6,10,18,.48),rgba(6,10,18,.64)),url('assets/ui/char_select_bg.png')!important;background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important}
+#menu{background-image:linear-gradient(rgba(6,10,18,.48),rgba(6,10,18,.64)),url('assets/ui/char_select_bg.webp')!important;background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important}
 #menu .headrow h1{font-size:24px;white-space:nowrap}
 #menu .back-sm{white-space:nowrap}
 #menu .card{background:rgba(12,18,30,.9)!important;border:2px solid #d97706!important;box-shadow:0 14px 48px rgba(0,0,0,.85)!important}
@@ -668,7 +668,7 @@ h1{margin:0 0 2px;font-family:'Srisakdi','Charm','Noto Serif',Georgia,serif;font
 .wm-rivet{position:absolute;width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff2a6,#C9A24B 60%,#5c3d10);border:1px solid #2b1a07;z-index:6}
 .wm-rivet.tl{top:6px;left:6px}.wm-rivet.tr{top:6px;right:6px}.wm-rivet.bl{bottom:6px;left:6px}.wm-rivet.br{bottom:6px;right:6px}
 .wm-inner{flex:1;min-height:0;display:grid;grid-template-columns:1fr 332px;border-radius:8px;overflow:hidden;border:2px solid #2b1a07;background:#1B1E2B}
-.wm-map-pane{position:relative;background:linear-gradient(180deg,rgba(16,18,28,0.12),rgba(16,18,28,0.22)),url('assets/ui/world_map_scroll.png') center/cover no-repeat;overflow:hidden}
+.wm-map-pane{position:relative;background:linear-gradient(180deg,rgba(16,18,28,0.12),rgba(16,18,28,0.22)),url('assets/ui/world_map_scroll.webp') center/cover no-repeat;overflow:hidden}
 .wm-header{position:absolute;top:12px;left:14px;right:14px;display:flex;align-items:center;justify-content:space-between;z-index:3;pointer-events:none}
 .wm-title-pill{background:rgba(27,30,43,0.94);border:2px solid #C9A24B;border-radius:8px;padding:6px 14px;color:#F3D37A;font-family:'Noto Serif',Georgia,serif;font-size:16px;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,0.55)}
 .wm-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
@@ -811,4 +811,13 @@ h1{margin:0 0 2px;font-family:'Srisakdi','Charm','Noto Serif',Georgia,serif;font
 .touch-acts{position:fixed;right:18px;bottom:106px;display:flex;flex-direction:column;gap:8px;pointer-events:auto}
 .touch-act-btn{min-width:74px;padding:9px 12px;border-radius:999px;border:1.8px solid rgba(243,211,122,0.75);background:rgba(15,23,42,0.72);color:#fef3c7;font:800 13px 'Segoe UI',Arial,sans-serif;cursor:pointer;touch-action:none;box-shadow:0 6px 16px rgba(0,0,0,0.45)}
 .touch-act-btn.active{background:#C9A24B;color:#1B1E2B;border-color:#fff2a6}
+
+/* ---------- 8. ĐỢT 5: BẢNG PHÍM TẮT [H] ---------- */
+.shortcut-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:6px 2px;max-height:62vh;overflow-y:auto}
+@media (max-width:760px){.shortcut-grid{grid-template-columns:1fr}}
+.shortcut-col{padding:12px 14px;border-radius:10px;border:1.5px solid #C9A24B;background:rgba(14,20,34,0.92)}
+.shortcut-col-title{font:700 15px 'Noto Serif',Georgia,serif;color:#F3D37A;margin-bottom:8px;border-bottom:1px solid rgba(201,162,75,0.35);padding-bottom:6px}
+.shortcut-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 0;font-size:13.5px;color:#e2e8f0;border-bottom:1px dashed rgba(148,163,184,0.18)}
+.shortcut-row:last-child{border-bottom:none}
+.shortcut-key{display:inline-block;padding:2px 8px;border-radius:6px;background:#1e293b;border:1.5px solid #C9A24B;color:#fef3c7;font:800 12px Consolas,monospace;white-space:nowrap}
 `

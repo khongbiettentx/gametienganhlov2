@@ -97,7 +97,7 @@ export default class BattleScene extends Phaser.Scene {
 		]) {
 			if (SAMPLE_ASSETS.obstacles[key]) this.load.image(key, SAMPLE_ASSETS.obstacles[key])
 		}
-		this.load.image('battle_meadow_bg', 'assets/maps/arenas/battle_meadow_bg.png')
+		this.load.image('battle_meadow_bg', 'assets/maps/arenas/battle_meadow_bg.webp')
 		// M1: Đã bỏ nạp sớm 80 spritesheet quai_v2 pixel vào BattleScene (trận HD chỉ dùng ảnh HD)
 
 		// Nạp toàn bộ sprite-sheet hiệu ứng từ public/vfx/

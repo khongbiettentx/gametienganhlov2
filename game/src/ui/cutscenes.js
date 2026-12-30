@@ -5,9 +5,30 @@
 const STORY_KEY = 'kktv_story_v1'
 
 export const ZONE_INTRO_SCENES = {
+	lang_khoi_dau: {
+		title: 'Mở Đầu · Làng Khởi Đầu',
+		bg: 'assets/maps/arenas/lkd_stage_hd.webp',
+		video: 'assets/video/zone_lang_khoi_dau.mp4',
+		accent: '#D9A441',
+		lines: [
+			'Bình minh rọi xuống mái tranh, cối xay nước và rặng đào nở rộ.',
+			'Từ ngôi làng yên bình này, hành trình tìm lại Cổ Ngữ bắt đầu!',
+		],
+	},
+	son_mon: {
+		title: 'Chương 0 · Sơn Môn',
+		bg: 'assets/maps/backgrounds/son_mon_bg.webp',
+		video: 'assets/video/zone_son_mon.mp4',
+		accent: '#F3D37A',
+		lines: [
+			'Cổng đá Sơn Môn sừng sững giữa biển mây và tiếng chuông sớm.',
+			'Vượt qua bậc đá cổ để chứng minh bản lĩnh trước Hộ Pháp!',
+		],
+	},
 	truc_lam: {
 		title: 'Chương 1 · Làng Không Tên',
-		bg: 'assets/maps/backgrounds/truc_lam_bg.png',
+		bg: 'assets/maps/backgrounds/truc_lam_bg.webp',
+		video: 'assets/video/zone_truc_lam.mp4',
 		accent: '#4F7D4A',
 		lines: [
 			'Ngôi làng này đã quên tên của chính mình.',
@@ -16,16 +37,18 @@ export const ZONE_INTRO_SCENES = {
 	},
 	tang_kinh_cac: {
 		title: 'Chương 2 · Sách Rỗng',
-		bg: 'assets/maps/backgrounds/tang_kinh_cac_bg.png',
-		accent: '#9E3B32',
+		bg: 'assets/maps/backgrounds/tang_kinh_cac_bg.webp',
+		video: 'assets/video/zone_ho_nguyet.mp4',
+		accent: '#38BDF8',
 		lines: [
-			'Vạn quyển kinh, mỗi đêm trắng thêm một kệ.',
+			'Vạn quyển kinh soi bóng dưới ánh trăng Hồ Nguyệt.',
 			'Tàng Kinh Hộ Pháp chỉ mở lối cho kẻ đọc thông Cổ Ngữ.',
 		],
 	},
 	tuyet_son: {
 		title: 'Chương 3 · Lời Bị Đóng Băng',
-		bg: 'assets/maps/backgrounds/tuyet_son_bg.png',
+		bg: 'assets/maps/backgrounds/tuyet_son_bg.webp',
+		video: 'assets/video/zone_tuyet_son.mp4',
 		accent: '#6FB7D6',
 		lines: [
 			'Ở đây, lời nói ra liền hóa băng.',
@@ -34,7 +57,8 @@ export const ZONE_INTRO_SCENES = {
 	},
 	ma_vuc: {
 		title: 'Chương 4 · Chữ Bị Bẻ Cong',
-		bg: 'assets/maps/backgrounds/ma_vuc_bg.png',
+		bg: 'assets/maps/backgrounds/ma_vuc_bg.webp',
+		video: 'assets/video/zone_ma_vuc.mp4',
 		accent: '#E2521F',
 		lines: [
 			'Mỗi câu nói đều bị bẻ ngược nghĩa.',
@@ -43,7 +67,8 @@ export const ZONE_INTRO_SCENES = {
 	},
 	thien_gioi: {
 		title: 'Chương 5 · Trang Cuối',
-		bg: 'assets/maps/backgrounds/thien_gioi_bg.png',
+		bg: 'assets/maps/backgrounds/thien_gioi_bg.webp',
+		video: 'assets/video/zone_thien_gioi.mp4',
 		accent: '#D9A441',
 		lines: [
 			'Cuốn Sổ Trời chỉ còn một trang.',
@@ -57,7 +82,7 @@ const INTRO_SLIDES = [
 		id: 'c1',
 		durationMs: 8400,
 		bg: 'linear-gradient(135deg,#0f172a 0%,#1e1b4b 55%,#312e81 100%)',
-		art: 'assets/ui/cg_intro_study.png',
+		art: 'assets/ui/cg_intro_study.webp',
 		video: 'assets/video/intro_1_study.mp4',
 		caption: 'Ngươi có nhớ từ đầu tiên mình từng học không?',
 		sub: 'Đêm khuya trong phòng học, quyển sách tiếng Anh bỗng phát sáng rực rỡ…',
@@ -67,7 +92,7 @@ const INTRO_SLIDES = [
 		id: 'c2',
 		durationMs: 8400,
 		bg: 'radial-gradient(circle at center,#fef08a 0%,#d97706 32%,#1e1b4b 82%)',
-		art: 'assets/ui/cg_intro_beam.png',
+		art: 'assets/ui/cg_intro_beam.webp',
 		video: 'assets/video/intro_2_beam.mp4',
 		caption: 'Khi thế giới này mất đi chữ viết, mọi thứ đều hóa hư vô…',
 		sub: 'Một luồng linh quang trắng vàng cuốn theo hàng vạn Cổ Ngữ xuyên không.',
@@ -77,7 +102,7 @@ const INTRO_SLIDES = [
 		id: 'c3',
 		durationMs: 8400,
 		bg: 'linear-gradient(160deg,#1B1E2B 0%,#3b0764 48%,#450a0a 100%)',
-		art: 'assets/ui/cg_intro_votu.png',
+		art: 'assets/ui/cg_intro_votu.webp',
 		video: 'assets/video/intro_3_votu.mp4',
 		caption: 'Kẻ mang tên Vô Tự đang xóa sạch Cổ Ngữ khỏi thế gian.',
 		sub: 'Qua năm vùng đất, bảng hiệu hóa trắng, kinh sách rỗng không…',
@@ -87,7 +112,7 @@ const INTRO_SLIDES = [
 		id: 'c4',
 		durationMs: 5500,
 		bg: 'linear-gradient(180deg,#1e3a5f 0%,#1B1E2B 100%)',
-		art: 'assets/maps/backgrounds/son_mon_bg.png',
+		art: 'assets/maps/backgrounds/son_mon_bg.webp',
 		caption: 'Huyền Chân: “Tỉnh rồi à. Đọc thử tấm bảng kia xem.”',
 		sub: 'Bậc đá Sơn Môn hiện ra trước mắt — tấm bảng gỗ vẫn còn nhòe chữ.',
 		glyphs: ['SWORD', 'S_O_D', 'SW__D'],
@@ -413,7 +438,7 @@ export function playIntroCutscene(onDone, { forceReplay = false } = {}) {
 	const renderFirstQuestion = () => {
 		el.style.background = 'linear-gradient(180deg,#1e3a5f 0%,#1B1E2B 100%)'
 		el.innerHTML = `
-			<div class="cs-bg" style="background-image:url('assets/maps/backgrounds/son_mon_bg.png');opacity:0.55"></div>
+			<div class="cs-bg" style="background-image:url('assets/maps/backgrounds/son_mon_bg.webp');opacity:0.55"></div>
 			<div class="cs-top-bar"><button class="cs-skip" id="cs-skip-btn">Bỏ qua ⏭</button></div>
 			<div class="cs-box">
 				<div class="cs-title">Cổ Ngữ Đầu Tiên (5/5) · Tấm bảng gỗ nhòe chữ</div>
@@ -448,8 +473,9 @@ export function playIntroCutscene(onDone, { forceReplay = false } = {}) {
 }
 
 export function playZoneIntroCutscene(zoneKey, onDone, { forceReplay = false } = {}) {
-	const info = ZONE_INTRO_SCENES[zoneKey]
-	if (!info || (!forceReplay && storyProgress.hasSeenZoneIntro(zoneKey))) {
+	const resolvedKey = zoneKey === 'ho_nguyet' ? 'tang_kinh_cac' : zoneKey
+	const info = ZONE_INTRO_SCENES[resolvedKey]
+	if (!info || (!forceReplay && storyProgress.hasSeenZoneIntro(resolvedKey))) {
 		onDone?.()
 		return
 	}
@@ -458,31 +484,44 @@ export function playZoneIntroCutscene(zoneKey, onDone, { forceReplay = false } =
 	const el = document.createElement('div')
 	el.id = 'kktv-cutscene'
 	el.className = 'cs-overlay'
+	el.addEventListener('pointerdown', (ev) => ev.stopPropagation())
 	el.innerHTML = `
 		<div class="cs-bg" style="background-image:url('${info.bg}');opacity:0.62"></div>
-		<button class="cs-skip" id="cs-skip-btn">Bỏ qua ⏭</button>
+		<div class="cs-top-bar">
+			${info.video ? `<button class="cs-skip" id="cs-mute-btn">${cutsceneMuted ? '🔇 Bật tiếng' : '🔊 Tắt tiếng'}</button>` : ''}
+			<button class="cs-skip" id="cs-skip-btn">Bỏ qua ⏭</button>
+		</div>
 		<div class="cs-box" style="border-color:${info.accent}">
 			<div class="cs-title">${info.title}</div>
 			<div class="cs-line">${info.lines[0]}</div>
 			<div class="cs-sub">${info.lines[1]}</div>
 		</div>
 	`
+	const zVid = info.video ? attachCutsceneVideo(el, info.video, info.bg, { loop: false }) : null
+	const muteBtn = el.querySelector('#cs-mute-btn')
+	muteBtn?.addEventListener('click', (ev) => {
+		ev.stopPropagation()
+		cutsceneMuted = !cutsceneMuted
+		if (zVid) zVid.muted = cutsceneMuted
+		muteBtn.textContent = cutsceneMuted ? '🔇 Bật tiếng' : '🔊 Tắt tiếng'
+	})
 	let closed = false
 	const finish = () => {
 		if (closed) return
 		closed = true
 		clearTimeout(timer)
+		disposeVideo(zVid)
 		window.removeEventListener('keydown', onKey)
 		el.remove()
-		storyProgress.markZoneIntroSeen(zoneKey)
+		storyProgress.markZoneIntroSeen(resolvedKey)
 		onDone?.()
 	}
 	const onKey = (ev) => {
 		if (ev.key === 'Escape') finish()
 	}
 	window.addEventListener('keydown', onKey)
-	el.querySelector('#cs-skip-btn').onclick = finish
-	const timer = setTimeout(finish, 5600)
+	el.querySelector('#cs-skip-btn').onclick = (ev) => { ev.stopPropagation(); finish() }
+	const timer = setTimeout(finish, info.video ? 8400 : 5600)
 	document.body.appendChild(el)
 }
 
@@ -495,7 +534,7 @@ export function playEndingCutscene(stats = {}, onDone) {
 	el.className = 'cs-overlay'
 	el.addEventListener('pointerdown', (ev) => ev.stopPropagation())
 	el.innerHTML = `
-		<div class="cs-bg" style="background-image:url('assets/ui/cg_ending_sotroi.png');opacity:0.86"></div>
+		<div class="cs-bg" style="background-image:url('assets/ui/cg_ending_sotroi.webp');opacity:0.86"></div>
 		<div class="cs-glyph" style="left:22%;top:45%;font-size:30px">SỔ TRỜI</div>
 		<div class="cs-glyph" style="left:65%;top:50%;font-size:28px;animation-delay:0.8s">CỔ NGỮ</div>
 		<div class="cs-top-bar">
@@ -514,7 +553,7 @@ export function playEndingCutscene(stats = {}, onDone) {
 			</div>
 		</div>
 	`
-	const endVid = attachCutsceneVideo(el, 'assets/video/ending_sotroi.mp4', 'assets/ui/cg_ending_sotroi.png', { loop: true })
+	const endVid = attachCutsceneVideo(el, 'assets/video/ending_sotroi.mp4', 'assets/ui/cg_ending_sotroi.webp', { loop: true })
 	const muteBtn = el.querySelector('#cs-mute-btn')
 	muteBtn?.addEventListener('click', (ev) => {
 		ev.stopPropagation()

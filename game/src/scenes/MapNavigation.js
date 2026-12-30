@@ -10,7 +10,7 @@ import pets from '../pets.js';
 import { storyProgress } from '../ui/cutscenes.js';
 import { openNpcDialogue } from '../ui/npcDialogue.js';
 import { openCraftingModal } from '../ui/craftingModal.js';
-import { renderAchievementsModal } from '../ui/settingsAndQuests.js';
+import { renderAchievementsModal, renderShortcutsModal } from '../ui/settingsAndQuests.js';
 import {
 	TIME_PHASES,
 	ZONE_WEATHER_CYCLE,
@@ -1570,6 +1570,9 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 				scene.zoneHud?.refresh?.();
 			}, { onClose: onDone });
 		}
+		if (kind === 'shortcuts') {
+			renderShortcutsModal(ui.root || document.body, { onClose: onDone });
+		}
 	};
 	window.__kktvOpenModal = openOverlayModal;
 	scene.__openCraftingModal = (tab = 'alchemy') => {
@@ -1603,9 +1606,14 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 		if (guardTextInput(ev) || isAnyDomModalOpen()) return;
 		openOverlayModal('craft');
 	};
+	const onKeyH = (ev) => {
+		if (guardTextInput(ev) || isAnyDomModalOpen()) return;
+		openOverlayModal('shortcuts');
+	};
 	scene.input.keyboard.on('keydown-I', onKeyI);
 	scene.input.keyboard.on('keydown-K', onKeyK);
 	scene.input.keyboard.on('keydown-C', onKeyC);
+	scene.input.keyboard.on('keydown-H', onKeyH);
 
 	// World Map Overlay bằng HTML/CSS — khung gỗ cổ trang kiểu Stardew Valley (tránh lệch hit-test Phaser Container)
 	let modalOpen = false;
@@ -1927,6 +1935,7 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 		scene.input.keyboard.off('keydown-I', onKeyI);
 		scene.input.keyboard.off('keydown-K', onKeyK);
 		scene.input.keyboard.off('keydown-C', onKeyC);
+		scene.input.keyboard.off('keydown-H', onKeyH);
 	});
 
 	return { minimapBg: bg, playerDot, toggleModal };
