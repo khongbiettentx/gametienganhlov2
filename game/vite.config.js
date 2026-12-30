@@ -26,4 +26,15 @@ export default defineConfig({
 		watch: { ignored: ['**/dist/**', '**/*.zip', '**/public/sfx/**'] },
 	},
 	clearScreen: false,
+	build: {
+		chunkSizeWarningLimit: 1600,
+		rollupOptions: {
+			output: {
+				manualChunks(id) {
+					if (id.includes('node_modules/phaser')) return 'vendor-phaser'
+					if (id.includes('node_modules/howler')) return 'vendor-audio'
+				},
+			},
+		},
+	},
 })

@@ -772,4 +772,43 @@ h1{margin:0 0 2px;font-family:'Srisakdi','Charm','Noto Serif',Georgia,serif;font
 .speech-word.ok{background:rgba(34,197,94,0.22);border:1px solid #4ade80;color:#86efac}
 .speech-word.miss{background:rgba(248,113,113,0.22);border:1px solid #f87171;color:#fca5a5}
 .mic-btn-rec{border-color:#f87171!important;background:#7f1d1d!important;color:#fee2e2!important;animation:parrypulse .55s ease-in-out infinite alternate}
+
+/* ---------- 7. ĐỢT 3: THÀNH TỰU/DANH HIỆU, TÂN THỦ 4 BƯỚC & MOBILE TOUCH ---------- */
+.ach-toast{position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:10200;display:flex;align-items:center;gap:12px;padding:10px 18px;border-radius:12px;border:2px solid #F3D37A;background:linear-gradient(135deg,rgba(27,22,12,0.96),rgba(18,24,38,0.96));box-shadow:0 12px 32px rgba(0,0,0,0.72),0 0 18px rgba(243,211,122,0.35);color:#fef3c7;font-family:'Noto Serif',Georgia,serif;pointer-events:none;transition:opacity .32s,transform .32s}
+.ach-toast.out{opacity:0;transform:translate(-50%,-12px)}
+.ach-toast-icon{font-size:26px}
+.ach-toast-kicker{font-size:11.5px;font-weight:800;color:#fde047;letter-spacing:.6px}
+.ach-toast-title{font-size:16px;font-weight:800;color:#fff7d6}
+
+.ach-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;padding:8px 6px 8px 2px;max-height:60vh;overflow-y:auto}
+@media (max-width:760px){.ach-grid{grid-template-columns:1fr}}
+.ach-card{display:flex;align-items:center;gap:12px;padding:11px 13px;border-radius:10px;border:1.5px solid #48506b;background:rgba(16,22,34,0.88);color:#cbd5e1}
+.ach-card.unlocked{border-color:#C9A24B;background:linear-gradient(145deg,rgba(48,38,16,0.65),rgba(16,24,38,0.94));color:#fef3c7}
+.ach-card-ico{font-size:26px;flex-shrink:0;width:42px;height:42px;border-radius:9px;display:grid;place-items:center;background:rgba(10,14,22,0.7);border:1.5px solid #54627e}
+.ach-card.unlocked .ach-card-ico{border-color:#F3D37A;box-shadow:0 0 10px rgba(243,211,122,0.28)}
+.ach-card-body{flex:1;min-width:0}
+.ach-card-title{font:700 15px 'Noto Serif',Georgia,serif;color:#f3d37a}
+.ach-card:not(.unlocked) .ach-card-title{color:#94a3b8}
+.ach-card-desc{font-size:12.5px;color:#c9d6e5;margin-top:2px}
+.ach-card-rew{font-size:11.5px;color:#fde68a;margin-top:3px;font-weight:700}
+.ach-equip-btn{padding:6px 11px;border-radius:8px;border:1.5px solid #C9A24B;background:#262b40;color:#F3D37A;font:700 12px 'Segoe UI',Arial,sans-serif;cursor:pointer;white-space:nowrap;flex-shrink:0}
+.ach-equip-btn.active{background:#C9A24B;color:#1B1E2B}
+.ach-equip-btn:disabled{opacity:.42;cursor:not-allowed;border-color:#48506b;color:#94a3b8}
+
+.onboard-card{position:fixed;left:16px;bottom:56px;width:270px;z-index:9100;padding:10px 12px;border-radius:10px;border:1.8px solid #C9A24B;background:rgba(11,18,32,0.92);color:#fef3c7;font-family:'Segoe UI',Roboto,Arial,sans-serif;box-shadow:0 10px 26px rgba(0,0,0,0.65);pointer-events:auto}
+.onboard-head{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:800;color:#fbbf24;margin-bottom:6px}
+.onboard-skip{padding:2px 8px;border-radius:6px;border:1px solid #64748b;background:#1e293b;color:#e2e8f0;font-size:11px;font-weight:700;cursor:pointer}
+.onboard-step{display:flex;align-items:flex-start;gap:8px;margin-bottom:7px}
+.onboard-ico{font-size:20px;line-height:1.1}
+.onboard-title{font-size:13px;font-weight:800;color:#fde68a}
+.onboard-desc{font-size:11.5px;color:#cbd5e1;line-height:1.35;margin-top:1px}
+.onboard-bar{height:5px;border-radius:4px;background:rgba(255,255,255,0.12);overflow:hidden}
+.onboard-bar-fill{height:100%;background:linear-gradient(90deg,#38bdf8,#fbbf24);transition:width .25s ease}
+
+.touch-controls-root{position:fixed;inset:0;z-index:8800;pointer-events:none}
+.touch-joy-base{position:fixed;left:20px;bottom:68px;width:96px;height:96px;border-radius:50%;border:2px solid rgba(243,211,122,0.65);background:rgba(15,23,42,0.45);display:grid;place-items:center;pointer-events:auto;touch-action:none}
+.touch-joy-knob{width:42px;height:42px;border-radius:50%;border:2px solid #F3D37A;background:rgba(243,211,122,0.42);pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,0.45)}
+.touch-acts{position:fixed;right:18px;bottom:106px;display:flex;flex-direction:column;gap:8px;pointer-events:auto}
+.touch-act-btn{min-width:74px;padding:9px 12px;border-radius:999px;border:1.8px solid rgba(243,211,122,0.75);background:rgba(15,23,42,0.72);color:#fef3c7;font:800 13px 'Segoe UI',Arial,sans-serif;cursor:pointer;touch-action:none;box-shadow:0 6px 16px rgba(0,0,0,0.45)}
+.touch-act-btn.active{background:#C9A24B;color:#1B1E2B;border-color:#fff2a6}
 `

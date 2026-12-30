@@ -19,6 +19,15 @@ import { playZoneIntroCutscene } from '../ui/cutscenes.js'
 import { openNpcDialogue } from '../ui/npcDialogue.js'
 import { isAnyDomModalOpen, wasModalClosedRecently } from '../ui/modalManager.js'
 import audio from '../audio.js'
+import progress from '../progress.js'
+import quests from '../quests.js'
+import leitner from '../leitner.js'
+import academy from '../academy.js'
+import { storyProgress } from '../ui/cutscenes.js'
+import achievements, { collectLiveSnapshot } from '../achievements.js'
+import { resolveQuestTarget, formatDirectionLabel } from '../questCompass.js'
+import { mountOnboardingGuide, unmountOnboardingGuide } from '../ui/onboarding.js'
+import { mountMobileControls, unmountMobileControls } from '../ui/mobileControls.js'
 import { GAME_W } from '../config.js'
 import { parseWalkMask, isPointWalkable, slideMoveWithMask, findNearestWalkable } from './walkMask.js'
 import { attachWalkMaskEditor, loadWalkMaskOverride } from './walkMaskEditor.js'
@@ -256,6 +265,66 @@ export function createScenicWorld(scene, cfg) {
 		.setOrigin(0.5, 0)
 		.setDepth(Math.max(12, safeStart.y + 12))
 
+	// Danh hiệu Tu Tiên trên đầu nhân vật (0 GC, tự ẩn nếu chưa đeo)
+	scene.__heroTitleText = scene.add
+		.text(safeStart.x, safeStart.y - 84, '', {
+			font: 'bold 11px "Noto Serif", serif',
+			color: '#fde68a',
+			backgroundColor: 'rgba(42,28,8,0.82)',
+			padding: { x: 6, y: 2 },
+		})
+		.setOrigin(0.5, 1)
+		.setDepth(Math.max(14, safeStart.y + 16))
+		.setVisible(false)
+	const refreshHeroTitle = () => {
+		const eq = achievements.getEquippedTitle()
+		if (eq) {
+			scene.__heroTitleText?.setText?.(`「${eq.title}」`).setVisible(true)
+		} else {
+			scene.__heroTitleText?.setVisible?.(false)
+		}
+	}
+	window.__kktvRefreshHeroTitle = refreshHeroTitle
+
+	// La bàn mũi tên linh khí chỉ hướng mục tiêu nhiệm vụ (cấp phát sẵn 1 lần — 0 GC trong update)
+	scene.__questCompass = scene.add
+		.triangle(safeStart.x, safeStart.y, 0, -9, 16, 0, 0, 9, 0xfde047, 0.92)
+		.setStrokeStyle(1.4, 0x92400e, 0.95)
+		.setDepth(920)
+		.setVisible(false)
+	scene.__questTarget = null
+	scene.__compassLastCheck = 0
+	scene.__onboardMovedDist = 0
+	scene.__onboardMoveDone = false
+	scene.__lastPx = safeStart.x
+	scene.__lastPy = safeStart.y
+
+	const refreshQuestCompass = () => {
+		const q = quests.getZoneActiveQuest?.(zoneKey) || quests.getAll().find((x) => x.status === 'active' || x.status === 'available')
+		const target = resolveQuestTarget({
+			zoneKey,
+			activeQuest: q,
+			interactables: scene.interactables,
+			waypoints,
+			portals,
+		})
+		scene.__questTarget = target
+		if (!target) {
+			scene.__questCompass?.setVisible?.(false)
+			scene.zoneHud?.setCompassText?.('')
+		} else if (target.mode === 'other_zone') {
+			scene.__questCompass?.setVisible?.(false)
+			scene.zoneHud?.setCompassText?.(`🧭 Sang ${target.zoneLabel} (Bấm mở Bản đồ)`)
+		}
+	}
+	scene.__refreshQuestCompass = refreshQuestCompass
+	scene.triggerNearestInteractable = () => {
+		if (scene.activeInteractable && !isAnyDomModalOpen() && !wasModalClosedRecently()) {
+			window.__kktvOnboardAdvance?.('interact')
+			scene.activeInteractable.onTrigger?.()
+		}
+	}
+
 	scene.cameras.main.setBounds(0, 0, worldW, worldH).startFollow(scene.player, true, 0.14, 0.14)
 	scene.cameras.main.centerOn(safeStart.x, safeStart.y)
 
@@ -441,11 +510,34 @@ export function createScenicWorld(scene, cfg) {
 
 	playZoneIntroCutscene(zoneKey)
 	audio.startAmbient?.(zoneKey)
-	const onWakeAmbient = () => audio.startAmbient?.(zoneKey)
+	achievements.syncAndReward(
+		collectLiveSnapshot({ progress, leitner, academy, storyProgress, quests, currentZone: zoneKey }),
+		progress,
+		true
+	)
+	refreshHeroTitle()
+	refreshQuestCompass()
+	mountOnboardingGuide(scene)
+	mountMobileControls(scene)
+	const onWakeAmbient = () => {
+		audio.startAmbient?.(zoneKey)
+		achievements.syncAndReward(
+			collectLiveSnapshot({ progress, leitner, academy, storyProgress, quests, currentZone: zoneKey }),
+			progress,
+			true
+		)
+		refreshHeroTitle()
+		refreshQuestCompass()
+		mountOnboardingGuide(scene)
+		mountMobileControls(scene)
+	}
 	scene.events.on('wake', onWakeAmbient)
 	scene.events.once('shutdown', () => {
 		scene.events.off('wake', onWakeAmbient)
 		audio.stopAmbient?.()
+		unmountOnboardingGuide()
+		unmountMobileControls()
+		if (window.__kktvRefreshHeroTitle === refreshHeroTitle) delete window.__kktvRefreshHeroTitle
 		scene.noticeTimer?.remove?.()
 		scene.__ambientParticles.forEach((p) => p.spr?.destroy?.())
 		scene.__ambientParticles = []
@@ -1417,6 +1509,7 @@ export function spawnScenicPatrol(scene, { zoneKey, monsterId, monsterObj = null
 		}
 		const group = [mon, ...extra].slice(0, 4)
 		audio.stopAmbient?.()
+		unmountMobileControls()
 		scene.scene.sleep(scene.scene.key)
 		const finishStart = () => {
 			try {
@@ -1722,6 +1815,14 @@ export function updateScenicScene(scene, delta) {
 		if (scene.cursors?.right?.isDown || scene.wasd?.D?.isDown) ix += 1
 		if (scene.cursors?.up?.isDown || scene.wasd?.W?.isDown) iy -= 1
 		if (scene.cursors?.down?.isDown || scene.wasd?.S?.isDown) iy += 1
+		const ti = window.__kktvTouchInput
+		if (ti && ti.active) {
+			ix += ti.ix
+			iy += ti.iy
+		}
+	}
+	if (scene.shiftKey?.isDown) {
+		window.__kktvOnboardAdvance?.('fly')
 	}
 
 	const baseSpd = scene.baseMoveSpeed || 255
@@ -1759,6 +1860,44 @@ export function updateScenicScene(scene, delta) {
 	}
 	scene.playerShadow?.setPosition?.(scene.player.x, scene.player.y + 2).setDepth(Math.max(4, scene.player.y - 2))
 	scene.playerLabel?.setPosition?.(scene.player.x, scene.player.y + 6).setDepth(Math.max(12, scene.player.y + 12))
+	scene.__heroTitleText?.setPosition?.(scene.player.x, scene.player.y - 84).setDepth(Math.max(14, scene.player.y + 16))
+	if (!scene.__onboardMoveDone) {
+		const stepDist = Math.hypot(scene.player.x - scene.__lastPx, scene.player.y - scene.__lastPy)
+		scene.__lastPx = scene.player.x
+		scene.__lastPy = scene.player.y
+		scene.__onboardMovedDist += stepDist
+		if (scene.__onboardMovedDist >= 90) {
+			scene.__onboardMoveDone = true
+			window.__kktvOnboardAdvance?.('move')
+		}
+	}
+	const qt = scene.__questTarget
+	const qc = scene.__questCompass
+	if (qc && qt && qt.mode === 'point' && !isAnyDomModalOpen()) {
+		const dx = qt.x - scene.player.x
+		const dy = qt.y - scene.player.y
+		const dist = Math.hypot(dx, dy)
+		if (dist > 120) {
+			const ang = Math.atan2(dy, dx)
+			qc.setPosition(scene.player.x + Math.cos(ang) * 48, scene.player.y - 28 + Math.sin(ang) * 34)
+			qc.setRotation(ang)
+			qc.setVisible(true)
+			const nowC = scene.time?.now || performance.now()
+			if (nowC - scene.__compassLastCheck >= 280) {
+				scene.__compassLastCheck = nowC
+				scene.zoneHud?.setCompassText?.(`🧭 ${qt.label} (${formatDirectionLabel(dx, dy)})`)
+			}
+		} else {
+			qc.setVisible(false)
+			const nowC = scene.time?.now || performance.now()
+			if (nowC - scene.__compassLastCheck >= 280) {
+				scene.__compassLastCheck = nowC
+				scene.zoneHud?.setCompassText?.(`📍 Đã tới gần: ${qt.label}`)
+			}
+		}
+	} else if (qc) {
+		qc.setVisible(false)
+	}
 
 	// Bong bóng chào hỏi tự động (Proximity Greeting Bubble — 0 GC, cooldown 12s/NPC)
 	const bub = scene.__ambientBubble
@@ -1811,6 +1950,7 @@ export function updateScenicScene(scene, delta) {
 	if (best) {
 		scene.promptText.setText(best.prompt || best.label).setVisible(true)
 		if ((Phaser.Input.Keyboard.JustDown(scene.keyE) || Phaser.Input.Keyboard.JustDown(scene.keySpace)) && !isAnyDomModalOpen() && !wasModalClosedRecently()) {
+			window.__kktvOnboardAdvance?.('interact')
 			best.onTrigger?.()
 		}
 	} else {

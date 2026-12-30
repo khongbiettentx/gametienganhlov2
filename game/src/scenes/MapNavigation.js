@@ -10,6 +10,7 @@ import pets from '../pets.js';
 import { storyProgress } from '../ui/cutscenes.js';
 import { openNpcDialogue } from '../ui/npcDialogue.js';
 import { openCraftingModal } from '../ui/craftingModal.js';
+import { renderAchievementsModal } from '../ui/settingsAndQuests.js';
 import {
 	TIME_PHASES,
 	ZONE_WEATHER_CYCLE,
@@ -156,6 +157,7 @@ export function attachMapPerformanceAndSprint(scene, { baseSpeed = 260, sprintMu
 	const toggleFlyingSword = () => {
 		const next = !scene.isFlyingSword;
 		scene.isFlyingSword = next;
+		window.__kktvOnboardAdvance?.('fly');
 		if (!next) {
 			nudgeOffWaterIfNeeded();
 			resetLandingVisuals();
@@ -724,7 +726,7 @@ export function attachZoneHudAndQuestCard(scene, { zoneKey, zoneName, extraLine 
 		.setDepth(9200);
 
 	const qHead = scene.add
-		.text(cardX + 10, cardY + 7, '📜 Nhiệm vụ ▾', {
+		.text(cardX + 10, cardY + 7, '▾ Nhiệm vụ', {
 			fontSize: '12px',
 			fontStyle: 'bold',
 			color: '#fbbf24',
@@ -733,8 +735,25 @@ export function attachZoneHudAndQuestCard(scene, { zoneKey, zoneName, extraLine 
 		.setDepth(9202)
 		.setInteractive({ useHandCursor: true });
 
+	const achBtn = scene.add
+		.text(cardX + cardW - 10, cardY + 7, '🏆 Danh hiệu', {
+			fontSize: '11px',
+			fontStyle: 'bold',
+			color: '#fde68a',
+			backgroundColor: 'rgba(120,76,12,0.72)',
+			padding: { x: 6, y: 2 },
+		})
+		.setOrigin(1, 0)
+		.setScrollFactor(0)
+		.setDepth(9203)
+		.setInteractive({ useHandCursor: true });
+	achBtn.on('pointerdown', () => {
+		if (isAnyDomModalOpen() || wasModalClosedRecently(300)) return;
+		window.__kktvOpenModal?.('achievements');
+	});
+
 	const qBody = scene.add
-		.text(cardX + 10, cardY + 26, '', {
+		.text(cardX + 10, cardY + 28, '', {
 			fontSize: '11px',
 			color: '#e2e8f0',
 			wordWrap: { width: cardW - 20 },
@@ -742,6 +761,23 @@ export function attachZoneHudAndQuestCard(scene, { zoneKey, zoneName, extraLine 
 		})
 		.setScrollFactor(0)
 		.setDepth(9202);
+
+	const qCompass = scene.add
+		.text(cardX + 10, cardY + 62, '', {
+			fontSize: '11px',
+			fontStyle: 'bold',
+			color: '#7dd3fc',
+			wordWrap: { width: cardW - 20 },
+		})
+		.setScrollFactor(0)
+		.setDepth(9202)
+		.setInteractive({ useHandCursor: true });
+	qCompass.on('pointerdown', () => {
+		if (isAnyDomModalOpen() || wasModalClosedRecently(300)) return;
+		if (scene.__questTarget?.mode === 'other_zone') {
+			scene.__openWorldMap?.();
+		}
+	});
 
 	const refresh = (extra = '') => {
 		topBar.setText(`${zoneName} · Cấp ${progress.level()} · 💎 ${progress.coins}${extra ? ' · ' + extra : ''}`);
@@ -752,13 +788,18 @@ export function attachZoneHudAndQuestCard(scene, { zoneKey, zoneName, extraLine 
 			const mark = q.status === 'ready' ? '? Trả Sư phụ' : q.status === 'available' ? '! Chưa nhận' : '★ Đang làm';
 			qBody.setText(`${mark} · ${q.title}\n${q.desc}`);
 		}
-		const h = collapsed ? 30 : Math.max(72, Math.ceil(qBody.height) + 42);
+		qCompass.setPosition(cardX + 10, cardY + 30 + Math.ceil(qBody.height) + 4);
+		const showCompassLine = !collapsed && Boolean(qCompass.text);
+		qCompass.setVisible(showCompassLine);
+		const compassH = showCompassLine ? Math.ceil(qCompass.height) + 6 : 0;
+		const h = collapsed ? 30 : Math.max(76, Math.ceil(qBody.height) + 42 + compassH);
 		cardBg.setSize(cardW, h);
 		cardBg.updateDisplayOrigin?.();
 		qBody.setVisible(!collapsed);
 		qHead.setText(collapsed ? '▸ Nhiệm vụ' : '▾ Nhiệm vụ');
 	};
 	qHead.on('pointerdown', () => {
+		if (isAnyDomModalOpen() || wasModalClosedRecently(300)) return;
 		collapsed = !collapsed;
 		refresh(extraLine);
 	});
@@ -767,7 +808,20 @@ export function attachZoneHudAndQuestCard(scene, { zoneKey, zoneName, extraLine 
 	// Tự hiện banner cốt truyện khi vào vùng (fade-out sau ~2.9s)
 	showZoneStoryBanner(scene, zoneKey);
 
-	return { topBar, refresh };
+	return {
+		topBar,
+		refresh,
+		setCompassText: (txt) => {
+			if (qCompass.text === txt) return;
+			qCompass.setText(txt || '');
+			const show = !collapsed && Boolean(txt);
+			qCompass.setVisible(show);
+			const compassH = show ? Math.ceil(qCompass.height) + 6 : 0;
+			const h = collapsed ? 30 : Math.max(76, Math.ceil(qBody.height) + 42 + compassH);
+			cardBg.setSize(cardW, h);
+			cardBg.updateDisplayOrigin?.();
+		},
+	};
 }
 
 export function applyHeroVisualEquipment(scene, sprite) {
@@ -1510,6 +1564,12 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 		}
 		if (kind === 'skill') ui.showSkillTree?.(() => { uiEl.style.display = 'none'; restoreGameFocus(scene); });
 		if (kind === 'craft') openCraftingModal(ui.root || document.body, { onCrafted: () => scene.zoneHud?.refresh?.(), onClose: onDone });
+		if (kind === 'achievements') {
+			renderAchievementsModal(ui.root || document.body, () => {
+				window.__kktvRefreshHeroTitle?.();
+				scene.zoneHud?.refresh?.();
+			}, { onClose: onDone });
+		}
 	};
 	window.__kktvOpenModal = openOverlayModal;
 	scene.__openCraftingModal = (tab = 'alchemy') => {
@@ -1558,6 +1618,7 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 	};
 	const openDomWorldMap = () => {
 		closeDomWorldMap();
+		window.__kktvOnboardAdvance?.('worldmap');
 		modalOpen = true;
 		const el = document.createElement('div');
 		el.id = 'worldmap-modal';

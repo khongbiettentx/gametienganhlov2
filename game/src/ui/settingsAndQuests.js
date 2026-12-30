@@ -3,6 +3,9 @@ import quests from '../quests'
 import storage from '../storage'
 import { playIntroCutscene, playZoneIntroCutscene, ZONE_INTRO_SCENES } from './cutscenes'
 import { pushModal, popModal } from './modalManager'
+import achievements from '../achievements'
+import { getTouchMode, setTouchMode } from './mobileControls'
+import { resetOnboardingGuide } from './onboarding'
 
 const SETTINGS_KEY = 'kktv_settings_v1'
 
@@ -148,7 +151,41 @@ export function buildSettingsScreen(root, onBackHome, onAudioSync) {
 		shakeBtn.textContent = st.reduceShake ? '🧘 Giảm rung: Bật' : '💥 Rung màn hình: Bật'
 	})
 	shakeRow.append(shakeBtn)
-	secDisp.append(fsRow, speedRow, hintRow, shakeRow)
+
+	const touchRow = h('div', 'set-row')
+	touchRow.append(h('span', 'set-lbl', 'Điều khiển cảm ứng (Mobile):'))
+	const touchPills = h('div', 'set-pills')
+	let curTouch = getTouchMode()
+	const syncTouchPills = () => {
+		touchPills.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b.dataset.val === curTouch))
+	}
+	;[
+		['auto', 'Tự động'],
+		['on', 'Bật'],
+		['off', 'Tắt'],
+	].forEach(([val, lbl]) => {
+		const b = h('button', 'set-pill', lbl)
+		b.dataset.val = val
+		b.addEventListener('click', () => {
+			curTouch = setTouchMode(val)
+			syncTouchPills()
+		})
+		touchPills.append(b)
+	})
+	syncTouchPills()
+	touchRow.append(touchPills)
+
+	const onboardRow = h('div', 'set-row')
+	onboardRow.append(h('span', 'set-lbl', 'Hướng dẫn Tân thủ 4 bước:'))
+	const onboardBtn = h('button', 'set-toggle', '❓ Xem lại Hướng dẫn Tân thủ')
+	onboardBtn.addEventListener('click', () => {
+		resetOnboardingGuide()
+		notice.textContent = '✅ Đã bật lại Hướng dẫn Tân thủ 4 bước khi quay về bản đồ!'
+		notice.classList.remove('hidden')
+	})
+	onboardRow.append(onboardBtn)
+
+	secDisp.append(fsRow, speedRow, hintRow, shakeRow, touchRow, onboardRow)
 
 	// 3. Dữ liệu
 	const secData = h('div', 'set-sec')
@@ -224,21 +261,90 @@ export function buildSettingsScreen(root, onBackHome, onAudioSync) {
 	return wrap
 }
 
-export function renderQuestsModal(root) {
+export function renderAchievementsModal(root, onTitleChanged = null, opts = {}) {
 	const existing = root.querySelector('.bagmodal')
 	if (existing) existing.remove()
 	const modal = h('div', 'bagmodal')
+	modal.addEventListener('pointerdown', (e) => e.stopPropagation())
+	const head = h('div', 'baghead')
+	head.append(h('h3', null, '🏆 THÀNH TỰU & DANH HIỆU TU TIÊN'))
+	const closeModal = () => {
+		if (!modal.isConnected) return
+		modal.remove()
+		popModal('achievements')
+		opts.onClose?.()
+	}
+	const close = h('button', 'back-sm', '✕ Đóng [Esc]')
+	close.addEventListener('click', (e) => { e.stopPropagation(); closeModal() })
+	pushModal('achievements', closeModal, () => modal.isConnected)
+	head.append(close)
+
+	const navRow = h('div', 'bagtabs')
+	const qBtn = h('button', 'bagtab', '📜 Bảng Nhiệm Vụ')
+	qBtn.addEventListener('click', () => {
+		closeModal()
+		renderQuestsModal(root, { onClose: opts.onClose, onTitleChanged })
+	})
+	const aBtn = h('button', 'bagtab active', '🏆 Thành Tựu & Danh Hiệu')
+	navRow.append(qBtn, aBtn)
+
+	const grid = h('div', 'ach-grid')
+	const draw = () => {
+		grid.replaceChildren()
+		const eq = achievements.getEquippedTitle()
+		achievements.getItems().forEach((item) => {
+			const card = h('div', `ach-card${item.unlocked ? ' unlocked' : ''}`)
+			const ico = h('div', 'ach-card-ico', item.icon)
+			const body = h('div', 'ach-card-body')
+			body.append(
+				h('div', 'ach-card-title', `${item.unlocked ? '「' + item.title + '」' : item.title}`),
+				h('div', 'ach-card-desc', item.desc),
+				h('div', 'ach-card-rew', item.unlocked ? `✅ Đã mở khóa · +${item.rewardCoins} 💎` : `🔒 Thưởng: +${item.rewardCoins} 💎`)
+			)
+			const isEq = eq?.id === item.id
+			const btn = h('button', `ach-equip-btn${isEq ? ' active' : ''}`, !item.unlocked ? 'Chưa mở' : isEq ? 'Đang đeo' : 'Đeo danh hiệu')
+			btn.disabled = !item.unlocked
+			btn.addEventListener('click', () => {
+				const next = achievements.setEquippedTitle(isEq ? '' : item.id)
+				onTitleChanged?.(next)
+				window.__kktvRefreshHeroTitle?.()
+				draw()
+			})
+			card.append(ico, body, btn)
+			grid.append(card)
+		})
+	}
+	draw()
+	modal.append(head, navRow, grid)
+	root.append(modal)
+}
+
+export function renderQuestsModal(root, opts = {}) {
+	const existing = root.querySelector('.bagmodal')
+	if (existing) existing.remove()
+	const modal = h('div', 'bagmodal')
+	modal.addEventListener('pointerdown', (e) => e.stopPropagation())
 	const head = h('div', 'baghead')
 	head.append(h('h3', null, '📜 BẢNG NHIỆM VỤ SƠN MÔN'))
 	const closeModal = () => {
 		if (!modal.isConnected) return
 		modal.remove()
 		popModal('quests')
+		opts.onClose?.()
 	}
 	const close = h('button', 'back-sm', '✕ Đóng [Esc]')
-	close.addEventListener('click', closeModal)
+	close.addEventListener('click', (e) => { e.stopPropagation(); closeModal() })
 	pushModal('quests', closeModal, () => modal.isConnected)
 	head.append(close)
+
+	const switchRow = h('div', 'bagtabs')
+	const qTab = h('button', 'bagtab active', '📜 Nhiệm Vụ')
+	const aTab = h('button', 'bagtab', '🏆 Thành Tựu & Danh Hiệu')
+	aTab.addEventListener('click', () => {
+		closeModal()
+		renderAchievementsModal(root, opts.onTitleChanged, { onClose: opts.onClose })
+	})
+	switchRow.append(qTab, aTab)
 
 	const list = h('div', 'quest-list')
 	const statusLabels = {
@@ -265,6 +371,6 @@ export function renderQuestsModal(root) {
 		zb.addEventListener('click', () => playZoneIntroCutscene(zKey, null, { forceReplay: true }))
 		replayRow.append(zb)
 	})
-	modal.append(head, replayRow, list)
+	modal.append(head, switchRow, replayRow, list)
 	root.append(modal)
 }
