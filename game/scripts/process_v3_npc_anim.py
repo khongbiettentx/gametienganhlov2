@@ -18,6 +18,7 @@ from scipy import ndimage
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = ROOT / "public" / "assets" / "v3" / "npc" / "anim"
+PORTRAIT_DIR = ROOT / "public" / "assets" / "v3" / "npc"
 SCRATCH_DIR = Path(r"C:\Users\Phuongdungcoltd\.gemini\antigravity\brain\2c1c2ebe-a361-4a16-80c6-9f13fbf6da82\scratch")
 RAW_DIR = SCRATCH_DIR / "raw_v3_npc_anim"
 QC_PATH = SCRATCH_DIR / "v3_npc_anim_qc.png"
@@ -37,6 +38,15 @@ SPECS = [
     ("chess_elder", 4, 76),
     ("peach_fairy", 4, 84),
     ("cultist", 4, 84),
+    ("soup_chef", 4, 84),
+    ("sweeper", 4, 84),
+    ("meditator", 4, 74),
+    ("herbalist", 4, 84),
+    ("calligrapher", 4, 84),
+    ("woodcutter", 6, 84),
+    ("yak_herder", 4, 84),
+    ("demon_alchemist", 4, 84),
+    ("celestial_musician", 4, 84),
 ]
 
 
@@ -350,6 +360,21 @@ def main():
 
         out_path = OUT_DIR / f"v3_npc_{role}_anim.png"
         Image.fromarray(strip, mode="RGBA").save(out_path, optimize=True)
+
+        # Save tight-cropped frame 0 portrait if missing (for openNpcDialogue & SAMPLE_ASSETS.v3Npc)
+        portrait_path = PORTRAIT_DIR / f"v3_npc_{role}.png"
+        if not portrait_path.exists():
+            f0 = strip[:, :CELL]
+            pys, pxs = np.where(f0[..., 3] > 0)
+            if len(pys) > 0:
+                y0, y1 = max(0, int(pys.min()) - 1), min(CELL, int(pys.max()) + 2)
+                x0, x1 = max(0, int(pxs.min()) - 1), min(CELL, int(pxs.max()) + 2)
+                pimg = Image.fromarray(f0[y0:y1, x0:x1], mode="RGBA")
+                pscale = 122.0 / max(1, pimg.height)
+                pw = max(1, int(round(pimg.width * pscale)))
+                ph = max(1, int(round(pimg.height * pscale)))
+                pimg.resize((pw, ph), Image.Resampling.NEAREST).save(portrait_path, optimize=True)
+                print(f"   portrait saved -> {portrait_path.name} ({pw}x{ph})")
 
         alpha_vals = set(np.unique(strip[..., 3]).tolist())
         mag_px = count_magenta(strip)

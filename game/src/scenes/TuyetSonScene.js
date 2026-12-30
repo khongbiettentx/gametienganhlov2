@@ -28,14 +28,11 @@ export default class TuyetSonScene extends Phaser.Scene {
 			mapKey: MAP.key,
 			mapPath: MAP.path,
 			vfxKeys: ['campfire', 'torch', 'ice_crystal'],
-			v3NpcKeys: ['miner', 'tea_vendor', 'mage', 'blacksmith'],
+			v3NpcKeys: ['miner', 'tea_vendor', 'mage', 'blacksmith', 'woodcutter', 'yak_herder'],
 			v3WildKeys: ['snow_wolf'],
 			v3MobKeys: ['ice_golem'],
 			v3BossKeys: ['ice_yeti'],
-			extraNpcStand: [
-				'ts_npc_doitruong_s', 'ts_npc_ysi_s', 'ts_npc_thosan_s', 'ts_npc_tieuphu_s', 'ts_npc_cobeyak_s',
-				'vil_npc_soup_vendor_s', 'vil_npc_peddler_s', 'tl_npc_lukhach_s', 'sm_disc_forge1',
-			],
+			extraNpcStand: [],
 		})
 	}
 
@@ -107,27 +104,19 @@ export default class TuyetSonScene extends Phaser.Scene {
 			})
 		}
 
-		// Chia rõ 4 tiểu khu Tuyết Sơn (Lửa Trại Bắc/Nam & Rừng Thông / Lều Chợ & Lò Rèn / Chuồng Yak & Đường Đông / Mỏ Pha Lê)
-		// === KHU 1: LỬA TRẠI GIỮA LÀNG & BÌA RỪNG THÔNG TÂY (x = 330..670) ===
-		spawnActionNpc(this, { id: 'ts_med', key: 'ts_npc_ysi_s', action: 'campfire', x: 515, y: 360, flip: false, hideLabel: true })
-		spawnActionNpc(this, { id: 'ts_traveler', key: 'tl_npc_lukhach_s', action: 'campfire', x: 650, y: 360, flip: true, hideLabel: true })
-		spawnActionNpc(this, { id: 'ts_wood', key: 'ts_npc_tieuphu_s', action: 'harvest', x: 340, y: 505, hideLabel: true })
+		// Trạm Tuyết Sơn — 100% NPC có hoạt ảnh thật gắn đúng nghề vùng tuyết!
+		// === KHU 1: LỬA TRẠI & RỪNG THÔNG ===
+		spawnActionNpc(this, { id: 'ts_wood_1', v3Key: 'woodcutter', action: 'harvest', x: 340, y: 505, flip: false, hideLabel: true })
+		spawnActionNpc(this, { id: 'ts_wood_2', v3Key: 'woodcutter', action: 'harvest', x: 645, y: 390, flip: true, hideLabel: true })
 		spawnActionNpc(this, {
 			id: 'ts_guide', v3Key: 'mage', action: 'read', name: 'Trưởng Trạm Tuyết', x: 540, y: 475,
 			dialog: 'Bên phải là chuồng yak, qua 2 cầu treo vực băng là tới mỏ pha lê xanh. Hãy sưởi ấm trước nhé!',
 		})
-		spawnActionNpc(this, { id: 'ts_soup', key: 'vil_npc_soup_vendor_s', action: 'vendor', x: 495, y: 695, hideLabel: true })
-
-		// === KHU 2: LỀU CHỢ, LÒ RÈN & ĐƯỜNG CHÍNH (trước hiên lều, không đè mái) ===
 		spawnActionNpc(this, { id: 'ts_tea', v3Key: 'tea_vendor', action: 'vendor', x: 755, y: 495, hideLabel: true })
-		spawnActionNpc(this, { id: 'ts_smith', v3Key: 'blacksmith', action: 'forge', x: 890, y: 525, flip: false, hideLabel: true })
-		spawnActionNpc(this, { id: 'ts_subsmith', key: 'sm_disc_forge1', action: 'forge', x: 970, y: 555, flip: true, hideLabel: true })
-		spawnActionNpc(this, { id: 'ts_cap', key: 'ts_npc_doitruong_s', action: 'guard', x: 685, y: 540, hideLabel: true })
-		spawnActionNpc(this, { id: 'ts_water', key: 'vil_npc_peddler_s', action: 'water_carry', dx: 115, duration: 4600, x: 770, y: 585, hideLabel: true })
 
-		// === KHU 3: CHUỒNG BÒ YAK & ĐƯỜNG ĐÔNG (x = 920..1070) ===
-		spawnActionNpc(this, { id: 'ts_yak_girl', key: 'ts_npc_cobeyak_s', action: 'breathe', x: 1070, y: 560, flip: false, hideLabel: true })
-		spawnActionNpc(this, { id: 'ts_hunter', key: 'ts_npc_thosan_s', action: 'patrol', dx: 110, duration: 4200, x: 920, y: 635, hideLabel: true })
+		// === KHU 2: LÒ RÈN TUYẾT SƠN & CHUỒNG BÒ YAK ===
+		spawnActionNpc(this, { id: 'ts_smith', v3Key: 'blacksmith', action: 'forge', x: 890, y: 525, flip: false, hideLabel: true })
+		spawnActionNpc(this, { id: 'ts_yak_girl', v3Key: 'yak_herder', action: 'harvest', x: 1050, y: 610, flip: false, hideLabel: true })
 
 		// === KHU 4: MỎ PHA LÊ BĂNG (5 thợ mỏ chia đều tại các vỉa pha lê đi bộ được!) ===
 		;[

@@ -29,16 +29,13 @@ export default class TrucLamScene extends Phaser.Scene {
 			mapKey: MAP.key,
 			mapPath: MAP.path,
 			vfxKeys: ['waterfall', 'spirit_flame', 'ripples'],
-			v3NpcKeys: ['tea_vendor', 'fisherman', 'mage', 'farmer'],
+			v3NpcKeys: ['herbalist', 'fisherman', 'mage', 'farmer'],
 			v3WildKeys: ['panda'],
 			v3MobKeys: ['bamboo_snake', 'giant_spider'],
 			v3BossKeys: ['white_tiger'],
 			extraSheets: ['tieu_thuong'],
 			extraNpcStand: [
-				'tl_npc_thogiay_s', 'tl_npc_ongcauca_s', 'tl_npc_bena_s', 'tl_npc_beti_s',
-				'tl_npc_linhgac_s', 'tl_npc_lukhach_s',
-				'tl_sec_npc_lam_duoc_su', 'tl_sec_npc_lac_son', 'tl_sec_npc_gac_mieu', 'tl_sec_npc_tho_san_vuong',
-				'vil_npc_soup_vendor_s', 'vil_npc_peddler_s',
+				'tl_npc_ongcauca_s', 'tl_sec_npc_lam_duoc_su', 'tl_sec_npc_lac_son', 'tl_sec_npc_gac_mieu', 'tl_sec_npc_tho_san_vuong',
 			],
 		})
 	}
@@ -119,33 +116,27 @@ export default class TrucLamScene extends Phaser.Scene {
 		spawnAmbientSmoke(this, 875, 360, { color: 0xf1f5f9, radius: 7, height: 48 })
 		spawnAmbientBanner(this, 590, 480, { color: 0x0f766e, accent: 0x6ee7b7 })
 
-		// Chia rõ 5 tiểu khu Trúc Lâm (Bến Thuyền / Lều Dược & Chợ / Đường Rừng Trúc / Bến Câu Thác Đôi / Cửa Cổ Miếu)
-		// === KHU 1: BẾN THUYỀN & SÂN NHÀ SÀN (x = 490..730, y = 440..570) ===
-		spawnActionNpc(this, { id: 'tl_lac_son', key: 'tl_sec_npc_lac_son', action: 'guard', x: 505, y: 515, hideLabel: true })
-		spawnActionNpc(this, { id: 'tl_thogiay', key: 'tl_npc_thogiay_s', action: 'harvest', x: 625, y: 445, hideLabel: true })
-		spawnActionNpc(this, { id: 'tl_peddler', key: 'vil_npc_peddler_s', action: 'water_carry', dx: 110, duration: 4600, x: 600, y: 560, hideLabel: true })
+		// Rừng Trúc Dược Sư & Bến Câu — 100% NPC có hoạt ảnh thật!
+		// === KHU 1: BẾN THUYỀN ===
+		spawnActionNpc(this, { id: 'tl_lac_son', key: 'tl_sec_npc_lac_son', action: 'guard', x: 548, y: 520, hideLabel: true })
 
-		// === KHU 2: LỀU DƯỢC SƯ & CHỢ LÀNG TRÚC (x = 780..1120, y = 400..605) ===
+		// === KHU 2: LỀU DƯỢC SƯ & CHỢ TRÚC ===
 		spawnActionNpc(this, {
-			id: 'tl_herb_npc', v3Key: 'tea_vendor', action: 'vendor', name: 'Lâm Dược Sư', x: 840, y: 405,
-			dialog: 'Trà thảo dược rừng trúc thơm lừng! Hái 5 Linh Thảo dọc lối mòn lấy thêm Linh thạch nhé.',
+			id: 'tl_herb_npc', v3Key: 'herbalist', action: 'harvest', name: 'Lâm Dược Sư', x: 840, y: 470,
+			dialog: 'Ta đang giã linh thảo rừng trúc! Hái 5 Linh Thảo dọc lối mòn lấy thêm Linh thạch nhé.',
 		})
-		spawnActionNpc(this, { id: 'tl_sec_duoc', key: 'tl_sec_npc_lam_duoc_su', action: 'harvest', x: 965, y: 405, hideLabel: true })
-		spawnActionNpc(this, { id: 'tl_soup', key: 'vil_npc_soup_vendor_s', action: 'vendor', x: 830, y: 505, hideLabel: true })
-		spawnActionNpc(this, { id: 'tl_merchant', sheetKey: 'tieu_thuong', action: 'patrol', dx: 120, duration: 4500, x: 945, y: 505, hideLabel: true })
-		spawnActionNpc(this, { id: 'tl_bena', key: 'tl_npc_bena_s', action: 'patrol', dx: 65, duration: 3000, x: 780, y: 595, hideLabel: true })
-		spawnActionNpc(this, { id: 'tl_beti', key: 'tl_npc_beti_s', action: 'breathe', x: 910, y: 595, flip: true, hideLabel: true })
+		spawnActionNpc(this, { id: 'tl_sec_duoc', key: 'tl_sec_npc_lam_duoc_su', action: 'harvest', x: 945, y: 470, hideLabel: true })
+		spawnActionNpc(this, { id: 'tl_herb_2', v3Key: 'herbalist', action: 'harvest', x: 795, y: 545, flip: false, hideLabel: true })
+		spawnActionNpc(this, { id: 'tl_merchant', sheetKey: 'tieu_thuong', action: 'patrol', dx: 125, x: 925, y: 535, hideLabel: true })
 
-		// === KHU 3: ĐƯỜNG RỪNG TRÚC (x = 1140..1760, y = 445..540) ===
+		// === KHU 3: ĐƯỜNG RỪNG TRÚC ===
 		spawnActionNpc(this, { id: 'tl_farmer', v3Key: 'farmer', action: 'harvest', x: 1140, y: 445, hideLabel: true })
-		spawnActionNpc(this, { id: 'tl_linhgac', key: 'tl_npc_linhgac_s', action: 'guard', x: 1250, y: 515, hideLabel: true })
-		spawnActionNpc(this, { id: 'tl_hunter', key: 'tl_sec_npc_tho_san_vuong', action: 'patrol', dx: 110, duration: 4200, x: 1385, y: 520, hideLabel: true })
-		spawnActionNpc(this, { id: 'tl_lukhach', key: 'tl_npc_lukhach_s', action: 'breathe', x: 1645, y: 495, hideLabel: true })
+		spawnActionNpc(this, { id: 'tl_hunter', key: 'tl_sec_npc_tho_san_vuong', action: 'patrol', x: 1385, y: 445, hideLabel: true })
 
-		// === KHU 4: BẾN CÂU THÁC ĐÔI (x = 3410..3560, y = 555..585) ===
-		spawnActionNpc(this, { id: 'tl_fish_2', v3Key: 'fisherman', action: 'fish', x: 3415, y: 560, flip: false, waterDx: 30, waterDy: 16, hideLabel: true })
+		// === KHU 4: BẾN CÂU THÁC ĐÔI (cầu gỗ, phao câu rơi đúng mặt nước xanh) ===
+		spawnActionNpc(this, { id: 'tl_fish_2', v3Key: 'fisherman', action: 'fish', x: 3450, y: 590, flip: true, waterDx: -55, waterDy: 10, hideLabel: true })
 		spawnActionNpc(this, {
-			id: 'tl_fish_1', key: 'tl_npc_ongcauca_s', action: 'fish', name: 'Ông Câu Cá', x: 3545, y: 580, flip: true, waterDx: -30, waterDy: 16,
+			id: 'tl_fish_1', key: 'tl_npc_ongcauca_s', action: 'fish', name: 'Ông Câu Cá', x: 3505, y: 600, flip: false, waterDx: 55, waterDy: -10,
 			dialog: 'Suối ngọc mát lạnh — qua hang mạng nhện phía Đông là tới Hồ Nguyệt dưới ánh trăng!',
 		})
 

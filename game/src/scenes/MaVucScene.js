@@ -28,13 +28,10 @@ export default class MaVucScene extends Phaser.Scene {
 			mapKey: MAP.key,
 			mapPath: MAP.path,
 			vfxKeys: ['campfire', 'brazier', 'torch', 'shadow_flames'],
-			v3NpcKeys: ['blacksmith', 'mage', 'cultist', 'martial', 'miner'],
+			v3NpcKeys: ['blacksmith', 'mage', 'cultist', 'martial', 'miner', 'demon_alchemist'],
 			v3MobKeys: ['fire_imp', 'skeleton_knight', 'crypt_brute'],
 			v3BossKeys: ['demon_lord'],
-			extraNpcStand: [
-				'mv_npc_khai_s', 'mv_npc_thaydong_s', 'mv_npc_laibuon_s', 'mv_npc_hontre_s', 'mv_npc_thoren_s',
-				'ts_npc_ysi_s', 'tl_npc_linhgac_s', 'sm_disc_sword1', 'sm_disc_forge2',
-			],
+			extraNpcStand: ['mv_npc_laibuon_s'],
 		})
 		const mdtIdle = SAMPLE_ASSETS.battleSheets?.ma_dao_thu?.states?.idle
 		if (mdtIdle?.path && !this.textures.exists('sheet_ma_dao_thu_idle')) {
@@ -102,36 +99,27 @@ export default class MaVucScene extends Phaser.Scene {
 		spawnPixelfxLoop(this, 'brazier', 4845, 515, { scale: 0.74 })
 		spawnPixelfxLoop(this, 'brazier', 5315, 515, { scale: 0.74 })
 
-		// Chia rõ 5 trạm trong Ma Vực (Lều Dược & Trận / Lửa Trại / Lò Rèn / Cổng Tây & Tập Kiếm / Đàn Tế Cổ Ngữ)
-		// === TRẠM 1: LỀU DƯỢC & TRẬN PHÁP (y = 400..415) ===
+		// Trại Khiên Kháng Ma & Đàn Tế — 100% NPC có hoạt ảnh thật!
+		// === TRẠM 1: VÒM KHIÊN & LỀU LUYỆN ĐAN ===
 		spawnActionNpc(this, {
 			id: 'mv_mage', v3Key: 'mage', action: 'mage', name: 'Pháp Sư Giữ Khiên', x: 745, y: 415,
 			dialog: 'Chúng ta đang duy trì kết giới xanh ngăn lửa dung nham! Ngoài kia là Hỏa Quỷ & Cốt Kỵ Binh.',
 		})
-		spawnActionNpc(this, { id: 'mv_shaman', key: 'mv_npc_thaydong_s', action: 'mage', x: 905, y: 400, flip: true, hideLabel: true })
+		spawnActionNpc(this, { id: 'mv_alch_1', v3Key: 'demon_alchemist', action: 'harvest', x: 905, y: 400, flip: false, hideLabel: true })
+		spawnActionNpc(this, { id: 'mv_alch_2', v3Key: 'demon_alchemist', action: 'harvest', x: 935, y: 475, flip: true, hideLabel: true })
+		spawnActionNpc(this, { id: 'mv_vendor', key: 'mv_npc_laibuon_s', action: 'vendor', x: 935, y: 555, hideLabel: true })
 
-		// === TRẠM 2: LỬA TRẠI GIỮA TRẠI (y = 475) ===
-		spawnActionNpc(this, { id: 'mv_kid', key: 'mv_npc_hontre_s', action: 'mage', x: 800, y: 475, hideLabel: true })
-		spawnActionNpc(this, { id: 'mv_medic', key: 'ts_npc_ysi_s', action: 'campfire', x: 935, y: 475, flip: true, hideLabel: true })
-
-		// === TRẠM 3: LÒ RÈN MA VỰC (Đông Bắc x = 1040..1145) ===
+		// === TRẠM 2: LÒ RÈN & TẬP TRẬN ===
 		spawnActionNpc(this, {
-			id: 'mv_smith', v3Key: 'blacksmith', action: 'forge', name: 'Thợ Rèn Ma Vực', x: 1065, y: 425, flip: false,
+			id: 'mv_smith', v3Key: 'blacksmith', action: 'forge', name: 'Thợ Rèn Ma Vực', x: 1025, y: 445, flip: false,
 			dialog: 'Nhấn [C] rèn thêm binh khí kháng Hỏa! Kết giới này chỉ giữ được khi còn đủ Cổ Ngữ.',
 		})
-		spawnActionNpc(this, { id: 'mv_subsmith', key: 'mv_npc_thoren_s', action: 'forge', x: 1145, y: 475, flip: true, hideLabel: true })
-		spawnActionNpc(this, { id: 'mv_apprentice', key: 'sm_disc_forge2', action: 'vendor', x: 1040, y: 520, hideLabel: true })
-
-		// === TRẠM 4: CỔNG TÂY, SÂN TẬP KIẾM & TUẦN TRA NAM (x = 635..935, y = 475..605) ===
 		spawnActionNpc(this, {
-			id: 'mv_khai', key: 'mv_npc_khai_s', action: 'guard', name: 'Tướng Khải', x: 635, y: 475,
+			id: 'mv_khai', v3Key: 'martial', action: 'martial', name: 'Tướng Khải', x: 675, y: 540, flip: false,
 			dialog: 'Vượt qua pháo đài và nghĩa địa cổ phía Đông sẽ đối đầu Ma Vương Liệt Diễm!',
 		})
-		spawnActionNpc(this, { id: 'mv_khai_aide', v3Key: 'martial', action: 'martial', x: 675, y: 540, flip: false, hideLabel: true })
-		spawnActionNpc(this, { id: 'mv_spar', key: 'sm_disc_sword1', action: 'martial', x: 795, y: 540, flip: false, hideLabel: true })
-		spawnActionNpc(this, { id: 'mv_vendor', key: 'mv_npc_laibuon_s', action: 'vendor', x: 935, y: 555, hideLabel: true })
-		spawnActionNpc(this, { id: 'mv_guard', key: 'tl_npc_linhgac_s', action: 'patrol', dx: 105, duration: 4200, x: 645, y: 605, hideLabel: true })
-		spawnActionNpc(this, { id: 'mv_water', v3Key: 'miner', action: 'mine', x: 870, y: 605, hideLabel: true })
+		spawnActionNpc(this, { id: 'mv_spar', v3Key: 'martial', action: 'martial', x: 795, y: 540, flip: true, hideLabel: true })
+		spawnActionNpc(this, { id: 'mv_miner', v3Key: 'miner', action: 'mine', x: 845, y: 585, hideLabel: true })
 
 		// Chó canh trại, khói lò rèn & cờ kháng ma
 		spawnVillagePet(this, { petKey: 'pet_shiba', x: 820, y: 580, dx: 76, duration: 3500 })

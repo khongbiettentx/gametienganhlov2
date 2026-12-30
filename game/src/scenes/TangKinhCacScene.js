@@ -29,15 +29,11 @@ export default class TangKinhCacScene extends Phaser.Scene {
 			mapKey: MAP.key,
 			mapPath: MAP.path,
 			vfxKeys: ['waterfall', 'whirlpool', 'spirit_flame', 'ripples'],
-			v3NpcKeys: ['fisherman', 'tea_vendor', 'mage', 'chess_elder'],
+			v3NpcKeys: ['fisherman', 'tea_vendor', 'mage', 'chess_elder', 'calligrapher', 'sweeper'],
 			v3WildKeys: ['lake_crab', 'water_wraith'],
 			v3BossKeys: ['moon_dragon'],
 			extraSheets: ['tieu_thuong'],
-			extraNpcStand: [
-				'tk_npc_thuthu_s', 'tk_npc_tieudong_s', 'tk_npc_laochep_s', 'tk_npc_hocgia_s', 'tk_npc_baquet_s',
-				'vil_npc_scholar_s', 'vil_npc_peach_maiden_s', 'vil_npc_soup_vendor_s', 'vil_npc_peddler_s',
-				'hn_npc_thuy_linh_co',
-			],
+			extraNpcStand: ['tk_npc_hocgia_s', 'tg_npc_giuvuon_s', 'tl_npc_ongcauca_s'],
 		})
 	}
 
@@ -117,38 +113,33 @@ export default class TangKinhCacScene extends Phaser.Scene {
 			})
 		}
 
-		// Chia rõ 4 tiểu khu Hồ Nguyệt — TUYỆT ĐỐI không có NPC đứng dưới nước!
-		// === KHU 1: SÂN ĐÌNH VÀNG BỜ TÂY (x = 240..710, y = 385..580 — 100% đất đá khô) ===
-		spawnActionNpc(this, { id: 'hn_thuthu', key: 'tk_npc_thuthu_s', action: 'read', x: 380, y: 420, hideLabel: true })
-		spawnActionNpc(this, { id: 'hn_laochep', key: 'tk_npc_laochep_s', action: 'read', x: 490, y: 385, hideLabel: true })
-		spawnActionNpc(this, { id: 'hn_hocgia', key: 'tk_npc_hocgia_s', action: 'read', x: 615, y: 410, hideLabel: true })
-		spawnActionNpc(this, { id: 'hn_elder', v3Key: 'chess_elder', action: 'chess', x: 265, y: 475, hideLabel: true })
-		spawnActionNpc(this, { id: 'hn_baquet', key: 'tk_npc_baquet_s', action: 'sweep', x: 385, y: 510, hideLabel: true })
-		spawnActionNpc(this, { id: 'hn_soup', key: 'vil_npc_soup_vendor_s', action: 'vendor', x: 515, y: 495, hideLabel: true })
-		spawnActionNpc(this, { id: 'hn_tieudong', key: 'tk_npc_tieudong_s', action: 'sweep', x: 635, y: 485, hideLabel: true })
-		spawnActionNpc(this, { id: 'hn_peddler', key: 'vil_npc_peddler_s', action: 'patrol', dx: 110, duration: 4500, x: 445, y: 575, hideLabel: true })
-		spawnActionNpc(this, { id: 'hn_fish_2', v3Key: 'fisherman', action: 'fish', x: 695, y: 545, flip: false, waterDx: 38, waterDy: 8, hideLabel: true })
+		// Hồ Nguyệt Thư Các & Cờ Vây — 100% NPC có hoạt ảnh thật, KHÔNG đứng dưới nước!
+		// === KHU 1: SÂN ĐÌNH VÀNG BỜ TÂY ===
+		spawnActionNpc(this, { id: 'hn_thuthu', v3Key: 'calligrapher', action: 'read', x: 485, y: 425, hideLabel: true })
+		spawnActionNpc(this, { id: 'hn_hocgia', key: 'tk_npc_hocgia_s', action: 'read', x: 545, y: 425, hideLabel: true })
+		spawnActionNpc(this, { id: 'hn_elder', v3Key: 'chess_elder', action: 'chess', x: 310, y: 580, hideLabel: true })
+		spawnActionNpc(this, { id: 'hn_sweep', v3Key: 'sweeper', action: 'sweep', x: 415, y: 595, hideLabel: true })
 
-		// === KHU 2: THƯ CÁC BỜ BẮC & CẦU ĐÁ VÒNG (x = 995..1220, y = 230..285 — 100% đất khô) ===
+		// === KHU 2: THƯ CÁC BỜ BẮC ===
 		spawnActionNpc(this, {
 			id: 'hn_reader', v3Key: 'mage', action: 'read', name: 'Thủ Thư Tàng Kinh', x: 1005, y: 260,
 			prompt: '[E] hoặc Click: Luyện Đọc Cổ Ngữ (Reading)',
 			onTrigger: () => this.openReading(),
 		})
-		spawnActionNpc(this, { id: 'hn_scholar', key: 'vil_npc_scholar_s', action: 'read', x: 1125, y: 240, flip: true, hideLabel: true })
+		spawnActionNpc(this, { id: 'hn_scholar', v3Key: 'calligrapher', action: 'read', x: 1160, y: 310, flip: true, hideLabel: true })
 		spawnActionNpc(this, {
-			id: 'hn_vendor', v3Key: 'tea_vendor', action: 'vendor', name: 'Quán Đêm Bến Trăng', x: 1210, y: 275,
+			id: 'hn_vendor', v3Key: 'tea_vendor', action: 'vendor', name: 'Quán Đêm Bến Trăng', x: 1235, y: 295,
 			dialog: 'Mặt trăng tròn soi rõ Thủy Cung bên kia đầm sen — ghé thuyền chèo qua cho nhanh nhé!',
 		})
 
-		// === KHU 3: CẦU GỖ ĐẦU HỒ SEN (x = 1380..1650, y = 458 — sàn gỗ đi bộ phía tây) ===
-		spawnActionNpc(this, { id: 'hn_merchant', sheetKey: 'tieu_thuong', action: 'patrol', dx: 110, duration: 4600, x: 1390, y: 458, hideLabel: true })
-		spawnActionNpc(this, { id: 'hn_water', key: 'vil_npc_peach_maiden_s', action: 'water_carry', dx: 95, duration: 4600, x: 1550, y: 458, hideLabel: true })
+		// === KHU 3: CẦU GỖ ĐẦU HỒ SEN ===
+		spawnActionNpc(this, { id: 'hn_merchant', sheetKey: 'tieu_thuong', action: 'patrol', dx: 110, x: 1390, y: 458, hideLabel: true })
+		spawnActionNpc(this, { id: 'hn_fish_2', v3Key: 'fisherman', action: 'fish', x: 1620, y: 458, flip: false, waterDx: 42, waterDy: 38, hideLabel: true })
 
-		// === KHU 4: ĐẢO LIỄU GIỮA HỒ (x = 3450..3600, y = 485..585) ===
-		spawnActionNpc(this, { id: 'hn_spirit', key: 'hn_npc_thuy_linh_co', action: 'mage', x: 3460, y: 485, hideLabel: true })
+		// === KHU 4: ĐẢO LIỄU GIỮA HỒ ===
+		spawnActionNpc(this, { id: 'hn_spirit', key: 'tg_npc_giuvuon_s', action: 'mage', x: 3460, y: 485, hideLabel: true })
 		spawnActionNpc(this, {
-			id: 'hn_fish_1', v3Key: 'fisherman', action: 'fish', name: 'Ngư Ông Hồ Nguyệt', x: 3585, y: 585, flip: false, waterDx: 30, waterDy: 18,
+			id: 'hn_fish_1', key: 'tl_npc_ongcauca_s', action: 'breathe', name: 'Ngư Ông Hồ Nguyệt', x: 3570, y: 515, flip: false,
 			dialog: 'Dưới vòng xoáy 8 trụ cổ ngữ là Nguyệt Giao Long. Hãy đề phòng sóng nước!',
 		})
 

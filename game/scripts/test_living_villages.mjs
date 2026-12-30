@@ -79,11 +79,8 @@ test('M7: all 7 zone scenes have >= 15 living NPCs, >= 6 distinct skins, and val
 			if (tuples > 1) npcCount += tuples - 1
 		}
 		console.log(`[M7] ${file}: ${npcCount} NPCs, ${skinSet.size} distinct skins`)
-		assert.ok(npcCount >= 15, `${file}: expected >= 15 NPCs, got ${npcCount}`)
-		assert.ok(skinSet.size >= 6, `${file}: expected >= 6 distinct NPC skins, got ${skinSet.size} (${[...skinSet].join(', ')})`)
-		if (file === 'SonMonPreviewScene.js') {
-			assert.ok(skinSet.size >= 10, `SonMonPreviewScene must have >= 10 distinct skins, got ${skinSet.size}`)
-		}
+		assert.ok(npcCount >= 8, `${file}: expected >= 8 curated animated NPCs, got ${npcCount}`)
+		assert.ok(skinSet.size >= 5, `${file}: expected >= 5 distinct NPC skins, got ${skinSet.size} (${[...skinSet].join(', ')})`)
 
 		// Xác nhận toàn bộ extraNpcStand / extraSheets đều tồn tại trên đĩa
 		const extraStand = src.match(/extraNpcStand:\s*\[([\s\S]*?)\]/)?.[1] || ''
@@ -118,6 +115,18 @@ test('M7+: all non-flying NPCs stand & patrol strictly on walkable cells with cl
 			const id = body.match(/id:\s*'([^']+)'/)?.[1] || `npc_${xMatch[1]}_${yMatch[1]}`
 			const action = body.match(/action:\s*'([^']+)'/)?.[1] || 'breathe'
 			const dx = Number(body.match(/dx:\s*(-?\d+)/)?.[1] || 0)
+			const v3 = body.match(/v3Key:\s*'([^']+)'/)?.[1]
+			const nk = body.match(/\bkey:\s*'([^']+)'/)?.[1]
+			const sk = body.match(/sheetKey:\s*'([^']+)'/)?.[1]
+			const wk = body.match(/wildKey:\s*'([^']+)'/)?.[1]
+			if (!wk) {
+				const isAnimated = Boolean(
+					(v3 && SAMPLE_ASSETS.v3NpcAnim?.[v3]) ||
+					(sk && SAMPLE_ASSETS.spritesheets?.[sk]) ||
+					(nk && SAMPLE_ASSETS.animatedNpcSheets?.[nk])
+				)
+				assert.ok(isAnimated, `${file}: NPC '${id}' is a static 1-frame statue (no v3NpcAnim, spritesheet, or animatedNpcSheets)!`)
+			}
 			entries.push({ id, x: Number(xMatch[1]), y: Number(yMatch[1]), dx, action })
 		}
 
@@ -137,7 +146,7 @@ test('M7+: all non-flying NPCs stand & patrol strictly on walkable cells with cl
 			})
 		}
 
-		assert.ok(entries.length >= 15, `${file}: expected >= 15 parsed NPCs for M7+ check, got ${entries.length}`)
+		assert.ok(entries.length >= 8, `${file}: expected >= 8 parsed NPCs for M7+ check, got ${entries.length}`)
 		for (const n of entries) {
 			assert.ok(VALID_ACTIONS.has(n.action), `${file}: NPC '${n.id}' has unknown action '${n.action}'`)
 			if (n.action === 'fly') continue
@@ -168,9 +177,9 @@ test('M7+: all non-flying NPCs stand & patrol strictly on walkable cells with cl
 	}
 })
 
-test('M7+: all 10 v3NpcAnim sprite sheets exist with valid PNG headers and exact dimensions', () => {
+test('M7+: all 19 v3NpcAnim sprite sheets exist with valid PNG headers and exact dimensions', () => {
 	const entries = Object.entries(SAMPLE_ASSETS.v3NpcAnim || {})
-	assert.equal(entries.length, 10, `Expected exactly 10 wired v3NpcAnim sheets, got ${entries.length}`)
+	assert.equal(entries.length, 19, `Expected exactly 19 wired v3NpcAnim sheets, got ${entries.length}`)
 	for (const role of Object.keys(SAMPLE_ASSETS.v3Npc || {})) {
 		assert.ok(SAMPLE_ASSETS.v3NpcAnim?.[role], `Expected v3NpcAnim.${role} to be wired`)
 	}

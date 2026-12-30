@@ -630,8 +630,9 @@ export function spawnActionNpc(scene, npc) {
 
 	const act = npc.action || 'breathe'
 	const phase = (npc.x * 13 + npc.y * 7) % 1200
-	const naturalLeft = npc.key === 'sm_disc_sword1'
+	const naturalLeft = npc.key === 'sm_disc_sword1' || npc.v3Key === 'chess_elder'
 	const dir = npc.strikeDir ?? (naturalLeft ? (npc.flip ? 1 : -1) : (npc.flip ? -1 : 1))
+	const v3CycleMs = isRealV3Anim ? Math.round(((v3AnimCfg.frames || 4) / (v3AnimCfg.frameRate || 6)) * 1000) : 0
 	const tweens = []
 	const timers = []
 	const cullObjs = [spr, sh]
@@ -668,31 +669,33 @@ export function spawnActionNpc(scene, npc) {
 	}
 
 	if (act === 'martial') {
-		tweens.push(scene.tweens.add({
-			targets: spr,
-			x: npc.x + (isRealV3Anim ? 4 : 10) * dir,
-			angle: (isRealV3Anim ? 2.5 : 9) * dir,
-			scaleX: sc * (isRealV3Anim ? 1.015 : 1.05),
-			scaleY: sc * (isRealV3Anim ? 0.99 : 0.96),
-			duration: 240,
-			delay: phase,
-			yoyo: true,
-			repeat: -1,
-			repeatDelay: 1250,
-			ease: 'Cubic.out',
-		}))
-		tweens.push(scene.tweens.add({
-			targets: sh,
-			x: npc.x + 3 + (isRealV3Anim ? 3 : 8) * dir,
-			duration: 240,
-			delay: phase,
-			yoyo: true,
-			repeat: -1,
-			repeatDelay: 1250,
-			ease: 'Cubic.out',
-		}))
+		if (!isRealV3Anim) {
+			tweens.push(scene.tweens.add({
+				targets: spr,
+				x: npc.x + 10 * dir,
+				angle: 9 * dir,
+				scaleX: sc * 1.05,
+				scaleY: sc * 0.96,
+				duration: 240,
+				delay: phase,
+				yoyo: true,
+				repeat: -1,
+				repeatDelay: 1250,
+				ease: 'Cubic.out',
+			}))
+			tweens.push(scene.tweens.add({
+				targets: sh,
+				x: npc.x + 3 + 8 * dir,
+				duration: 240,
+				delay: phase,
+				yoyo: true,
+				repeat: -1,
+				repeatDelay: 1250,
+				ease: 'Cubic.out',
+			}))
+		}
 		const slash = scene.add
-			.arc(npc.x + 22 * dir, npc.y - 34, 22, dir > 0 ? -70 : 110, dir > 0 ? 60 : 240, false, 0xe0f2fe, 0)
+			.arc(npc.x + (isRealV3Anim ? 26 : 22) * dir, npc.y - 34, 22, dir > 0 ? -70 : 110, dir > 0 ? 60 : 240, false, 0xe0f2fe, 0)
 			.setStrokeStyle(3.2, 0xbae6fd, 0.95)
 			.setBlendMode(Phaser.BlendModes.ADD)
 			.setDepth(npc.y + 12)
@@ -703,145 +706,216 @@ export function spawnActionNpc(scene, npc) {
 			targets: slash,
 			alpha: { from: 0.95, to: 0 },
 			scale: { from: 0.85, to: 1.25 },
-			x: npc.x + 30 * dir,
-			duration: 260,
-			delay: phase + 110,
+			x: npc.x + (isRealV3Anim ? 34 : 30) * dir,
+			duration: isRealV3Anim ? 210 : 260,
+			delay: isRealV3Anim ? Math.round(v3CycleMs * 0.5) : phase + 110,
 			repeat: -1,
-			repeatDelay: 1470,
+			repeatDelay: isRealV3Anim ? Math.max(100, v3CycleMs - 210) : 1470,
 			ease: 'Cubic.out',
 		}))
 	} else if (act === 'forge') {
-		tweens.push(scene.tweens.add({
-			targets: spr,
-			angle: (isRealV3Anim ? 3 : 14) * dir,
-			scaleY: sc * (isRealV3Anim ? 0.98 : 0.91),
-			scaleX: sc * (isRealV3Anim ? 1.02 : 1.05),
-			duration: 200,
-			delay: phase,
-			yoyo: true,
-			repeat: -1,
-			repeatDelay: 980,
-			ease: 'Expo.in',
-		}))
-		const anvilGlow = scene.add
-			.ellipse(npc.x + 17 * dir, npc.y - 24, 28, 14, 0xf97316, 0.22)
-			.setBlendMode(Phaser.BlendModes.ADD)
-			.setDepth(npc.y + 10)
-			.setAlpha(0.1)
-		cullObjs.push(anvilGlow)
-		tweens.push(scene.tweens.add({
-			targets: anvilGlow,
-			alpha: { from: 0.65, to: 0.08 },
-			scale: { from: 1.2, to: 0.82 },
-			duration: 380,
-			delay: phase + 170,
-			repeat: -1,
-			repeatDelay: 1000,
-			ease: 'Cubic.out',
-		}))
-		const sparkOffsets = [[18, -28], [-12, -32], [6, -38]]
-		for (let i = 0; i < 3; i++) {
-			const [ox, oy] = sparkOffsets[i]
-			const sx0 = npc.x + 16 * dir
-			const sy0 = npc.y - 26
-			const spk = scene.add
-				.circle(sx0, sy0, 2.4 - i * 0.25, i % 2 === 0 ? 0xfef08a : 0xfb923c, 0.95)
+		if (isRealV3Anim) {
+			const anvilGlow = scene.add
+				.ellipse(npc.x + 20 * dir, npc.y - 6, 26, 12, 0xf97316, 0.32)
 				.setBlendMode(Phaser.BlendModes.ADD)
-				.setDepth(npc.y + 12)
+				.setDepth(npc.y + 10)
 				.setAlpha(0)
-			cullObjs.push(spk)
+			cullObjs.push(anvilGlow)
 			tweens.push(scene.tweens.add({
-				targets: spk,
-				x: { from: sx0, to: sx0 + ox * dir },
-				y: { from: sy0, to: sy0 + oy },
-				alpha: { from: 1, to: 0 },
-				duration: 380 + i * 45,
+				targets: anvilGlow,
+				alpha: { from: 0.72, to: 0 },
+				scale: { from: 1.18, to: 0.85 },
+				duration: 240,
+				delay: Math.round(v3CycleMs * (4 / 6)),
+				repeat: -1,
+				repeatDelay: Math.max(100, v3CycleMs - 240),
+				ease: 'Cubic.out',
+			}))
+		} else {
+			tweens.push(scene.tweens.add({
+				targets: spr,
+				angle: 14 * dir,
+				scaleY: sc * 0.91,
+				scaleX: sc * 1.05,
+				duration: 200,
+				delay: phase,
+				yoyo: true,
+				repeat: -1,
+				repeatDelay: 980,
+				ease: 'Expo.in',
+			}))
+			const anvilGlow = scene.add
+				.ellipse(npc.x + 17 * dir, npc.y - 24, 28, 14, 0xf97316, 0.22)
+				.setBlendMode(Phaser.BlendModes.ADD)
+				.setDepth(npc.y + 10)
+				.setAlpha(0.1)
+			cullObjs.push(anvilGlow)
+			tweens.push(scene.tweens.add({
+				targets: anvilGlow,
+				alpha: { from: 0.65, to: 0.08 },
+				scale: { from: 1.2, to: 0.82 },
+				duration: 380,
 				delay: phase + 170,
 				repeat: -1,
-				repeatDelay: 1000 - i * 45,
+				repeatDelay: 1000,
 				ease: 'Cubic.out',
 			}))
+			const sparkOffsets = [[18, -28], [-12, -32], [6, -38]]
+			for (let i = 0; i < 3; i++) {
+				const [ox, oy] = sparkOffsets[i]
+				const sx0 = npc.x + 16 * dir
+				const sy0 = npc.y - 26
+				const spk = scene.add
+					.circle(sx0, sy0, 2.4 - i * 0.25, i % 2 === 0 ? 0xfef08a : 0xfb923c, 0.95)
+					.setBlendMode(Phaser.BlendModes.ADD)
+					.setDepth(npc.y + 12)
+					.setAlpha(0)
+				cullObjs.push(spk)
+				tweens.push(scene.tweens.add({
+					targets: spk,
+					x: { from: sx0, to: sx0 + ox * dir },
+					y: { from: sy0, to: sy0 + oy },
+					alpha: { from: 1, to: 0 },
+					duration: 380 + i * 45,
+					delay: phase + 170,
+					repeat: -1,
+					repeatDelay: 1000 - i * 45,
+					ease: 'Cubic.out',
+				}))
+			}
 		}
 	} else if (act === 'mine') {
-		tweens.push(scene.tweens.add({
-			targets: spr,
-			angle: (isRealV3Anim ? 3 : 13) * dir,
-			x: npc.x + (isRealV3Anim ? 2 : 5) * dir,
-			scaleY: sc * (isRealV3Anim ? 0.985 : 0.93),
-			duration: 250,
-			delay: phase,
-			yoyo: true,
-			repeat: -1,
-			repeatDelay: 1050,
-			ease: 'Expo.in',
-		}))
-		const glintOffsets = [[18, -24], [24, -10], [8, -32]]
-		for (let i = 0; i < 3; i++) {
-			const [ox, oy] = glintOffsets[i]
-			const gx0 = npc.x + 18 * dir
-			const gy0 = npc.y - 22
-			const gl = scene.add
-				.circle(gx0, gy0, 2.6 - i * 0.3, i === 1 ? 0xbae6fd : 0x67e8f9, 0.95)
+		if (isRealV3Anim) {
+			const strikeGlow = scene.add
+				.ellipse(npc.x + 22 * dir, npc.y - 6, 22, 11, 0x67e8f9, 0.4)
 				.setBlendMode(Phaser.BlendModes.ADD)
-				.setDepth(npc.y + 12)
-				.setAlpha(0)
-			cullObjs.push(gl)
-			tweens.push(scene.tweens.add({
-				targets: gl,
-				x: { from: gx0, to: gx0 + ox * dir },
-				y: { from: gy0, to: gy0 + oy },
-				alpha: { from: 0.95, to: 0 },
-				duration: 420 + i * 40,
-				delay: phase + 210,
-				repeat: -1,
-				repeatDelay: 1130 - i * 40,
-				ease: 'Cubic.out',
-			}))
-		}
-	} else if (act === 'harvest') {
-		tweens.push(scene.tweens.add({
-			targets: spr,
-			angle: (isRealV3Anim ? 3 : 13) * dir,
-			scaleY: sc * (isRealV3Anim ? 0.985 : 0.92),
-			x: npc.x + (isRealV3Anim ? 2 : 4) * dir,
-			duration: 360,
-			delay: phase,
-			yoyo: true,
-			repeat: -1,
-			repeatDelay: 820,
-			ease: 'Sine.inOut',
-		}))
-		for (let i = 0; i < 2; i++) {
-			const lx0 = npc.x + (12 + i * 6) * dir
-			const ly0 = npc.y - 12 - i * 6
-			const leaf = scene.add
-				.ellipse(lx0, ly0, 5.5, 2.8, i === 0 ? 0xfde047 : 0x86efac, 0.85)
 				.setDepth(npc.y + 11)
 				.setAlpha(0)
-			cullObjs.push(leaf)
+			cullObjs.push(strikeGlow)
 			tweens.push(scene.tweens.add({
-				targets: leaf,
-				x: { from: lx0, to: lx0 + (10 + i * 6) * dir },
-				y: { from: ly0, to: ly0 - 20 },
-				angle: { from: 0, to: 90 * dir },
-				alpha: { from: 0.9, to: 0 },
-				duration: 720,
-				delay: phase + 220 + i * 160,
+				targets: strikeGlow,
+				alpha: { from: 0.85, to: 0 },
+				scale: { from: 0.9, to: 1.3 },
+				duration: 240,
+				delay: Math.round(v3CycleMs * (4 / 6)),
+				repeat: -1,
+				repeatDelay: Math.max(100, v3CycleMs - 240),
+				ease: 'Cubic.out',
+			}))
+		} else {
+			tweens.push(scene.tweens.add({
+				targets: spr,
+				angle: 13 * dir,
+				x: npc.x + 5 * dir,
+				scaleY: sc * 0.93,
+				duration: 250,
+				delay: phase,
+				yoyo: true,
+				repeat: -1,
+				repeatDelay: 1050,
+				ease: 'Expo.in',
+			}))
+			const glintOffsets = [[18, -24], [24, -10], [8, -32]]
+			for (let i = 0; i < 3; i++) {
+				const [ox, oy] = glintOffsets[i]
+				const gx0 = npc.x + 18 * dir
+				const gy0 = npc.y - 22
+				const gl = scene.add
+					.circle(gx0, gy0, 2.6 - i * 0.3, i === 1 ? 0xbae6fd : 0x67e8f9, 0.95)
+					.setBlendMode(Phaser.BlendModes.ADD)
+					.setDepth(npc.y + 12)
+					.setAlpha(0)
+				cullObjs.push(gl)
+				tweens.push(scene.tweens.add({
+					targets: gl,
+					x: { from: gx0, to: gx0 + ox * dir },
+					y: { from: gy0, to: gy0 + oy },
+					alpha: { from: 0.95, to: 0 },
+					duration: 420 + i * 40,
+					delay: phase + 210,
+					repeat: -1,
+					repeatDelay: 1130 - i * 40,
+					ease: 'Cubic.out',
+				}))
+			}
+		}
+	} else if (act === 'harvest') {
+		if (!isRealV3Anim) {
+			tweens.push(scene.tweens.add({
+				targets: spr,
+				angle: 13 * dir,
+				scaleY: sc * 0.92,
+				x: npc.x + 4 * dir,
+				duration: 360,
+				delay: phase,
+				yoyo: true,
 				repeat: -1,
 				repeatDelay: 820,
-				ease: 'Sine.out',
+				ease: 'Sine.inOut',
 			}))
 		}
+		if (npc.v3Key === 'peach_fairy') {
+			for (let i = 0; i < 2; i++) {
+				const px0 = npc.x + (12 + i * 4) * dir
+				const py0 = npc.y - 34 - i * 6
+				const petal = scene.add
+					.ellipse(px0, py0, 5.2, 3.0, i === 0 ? 0xf9a8d4 : 0xfbcfe8, 0.88)
+					.setDepth(npc.y + 11)
+					.setAlpha(0)
+				cullObjs.push(petal)
+				tweens.push(scene.tweens.add({
+					targets: petal,
+					x: { from: px0, to: px0 + (i === 0 ? 12 : -8) * dir },
+					y: { from: py0, to: py0 - 18 },
+					angle: { from: 0, to: 80 * (i === 0 ? 1 : -1) },
+					alpha: { from: 0.9, to: 0 },
+					duration: 1150,
+					delay: phase + i * 480,
+					repeat: -1,
+					ease: 'Sine.out',
+				}))
+			}
+		} else {
+			const isHerbal = npc.v3Key === 'herbalist' || npc.v3Key === 'demon_alchemist'
+			const isMusic = npc.v3Key === 'celestial_musician'
+			const isWood = npc.v3Key === 'woodcutter'
+			const isHay = npc.v3Key === 'yak_herder'
+			for (let i = 0; i < 2; i++) {
+				const lx0 = npc.x + (isRealV3Anim ? 18 : 12 + i * 6) * dir
+				const ly0 = npc.y - (isMusic ? 36 + i * 6 : isHerbal ? 26 + i * 4 : isRealV3Anim ? 16 : 12 + i * 6)
+				const col = isHerbal ? (i === 0 ? 0x4ade80 : 0x86efac) : isMusic ? (i === 0 ? 0xfef08a : 0xfbbf24) : isWood ? (i === 0 ? 0xfde68a : 0xd97706) : isHay ? 0xfacc15 : (i === 0 ? 0xfde047 : 0x86efac)
+				const leaf = scene.add
+					.ellipse(lx0, ly0, isHerbal || isMusic ? 4.2 : 5.5, isHerbal || isMusic ? 4.2 : 2.8, col, 0.88)
+					.setDepth(npc.y + 11)
+					.setAlpha(0)
+				if (isHerbal || isMusic) leaf.setBlendMode(Phaser.BlendModes.ADD)
+				cullObjs.push(leaf)
+				tweens.push(scene.tweens.add({
+					targets: leaf,
+					x: { from: lx0, to: lx0 + (10 + i * 6) * dir },
+					y: { from: ly0, to: ly0 - 20 },
+					angle: { from: 0, to: (isHerbal || isMusic ? 0 : 90 * dir) },
+					alpha: { from: 0.9, to: 0 },
+					duration: isRealV3Anim ? (isWood ? 300 : 520) : 720,
+					delay: isRealV3Anim ? Math.round(v3CycleMs * (isWood ? 4 / 6 : 0.5)) + i * 80 : phase + 220 + i * 160,
+					repeat: -1,
+					repeatDelay: isRealV3Anim ? Math.max(100, v3CycleMs - (isWood ? 300 : 520)) : 820,
+					ease: 'Sine.out',
+				}))
+			}
+		}
 	} else if (act === 'fish') {
-		tweens.push(scene.tweens.add({
-			targets: spr,
-			angle: (isRealV3Anim ? 1.5 : 5) * dir,
-			duration: 1400,
-			delay: phase,
-			yoyo: true,
-			repeat: -1,
-			ease: 'Sine.inOut',
-		}))
+		if (!isRealV3Anim) {
+			tweens.push(scene.tweens.add({
+				targets: spr,
+				angle: 5 * dir,
+				duration: 1400,
+				delay: phase,
+				yoyo: true,
+				repeat: -1,
+				ease: 'Sine.inOut',
+			}))
+		}
 		const bx = npc.x + (npc.waterDx ?? 32 * dir)
 		const by = npc.y + (npc.waterDy ?? 10)
 		const ripple = scene.add
@@ -873,18 +947,20 @@ export function spawnActionNpc(scene, npc) {
 			ease: 'Sine.inOut',
 		}))
 	} else if (act === 'sweep') {
-		tweens.push(scene.tweens.add({
-			targets: spr,
-			x: npc.x + 8 * dir,
-			angle: 8 * dir,
-			duration: 620,
-			delay: phase,
-			yoyo: true,
-			repeat: -1,
-			ease: 'Sine.inOut',
-		}))
+		if (!isRealV3Anim) {
+			tweens.push(scene.tweens.add({
+				targets: spr,
+				x: npc.x + 8 * dir,
+				angle: 8 * dir,
+				duration: 620,
+				delay: phase,
+				yoyo: true,
+				repeat: -1,
+				ease: 'Sine.inOut',
+			}))
+		}
 		for (let i = 0; i < 2; i++) {
-			const dx0 = npc.x + (10 + i * 7) * dir
+			const dx0 = npc.x + (isRealV3Anim ? 16 + i * 5 : 10 + i * 7) * dir
 			const dy0 = npc.y - 2 - i * 2
 			const puff = scene.add
 				.circle(dx0, dy0, 3.6 + i * 0.8, 0xe5e7eb, 0.48)
@@ -897,27 +973,29 @@ export function spawnActionNpc(scene, npc) {
 				y: { from: dy0, to: dy0 - 9 },
 				scale: { from: 0.7, to: 1.45 },
 				alpha: { from: 0.46, to: 0 },
-				duration: 620,
-				delay: phase + i * 280,
+				duration: isRealV3Anim ? 360 : 620,
+				delay: isRealV3Anim ? Math.round(v3CycleMs * 0.5) + i * 80 : phase + i * 280,
 				repeat: -1,
-				repeatDelay: 620,
+				repeatDelay: isRealV3Anim ? Math.max(100, v3CycleMs - 360) : 620,
 				ease: 'Sine.out',
 			}))
 		}
 	} else if (act === 'vendor') {
-		tweens.push(scene.tweens.add({
-			targets: spr,
-			scaleY: sc * (isRealV3Anim ? 1.015 : 1.04),
-			angle: (isRealV3Anim ? 1.2 : 3.5) * dir,
-			duration: 1200,
-			delay: phase,
-			yoyo: true,
-			repeat: -1,
-			ease: 'Sine.inOut',
-		}))
+		if (!isRealV3Anim) {
+			tweens.push(scene.tweens.add({
+				targets: spr,
+				scaleY: sc * 1.04,
+				angle: 3.5 * dir,
+				duration: 1200,
+				delay: phase,
+				yoyo: true,
+				repeat: -1,
+				ease: 'Sine.inOut',
+			}))
+		}
 		for (let i = 0; i < 2; i++) {
-			const sx0 = npc.x + (11 + i * 6) * dir
-			const sy0 = npc.y - 34 - i * 5
+			const sx0 = npc.x + (isRealV3Anim ? 16 + i * 5 : 11 + i * 6) * dir
+			const sy0 = npc.y - (isRealV3Anim ? 36 + i * 4 : 34 + i * 5)
 			const steam = scene.add
 				.ellipse(sx0, sy0, 5 + i, 3.2, 0xfef3c7, 0.52)
 				.setDepth(npc.y + 11)
@@ -936,18 +1014,20 @@ export function spawnActionNpc(scene, npc) {
 			}))
 		}
 	} else if (act === 'read') {
-		tweens.push(scene.tweens.add({
-			targets: spr,
-			scaleY: sc * (isRealV3Anim ? 0.992 : 0.985),
-			angle: (isRealV3Anim ? 1 : 2.5) * dir,
-			duration: 1700,
-			delay: phase,
-			yoyo: true,
-			repeat: -1,
-			ease: 'Sine.inOut',
-		}))
+		if (!isRealV3Anim) {
+			tweens.push(scene.tweens.add({
+				targets: spr,
+				scaleY: sc * 0.985,
+				angle: 2.5 * dir,
+				duration: 1700,
+				delay: phase,
+				yoyo: true,
+				repeat: -1,
+				ease: 'Sine.inOut',
+			}))
+		}
 		const glyph = scene.add
-			.circle(npc.x + 12 * dir, npc.y - 38, 2.8, 0xfde68a, 0.85)
+			.circle(npc.x + (isRealV3Anim ? 16 : 12) * dir, npc.y - (isRealV3Anim ? 40 : 38), 2.8, 0xfde68a, 0.85)
 			.setBlendMode(Phaser.BlendModes.ADD)
 			.setDepth(npc.y + 12)
 		cullObjs.push(glyph)
@@ -963,25 +1043,27 @@ export function spawnActionNpc(scene, npc) {
 			ease: 'Sine.inOut',
 		}))
 	} else if (act === 'chess') {
-		tweens.push(scene.tweens.add({
-			targets: spr,
-			angle: (isRealV3Anim ? 1.5 : 4.5) * dir,
-			scaleY: sc * (isRealV3Anim ? 0.99 : 0.97),
-			duration: 900,
-			delay: phase,
-			yoyo: true,
-			repeat: -1,
-			repeatDelay: 1200,
-			ease: 'Sine.inOut',
-		}))
+		if (!isRealV3Anim) {
+			tweens.push(scene.tweens.add({
+				targets: spr,
+				angle: 4.5 * dir,
+				scaleY: sc * 0.97,
+				duration: 900,
+				delay: phase,
+				yoyo: true,
+				repeat: -1,
+				repeatDelay: 1200,
+				ease: 'Sine.inOut',
+			}))
+		}
 		const focusDot = scene.add
-			.circle(npc.x + 14 * dir, npc.y - 26, 2.6, 0xfef08a, 0.85)
+			.circle(npc.x + (isRealV3Anim ? 16 : 14) * dir, npc.y - (isRealV3Anim ? 18 : 26), 2.6, 0xfef08a, 0.85)
 			.setBlendMode(Phaser.BlendModes.ADD)
 			.setDepth(npc.y + 12)
 		cullObjs.push(focusDot)
 		tweens.push(scene.tweens.add({
 			targets: focusDot,
-			y: npc.y - 32,
+			y: npc.y - (isRealV3Anim ? 24 : 32),
 			alpha: { from: 0.2, to: 0.9 },
 			duration: 1050,
 			delay: phase % 700,
@@ -990,16 +1072,18 @@ export function spawnActionNpc(scene, npc) {
 			ease: 'Sine.inOut',
 		}))
 	} else if (act === 'campfire') {
-		tweens.push(scene.tweens.add({
-			targets: spr,
-			scaleY: sc * 0.955,
-			scaleX: sc * 1.025,
-			duration: 1350,
-			delay: phase,
-			yoyo: true,
-			repeat: -1,
-			ease: 'Sine.inOut',
-		}))
+		if (!isRealV3Anim) {
+			tweens.push(scene.tweens.add({
+				targets: spr,
+				scaleY: sc * 0.955,
+				scaleX: sc * 1.025,
+				duration: 1350,
+				delay: phase,
+				yoyo: true,
+				repeat: -1,
+				ease: 'Sine.inOut',
+			}))
+		}
 		const fireBounce = scene.add
 			.ellipse(npc.x + 10 * dir, npc.y - 16, 30, 18, 0xfb923c, 0.2)
 			.setBlendMode(Phaser.BlendModes.ADD)
@@ -1016,15 +1100,17 @@ export function spawnActionNpc(scene, npc) {
 			ease: 'Sine.inOut',
 		}))
 	} else if (act === 'meditate') {
-		tweens.push(scene.tweens.add({
-			targets: spr,
-			scaleY: sc * 1.03,
-			duration: 1650,
-			delay: phase,
-			yoyo: true,
-			repeat: -1,
-			ease: 'Sine.inOut',
-		}))
+		if (!isRealV3Anim) {
+			tweens.push(scene.tweens.add({
+				targets: spr,
+				scaleY: sc * 1.03,
+				duration: 1650,
+				delay: phase,
+				yoyo: true,
+				repeat: -1,
+				ease: 'Sine.inOut',
+			}))
+		}
 		const aura = scene.add
 			.ellipse(npc.x, npc.y + 1, 44, 15, 0x38bdf8, 0.12)
 			.setStrokeStyle(1.6, 0x7dd3fc, 0.72)
@@ -1056,28 +1142,31 @@ export function spawnActionNpc(scene, npc) {
 			ease: 'Sine.out',
 		}))
 	} else if (act === 'mage') {
-		tweens.push(scene.tweens.add({
-			targets: spr,
-			y: npc.y - 8,
-			duration: 1550,
-			delay: phase,
-			yoyo: true,
-			repeat: -1,
-			ease: 'Sine.inOut',
-		}))
-		tweens.push(scene.tweens.add({
-			targets: sh,
-			scaleX: 0.84,
-			alpha: 0.45,
-			duration: 1550,
-			delay: phase,
-			yoyo: true,
-			repeat: -1,
-			ease: 'Sine.inOut',
-		}))
+		if (!isRealV3Anim) {
+			tweens.push(scene.tweens.add({
+				targets: spr,
+				y: npc.y - 8,
+				duration: 1550,
+				delay: phase,
+				yoyo: true,
+				repeat: -1,
+				ease: 'Sine.inOut',
+			}))
+			tweens.push(scene.tweens.add({
+				targets: sh,
+				scaleX: 0.84,
+				alpha: 0.45,
+				duration: 1550,
+				delay: phase,
+				yoyo: true,
+				repeat: -1,
+				ease: 'Sine.inOut',
+			}))
+		}
+		const isCultist = npc.v3Key === 'cultist'
 		const halo = scene.add
-			.ellipse(npc.x, npc.y + 1, 40, 14, 0x818cf8, 0.14)
-			.setStrokeStyle(1.6, 0x67e8f9, 0.78)
+			.ellipse(npc.x, npc.y + 1, 40, 14, isCultist ? 0xa855f7 : 0x818cf8, 0.14)
+			.setStrokeStyle(1.6, isCultist ? 0xf43f5e : 0x67e8f9, 0.78)
 			.setBlendMode(Phaser.BlendModes.ADD)
 			.setDepth(Math.max(5, npc.y - 1))
 		cullObjs.push(halo)
@@ -1119,44 +1208,79 @@ export function spawnActionNpc(scene, npc) {
 			repeatDelay: 2200,
 			ease: 'Sine.inOut',
 		}))
-	} else if ((act === 'patrol' || act === 'water_carry') && (npc.dx || act === 'water_carry')) {
+	} else if (act === 'patrol' || act === 'water_carry') {
 		const walkDx = npc.dx ?? 88
 		const walkE = sheetCfg?.anims?.walk_E?.key
 		const walkW = sheetCfg?.anims?.walk_W?.key
-		const hasWalkAnims = Boolean(walkE && walkW && scene.anims.exists(walkE) && scene.anims.exists(walkW))
-		if (hasWalkAnims) spr.play(walkDx >= 0 ? walkE : walkW)
-		const moveTargets = [spr, sh]
-		if (inter?.ringObj) moveTargets.push(inter.ringObj)
-		if (inter?.labelObj) moveTargets.push(inter.labelObj)
-		tweens.push(scene.tweens.add({
-			targets: moveTargets,
-			x: `+=${walkDx}`,
-			duration: npc.duration || (act === 'water_carry' ? 4200 : 3600),
-			delay: phase * 0.4,
-			yoyo: true,
-			repeat: -1,
-			ease: 'Sine.inOut',
-			onUpdate: () => {
-				if (inter) inter.x = spr.x
-			},
-			onYoyo: () => {
-				if (hasWalkAnims) spr.play(walkDx >= 0 ? walkW : walkE)
-				else spr.setFlipX?.(!npc.flip)
-			},
-			onRepeat: () => {
-				if (hasWalkAnims) spr.play(walkDx >= 0 ? walkE : walkW)
-				else spr.setFlipX?.(Boolean(npc.flip))
-			},
-		}))
-		if (!hasWalkAnims) {
+		const hasWalkAnims = Boolean(walkDx && walkE && walkW && scene.anims.exists(walkE) && scene.anims.exists(walkW))
+		if (hasWalkAnims) {
+			spr.play(walkDx >= 0 ? walkE : walkW)
+			const moveTargets = [spr, sh]
+			if (inter?.ringObj) moveTargets.push(inter.ringObj)
+			if (inter?.labelObj) moveTargets.push(inter.labelObj)
+			tweens.push(scene.tweens.add({
+				targets: moveTargets,
+				x: `+=${walkDx}`,
+				duration: Math.max(2200, Math.round((Math.abs(walkDx) / 34) * 1000)),
+				hold: 550,
+				delay: phase * 0.4,
+				yoyo: true,
+				repeat: -1,
+				ease: 'Linear',
+				onUpdate: () => {
+					if (inter) inter.x = spr.x
+				},
+				onYoyo: () => spr.play(walkDx >= 0 ? walkW : walkE),
+				onRepeat: () => spr.play(walkDx >= 0 ? walkE : walkW),
+			}))
+		} else if (act === 'water_carry') {
+			// Không trượt đất hoặc nhún nhảy với sprite tĩnh — dùng nhịp thở & 2 giọt nước lấp lánh (0 GC)
 			tweens.push(scene.tweens.add({
 				targets: spr,
-				y: npc.y - (act === 'water_carry' ? 3.5 : 3.2),
-				angle: act === 'water_carry' ? 3 * (walkDx >= 0 ? 1 : -1) : 0,
-				duration: act === 'water_carry' ? 280 : 240,
+				scaleY: sc * 1.024,
+				scaleX: sc * 1.014,
+				duration: 1450,
+				delay: phase,
 				yoyo: true,
 				repeat: -1,
 				ease: 'Sine.inOut',
+			}))
+			for (let i = 0; i < 2; i++) {
+				const dx0 = npc.x + (i === 0 ? -9 : 9)
+				const dy0 = npc.y - 30 - i * 4
+				const drop = scene.add
+					.circle(dx0, dy0, 2.2, i === 0 ? 0xbae6fd : 0x7dd3fc, 0.72)
+					.setBlendMode(Phaser.BlendModes.ADD)
+					.setDepth(npc.y + 11)
+					.setAlpha(0)
+				cullObjs.push(drop)
+				tweens.push(scene.tweens.add({
+					targets: drop,
+					y: { from: dy0, to: dy0 - 16 },
+					alpha: { from: 0.72, to: 0 },
+					duration: 1250 + i * 200,
+					delay: phase + i * 520,
+					repeat: -1,
+					ease: 'Sine.out',
+				}))
+			}
+		} else {
+			// Tuần tra tại chỗ mượt: thở nhẹ + quay đầu nhìn quanh định kỳ (không trượt chân)
+			tweens.push(scene.tweens.add({
+				targets: spr,
+				scaleY: sc * 1.028,
+				duration: 1550,
+				delay: phase,
+				yoyo: true,
+				repeat: -1,
+				ease: 'Sine.inOut',
+			}))
+			timers.push(scene.time.addEvent({
+				delay: 3200 + (phase % 900),
+				loop: true,
+				callback: () => {
+					if (spr?.active) spr.setFlipX(!spr.flipX)
+				},
 			}))
 		}
 	} else if (act === 'fly' && npc.dx) {
@@ -1178,7 +1302,7 @@ export function spawnActionNpc(scene, npc) {
 			onRepeat: () => spr.setFlipX?.(Boolean(npc.flip)),
 		}))
 		tweens.push(scene.tweens.add({ targets: spr, y: npc.y - 14, duration: 1600, yoyo: true, repeat: -1, ease: 'Sine.inOut' }))
-	} else {
+	} else if (!isRealV3Anim) {
 		tweens.push(scene.tweens.add({ targets: spr, scaleY: sc * 1.03, duration: 1650, delay: phase, yoyo: true, repeat: -1, ease: 'Sine.inOut' }))
 	}
 

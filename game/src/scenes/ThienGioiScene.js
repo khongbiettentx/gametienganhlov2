@@ -28,15 +28,11 @@ export default class ThienGioiScene extends Phaser.Scene {
 			mapKey: MAP.key,
 			mapPath: MAP.path,
 			vfxKeys: ['spell_charge', 'fish_school', 'storm_cloud', 'spark_arc', 'sunburst'],
-			v3NpcKeys: ['peach_fairy', 'chess_elder', 'martial', 'mage', 'tea_vendor'],
+			v3NpcKeys: ['peach_fairy', 'chess_elder', 'martial', 'mage', 'tea_vendor', 'celestial_musician', 'meditator', 'calligrapher'],
 			v3WildKeys: ['golden_guard'],
 			v3BossKeys: ['golden_dragon'],
 			extraSheets: ['su_phu'],
-			extraNpcStand: [
-				'tg_npc_van_s', 'tg_npc_hacdong_s', 'tg_npc_giuvuon_s', 'tg_npc_suquan_s',
-				'vil_npc_peach_maiden_s', 'vil_npc_scholar_s', 'tk_npc_hocgia_s',
-				'sm_disc_meditate1', 'sm_disc_meditate2',
-			],
+			extraNpcStand: ['tg_npc_giuvuon_s'],
 		})
 	}
 
@@ -92,25 +88,21 @@ export default class ThienGioiScene extends Phaser.Scene {
 		spawnPixelfxLoop(this, 'spark_arc', 4570, 480, { scale: 0.95 })
 		spawnPixelfxLoop(this, 'sunburst', 5385, 325, { scale: 1.45, alpha: 0.88 })
 
-		// Chia rõ 4 tiểu khu Thần Giới — TUYỆT ĐỐI không có NPC đứng trong Hồ Cá Koi!
-		// === KHU 1: VƯỜN ĐÀO & ĐÌNH BÍCH THỦY (x = 370..525, y = 455..525 — đất đá khô) ===
-		spawnActionNpc(this, { id: 'tg_fairy_0', v3Key: 'peach_fairy', action: 'harvest', x: 375, y: 455, flip: false, hideLabel: true })
-		spawnActionNpc(this, { id: 'tg_fairy_1', key: 'vil_npc_peach_maiden_s', action: 'harvest', x: 515, y: 455, flip: true, hideLabel: true })
-		spawnActionNpc(this, { id: 'tg_van', key: 'tg_npc_van_s', action: 'patrol', dx: 110, duration: 4300, x: 410, y: 525, hideLabel: true })
+		// Thần Giới — 100% NPC có hoạt ảnh thật, sạch 2 Hồ Cá Koi, đặc trưng tiên cảnh!
+		// === KHU 1: VƯỜN ĐÀO & ĐÌNH BÍCH THỦY ===
+		spawnActionNpc(this, { id: 'tg_fairy_0', v3Key: 'peach_fairy', action: 'harvest', x: 435, y: 485, flip: false, hideLabel: true })
+		spawnActionNpc(this, { id: 'tg_music', v3Key: 'celestial_musician', action: 'harvest', x: 535, y: 465, flip: false, hideLabel: true })
 
-		// === KHU 2: SÂN BẠCH NGỌC PHÍA NAM HỒ SEN TRÊN (x = 660..1200, y = 410..500 — hoàn toàn trên đá khô) ===
-		spawnActionNpc(this, { id: 'tg_hacdong', key: 'tg_npc_hacdong_s', action: 'sweep', x: 660, y: 410, hideLabel: true })
-		spawnActionNpc(this, { id: 'tg_gardener', key: 'tg_npc_giuvuon_s', action: 'water_carry', dx: 110, duration: 4500, x: 760, y: 500, hideLabel: true })
-		spawnActionNpc(this, { id: 'tg_med_1', key: 'sm_disc_meditate1', action: 'meditate', x: 965, y: 495, hideLabel: true })
-		spawnActionNpc(this, { id: 'tg_med_2', key: 'sm_disc_meditate2', action: 'meditate', x: 1065, y: 485, flip: true, hideLabel: true })
-		spawnActionNpc(this, { id: 'tg_guard_1', v3Key: 'martial', action: 'martial', x: 1200, y: 420, hideLabel: true })
+		// === KHU 2: SÂN BẠCH NGỌC PHÍA NAM HỒ SEN TRÊN ===
+		spawnActionNpc(this, { id: 'tg_gardener', key: 'tg_npc_giuvuon_s', action: 'water_carry', x: 760, y: 500, hideLabel: true })
+		spawnActionNpc(this, { id: 'tg_med_1', v3Key: 'meditator', action: 'meditate', x: 965, y: 495, hideLabel: true })
+		spawnActionNpc(this, { id: 'tg_med_2', v3Key: 'meditator', action: 'meditate', x: 1065, y: 485, flip: true, hideLabel: true })
+		spawnActionNpc(this, { id: 'tg_guard_1', v3Key: 'martial', action: 'martial', x: 1215, y: 470, hideLabel: true })
 
-		// === KHU 3: CHỢ TIÊN / PHỐ ĐÌNH NGỌC (x = 1620..2060, y = 355..620) ===
-		spawnActionNpc(this, { id: 'tg_tea', v3Key: 'tea_vendor', action: 'vendor', x: 1860, y: 355, hideLabel: true })
-		spawnActionNpc(this, { id: 'tg_scholar_1', key: 'vil_npc_scholar_s', action: 'read', x: 1620, y: 465, hideLabel: true })
-		spawnActionNpc(this, { id: 'tg_elder_2', key: 'tg_npc_suquan_s', action: 'read', x: 2045, y: 465, flip: true, hideLabel: true })
-		spawnActionNpc(this, { id: 'tg_elder_1', v3Key: 'chess_elder', action: 'chess', x: 1775, y: 620, name: 'Tiên Ông Kỳ Đạo', dialog: 'Thế cờ ngàn năm chưa dứt — hãy vượt 3 cầu ngọc tiến lên Nam Thiên Môn!' })
-		spawnActionNpc(this, { id: 'tg_scholar_2', key: 'tk_npc_hocgia_s', action: 'patrol', dx: 115, duration: 4500, x: 1945, y: 620, hideLabel: true })
+		// === KHU 3: CHỢ TIÊN & KỲ ĐẠO ===
+		spawnActionNpc(this, { id: 'tg_tea', v3Key: 'tea_vendor', action: 'vendor', x: 1860, y: 430, hideLabel: true })
+		spawnActionNpc(this, { id: 'tg_scholar_1', v3Key: 'calligrapher', action: 'read', x: 1686, y: 503, hideLabel: true })
+		spawnActionNpc(this, { id: 'tg_elder_1', v3Key: 'chess_elder', action: 'chess', x: 1707, y: 616, name: 'Tiên Ông Kỳ Đạo', dialog: 'Thế cờ ngàn năm chưa dứt — hãy vượt 3 cầu ngọc tiến lên Nam Thiên Môn!' })
 
 		// 4 Hạc trắng bay lượn, cáo linh ngọc, cá koi nhảy & cờ hoàng kim!
 		;[[250, 240, 180], [920, 285, -160], [3440, 225, 210], [4920, 240, -140]].forEach(([cx, cy, dx]) => {

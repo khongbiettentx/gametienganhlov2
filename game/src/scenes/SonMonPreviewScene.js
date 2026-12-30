@@ -28,15 +28,11 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 			mapKey: MAP.key,
 			mapPath: MAP.path,
 			vfxKeys: ['brazier', 'waterfall', 'spell_charge', 'sunburst'],
-			v3NpcKeys: ['martial', 'blacksmith', 'tea_vendor', 'mage'],
+			v3NpcKeys: ['martial', 'blacksmith', 'tea_vendor', 'mage', 'meditator', 'sweeper'],
 			v3WildKeys: ['grey_wolf', 'monkey'],
 			v3BossKeys: ['stone_golem'],
-			extraSheets: ['su_phu', 'thon_truong'],
-			extraNpcStand: [
-				'sm_disc_sword1', 'sm_disc_sword2', 'sm_disc_meditate1', 'sm_disc_meditate2',
-				'sm_disc_read', 'sm_disc_sweep', 'sm_disc_forge1', 'sm_disc_forge2',
-				'sm_npc_thoren_s', 'vil_npc_scholar_s', 'vil_npc_peach_maiden_s', 'tl_npc_linhgac_s',
-			],
+			extraSheets: ['su_phu'],
+			extraNpcStand: [],
 		})
 	}
 
@@ -98,24 +94,22 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 		spawnPixelfxLoop(this, 'sunburst', 4990, 260, { scale: 1.15, alpha: 0.85 })
 		spawnPixelfxLoop(this, 'sunburst', 5290, 290, { scale: 1.15, alpha: 0.85 })
 
-		// Chia rõ 5 tiểu khu Sơn Môn (Võ Đài Thái Cực / Cổng Sơn Môn / Lò Rèn / Quảng Trường Chợ / Trà Quán Thác Nước)
-		// === KHU 1: THÁI CỰC VÕ ĐÀI (x = 180..445, y = 250..395) ===
-		spawnActionNpc(this, { id: 'sm_disc_0', key: 'sm_disc_sword2', action: 'martial', x: 205, y: 255, flip: false, hideLabel: true })
-		spawnActionNpc(this, { id: 'sm_disc_1', key: 'sm_disc_sword1', action: 'martial', x: 350, y: 255, flip: false, hideLabel: true })
-		spawnActionNpc(this, { id: 'sm_disc_2', key: 'sm_disc_meditate1', action: 'meditate', x: 215, y: 345, flip: false, hideLabel: true })
-		spawnActionNpc(this, { id: 'sm_disc_3', key: 'sm_disc_meditate2', action: 'meditate', x: 345, y: 345, flip: true, hideLabel: true })
-		spawnActionNpc(this, { id: 'sm_disc_5', key: 'sm_disc_sweep', action: 'sweep', x: 435, y: 395, flip: true, hideLabel: true })
+		// Tông Môn Tu Tiên — 100% NPC có hoạt ảnh thật, chia rõ 4 khu đặc trưng!
+		// === KHU 1: THÁI CỰC VÕ ĐÀI (2 kiếm sinh đối luyện + 2 đạo sĩ ngồi thiền tụ khí + quét sân) ===
+		spawnActionNpc(this, { id: 'sm_disc_0', v3Key: 'martial', action: 'martial', x: 205, y: 255, flip: false, hideLabel: true })
+		spawnActionNpc(this, { id: 'sm_disc_1', v3Key: 'martial', action: 'martial', x: 350, y: 255, flip: true, hideLabel: true })
+		spawnActionNpc(this, { id: 'sm_disc_2', v3Key: 'meditator', action: 'meditate', x: 215, y: 345, flip: false, hideLabel: true })
+		spawnActionNpc(this, { id: 'sm_disc_3', v3Key: 'meditator', action: 'meditate', x: 345, y: 345, flip: true, hideLabel: true })
+		spawnActionNpc(this, { id: 'sm_disc_5', v3Key: 'sweeper', action: 'sweep', x: 455, y: 565, flip: false, hideLabel: true })
 
-		// === KHU 2: CỔNG SƠN MÔN & HÀNH LANG ĐÁ (x = 510..810, y = 450..595) ===
+		// === KHU 2: CỔNG SƠN MÔN ===
 		spawnActionNpc(this, {
 			id: 'sm_master', sheetKey: 'su_phu', action: 'breathe', name: 'Huyền Chân', x: 635, y: 455,
 			dialog: 'Vượt qua 3 cầu treo dây gỗ kia là tới Đài Trận Pháp Sơn Môn — hãy cẩn thận Thạch Khổng Lồ!',
 		})
-		spawnActionNpc(this, { id: 'sm_guard', key: 'tl_npc_linhgac_s', action: 'guard', x: 515, y: 515, hideLabel: true })
-		spawnActionNpc(this, { id: 'sm_disc_6', v3Key: 'martial', action: 'martial', x: 765, y: 495, flip: false, hideLabel: true })
-		spawnActionNpc(this, { id: 'sm_disc_4', key: 'sm_disc_read', action: 'read', x: 580, y: 585, flip: false, hideLabel: true })
+		spawnActionNpc(this, { id: 'sm_disc_6', v3Key: 'martial', action: 'martial', x: 715, y: 560, flip: false, hideLabel: true })
 
-		// === KHU 3: LÒ RÈN SƠN MÔN (sát 2 đe rèn thật, không đè mái) ===
+		// === KHU 3: LÒ RÈN SƠN MÔN (đúng cạnh đe rèn) ===
 		spawnActionNpc(this, {
 			id: 'sm_smith', v3Key: 'blacksmith', action: 'forge', name: 'Thợ Rèn Sơn Môn', x: 1175, y: 388, flip: false,
 			prompt: '[E] hoặc Click: Thợ Rèn — Cửa Hàng & Trang Bị',
@@ -127,16 +121,9 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 				battle?.game?.extras?.openShop?.(() => { if (uiEl) uiEl.style.display = 'none'; this.scene.resume() })
 			},
 		})
-		spawnActionNpc(this, { id: 'sm_subsmith', key: 'sm_npc_thoren_s', action: 'forge', x: 1295, y: 365, flip: true, hideLabel: true })
-		spawnActionNpc(this, { id: 'sm_disc_7', key: 'sm_disc_forge1', action: 'martial', x: 1085, y: 360, flip: false, hideLabel: true })
 
-		// === KHU 4: QUẢNG TRƯỜNG CHỢ & TRÀ BÀN DƯỚI SÂN (x = 965..1320, sạch trước mái lều & xe hàng) ===
-		spawnActionNpc(this, { id: 'sm_disc_8', key: 'sm_disc_forge2', action: 'vendor', x: 1135, y: 630, hideLabel: true })
-		spawnActionNpc(this, { id: 'sm_scholar', key: 'vil_npc_scholar_s', action: 'read', x: 1260, y: 585, hideLabel: true })
-		spawnActionNpc(this, { id: 'sm_water', key: 'vil_npc_peach_maiden_s', action: 'water_carry', dx: 110, duration: 4700, x: 965, y: 660, hideLabel: true })
+		// === KHU 4: QUẢNG TRƯỜNG & TRÀ QUÁN THÁC NƯỚC ===
 		spawnActionNpc(this, { id: 'sm_mage', v3Key: 'mage', action: 'mage', x: 1320, y: 680, hideLabel: true })
-
-		// === KHU 5: TRÀ QUÁN THÁC NƯỚC (x = 1900..2020, y = 440..470) ===
 		spawnActionNpc(this, {
 			id: 'sm_tea', v3Key: 'tea_vendor', action: 'vendor', name: 'Quán Trà Đỉnh Núi', x: 1935, y: 455,
 			dialog: 'Nghỉ chân uống chén trà ấm trước khi vượt hẻm vực 3 cầu treo nhé!',
