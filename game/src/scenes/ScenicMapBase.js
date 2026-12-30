@@ -1379,7 +1379,7 @@ function inferMonsterHabit(mon, isBoss) {
 	return 'guard'
 }
 
-export function spawnScenicPatrol(scene, { zoneKey, monsterId, monsterObj = null, isBoss = false, x, y, dx = 0, scale = null, label = null, safePos = null, groupIds = [], animIdleKey = null, habit = null }) {
+export function spawnScenicPatrol(scene, { zoneKey, monsterId, monsterObj = null, isBoss = false, x, y, dx = 0, scale = null, label = null, safePos = null, groupIds = [], groupObjs = [], animIdleKey = null, habit = null }) {
 	const pool = MONSTERS_BY_ZONE[zoneKey] || []
 	const mon = monsterObj || pool.find((m) => m.id === monsterId) || (isBoss ? pool.find((m) => m.isBoss) : pool[0])
 	if (!mon) return null
@@ -1392,7 +1392,20 @@ export function spawnScenicPatrol(scene, { zoneKey, monsterId, monsterObj = null
 			scene.isTransitioning = false
 			return
 		}
-		const group = [mon, ...groupIds.map((id) => pool.find((m) => m.id === id)).filter(Boolean)]
+		let extra = []
+		if (groupObjs?.length) {
+			extra = groupObjs.filter(Boolean).map((m, i) => ({ ...m, id: `${m.id || 'mob'}_g${i + 1}` }))
+		} else if (groupIds?.length) {
+			extra = groupIds.map((id) => pool.find((m) => m.id === id)).filter(Boolean)
+		} else if (bossFlag) {
+			extra = pool.filter((m) => !m.isBoss).slice(0, 2).map((m, i) => ({ ...m, id: `${m.id}_g${i + 1}` }))
+		} else {
+			extra = [
+				{ ...mon, id: `${mon.id || 'mob'}_g1` },
+				{ ...mon, id: `${mon.id || 'mob'}_g2` },
+			]
+		}
+		const group = [mon, ...extra].slice(0, 4)
 		scene.scene.sleep(scene.scene.key)
 		const finishStart = () => {
 			try {

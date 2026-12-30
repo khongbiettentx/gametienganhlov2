@@ -83,7 +83,7 @@ export default class ThienGioiScene extends Phaser.Scene {
 		// Hiệu ứng VFX pixel-art thật (pixelfx)
 		spawnPixelfxLoop(this, 'spell_charge', 3210, 290, { scale: 1.05 })
 		spawnPixelfxLoop(this, 'spell_charge', 3760, 290, { scale: 1.05 })
-		spawnPixelfxLoop(this, 'fish_school', 3670, 560, { scale: 1.15, alpha: 0.85, blend: 'NORMAL' })
+		spawnPixelfxLoop(this, 'fish_school', 3710, 685, { scale: 1.15, alpha: 0.85, blend: 'NORMAL' })
 		spawnPixelfxLoop(this, 'storm_cloud', 4590, 285, { scale: 1.15, alpha: 0.72 })
 		spawnPixelfxLoop(this, 'spark_arc', 4570, 480, { scale: 0.95 })
 		spawnPixelfxLoop(this, 'sunburst', 5385, 325, { scale: 1.45, alpha: 0.88 })
@@ -111,57 +111,57 @@ export default class ThienGioiScene extends Phaser.Scene {
 			dialog: 'Lối đi bạch ngọc phía Đông thẳng tắp thông thoáng — chúng ta đánh cờ bên vườn đào cho nhã nhặn!',
 		})
 
-		// === KHU 2: CHỢ TIÊN & HÀNH LANG NGỌC (x = 1520..1955 — đường chính 700..1350 sạch 100%!) ===
+		// === KHU 2: CHỢ TIÊN & HÀNH LANG NGỌC (sân đá rộng thoáng, 0 NPC đứng nóc lều/cột/lan can!) ===
 		spawnActionNpc(this, {
-			id: 'tg_guard_1', v3Key: 'celestial_guard', action: 'guard', name: 'Thiên Binh Kim Giáp', x: 1555, y: 505, flip: false, hideLabel: true,
+			id: 'tg_guard_1', v3Key: 'celestial_guard', action: 'guard', name: 'Thiên Binh Kim Giáp', x: 1735, y: 615, flip: false, hideLabel: true,
 			greet: 'Cung nghênh đạo hữu! "Hail, hero!"',
 			dialog: 'Ta trấn giữ cổng vào Chợ Mây Hoàng Kim. Người có lòng kiên định học Cổ Ngữ sẽ luôn được Thiên Cung chào đón!',
 		})
 		spawnActionNpc(this, {
-			id: 'tg_guard_2', v3Key: 'celestial_guard', action: 'guard', name: 'Kim Giáp Thị Vệ', x: 1600, y: 575, flip: true, hideLabel: true,
+			id: 'tg_guard_2', v3Key: 'celestial_guard', action: 'guard', name: 'Kim Giáp Thị Vệ', x: 2020, y: 445, flip: true, hideLabel: true,
 			greet: 'Giữ trật tự Tiên Cung! "Stand tall!"',
 			dialog: 'Qua 3 cầu ngọc là Đài Quan Tinh và Nam Thiên Môn. "Honor" nghĩa là danh dự của người tu tiên!',
 		})
 		spawnActionNpc(this, {
-			id: 'tg_scholar_1', v3Key: 'calligrapher', action: 'read', name: 'Tiên Lại Ghi Sổ', x: 1735, y: 465, hideLabel: true,
+			id: 'tg_scholar_1', v3Key: 'calligrapher', action: 'read', name: 'Tiên Lại Ghi Sổ', x: 1840, y: 500, hideLabel: true,
 			greet: 'Ghi danh bảng vàng! "Written in gold."',
 			dialog: 'Mỗi từ tiếng Anh con thuộc lòng đều được ghi lại trên Sổ Trời. Nhấn [K] xem lại Cây Kỹ Năng trước khi vào trận cuối!',
 		})
 		spawnActionNpc(this, {
-			id: 'tg_vendor_1', v3Key: 'celestial_vendor', action: 'vendor', name: 'Tiên Nữ Ngọc Các', x: 1855, y: 455, hideLabel: true,
+			id: 'tg_vendor_1', v3Key: 'celestial_vendor', action: 'vendor', name: 'Tiên Nữ Ngọc Các', x: 2060, y: 585, hideLabel: true,
 			greet: 'Tiên lộ thượng phẩm! "Pure elixir!"',
 			prompt: '[E] hoặc Click: Tiên Nữ Ngọc Các — Luyện Đan [C]',
 			onTrigger: () => this.__openCraftingModal?.('alchemy'),
 		})
 		spawnActionNpc(this, {
-			id: 'tg_vendor_2', v3Key: 'celestial_vendor', action: 'vendor', name: 'Tiên Nữ Đan Phường', x: 1955, y: 545, flip: true, hideLabel: true,
+			id: 'tg_vendor_2', v3Key: 'celestial_vendor', action: 'vendor', name: 'Tiên Nữ Đan Phường', x: 2110, y: 465, flip: true, hideLabel: true,
 			greet: 'Bàn đào & tiên đan! "Blossom gift!"',
 			dialog: 'Chợ Mây bày bán những linh vật quý nhất tam giới. Nhớ ghé Chế Tạo [C] rèn Thiên Quang Dực nhé!',
 		})
 
-		// 4 Hạc trắng bay lượn, cáo linh ngọc, cá koi nhảy & cờ hoàng kim!
+		// 4 Hạc trắng bay lượn, cáo linh ngọc, cá koi bơi ĐÚNG TRONG HỒ NGỌC & cờ hoàng kim!
 		;[[250, 240, 180], [920, 285, -160], [3440, 225, 210], [4920, 240, -140]].forEach(([cx, cy, dx]) => {
 			spawnVillagePet(this, { petKey: 'pet_crane', x: cx, y: cy, dx, duration: 5200, scale: 1.16, fly: true })
 		})
 		spawnVillagePet(this, { petKey: 'pet_fox', x: 475, y: 605, dx: 64, duration: 3800 })
-		spawnScenicJumpingKoi(this, 3660, 560, 600, 0.72)
+		spawnScenicJumpingKoi(this, 3630, 725, 600, 0.72)
 		spawnAmbientBanner(this, 395, 485, { color: 0xb45309, accent: 0xfef08a })
 		spawnAmbientBanner(this, 905, 515, { color: 0xb45309, accent: 0xfef08a })
 
-		// === KHU 4: ĐÀI QUAN TINH & NAM THIÊN MÔN (x = 3260..5125) ===
+		// === KHU 4: ĐÀI QUAN TINH & NAM THIÊN MÔN (0 đứng trên lan can!) ===
 		spawnActionNpc(this, {
-			id: 'tg_obs_1', v3Key: 'celestial_immortal', action: 'mage', name: 'Sử Quan Sổ Trời', x: 3260, y: 345,
+			id: 'tg_obs_1', v3Key: 'celestial_immortal', action: 'mage', name: 'Sử Quan Sổ Trời', x: 3475, y: 535,
 			greet: 'Tổng ôn Cổ Ngữ! "Review the stars."',
 			prompt: '[E] hoặc Click: Tổng Ôn Toàn Bộ Cổ Ngữ',
 			onTrigger: () => this.openAcademyReview(),
 		})
 		spawnActionNpc(this, {
-			id: 'tg_obs_2', v3Key: 'celestial_immortal', action: 'mage', name: 'Tiên Nhân Quan Tinh', x: 3710, y: 305, flip: true, hideLabel: true,
+			id: 'tg_obs_2', v3Key: 'celestial_immortal', action: 'mage', name: 'Tiên Nhân Quan Tinh', x: 3635, y: 225, flip: true, hideLabel: true,
 			greet: 'Ánh sao dẫn lối! "Follow the stars!"',
 			dialog: 'Mặt trăng và các chòm sao đang xoay quanh Cổ Ngữ Thần Long. "Star" nghĩa là ngôi sao sáng trên trời cao!',
 		})
 		spawnActionNpc(this, {
-			id: 'tg_guard_3', v3Key: 'celestial_guard', action: 'guard', name: 'Thần Tướng Thiên Môn', x: 4995, y: 535, flip: false, hideLabel: true,
+			id: 'tg_guard_3', v3Key: 'celestial_guard', action: 'guard', name: 'Thần Tướng Thiên Môn', x: 5040, y: 555, flip: false, hideLabel: true,
 			greet: 'Nam Thiên Môn mở! "Enter the gate!"',
 			dialog: 'Cổng vàng Nam Thiên Môn chỉ mở cho bậc đại thành Cổ Ngữ. Sau cánh cổng là Cổ Ngữ Thần Long!',
 		})
@@ -171,20 +171,24 @@ export default class ThienGioiScene extends Phaser.Scene {
 			dialog: 'Mọi hy vọng khôi phục Cổ Ngữ nay trao lại cho con — hãy đối mặt Cổ Ngữ Thần Long!',
 		})
 
-		// Ấn Thiên Kiếp (Vô Tận) phát sáng vàng
-		const endlessAura = this.add.ellipse(5460, 520, 62, 24, 0xfbbf24, 0.34).setStrokeStyle(2, 0xfef08a, 0.92).setBlendMode(Phaser.BlendModes.ADD).setDepth(7)
-		const endlessCore = this.add.circle(5460, 495, 13, 0xfef08a, 0.54).setStrokeStyle(2, 0xfbbf24, 0.9).setBlendMode(Phaser.BlendModes.ADD).setDepth(480)
+		// Ấn Thiên Kiếp (Vô Tận) phát sáng vàng đặt gọn tại đầu cầu trước Sân Thái Cực
+		const endlessAura = this.add.ellipse(5265, 515, 62, 24, 0xfbbf24, 0.34).setStrokeStyle(2, 0xfef08a, 0.92).setBlendMode(Phaser.BlendModes.ADD).setDepth(7)
+		const endlessCore = this.add.circle(5265, 490, 13, 0xfef08a, 0.54).setStrokeStyle(2, 0xfbbf24, 0.9).setBlendMode(Phaser.BlendModes.ADD).setDepth(480)
 		this.tweens.add({ targets: [endlessAura, endlessCore], scale: 1.2, alpha: 0.20, duration: 1200, yoyo: true, repeat: -1 })
 		this.addInteractable({
-			id: 'tg_endless_trial', x: 5460, y: 520, radius: 88, label: '♾ Thiên Kiếp (Vô Tận)', labelOffset: 54, labelColor: '#fef08a', ringColor: 0xfbbf24,
+			id: 'tg_endless_trial', x: 5265, y: 515, radius: 88, label: '♾ Thiên Kiếp (Vô Tận)', labelOffset: 54, labelColor: '#fef08a', ringColor: 0xfbbf24,
 			prompt: '[E] hoặc Click: Khiêu chiến Thiên Kiếp (Vô Tận)',
 			onTrigger: () => this.openEndless(),
 		})
 
-		// Kim Giáp Thần Binh trấn đảo sét & BOSS Cổ Ngữ Thần Long tại Sân Bát Quái!
-		spawnScenicPatrol(this, { zoneKey: 'thien_gioi', monsterObj: V3_VIDEO_ROSTER.golden_guard, x: 4520, y: 495, dx: 48, scale: 0.66, safePos: { x: 520, y: 485 } })
-		spawnScenicPatrol(this, { zoneKey: 'thien_gioi', monsterObj: V3_VIDEO_ROSTER.golden_guard, x: 4695, y: 525, dx: -44, scale: 0.66, safePos: { x: 520, y: 485 } })
-		spawnScenicPatrol(this, { zoneKey: 'thien_gioi', monsterObj: V3_VIDEO_ROSTER.boss_golden_dragon, isBoss: true, x: 5265, y: 475, dx: 20, scale: 1.18, safePos: { x: 520, y: 485 }, label: '👑 Cổ Ngữ Thần Long' })
+		// Quái trận đông đảo (5 Kim Giáp Thần Binh trấn đảo sét) & BOSS Cổ Ngữ Thần Long giữa TÂM Sân Thái Cực!
+		const ggPack = [V3_VIDEO_ROSTER.golden_guard, V3_VIDEO_ROSTER.golden_guard]
+		spawnScenicPatrol(this, { zoneKey: 'thien_gioi', monsterObj: V3_VIDEO_ROSTER.golden_guard, groupObjs: ggPack, x: 4304, y: 528, dx: 40, scale: 0.64, safePos: { x: 520, y: 485 } })
+		spawnScenicPatrol(this, { zoneKey: 'thien_gioi', monsterObj: V3_VIDEO_ROSTER.golden_guard, groupObjs: ggPack, x: 4490, y: 535, dx: -36, scale: 0.64, safePos: { x: 520, y: 485 } })
+		spawnScenicPatrol(this, { zoneKey: 'thien_gioi', monsterObj: V3_VIDEO_ROSTER.golden_guard, groupObjs: ggPack, x: 4620, y: 505, dx: 38, scale: 0.64, safePos: { x: 520, y: 485 } })
+		spawnScenicPatrol(this, { zoneKey: 'thien_gioi', monsterObj: V3_VIDEO_ROSTER.golden_guard, groupObjs: ggPack, x: 4740, y: 495, dx: -36, scale: 0.64, safePos: { x: 520, y: 485 } })
+		spawnScenicPatrol(this, { zoneKey: 'thien_gioi', monsterObj: V3_VIDEO_ROSTER.golden_guard, groupObjs: ggPack, x: 4850, y: 465, dx: 28, scale: 0.64, safePos: { x: 520, y: 485 } })
+		spawnScenicPatrol(this, { zoneKey: 'thien_gioi', monsterObj: V3_VIDEO_ROSTER.boss_golden_dragon, groupObjs: ggPack, isBoss: true, x: 5545, y: 555, dx: 0, scale: 1.24, safePos: { x: 520, y: 485 }, label: '👑 Cổ Ngữ Thần Long' })
 	}
 
 	openAcademyReview() {

@@ -210,11 +210,17 @@ export default class TrucLamScene extends Phaser.Scene {
 			this.addInteractable(item)
 		})
 
-		// Quái vật & Boss theo đúng video truc lam.mp4
-		spawnScenicPatrol(this, { zoneKey: 'truc_lam', monsterObj: V3_VIDEO_ROSTER.bamboo_snake, x: 2150, y: 545, dx: 58, scale: 0.56, safePos: { x: 690, y: 545 } })
-		spawnScenicPatrol(this, { zoneKey: 'truc_lam', monsterObj: V3_VIDEO_ROSTER.bamboo_snake, x: 2560, y: 500, dx: -54, scale: 0.54, safePos: { x: 690, y: 545 } })
-		spawnScenicPatrol(this, { zoneKey: 'truc_lam', monsterObj: V3_VIDEO_ROSTER.giant_spider, x: 4530, y: 465, dx: 48, scale: 0.66, safePos: { x: 690, y: 545 } })
-		spawnScenicPatrol(this, { zoneKey: 'truc_lam', monsterObj: V3_VIDEO_ROSTER.boss_white_tiger, isBoss: true, x: 5110, y: 455, dx: 26, scale: 1.05, safePos: { x: 690, y: 545 }, label: '👑 Bạch Hổ Linh Vương' })
+		// Quái trận đông đảo (4 Rắn Lục + 3 Nhện Khổng Lồ) & BOSS Bạch Hổ Linh Vương giữa TÂM Đàn Tế 6 Trụ!
+		const tlSnakePack = [V3_VIDEO_ROSTER.bamboo_snake, V3_VIDEO_ROSTER.bamboo_snake]
+		const tlSpiderPack = [V3_VIDEO_ROSTER.giant_spider, V3_VIDEO_ROSTER.bamboo_snake]
+		spawnScenicPatrol(this, { zoneKey: 'truc_lam', monsterObj: V3_VIDEO_ROSTER.bamboo_snake, groupObjs: tlSnakePack, x: 2020, y: 520, dx: 44, scale: 0.56, safePos: { x: 690, y: 545 } })
+		spawnScenicPatrol(this, { zoneKey: 'truc_lam', monsterObj: V3_VIDEO_ROSTER.bamboo_snake, groupObjs: tlSnakePack, x: 2280, y: 485, dx: -44, scale: 0.54, safePos: { x: 690, y: 545 } })
+		spawnScenicPatrol(this, { zoneKey: 'truc_lam', monsterObj: V3_VIDEO_ROSTER.bamboo_snake, groupObjs: tlSnakePack, x: 2560, y: 515, dx: 42, scale: 0.56, safePos: { x: 690, y: 545 } })
+		spawnScenicPatrol(this, { zoneKey: 'truc_lam', monsterObj: V3_VIDEO_ROSTER.bamboo_snake, groupObjs: tlSnakePack, x: 2840, y: 480, dx: -40, scale: 0.54, safePos: { x: 690, y: 545 } })
+		spawnScenicPatrol(this, { zoneKey: 'truc_lam', monsterObj: V3_VIDEO_ROSTER.giant_spider, groupObjs: tlSpiderPack, x: 4320, y: 485, dx: 38, scale: 0.64, safePos: { x: 690, y: 545 } })
+		spawnScenicPatrol(this, { zoneKey: 'truc_lam', monsterObj: V3_VIDEO_ROSTER.giant_spider, groupObjs: tlSpiderPack, x: 4560, y: 368, dx: -36, scale: 0.64, safePos: { x: 690, y: 545 } })
+		spawnScenicPatrol(this, { zoneKey: 'truc_lam', monsterObj: V3_VIDEO_ROSTER.giant_spider, groupObjs: tlSpiderPack, x: 4670, y: 535, dx: 36, scale: 0.66, safePos: { x: 690, y: 545 } })
+		spawnScenicPatrol(this, { zoneKey: 'truc_lam', monsterObj: V3_VIDEO_ROSTER.boss_white_tiger, groupObjs: [V3_VIDEO_ROSTER.bamboo_snake, V3_VIDEO_ROSTER.giant_spider], isBoss: true, x: 5110, y: 425, dx: 0, scale: 1.12, safePos: { x: 690, y: 545 }, label: '👑 Bạch Hổ Linh Vương' })
 	}
 
 	goToSonMon() {

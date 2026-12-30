@@ -147,10 +147,10 @@ export default class MaVucScene extends Phaser.Scene {
 		spawnAmbientBanner(this, 630, 415, { color: 0x991b1b, accent: 0x38bdf8 })
 		spawnAmbientBanner(this, 1085, 420, { color: 0x991b1b, accent: 0x38bdf8 })
 
-		// === TRẠM 5: ĐÀN TẾ CỔ NGỮ (x = 4930..5230) ===
+		// === TRẠM 5: ĐÀN TẾ CỔ NGỮ (2 tế sư đứng đối xứng hai bên rìa vòng phép đỏ!) ===
 		;[
-			[4930, 520, false, 'Hắc Y Tế Sư Tây', '6 trụ đỏ đang thức tỉnh Ma Vương Liệt Diễm! Hãy dùng Cổ Ngữ để phá giải sát khí.'],
-			[5230, 520, true, 'Hắc Y Tế Sư Đông', 'Lửa đen bùng cháy rồi — "Shadow" nghĩa là bóng tối. Hãy thắp sáng lại hy vọng!'],
+			[4860, 525, false, 'Hắc Y Tế Sư Tây', '6 trụ đỏ đang thức tỉnh Ma Vương Liệt Diễm! Hãy dùng Cổ Ngữ để phá giải sát khí.'],
+			[5225, 525, true, 'Hắc Y Tế Sư Đông', 'Lửa đen bùng cháy rồi — "Shadow" nghĩa là bóng tối. Hãy thắp sáng lại hy vọng!'],
 		].forEach(([cx, cy, fl, cname, cdlg], i) => {
 			spawnActionNpc(this, {
 				id: `mv_cult_${i}`, v3Key: 'cultist', action: 'mage', name: cname, x: cx, y: cy, flip: fl, hideLabel: true,
@@ -187,13 +187,19 @@ export default class MaVucScene extends Phaser.Scene {
 			}
 		}
 
-		// Quái vật & Boss chuẩn 1:1 mavuc.mp4 (quái đi bộ đứng canh có thói quen riêng, không trượt đất!)
-		spawnScenicPatrol(this, { zoneKey: 'ma_vuc', monsterObj: V3_VIDEO_ROSTER.fire_imp, x: 2040, y: 495, dx: 42, scale: 0.56, safePos: { x: 860, y: 515 } })
-		spawnScenicPatrol(this, { zoneKey: 'ma_vuc', monsterObj: V3_VIDEO_ROSTER.fire_imp, x: 2370, y: 525, dx: -40, scale: 0.56, safePos: { x: 860, y: 515 } })
-		spawnScenicPatrol(this, { zoneKey: 'ma_vuc', monsterObj: V3_VIDEO_ROSTER.skeleton_knight, x: 3280, y: 525, dx: 0, scale: 0.62, safePos: { x: 860, y: 515 } })
-		spawnScenicPatrol(this, { zoneKey: 'ma_vuc', monsterObj: V3_VIDEO_ROSTER.skeleton_knight, x: 3680, y: 560, dx: 0, scale: 0.62, safePos: { x: 860, y: 515 } })
-		spawnScenicPatrol(this, { zoneKey: 'ma_vuc', monsterObj: V3_VIDEO_ROSTER.crypt_brute, x: 4040, y: 535, dx: 0, scale: 2.2, animIdleKey: 'anim_ma_dao_thu_idle', safePos: { x: 860, y: 515 } })
-		spawnScenicPatrol(this, { zoneKey: 'ma_vuc', monsterObj: V3_VIDEO_ROSTER.boss_demon_lord, isBoss: true, x: 5080, y: 455, dx: 0, scale: 1.18, safePos: { x: 860, y: 515 }, label: '👑 Ma Vương Liệt Diễm' })
+		// Quái trận đông đảo (3 Hỏa Quỷ + 3 Cốt Kỵ Binh + 2 Ma Đao Thủ) & BOSS Ma Vương Liệt Diễm giữa TÂM Ngũ Mang Tinh đỏ!
+		const mvImpPack = [V3_VIDEO_ROSTER.fire_imp, V3_VIDEO_ROSTER.fire_imp]
+		const mvSkPack = [V3_VIDEO_ROSTER.skeleton_knight, V3_VIDEO_ROSTER.fire_imp]
+		const mvBrutePack = [V3_VIDEO_ROSTER.skeleton_knight, V3_VIDEO_ROSTER.crypt_brute]
+		spawnScenicPatrol(this, { zoneKey: 'ma_vuc', monsterObj: V3_VIDEO_ROSTER.fire_imp, groupObjs: mvImpPack, x: 1940, y: 485, dx: 38, scale: 0.56, safePos: { x: 860, y: 515 } })
+		spawnScenicPatrol(this, { zoneKey: 'ma_vuc', monsterObj: V3_VIDEO_ROSTER.fire_imp, groupObjs: mvImpPack, x: 2180, y: 525, dx: -36, scale: 0.56, safePos: { x: 860, y: 515 } })
+		spawnScenicPatrol(this, { zoneKey: 'ma_vuc', monsterObj: V3_VIDEO_ROSTER.fire_imp, groupObjs: mvImpPack, x: 2440, y: 490, dx: 36, scale: 0.56, safePos: { x: 860, y: 515 } })
+		spawnScenicPatrol(this, { zoneKey: 'ma_vuc', monsterObj: V3_VIDEO_ROSTER.skeleton_knight, groupObjs: mvSkPack, x: 3220, y: 515, dx: 0, scale: 0.62, safePos: { x: 860, y: 515 } })
+		spawnScenicPatrol(this, { zoneKey: 'ma_vuc', monsterObj: V3_VIDEO_ROSTER.skeleton_knight, groupObjs: mvSkPack, x: 3520, y: 545, dx: 0, scale: 0.62, safePos: { x: 860, y: 515 } })
+		spawnScenicPatrol(this, { zoneKey: 'ma_vuc', monsterObj: V3_VIDEO_ROSTER.skeleton_knight, groupObjs: mvSkPack, x: 3780, y: 505, dx: 0, scale: 0.62, safePos: { x: 860, y: 515 } })
+		spawnScenicPatrol(this, { zoneKey: 'ma_vuc', monsterObj: V3_VIDEO_ROSTER.crypt_brute, groupObjs: mvBrutePack, x: 4016, y: 496, dx: 0, scale: 2.2, animIdleKey: 'anim_ma_dao_thu_idle', safePos: { x: 860, y: 515 } })
+		spawnScenicPatrol(this, { zoneKey: 'ma_vuc', monsterObj: V3_VIDEO_ROSTER.crypt_brute, groupObjs: mvBrutePack, x: 4120, y: 460, dx: 0, scale: 2.15, animIdleKey: 'anim_ma_dao_thu_idle', safePos: { x: 860, y: 515 } })
+		spawnScenicPatrol(this, { zoneKey: 'ma_vuc', monsterObj: V3_VIDEO_ROSTER.boss_demon_lord, groupObjs: [V3_VIDEO_ROSTER.fire_imp, V3_VIDEO_ROSTER.skeleton_knight, V3_VIDEO_ROSTER.crypt_brute], isBoss: true, x: 5040, y: 465, dx: 0, scale: 1.24, safePos: { x: 860, y: 515 }, label: '👑 Ma Vương Liệt Diễm' })
 	}
 
 	openBossChallenge() {

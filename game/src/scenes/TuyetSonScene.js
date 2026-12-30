@@ -171,12 +171,18 @@ export default class TuyetSonScene extends Phaser.Scene {
 			onTrigger: () => this.openListening(),
 		})
 
-		// Quái vật & Boss đúng video tuyet son.mp4
-		spawnScenicPatrol(this, { zoneKey: 'tuyet_son', monsterObj: V3_VIDEO_ROSTER.snow_wolf, x: 2290, y: 315, dx: 74, scale: 0.56, safePos: { x: 520, y: 485 } })
-		spawnScenicPatrol(this, { zoneKey: 'tuyet_son', monsterObj: V3_VIDEO_ROSTER.snow_wolf, x: 2430, y: 485, dx: -72, scale: 0.58, safePos: { x: 520, y: 485 } })
-		spawnScenicPatrol(this, { zoneKey: 'tuyet_son', monsterObj: V3_VIDEO_ROSTER.ice_golem, x: 4595, y: 485, dx: 48, scale: 0.64, safePos: { x: 520, y: 485 } })
-		spawnScenicPatrol(this, { zoneKey: 'tuyet_son', monsterObj: V3_VIDEO_ROSTER.ice_golem, x: 4840, y: 585, dx: -44, scale: 0.62, safePos: { x: 520, y: 485 } })
-		spawnScenicPatrol(this, { zoneKey: 'tuyet_son', monsterObj: V3_VIDEO_ROSTER.boss_ice_yeti, isBoss: true, x: 5090, y: 465, dx: 22, scale: 1.04, safePos: { x: 520, y: 485 }, label: '👑 Tuyết Quái Vương' })
+		// Quái trận đông đảo (4 Sói Tuyết + 4 Băng Cự Nhân) & BOSS Tuyết Quái Vương ngay TÂM cửa hang Cổ Ngữ!
+		const tsWolfPack = [V3_VIDEO_ROSTER.snow_wolf, V3_VIDEO_ROSTER.snow_wolf]
+		const tsGolemPack = [V3_VIDEO_ROSTER.ice_golem, V3_VIDEO_ROSTER.snow_wolf]
+		spawnScenicPatrol(this, { zoneKey: 'tuyet_son', monsterObj: V3_VIDEO_ROSTER.snow_wolf, groupObjs: tsWolfPack, x: 2180, y: 315, dx: 54, scale: 0.56, safePos: { x: 520, y: 485 } })
+		spawnScenicPatrol(this, { zoneKey: 'tuyet_son', monsterObj: V3_VIDEO_ROSTER.snow_wolf, groupObjs: tsWolfPack, x: 2430, y: 485, dx: -52, scale: 0.58, safePos: { x: 520, y: 485 } })
+		spawnScenicPatrol(this, { zoneKey: 'tuyet_son', monsterObj: V3_VIDEO_ROSTER.snow_wolf, groupObjs: tsWolfPack, x: 2610, y: 330, dx: -44, scale: 0.56, safePos: { x: 520, y: 485 } })
+		spawnScenicPatrol(this, { zoneKey: 'tuyet_son', monsterObj: V3_VIDEO_ROSTER.snow_wolf, groupObjs: tsWolfPack, x: 2820, y: 465, dx: 40, scale: 0.56, safePos: { x: 520, y: 485 } })
+		spawnScenicPatrol(this, { zoneKey: 'tuyet_son', monsterObj: V3_VIDEO_ROSTER.ice_golem, groupObjs: tsGolemPack, x: 4420, y: 465, dx: 38, scale: 0.62, safePos: { x: 520, y: 485 } })
+		spawnScenicPatrol(this, { zoneKey: 'tuyet_son', monsterObj: V3_VIDEO_ROSTER.ice_golem, groupObjs: tsGolemPack, x: 4660, y: 540, dx: -38, scale: 0.62, safePos: { x: 520, y: 485 } })
+		spawnScenicPatrol(this, { zoneKey: 'tuyet_son', monsterObj: V3_VIDEO_ROSTER.ice_golem, groupObjs: tsGolemPack, x: 4880, y: 460, dx: 40, scale: 0.64, safePos: { x: 520, y: 485 } })
+		spawnScenicPatrol(this, { zoneKey: 'tuyet_son', monsterObj: V3_VIDEO_ROSTER.ice_golem, groupObjs: tsGolemPack, x: 5060, y: 585, dx: -36, scale: 0.62, safePos: { x: 520, y: 485 } })
+		spawnScenicPatrol(this, { zoneKey: 'tuyet_son', monsterObj: V3_VIDEO_ROSTER.boss_ice_yeti, groupObjs: [V3_VIDEO_ROSTER.snow_wolf, V3_VIDEO_ROSTER.ice_golem], isBoss: true, x: 5385, y: 535, dx: 0, scale: 1.12, safePos: { x: 520, y: 485 }, label: '👑 Tuyết Quái Vương' })
 	}
 
 	openListening() {

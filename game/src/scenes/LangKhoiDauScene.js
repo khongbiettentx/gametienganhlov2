@@ -215,12 +215,17 @@ export default class LangKhoiDauScene extends Phaser.Scene {
 			onTrigger: () => this.exitPreview('practice'),
 		})
 
-		// Quái vật & Boss theo đúng video lang khoi dau.mp4
-		spawnScenicPatrol(this, { zoneKey: 'truc_lam', monsterObj: V3_VIDEO_ROSTER.wild_boar, x: 2360, y: 380, dx: 54, scale: 0.56, safePos: { x: 720, y: 430 } })
-		spawnScenicPatrol(this, { zoneKey: 'truc_lam', monsterObj: V3_VIDEO_ROSTER.wild_boar, x: 2510, y: 435, dx: -48, scale: 0.52, safePos: { x: 720, y: 430 } })
-		spawnScenicPatrol(this, { zoneKey: 'truc_lam', monsterObj: V3_VIDEO_ROSTER.bandit, x: 3440, y: 505, dx: 62, scale: 0.62, safePos: { x: 720, y: 430 } })
-		spawnScenicPatrol(this, { zoneKey: 'truc_lam', monsterObj: V3_VIDEO_ROSTER.bandit, x: 3760, y: 530, dx: -52, scale: 0.62, safePos: { x: 720, y: 430 } })
-		spawnScenicPatrol(this, { zoneKey: 'truc_lam', monsterObj: V3_VIDEO_ROSTER.boss_bandit_lord, isBoss: true, x: 5060, y: 465, dx: 30, scale: 0.98, safePos: { x: 720, y: 430 }, label: '👑 Thủ Lĩnh Sơn Tặc' })
+		// Quái trận đông đảo (3 Lợn Rừng + 4 Sơn Tặc) & BOSS Thủ Lĩnh Sơn Tặc giữa TÂM Sơn Trại!
+		const lkdBoarPack = [V3_VIDEO_ROSTER.wild_boar, V3_VIDEO_ROSTER.wild_boar]
+		const lkdBanditPack = [V3_VIDEO_ROSTER.bandit, V3_VIDEO_ROSTER.bandit]
+		spawnScenicPatrol(this, { zoneKey: 'truc_lam', monsterObj: V3_VIDEO_ROSTER.wild_boar, groupObjs: lkdBoarPack, x: 2360, y: 380, dx: 48, scale: 0.56, safePos: { x: 720, y: 430 } })
+		spawnScenicPatrol(this, { zoneKey: 'truc_lam', monsterObj: V3_VIDEO_ROSTER.wild_boar, groupObjs: lkdBoarPack, x: 2480, y: 400, dx: -40, scale: 0.52, safePos: { x: 720, y: 430 } })
+		spawnScenicPatrol(this, { zoneKey: 'truc_lam', monsterObj: V3_VIDEO_ROSTER.wild_boar, groupObjs: lkdBoarPack, x: 2680, y: 360, dx: -40, scale: 0.54, safePos: { x: 720, y: 430 } })
+		spawnScenicPatrol(this, { zoneKey: 'truc_lam', monsterObj: V3_VIDEO_ROSTER.bandit, groupObjs: lkdBanditPack, x: 3320, y: 490, dx: 48, scale: 0.62, safePos: { x: 720, y: 430 } })
+		spawnScenicPatrol(this, { zoneKey: 'truc_lam', monsterObj: V3_VIDEO_ROSTER.bandit, groupObjs: lkdBanditPack, x: 3560, y: 520, dx: -46, scale: 0.62, safePos: { x: 720, y: 430 } })
+		spawnScenicPatrol(this, { zoneKey: 'truc_lam', monsterObj: V3_VIDEO_ROSTER.bandit, groupObjs: lkdBanditPack, x: 3820, y: 485, dx: 42, scale: 0.62, safePos: { x: 720, y: 430 } })
+		spawnScenicPatrol(this, { zoneKey: 'truc_lam', monsterObj: V3_VIDEO_ROSTER.bandit, groupObjs: lkdBanditPack, x: 4420, y: 470, dx: 36, scale: 0.62, safePos: { x: 720, y: 430 } })
+		spawnScenicPatrol(this, { zoneKey: 'truc_lam', monsterObj: V3_VIDEO_ROSTER.boss_bandit_lord, groupObjs: lkdBanditPack, isBoss: true, x: 4940, y: 455, dx: 0, scale: 1.06, safePos: { x: 720, y: 430 }, label: '👑 Thủ Lĩnh Sơn Tặc' })
 
 		this.refreshQuestMarker()
 		this.checkFirstTimeIntro()

@@ -91,25 +91,34 @@ export default class TangKinhCacScene extends Phaser.Scene {
 		spawnPixelfxLoop(this, 'spirit_flame', 1840, 395, { scale: 0.56 })
 		spawnPixelfxLoop(this, 'spirit_flame', 2460, 330, { scale: 0.56 })
 
-		// Thuyền gỗ lướt trên kênh trăng & đầm sen (kèm chèo sang Đảo Liễu nhanh!)
+		// Thuyền gỗ (KHÔNG chồng sprite thuyền mới lên thuyền vẽ sẵn hay cầu gỗ!)
+		// Điểm bến 1: gắn đèn hoa đăng tương tác trực tiếp ngay thuyền vẽ sẵn ở Bến Trăng (1165, 575)
+		const pierGlow = this.add.ellipse(1165, 575, 58, 22, 0x38bdf8, 0.24).setStrokeStyle(1.8, 0x7dd3fc, 0.85).setBlendMode(Phaser.BlendModes.ADD).setDepth(570)
+		this.tweens.add({ targets: pierGlow, scaleX: 1.18, scaleY: 1.18, alpha: 0.14, duration: 1300, yoyo: true, repeat: -1 })
+		this.addInteractable({
+			id: 'hn_boat_0', x: 1165, y: 575, radius: 96, ringColor: 0x38bdf8,
+			prompt: '[E] hoặc Click: Chèo thuyền sang Đảo Liễu Thác Đôi',
+			onTrigger: () => {
+				this.cameras.main.flash(180, 125, 211, 252)
+				this.player.setPosition(3560, 495)
+				this.cameras.main.centerOn(3560, 495)
+				this.showNotice('⛵ Đã cập bến Đảo Liễu Thác Đôi!')
+			},
+		})
+		// Điểm bến 2: 1 thuyền gỗ duy nhất thả trôi giữa vùng nước sen rộng thoáng (2335, 680 — cách xa cầu gỗ!)
 		if (this.textures.exists('hn_wooden_boat')) {
-			[
-				{ x: 1120, y: 565, dx: 70, sc: 0.86, destX: 3560, destY: 495, dest: 'Đảo Liễu Thác Đôi' },
-				{ x: 2560, y: 545, dx: -65, sc: 0.82, destX: 4940, destY: 505, dest: 'Tế Đàn Nguyệt Giao' },
-			].forEach((b, idx) => {
-				const sp = this.add.image(b.x, b.y, 'hn_wooden_boat').setOrigin(0.5, 0.65).setScale(b.sc).setDepth(b.y)
-				this.tweens.add({ targets: sp, y: b.y - 4, duration: 1400 + idx * 240, yoyo: true, repeat: -1 })
-				this.tweens.add({ targets: sp, x: b.x + b.dx, duration: 4200, yoyo: true, repeat: -1, ease: 'Sine.inOut', onYoyo: () => sp.setFlipX(true), onRepeat: () => sp.setFlipX(false) })
-				this.addInteractable({
-					id: `hn_boat_${idx}`, x: b.x, y: b.y, radius: 96, ringColor: 0x38bdf8, sprite: sp,
-					prompt: `[E] hoặc Click: Chèo thuyền sang ${b.dest}`,
-					onTrigger: () => {
-						this.cameras.main.flash(180, 125, 211, 252)
-						this.player.setPosition(b.destX, b.destY)
-						this.cameras.main.centerOn(b.destX, b.destY)
-						this.showNotice(`⛵ Đã cập bến ${b.dest}!`)
-					},
-				})
+			const sp = this.add.image(2335, 680, 'hn_wooden_boat').setOrigin(0.5, 0.65).setScale(0.76).setDepth(680)
+			this.tweens.add({ targets: sp, y: 676, duration: 1550, yoyo: true, repeat: -1 })
+			this.tweens.add({ targets: sp, x: 2380, duration: 4600, yoyo: true, repeat: -1, ease: 'Sine.inOut', onYoyo: () => sp.setFlipX(true), onRepeat: () => sp.setFlipX(false) })
+			this.addInteractable({
+				id: 'hn_boat_1', x: 2335, y: 680, radius: 96, ringColor: 0x38bdf8, sprite: sp,
+				prompt: '[E] hoặc Click: Chèo thuyền sang Tế Đàn Nguyệt Giao',
+				onTrigger: () => {
+					this.cameras.main.flash(180, 125, 211, 252)
+					this.player.setPosition(4940, 505)
+					this.cameras.main.centerOn(4940, 505)
+					this.showNotice('⛵ Đã cập bến Tế Đàn Nguyệt Giao!')
+				},
 			})
 		}
 
@@ -136,14 +145,14 @@ export default class TangKinhCacScene extends Phaser.Scene {
 			dialog: 'Khách đêm ghé Bến Trăng đông lắm, quét sạch khoảng sân thoáng trước đình để mọi người ngắm hoa đăng!',
 		})
 
-		// === KHU 2: THƯ CÁC BỜ BẮC (sạch hàng rào & thùng gỗ!) ===
+		// === KHU 2: THƯ CÁC BỜ BẮC (xuống sân đá thoáng, KHÔNG đứng trên quầy gỗ/hàng rào!) ===
 		spawnActionNpc(this, {
-			id: 'hn_vendor', v3Key: 'tea_vendor', action: 'vendor', name: 'Quán Đêm Bến Trăng', x: 1170, y: 310,
+			id: 'hn_vendor', v3Key: 'tea_vendor', action: 'vendor', name: 'Quán Đêm Bến Trăng', x: 1215, y: 415,
 			greet: 'Trà đêm ngắm trăng! "Warm tea?"',
 			dialog: 'Mặt trăng tròn soi rõ Thủy Cung bên kia đầm sen — ghé thuyền chèo qua cho nhanh nhé! "Lantern" là đèn lồng giấy.',
 		})
 		spawnActionNpc(this, {
-			id: 'hn_reader', v3Key: 'mage', action: 'read', name: 'Thủ Thư Tàng Kinh', x: 1225, y: 405,
+			id: 'hn_reader', v3Key: 'mage', action: 'read', name: 'Thủ Thư Tàng Kinh', x: 1305, y: 440,
 			greet: 'Luyện Đọc Cổ Ngữ nào! "Open your book!"',
 			prompt: '[E] hoặc Click: Luyện Đọc Cổ Ngữ (Reading)',
 			onTrigger: () => this.openReading(),
@@ -151,7 +160,7 @@ export default class TangKinhCacScene extends Phaser.Scene {
 
 		// === KHU 3: CẦU GỖ & BẾN THUYỀN ĐẦU HỒ SEN ===
 		spawnActionNpc(this, {
-			id: 'hn_merchant', sheetKey: 'tieu_thuong', action: 'patrol', dx: 90, name: 'Thương Nhân Bến Trăng', x: 1290, y: 460, hideLabel: true,
+			id: 'hn_merchant', sheetKey: 'tieu_thuong', action: 'patrol', dx: 70, name: 'Thương Nhân Bến Trăng', x: 1270, y: 485, hideLabel: true,
 			greet: 'Ngọc nguyệt & bùa chú! "Fine wares!"',
 			dialog: 'Ta mang mực cổ và ngọc nguyệt từ bờ bên kia về. Nhấn [C] nếu đạo hữu muốn chế Cổ Ngữ Quan nhé!',
 		})
@@ -182,11 +191,17 @@ export default class TangKinhCacScene extends Phaser.Scene {
 		spawnAmbientSmoke(this, 830, 385, { color: 0xbae6fd, radius: 7, height: 48 })
 		spawnAmbientBanner(this, 560, 345, { color: 0x0369a1, accent: 0x7dd3fc })
 
-		// Quái vật & Boss đúng video ho nguyet.mp4
-		spawnScenicPatrol(this, { zoneKey: 'tang_kinh_cac', monsterObj: V3_VIDEO_ROSTER.lake_crab, x: 1860, y: 505, dx: 48, scale: 0.58, safePos: { x: 490, y: 485 } })
-		spawnScenicPatrol(this, { zoneKey: 'tang_kinh_cac', monsterObj: V3_VIDEO_ROSTER.lake_crab, x: 2420, y: 485, dx: -44, scale: 0.56, safePos: { x: 490, y: 485 } })
-		spawnScenicPatrol(this, { zoneKey: 'tang_kinh_cac', monsterObj: V3_VIDEO_ROSTER.water_wraith, x: 4680, y: 470, dx: 52, scale: 0.64, safePos: { x: 490, y: 485 } })
-		spawnScenicPatrol(this, { zoneKey: 'tang_kinh_cac', monsterObj: V3_VIDEO_ROSTER.boss_moon_dragon, isBoss: true, x: 5240, y: 420, dx: 28, scale: 1.08, safePos: { x: 490, y: 485 }, label: '👑 Nguyệt Giao Long' })
+		// Quái trận đông đảo (7 đội tuần tra đầm sen & di tích) + BOSS Nguyệt Giao Long giữa TÂM vòng xoáy 8 trụ!
+		const hnCrabPack = [V3_VIDEO_ROSTER.lake_crab, V3_VIDEO_ROSTER.lake_crab]
+		const hnWraithPack = [V3_VIDEO_ROSTER.water_wraith, V3_VIDEO_ROSTER.lake_crab]
+		spawnScenicPatrol(this, { zoneKey: 'tang_kinh_cac', monsterObj: V3_VIDEO_ROSTER.lake_crab, groupObjs: hnCrabPack, x: 1760, y: 465, dx: 40, scale: 0.56, safePos: { x: 490, y: 485 } })
+		spawnScenicPatrol(this, { zoneKey: 'tang_kinh_cac', monsterObj: V3_VIDEO_ROSTER.lake_crab, groupObjs: hnCrabPack, x: 2020, y: 495, dx: -38, scale: 0.56, safePos: { x: 490, y: 485 } })
+		spawnScenicPatrol(this, { zoneKey: 'tang_kinh_cac', monsterObj: V3_VIDEO_ROSTER.lake_crab, groupObjs: hnCrabPack, x: 2280, y: 480, dx: 40, scale: 0.56, safePos: { x: 490, y: 485 } })
+		spawnScenicPatrol(this, { zoneKey: 'tang_kinh_cac', monsterObj: V3_VIDEO_ROSTER.lake_crab, groupObjs: hnCrabPack, x: 2540, y: 490, dx: -36, scale: 0.56, safePos: { x: 490, y: 485 } })
+		spawnScenicPatrol(this, { zoneKey: 'tang_kinh_cac', monsterObj: V3_VIDEO_ROSTER.water_wraith, groupObjs: hnWraithPack, x: 4460, y: 480, dx: 44, scale: 0.62, safePos: { x: 490, y: 485 } })
+		spawnScenicPatrol(this, { zoneKey: 'tang_kinh_cac', monsterObj: V3_VIDEO_ROSTER.water_wraith, groupObjs: hnWraithPack, x: 4680, y: 470, dx: -44, scale: 0.62, safePos: { x: 490, y: 485 } })
+		spawnScenicPatrol(this, { zoneKey: 'tang_kinh_cac', monsterObj: V3_VIDEO_ROSTER.water_wraith, groupObjs: hnWraithPack, x: 4860, y: 535, dx: 36, scale: 0.62, safePos: { x: 490, y: 485 } })
+		spawnScenicPatrol(this, { zoneKey: 'tang_kinh_cac', monsterObj: V3_VIDEO_ROSTER.boss_moon_dragon, groupObjs: [V3_VIDEO_ROSTER.lake_crab, V3_VIDEO_ROSTER.water_wraith], isBoss: true, x: 5240, y: 505, dx: 0, scale: 1.15, safePos: { x: 490, y: 485 }, label: '👑 Nguyệt Giao Long' })
 	}
 
 	openReading() {

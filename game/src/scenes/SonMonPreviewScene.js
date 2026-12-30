@@ -152,9 +152,9 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 			dialog: 'Nghỉ chân uống chén trà ấm trước khi vượt hẻm vực 3 cầu treo nhé! "Waterfall" là dòng thác đang đổ cạnh đây.',
 		})
 
-		// === KHU 4: ĐÀI TRẬN PHÁP BÁT QUÁI (Pháp sư đứng đúng cạnh trận pháp cổ ngữ!) ===
+		// === KHU 4: ĐÀI TRẬN PHÁP BÁT QUÁI (Pháp sư đứng rìa ngoài vòng tròn cổ ngữ, nhường tâm cho Boss!) ===
 		spawnActionNpc(this, {
-			id: 'sm_mage', v3Key: 'mage', action: 'mage', name: 'Trận Sư Sơn Môn', x: 4695, y: 470, hideLabel: true,
+			id: 'sm_mage', v3Key: 'mage', action: 'mage', name: 'Trận Sư Sơn Môn', x: 4685, y: 435, hideLabel: true,
 			greet: 'Cổ ngữ trận pháp đang sáng! "Ancient rune!"',
 			dialog: 'Trận pháp tím này phong ấn một phần sức mạnh của Thạch Khổng Lồ phía Đông. Đừng quên khắc hệ bằng Cổ Ngữ để thắng dễ hơn!',
 		})
@@ -167,13 +167,18 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 		spawnAmbientBanner(this, 195, 315, { color: 0x1d4ed8, accent: 0xfbbf24 })
 		spawnAmbientBanner(this, 560, 315, { color: 0x1d4ed8, accent: 0xfbbf24 })
 
-		// Thú hoang & Boss đúng video son mon_.mp4
-		spawnScenicPatrol(this, { zoneKey: 'truc_lam', monsterObj: V3_VIDEO_ROSTER.grey_wolf, x: 2255, y: 455, dx: 48, scale: 0.56, safePos: { x: 380, y: 480 } })
-		spawnScenicPatrol(this, { zoneKey: 'truc_lam', monsterObj: V3_VIDEO_ROSTER.grey_wolf, x: 2510, y: 520, dx: -44, scale: 0.54, safePos: { x: 380, y: 480 } })
-		spawnScenicPatrol(this, { zoneKey: 'truc_lam', monsterObj: V3_VIDEO_ROSTER.monkey, x: 3545, y: 295, dx: 58, scale: 0.52, safePos: { x: 380, y: 480 } })
-		spawnScenicPatrol(this, { zoneKey: 'truc_lam', monsterObj: V3_VIDEO_ROSTER.monkey, x: 3595, y: 455, dx: -62, scale: 0.52, safePos: { x: 380, y: 480 } })
-		spawnScenicPatrol(this, { zoneKey: 'truc_lam', monsterObj: V3_VIDEO_ROSTER.monkey, x: 3535, y: 610, dx: 52, scale: 0.52, safePos: { x: 380, y: 480 } })
-		spawnScenicPatrol(this, { zoneKey: 'truc_lam', monsterObj: V3_VIDEO_ROSTER.boss_stone_golem, isBoss: true, x: 5150, y: 455, dx: 26, scale: 1.05, safePos: { x: 380, y: 480 }, label: '👑 Thạch Khổng Lồ' })
+		// Quái trận đông đảo (4 Sói Xám + 4 Khỉ Đá trên 3 cầu treo) & BOSS Thạch Khổng Lồ giữa TÂM Bát Quái!
+		const smWolfPack = [V3_VIDEO_ROSTER.grey_wolf, V3_VIDEO_ROSTER.grey_wolf]
+		const smMonkeyPack = [V3_VIDEO_ROSTER.monkey, V3_VIDEO_ROSTER.monkey]
+		spawnScenicPatrol(this, { zoneKey: 'truc_lam', monsterObj: V3_VIDEO_ROSTER.grey_wolf, groupObjs: smWolfPack, x: 2140, y: 450, dx: 42, scale: 0.56, safePos: { x: 380, y: 480 } })
+		spawnScenicPatrol(this, { zoneKey: 'truc_lam', monsterObj: V3_VIDEO_ROSTER.grey_wolf, groupObjs: smWolfPack, x: 2360, y: 510, dx: -40, scale: 0.54, safePos: { x: 380, y: 480 } })
+		spawnScenicPatrol(this, { zoneKey: 'truc_lam', monsterObj: V3_VIDEO_ROSTER.grey_wolf, groupObjs: smWolfPack, x: 2580, y: 465, dx: 42, scale: 0.56, safePos: { x: 380, y: 480 } })
+		spawnScenicPatrol(this, { zoneKey: 'truc_lam', monsterObj: V3_VIDEO_ROSTER.grey_wolf, groupObjs: smWolfPack, x: 2780, y: 525, dx: -38, scale: 0.54, safePos: { x: 380, y: 480 } })
+		spawnScenicPatrol(this, { zoneKey: 'truc_lam', monsterObj: V3_VIDEO_ROSTER.monkey, groupObjs: smMonkeyPack, x: 3376, y: 336, dx: 46, scale: 0.52, safePos: { x: 380, y: 480 } })
+		spawnScenicPatrol(this, { zoneKey: 'truc_lam', monsterObj: V3_VIDEO_ROSTER.monkey, groupObjs: smMonkeyPack, x: 3568, y: 432, dx: -46, scale: 0.52, safePos: { x: 380, y: 480 } })
+		spawnScenicPatrol(this, { zoneKey: 'truc_lam', monsterObj: V3_VIDEO_ROSTER.monkey, groupObjs: smMonkeyPack, x: 3460, y: 610, dx: 48, scale: 0.52, safePos: { x: 380, y: 480 } })
+		spawnScenicPatrol(this, { zoneKey: 'truc_lam', monsterObj: V3_VIDEO_ROSTER.monkey, groupObjs: smMonkeyPack, x: 3728, y: 432, dx: -40, scale: 0.52, safePos: { x: 380, y: 480 } })
+		spawnScenicPatrol(this, { zoneKey: 'truc_lam', monsterObj: V3_VIDEO_ROSTER.boss_stone_golem, groupObjs: [V3_VIDEO_ROSTER.grey_wolf, V3_VIDEO_ROSTER.monkey], isBoss: true, x: 4855, y: 515, dx: 0, scale: 1.12, safePos: { x: 380, y: 480 }, label: '👑 Thạch Khổng Lồ' })
 	}
 
 	goToLangKhoiDau() {
