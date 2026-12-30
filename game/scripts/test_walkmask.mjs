@@ -16,13 +16,13 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const MAP_DIR = path.resolve(__dirname, '../public/assets/maps/scenic_v3')
 
 const ZONE_CHECKS = [
-	{ zone: 'lang_khoi_dau', spawn: [720, 430], portal: [5640, 465], blocked: [1800, 620], bridge: [2200, 490] },
-	{ zone: 'son_mon', spawn: [380, 480], portal: [5620, 540], blocked: [3560, 300], bridge: [3560, 390] },
-	{ zone: 'truc_lam', spawn: [690, 545], portal: [5625, 495], blocked: [3600, 220], bridge: [3600, 545] },
-	{ zone: 'ho_nguyet', spawn: [490, 485], portal: [5625, 455], blocked: [2200, 260], bridge: [2200, 464] },
-	{ zone: 'tuyet_son', spawn: [520, 485], portal: [5625, 525], blocked: [2350, 180], bridge: [2350, 480] },
-	{ zone: 'ma_vuc', spawn: [860, 515], portal: [5625, 445], blocked: [2200, 200], bridge: [2200, 368] },
-	{ zone: 'thien_gioi', spawn: [520, 485], portal: [5460, 520], blocked: [2500, 190], bridge: [2500, 480] },
+	{ zone: 'lang_khoi_dau', spawn: [720, 430], portal: [5640, 465], extraPortals: [[5210, 330]], blocked: [1800, 620], bridge: [2200, 490] },
+	{ zone: 'son_mon', spawn: [380, 480], portal: [5545, 570], blocked: [3560, 300], bridge: [3560, 425] },
+	{ zone: 'truc_lam', spawn: [690, 545], portal: [5525, 520], blocked: [3600, 220], bridge: [3600, 545] },
+	{ zone: 'ho_nguyet', spawn: [490, 485], portal: [5590, 470], blocked: [2200, 260], bridge: [2200, 464] },
+	{ zone: 'tuyet_son', spawn: [520, 485], portal: [5505, 525], blocked: [2350, 180], bridge: [2350, 510] },
+	{ zone: 'ma_vuc', spawn: [860, 515], portal: [5635, 455], blocked: [2200, 200], bridge: [2200, 368] },
+	{ zone: 'thien_gioi', spawn: [520, 485], portal: [5690, 550], blocked: [2500, 190], bridge: [2500, 480] },
 ]
 
 test('M8: all 7 walkmasks load cleanly, block hazards, keep bridges open, and stay connected', () => {
@@ -39,6 +39,10 @@ test('M8: all 7 walkmasks load cleanly, block hazards, keep bridges open, and st
 		assert.ok(isPointWalkable(mask, z.bridge[0], z.bridge[1]), `${z.zone} bridge deck must be walkable`)
 		assert.equal(isPointWalkable(mask, z.blocked[0], z.blocked[1]), false, `${z.zone} hazard (${z.blocked}) must be blocked!`)
 		assert.ok(checkPathConnected(mask, z.spawn[0], z.spawn[1], z.portal[0], z.portal[1]), `${z.zone} must connect spawn to portal via bridges`)
+		for (const ep of (z.extraPortals || [])) {
+			assert.ok(isPointWalkable(mask, ep[0], ep[1]), `${z.zone} extra portal (${ep}) must be walkable`)
+			assert.ok(checkPathConnected(mask, z.spawn[0], z.spawn[1], ep[0], ep[1]), `${z.zone} must connect spawn to extra portal (${ep})`)
+		}
 		const ser = serializeWalkMask(mask)
 		assert.deepEqual(ser.grid, json.grid)
 	}

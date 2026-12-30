@@ -82,7 +82,7 @@ export default class TuyetSonScene extends Phaser.Scene {
 			],
 			portals: [
 				{ id: 'ts_to_hn', x: 145, y: 550, color: 0x38bdf8, label: '🌙 Về Hồ Nguyệt', prompt: '[E] hoặc Click: Quay về Hồ Nguyệt (Vùng 4)', onTrigger: () => this.goToHoNguyet() },
-				{ id: 'ts_to_mv', x: 5625, y: 525, color: 0xef4444, label: '🔥 Vào Ma Vực', prompt: '[E] hoặc Click: Tiến vào Ma Vực (Vùng 6)', onTrigger: () => this.goToMaVuc() },
+				{ id: 'ts_to_mv', x: 5505, y: 525, color: 0xef4444, label: '🔥 Vào Ma Vực', prompt: '[E] hoặc Click: Tiến vào Ma Vực (Vùng 6)', onTrigger: () => this.goToMaVuc() },
 			],
 		})
 

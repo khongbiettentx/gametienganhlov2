@@ -82,7 +82,7 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 			],
 			portals: [
 				{ id: 'sm_to_lkd', x: 145, y: 560, color: 0xfbbf24, label: '🏡 Về Làng Khởi Đầu', prompt: '[E] hoặc Click: Quay về Làng Khởi Đầu (Vùng 1)', onTrigger: () => this.goToLangKhoiDau() },
-				{ id: 'sm_to_tl', x: 5620, y: 540, color: 0x34d399, label: '🎋 Sang Trúc Lâm', prompt: '[E] hoặc Click: Tiến vào Trúc Lâm (Vùng 3)', onTrigger: () => this.goToTrucLam() },
+				{ id: 'sm_to_tl', x: 5545, y: 570, color: 0x34d399, label: '🎋 Sang Trúc Lâm', prompt: '[E] hoặc Click: Tiến vào Trúc Lâm (Vùng 3)', onTrigger: () => this.goToTrucLam() },
 			],
 		})
 

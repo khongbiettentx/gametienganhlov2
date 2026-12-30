@@ -87,6 +87,7 @@ export default class LangKhoiDauScene extends Phaser.Scene {
 				{ name: 'Sơn Trại & Cổng Sơn Môn', safe: false, x: 4880, y: 470, desc: 'Trại gỗ Thủ Lĩnh Sơn Tặc & con đường dẫn thẳng lên Sơn Môn.' },
 			],
 			portals: [
+				{ id: 'lkd_to_sm_portal', x: 5210, y: 330, radius: 92, color: 0x22d3ee, label: '🌀 Cổng Cổ Ngữ → Sơn Môn', prompt: '[E] hoặc Click: Bước qua Cổng Cổ Ngữ tới Sơn Môn (Vùng 2)', onTrigger: () => this.goToSonMon() },
 				{ id: 'lkd_to_sm', x: 5640, y: 465, color: 0xfbbf24, label: '⛩ Lên Sơn Môn', prompt: '[E] hoặc Click: Tiến tới Sơn Môn (Vùng 2)', onTrigger: () => this.goToSonMon() },
 			],
 		})

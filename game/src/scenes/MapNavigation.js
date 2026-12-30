@@ -221,10 +221,14 @@ export function attachMapPerformanceAndSprint(scene, { baseSpeed = 260, sprintMu
 		swordBtn.setText(fw ? '✨ Đang Bay [F]' : '⚔ Ngự Kiếm [F]');
 	};
 	runBtn.on('pointerdown', () => {
+		if (isAnyDomModalOpen() || wasModalClosedRecently(300)) return;
 		scene.isSprintingToggle = !scene.isSprintingToggle;
 		syncButtons();
 	});
-	swordBtn.on('pointerdown', () => toggleFlyingSword());
+	swordBtn.on('pointerdown', () => {
+		if (isAnyDomModalOpen() || wasModalClosedRecently(300)) return;
+		toggleFlyingSword();
+	});
 
 	// FPS + Max-Frame (ms) + Culling HUD (bật mặc định, nhấn [F3] để ẩn/hiện)
 	let fpsVisible = true;
@@ -1214,8 +1218,14 @@ export function attachAmbientLighting(scene) {
 		weatherIdx = (weatherIdx + 1) % weatherList.length;
 		applyMood();
 	};
-	btn.on('pointerdown', cycle);
-	weatherBtn.on('pointerdown', cycleWeather);
+	btn.on('pointerdown', () => {
+		if (isAnyDomModalOpen() || wasModalClosedRecently(300)) return;
+		cycle();
+	});
+	weatherBtn.on('pointerdown', () => {
+		if (isAnyDomModalOpen() || wasModalClosedRecently(300)) return;
+		cycleWeather();
+	});
 	// Dùng window keydown (capture) thay vì Phaser JustDown để phím L luôn nhạy sau khi đóng DOM modal
 	const onKeyL = (ev) => {
 		if (ev.repeat || ev.ctrlKey || ev.altKey || ev.metaKey) return;
@@ -1513,10 +1523,10 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 			onClose: () => { if (uiEl) uiEl.style.display = 'none'; refreshHeroVisualEquipment(scene); restoreGameFocus(scene); },
 		});
 	};
-	quickBag.on('pointerdown', () => openOverlayModal('bag'));
-	quickSkill.on('pointerdown', () => openOverlayModal('skill'));
-	quickParty.on('pointerdown', () => openOverlayModal('party'));
-	quickCraft.on('pointerdown', () => openOverlayModal('craft'));
+	quickBag.on('pointerdown', () => { if (isAnyDomModalOpen() || wasModalClosedRecently(300)) return; openOverlayModal('bag'); });
+	quickSkill.on('pointerdown', () => { if (isAnyDomModalOpen() || wasModalClosedRecently(300)) return; openOverlayModal('skill'); });
+	quickParty.on('pointerdown', () => { if (isAnyDomModalOpen() || wasModalClosedRecently(300)) return; openOverlayModal('party'); });
+	quickCraft.on('pointerdown', () => { if (isAnyDomModalOpen() || wasModalClosedRecently(300)) return; openOverlayModal('craft'); });
 	const guardTextInput = (ev) => {
 		const tag = (ev?.target?.tagName || '').toUpperCase();
 		return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
@@ -1597,7 +1607,7 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 		closeBtn.type = 'button';
 		closeBtn.className = 'wm-close-btn';
 		closeBtn.textContent = '✕ [Esc]';
-		closeBtn.onclick = closeDomWorldMap;
+		closeBtn.onclick = (ev) => { ev.stopPropagation(); closeDomWorldMap(); };
 		sideHead.appendChild(closeBtn);
 		sidePane.appendChild(sideHead);
 
@@ -1805,6 +1815,7 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 		box.append(mapPane, sidePane);
 		frame.append(box, hangingSign);
 		el.appendChild(frame);
+		el.addEventListener('pointerdown', (ev) => ev.stopPropagation());
 		el.addEventListener('click', (ev) => {
 			if (ev.target === el) closeDomWorldMap();
 		});
@@ -1817,8 +1828,8 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 		else openDomWorldMap();
 	};
 	scene.__openWorldMap = openDomWorldMap;
-	bg.on('pointerdown', toggleModal);
-	mapBtn.on('pointerdown', toggleModal);
+	bg.on('pointerdown', () => { if (isAnyDomModalOpen() || wasModalClosedRecently(300)) return; toggleModal(); });
+	mapBtn.on('pointerdown', () => { if (isAnyDomModalOpen() || wasModalClosedRecently(300)) return; toggleModal(); });
 	const onKeyM = (ev) => {
 		if (guardTextInput(ev)) return;
 		if (!modalOpen && isAnyDomModalOpen()) return;

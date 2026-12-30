@@ -80,7 +80,7 @@ export default class MaVucScene extends Phaser.Scene {
 			],
 			portals: [
 				{ id: 'mv_to_ts', x: 185, y: 555, color: 0x7dd3fc, label: '❄️ Về Tuyết Sơn', prompt: '[E] hoặc Click: Quay về Tuyết Sơn (Vùng 5)', onTrigger: () => this.goToTuyetSon() },
-				{ id: 'mv_to_tg', x: 5625, y: 445, color: 0xfef08a, label: '✨ Lên Thần Giới', prompt: '[E] hoặc Click: Phi thăng Thần Giới (Vùng 7)', onTrigger: () => this.goToThienGioi() },
+				{ id: 'mv_to_tg', x: 5635, y: 455, color: 0xfef08a, label: '✨ Lên Thần Giới', prompt: '[E] hoặc Click: Phi thăng Thần Giới (Vùng 7)', onTrigger: () => this.goToThienGioi() },
 			],
 		})
 

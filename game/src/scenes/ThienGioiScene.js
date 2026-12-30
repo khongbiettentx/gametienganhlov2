@@ -77,6 +77,7 @@ export default class ThienGioiScene extends Phaser.Scene {
 			],
 			portals: [
 				{ id: 'tg_to_mv', x: 295, y: 530, color: 0xef4444, label: '🔥 Về Ma Vực', prompt: '[E] hoặc Click: Quay về Ma Vực (Vùng 6)', onTrigger: () => this.goToMaVuc() },
+				{ id: 'tg_boss_portal', x: 5690, y: 550, radius: 92, color: 0xfef08a, label: '✨ Cổng Vạn Giới', prompt: '[E] hoặc Click: Mở Cổng Vạn Giới (Bản Đồ 7 Thế Giới)', onTrigger: () => this.__openWorldMap?.() },
 			],
 		})
 

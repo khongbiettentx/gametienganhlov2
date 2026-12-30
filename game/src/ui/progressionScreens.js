@@ -53,7 +53,7 @@ export function renderSkillTreeModal(root, initialHeroId = 'hero_1', onClose = n
 	const navMap = h('button', 'ml-top-btn', '🗺 Bản đồ [M]')
 	navMap.addEventListener('click', () => { closeModal(); window.__kktvOpenModal?.('worldmap') })
 	const close = h('button', 'ml-top-btn close', '✕ Đóng [Esc]')
-	close.addEventListener('click', closeModal)
+	close.addEventListener('click', (ev) => { ev.stopPropagation(); closeModal() })
 	rightHead.append(ptBadge, navBag, navSkill, navCraft, navMap, close)
 	head.append(title, rightHead)
 
@@ -242,6 +242,7 @@ export function renderSkillTreeModal(root, initialHeroId = 'hero_1', onClose = n
 	}
 
 	draw()
+	modal.addEventListener('pointerdown', (ev) => ev.stopPropagation())
 	pushModal('skilltree', closeModal, () => modal.isConnected)
 	modal.append(head, heroTabs, body)
 	root.append(modal)

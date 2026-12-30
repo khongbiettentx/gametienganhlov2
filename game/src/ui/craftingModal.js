@@ -105,7 +105,7 @@ export function openCraftingModal(root = document.body, { initialTab = 'alchemy'
 				<div class="cr-msg">${msg}</div>
 			</div>
 		`
-		el.querySelector('#cr-close-btn').onclick = close
+		el.querySelector('#cr-close-btn').onclick = (ev) => { ev.stopPropagation(); close() }
 		el.querySelectorAll('[data-nav]').forEach((b) => {
 			b.onclick = () => {
 				const kind = b.dataset.nav
@@ -146,6 +146,7 @@ export function openCraftingModal(root = document.body, { initialTab = 'alchemy'
 		})
 	}
 
+	el.addEventListener('pointerdown', (ev) => ev.stopPropagation())
 	el.addEventListener('click', (ev) => {
 		if (ev.target === el) close()
 	})

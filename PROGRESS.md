@@ -1,10 +1,31 @@
 # Tiến độ Phát triển Game: Kiếm Khách Chuyển Sinh – Bí Mật Cổ Ngữ
 
-- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K (`a6ff1e4`, `d45b801`), Polish World (`aa7eeb1`), UI Overhaul 5 màn hình (`ff3b515`), Cleanup (`963ca1d`), Nâng cấp 6/6 vùng (`aaa27b8`..`2625696`), Grand Architecture (`06665e3`), 4 Quy luật Bố cục Khế Linh Đạo (`3a23975`), Sửa 6 lỗi hiển thị & va chạm (`a93ee02`), 7 nâng cấp gameplay & thế giới sống (`5fe3ea3`), Sửa màn hình đen `Khiêu Chiến` & cụm làng/phố (`523bfee`), Đồ họa indie atmospheric & 4 nhà Flow mới (`0cd7393`), Trọn bộ 10 hệ thống thế giới mở (`ce5793f`), Phủ kín 10 hệ thống thế giới mở cho 6/6 vùng (`1f49d0f`), 20 PNG mở rộng & lấp kín 2 cụm Đông cho 6/6 vùng (`79ee21d`), Trúc Lâm `Bí Mật Sau Rừng Trúc` (`0065474`), Đợt 3: `Hồ Nguyệt – Bí mật dưới mặt nước` (`3bed6a0`), VFX kép cho `Hồ Nguyệt` & Boss `Nguyệt Giao` (`270303b`), Nền hữu cơ Trúc Lâm (`1d6f1c1`), Nền hữu cơ 6 vùng (`5702235`), `Scenic Map v2` (`0a4d962`), `Scenic Map v3` (`7efd185`), Cleanup (`acf6b69`), M1–M2 (`f6f8640`), M3–M4 Pilot (`9f511fc`), Batch `Kiếm Khách` + `Đạo Sĩ` (`55a2b6c`), M5–M6 (`92e57b3`), M7 (`374df79`), M8 (`b1e40c2`), M9 (`4bf4e1c`), **Đợt 11 (`ac02341`)**, **M7+ (`d141000`..`cb40500`)**, **M7++ (`929462d`)**, **M8+ (`3289469`)**, **M8++ HOÀN TẤT 100% — Dọn sạch NPC đứng nóc lều/bàn/lan can (`Thần Giới`, `Hồ Nguyệt`, `Sơn Môn`), bỏ thuyền trùng chồng lên thuyền Bến Trăng & dời cá koi vào đúng hồ nước ngọc, căn cả 7/7 Boss vào đúng TÂM đài tế/vòng phép/Thái Cực, nâng toàn bộ trận ngoài bản đồ lên 3–4 quái (`groupObjs` + tăng mật độ tuần tra cả 7/7 vùng), `26/26` tests PASS, live verify `0` console errors / `0` 404**
-- `DANG_LAM_DO:` **M8++ HOÀN TẤT 100% (`7/7` Boss giữa tâm đài tế, `0` thuyền trùng, `0` NPC trên nóc/bàn/lan can, trận 3–4 quái).**
+- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K (`a6ff1e4`, `d45b801`), Polish World (`aa7eeb1`), UI Overhaul 5 màn hình (`ff3b515`), Cleanup (`963ca1d`), Nâng cấp 6/6 vùng (`aaa27b8`..`2625696`), Grand Architecture (`06665e3`), 4 Quy luật Bố cục Khế Linh Đạo (`3a23975`), Sửa 6 lỗi hiển thị & va chạm (`a93ee02`), 7 nâng cấp gameplay & thế giới sống (`5fe3ea3`), Sửa màn hình đen `Khiêu Chiến` & cụm làng/phố (`523bfee`), Đồ họa indie atmospheric & 4 nhà Flow mới (`0cd7393`), Trọn bộ 10 hệ thống thế giới mở (`ce5793f`), Phủ kín 10 hệ thống thế giới mở cho 6/6 vùng (`1f49d0f`), 20 PNG mở rộng & lấp kín 2 cụm Đông cho 6/6 vùng (`79ee21d`), Trúc Lâm `Bí Mật Sau Rừng Trúc` (`0065474`), Đợt 3: `Hồ Nguyệt – Bí mật dưới mặt nước` (`3bed6a0`), VFX kép cho `Hồ Nguyệt` & Boss `Nguyệt Giao` (`270303b`), Nền hữu cơ Trúc Lâm (`1d6f1c1`), Nền hữu cơ 6 vùng (`5702235`), `Scenic Map v2` (`0a4d962`), `Scenic Map v3` (`7efd185`), Cleanup (`acf6b69`), M1–M2 (`f6f8640`), M3–M4 Pilot (`9f511fc`), Batch `Kiếm Khách` + `Đạo Sĩ` (`55a2b6c`), M5–M6 (`92e57b3`), M7 (`374df79`), M8 (`b1e40c2`), M9 (`4bf4e1c`), **Đợt 11 (`ac02341`)**, **M7+ (`d141000`..`cb40500`)**, **M7++ (`929462d`)**, **M8+ (`3289469`)**, **M8++ (`ecbc4ca`)**, **M8+++ HOÀN TẤT 100% — Sửa click-through nút `✕ Đóng [Esc]` & tràn viền `.blasp-head`, xây lại toàn bộ 7 walkmask bằng hình học đa giác/đường/elip chuẩn (`generate_walkmasks.py` v2), căn/thêm đủ cổng dịch chuyển cạnh cửa Boss cuối cả 7/7 bản đồ (`Làng Khởi Đầu` bệ đá cổ ngữ `5210,330` & `Thần Giới` `✨ Cổng Vạn Giới` `5690,550`), `26/26` tests PASS, live verify `0` console errors / `0` 404**
+- `DANG_LAM_DO:` **M8+++ HOÀN TẤT 100%.**
 - `BUOC_TIEP_THEO:` Không còn tồn đọng! Vite dev server đang chạy sẵn tại `http://localhost:8000/`.
-- `ASSET_MOI:` `ScenicMapBase.js` (`groupObjs` + auto-pack 3–4 quái cho mọi trận ngoài bản đồ), `ThienGioiScene.js`, `TangKinhCacScene.js`, `SonMonPreviewScene.js`, `LangKhoiDauScene.js`, `TrucLamScene.js`, `TuyetSonScene.js`, `MaVucScene.js`
+- `ASSET_MOI:` `generate_walkmasks.py` v2, 7 `walkmask_*.json`, `modalManager.js`, `bagAndBestiary.js`, `progressionScreens.js`, `craftingModal.js`, `styles.js`, `MapNavigation.js`, `ScenicMapBase.js`, 7 scene files (cổng Boss), `test_walkmask.mjs`
 - `TON_DONG:` Không còn tồn đọng! (Tùy chọn: 4 video Cutscene Intro/Ending bằng Veo 3.)
+
+---
+
+## 0I. Tinh chỉnh M8+++ (Sửa lỗi `✕` modal, Walkmask đa giác 7/7 bản đồ & Cổng dịch chuyển khu vực Boss)
+- **Sửa click-through nút `✕ Đóng [Esc]` & tràn viền `Cây Kỹ Năng [K]`:**
+  - `modalManager.js`: `popModal()` ghi `lastModalEscTs = performance.now()`.
+  - `bagAndBestiary.js`, `progressionScreens.js`, `craftingModal.js`: `stopPropagation()` cho `pointerdown` trên overlay và `click` nút đóng.
+  - `MapNavigation.js` & `ScenicMapBase.js`: chặn toàn bộ 10 nút HUD Phaser (`mapBtn`, `quickBag`, `quickSkill`, `quickParty`, `quickCraft`, v.v.) và `exitBtn`/`promptText` khi `isAnyDomModalOpen() || wasModalClosedRecently(300)`.
+  - `styles.js`: thêm `flex-wrap: wrap` cho `.ml-party-top`, `.blasp-head`, `.blasp-head-right`; thu gọn `.blasp-title` / `.sk-points` để nút `✕ Đóng [Esc]` nằm gọn trong khung vàng.
+- **Xây lại toàn bộ 7 walkmask (`game/scripts/generate_walkmasks.py` v2 → `walkmask_<zone>.json`):**
+  - Chuyển từ phân loại HSV lỗi sang raster hóa **chặn mặc định (`0`) bằng polygon/polyline/ellipse đúng địa hình thật** (`1450×216` → lưới `182×27` ô `32×32`).
+  - Mở chính xác đường đá/bậc thang (`Thần Giới` đại thang `x=3860..4400`), quảng trường Chợ Mây, cầu cong/cầu treo/cầu ván chữ thập và đấu trường Boss; chặn cứng mây trời, vực sâu, dung nham, mặt hồ và nóc nhà.
+- **Thêm/căn cổng dịch chuyển ngay cạnh cửa Boss cuối cả 7/7 bản đồ:**
+  - `LangKhoiDauScene.js`: thêm `lkd_to_sm_portal` ngay trên bệ đá cổ ngữ phát sáng xanh `(5210, 330)` (`🌀 Cổng Cổ Ngữ → Sơn Môn`), giữ song song lối đường Đông `lkd_to_sm` `(5640, 465)`.
+  - `SonMonPreviewScene.js`: dời `sm_to_tl` vào cổng đá rêu `(5545, 570)`.
+  - `TrucLamScene.js`: dời `tl_to_hn` vào vòm cổng cổ `(5525, 520)`.
+  - `TangKinhCacScene.js`: dời `hn_to_ts` ra lối bậc đá cạnh đàn 8 trụ `(5590, 470)`.
+  - `TuyetSonScene.js`: dời `ts_to_mv` vào cửa hang đầu sói phát sáng xanh `(5505, 525)`.
+  - `MaVucScene.js`: dời `mv_to_tg` vào tâm cổng xoáy vàng `(5635, 455)`.
+  - `ThienGioiScene.js`: thêm `tg_boss_portal` `(5690, 550)` (`✨ Cổng Vạn Giới`, gọi `this.__openWorldMap?.()`).
+- **Kiểm định:** `npm.cmd run build` PASS (`67 modules`, `2141.27 KiB`), `node --test` 5 suite **`26/26 PASS`**, `verify_scenic_maps.mjs` PASS; trình duyệt live `http://localhost:8000/` (**`0` console errors, `0` HTTP 404**) xác nhận đủ `✕` đóng sạch không click-through, walkmask chặn đúng lan can mây/hồ, `🌀 Cổng Cổ Ngữ → Sơn Môn`, `🔥 Vào Ma Vực` và `✨ Cổng Vạn Giới` hoạt động mượt.
 
 ---
 

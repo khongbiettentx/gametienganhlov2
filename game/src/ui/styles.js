@@ -437,7 +437,7 @@ h1{margin:0 0 2px;font-family:'Srisakdi','Charm','Noto Serif',Georgia,serif;font
 .ml-book-wrap{display:flex;align-items:stretch;width:1244px;height:680px;gap:0;filter:drop-shadow(0 24px 54px rgba(0,0,0,0.85))}
 .ml-book{flex:1;min-width:0;display:flex;flex-direction:column;background:linear-gradient(180deg,#232738 0%,#1B1E2B 100%);border:3px solid #C9A24B;border-radius:14px 6px 6px 14px;box-shadow:inset 0 0 0 2px rgba(201,162,75,0.28),inset 0 0 28px rgba(0,0,0,0.45);overflow:hidden}
 .ml-party-bar{display:flex;flex-direction:column;gap:6px;padding:7px 12px 8px;background:rgba(16,19,29,0.96);border-bottom:2px solid #C9A24B}
-.ml-party-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ml-party-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .ml-party-title{font-family:'Noto Serif',Georgia,serif;font-size:15px;font-weight:700;color:#F3D37A;white-space:nowrap}
 .ml-party-list{width:100%;display:grid;grid-template-columns:1fr 1fr 1fr 1.32fr 1fr;gap:6px}
 .ml-pcard{display:flex;align-items:center;gap:5px;padding:4px 6px;border-radius:8px;border:1.5px solid #48506b;background:#1B1E2B;cursor:pointer;transition:border-color .15s,background .15s;min-width:0}
@@ -536,12 +536,12 @@ h1{margin:0 0 2px;font-family:'Srisakdi','Charm','Noto Serif',Georgia,serif;font
 
 /* ---------- 2. CÂY KỸ NĂNG [K] (Bố cục tối cổ kính kiểu Blasphemous) ---------- */
 .blasp-modal{inset:24px 44px!important;background:linear-gradient(180deg,#181b28 0%,#1B1E2B 52%,#141724 100%)!important;border:2.5px solid #C9A24B!important;border-radius:10px!important;padding:18px 24px!important;color:#F6EFD9!important;font-family:'Segoe UI',Roboto,Arial,sans-serif;box-shadow:inset 0 0 0 1px rgba(243,211,122,0.32),0 22px 60px rgba(0,0,0,0.88)!important}
-.blasp-head{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #C9A24B;padding-bottom:10px}
-.blasp-title{margin:0;font-family:'Noto Serif',Georgia,serif;font-size:21px;font-weight:800;color:#F3D37A;letter-spacing:.6px}
-.blasp-head-right{display:flex;align-items:center;gap:12px}
+.blasp-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;border-bottom:2px solid #C9A24B;padding-bottom:8px}
+.blasp-title{margin:0;font-family:'Noto Serif',Georgia,serif;font-size:17px;font-weight:800;color:#F3D37A;letter-spacing:.4px}
+.blasp-head-right{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .blasp-close{padding:6px 14px;border-radius:8px;border:1.5px solid #C9A24B;background:#262b40;color:#F6EFD9;font-size:14px;font-weight:700}
 .blasp-close:hover{background:#C9A24B;color:#1B1E2B}
-.sk-points{font-size:15px!important;background:#2a2216!important;border:1.8px solid #C9A24B!important;color:#F3D37A!important}
+.sk-points{font-size:13px!important;padding:4px 9px!important;white-space:nowrap;background:#2a2216!important;border:1.8px solid #C9A24B!important;color:#F3D37A!important}
 
 .blasp-herotabs{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;padding:4px 0}
 .blasp-htab{display:flex;align-items:center;justify-content:center;gap:8px;padding:7px 10px;border-radius:8px;border:1.5px solid #48506b;background:#141724;color:#C9C2B0;font-family:'Noto Serif',Georgia,serif;font-size:14.5px;font-weight:700}

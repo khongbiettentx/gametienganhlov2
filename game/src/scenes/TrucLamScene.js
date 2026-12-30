@@ -85,7 +85,7 @@ export default class TrucLamScene extends Phaser.Scene {
 			],
 			portals: [
 				{ id: 'tl_to_sm', x: 225, y: 635, color: 0xfbbf24, label: '⛩ Về Sơn Môn', prompt: '[E] hoặc Click: Quay về Sơn Môn (Vùng 2)', onTrigger: () => this.goToSonMon() },
-				{ id: 'tl_to_hn', x: 5625, y: 495, color: 0x38bdf8, label: '🌙 Tới Hồ Nguyệt', prompt: '[E] hoặc Click: Tiến tới Hồ Nguyệt (Vùng 4)', onTrigger: () => this.goToHoNguyet() },
+				{ id: 'tl_to_hn', x: 5525, y: 520, color: 0x38bdf8, label: '🌙 Tới Hồ Nguyệt', prompt: '[E] hoặc Click: Tiến tới Hồ Nguyệt (Vùng 4)', onTrigger: () => this.goToHoNguyet() },
 			],
 		})
 

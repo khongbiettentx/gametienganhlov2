@@ -348,7 +348,10 @@ export function createScenicWorld(scene, cfg) {
 		.setDepth(9240)
 		.setVisible(false)
 		.setInteractive({ useHandCursor: true })
-	scene.promptText.on('pointerdown', () => scene.activeInteractable?.onTrigger?.())
+	scene.promptText.on('pointerdown', () => {
+		if (isAnyDomModalOpen() || wasModalClosedRecently(300)) return
+		scene.activeInteractable?.onTrigger?.()
+	})
 
 	scene.noticeText = scene.add
 		.text(GAME_W / 2, 114, '', {
@@ -410,6 +413,7 @@ export function createScenicWorld(scene, cfg) {
 	exitBtn.on('pointerover', () => { exitBtn.setColor('#1B1E2B').setBackgroundColor('#C9A24B') })
 	exitBtn.on('pointerout', () => { exitBtn.setColor('#fde68a').setBackgroundColor('rgba(20,24,36,0.94)') })
 	exitBtn.on('pointerdown', () => {
+		if (isAnyDomModalOpen() || wasModalClosedRecently(300)) return
 		if (scene.exitToLobby) scene.exitToLobby()
 		else scene.scene.start('LangKhoiDauScene')
 	})

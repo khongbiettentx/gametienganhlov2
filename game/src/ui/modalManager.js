@@ -95,6 +95,7 @@ export function pushModal(id, closeFn, isOpen = null) {
 }
 
 export function popModal(id, sceneOrGame = null) {
+	lastModalEscTs = performance.now()
 	const idx = modalStack.findIndex((m) => m.id === id)
 	if (idx >= 0) modalStack.splice(idx, 1)
 	restoreGameFocus(sceneOrGame)

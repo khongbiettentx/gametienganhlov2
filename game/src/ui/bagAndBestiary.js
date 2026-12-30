@@ -103,7 +103,7 @@ export function renderBagModal(root, onClose = null, onEquipChanged = null) {
 		window.__kktvOpenModal?.('worldmap')
 	})
 	const closeBtn = h('button', 'ml-top-btn close', '✕ Đóng [Esc]')
-	closeBtn.addEventListener('click', closeModal)
+	closeBtn.addEventListener('click', (ev) => { ev.stopPropagation(); closeModal() })
 	partyActions.append(navBag, navSkill, navCraft, navMap, closeBtn)
 	partyTop.append(partyTitle, partyActions)
 	partyBar.append(partyTop, partyList)
@@ -383,6 +383,7 @@ export function renderBagModal(root, onClose = null, onEquipChanged = null) {
 	}
 
 	renderAll()
+	modal.addEventListener('pointerdown', (ev) => ev.stopPropagation())
 	pushModal('bag', closeModal, () => modal.isConnected)
 	modal.append(bookWrap)
 	root.append(modal)
