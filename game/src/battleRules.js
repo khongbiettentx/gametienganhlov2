@@ -26,6 +26,15 @@ export function computeSpiritGain(prevStreak = 0, correct = false) {
 	return { streak, gain, bonus }
 }
 
+export function computeComboMultiplier(combo = 0) {
+	const c = Math.max(0, Math.floor(Number(combo || 0)))
+	if (c >= 5) return 1.4
+	if (c === 4) return 1.3
+	if (c === 3) return 1.2
+	if (c === 2) return 1.1
+	return 1.0
+}
+
 export function computeDamage({
 	atk = 10,
 	mult = 1.0,
@@ -36,17 +45,20 @@ export function computeDamage({
 	guarded = false,
 	bossShielded = false,
 	def = 0,
+	comboMult = 1.0,
 } = {}) {
 	const elemMult = getElementMultiplier(attackerElem, defenderElem)
 	let raw = Number(atk) * Number(mult) + (crit ? Number(critBonus) : 0)
 	raw = Math.max(1, raw - Number(def) * 0.45)
 	raw *= elemMult
+	raw *= Math.max(1, Number(comboMult || 1))
 	if (guarded) raw *= SKILL_MULTS.guardDmgMult
 	if (bossShielded) raw *= 0.3
 	return {
 		damage: Math.max(1, Math.round(raw)),
 		elemMult,
 		countered: elemMult > 1.01,
+		comboMult: Math.max(1, Number(comboMult || 1)),
 	}
 }
 

@@ -10,6 +10,7 @@ import {
 	initialTu,
 	advanceTurnQueue,
 	computeSpiritGain,
+	computeComboMultiplier,
 	computeDamage,
 	getSkillCost,
 	getActionTu,
@@ -198,14 +199,25 @@ export default class Game {
 		this.scene.vfx.clearHitstop()
 		applyScenery(this.scene, 0)
 
+		const SCENE_TO_ARENA_ZONE = {
+			LangKhoiDauScene: 'lang_khoi_dau',
+			SonMonPreviewScene: 'son_mon',
+			TrucLamScene: 'truc_lam',
+			TangKinhCacScene: 'ho_nguyet',
+			TuyetSonScene: 'tuyet_son',
+			MaVucScene: 'ma_vuc',
+			ThienGioiScene: 'thien_gioi',
+		}
 		const zone =
 			this.level === 'solo_monster'
 				? this.soloMonster?.zone || 'truc_lam'
 				: this.level === 'boss_trial'
 				? 'ma_vuc'
 				: ARENA_ZONES[(this.level === 'endless' ? this.waveNum - 1 : this.stageIndex) % ARENA_ZONES.length]
+		const arenaZone = this.level === 'solo_monster' ? (SCENE_TO_ARENA_ZONE[this.returnSceneKey] || zone) : zone
 		this.currentZone = zone
-		this.scene.setArenaZone?.(zone)
+		this.scene.setArenaZone?.(arenaZone)
+		audio.stopAmbient?.()
 		this.autoMode = false
 		this.applyBattleSpeed(this.battleSpeed || 1)
 		this.ui.setAutoMode?.(false)
@@ -903,7 +915,8 @@ export default class Game {
 		// Hiện gợi ý nhịp chiến đấu (bỏ đỡ đòn < 2s)
 		if (this.combo > 0) {
 			const nextStep = (this.combo % 3) + 1
-			this.ui.setCombatCue(`⚔ LIÊN KÍCH ${nextStep}/3 · Đúng +1 Linh Khí`, 'combo')
+			const cm = computeComboMultiplier(this.combo)
+			this.ui.setCombatCue(cm > 1 ? `⚔ LIÊN KÍCH ${nextStep}/3 · Sát thương ×${cm.toFixed(1)}` : `⚔ LIÊN KÍCH ${nextStep}/3 · Đúng +1 Linh Khí`, 'combo')
 		} else {
 			this.ui.setCombatCue('⚔ Đánh thường — Đúng +1 Linh Khí (3 câu liên tiếp +2)', 'combo')
 		}
@@ -1046,6 +1059,7 @@ export default class Game {
 			if (unit && target) {
 				unit.tu += TU_COSTS.basic
 				const mult = ok ? SKILL_MULTS.basic_correct : SKILL_MULTS.basic_wrong
+				const comboMult = computeComboMultiplier(this.combo)
 				const calc = computeDamage({
 					atk: unit.atk,
 					mult,
@@ -1055,6 +1069,7 @@ export default class Game {
 					critBonus: unit.critBonus || 10,
 					bossShielded: Boolean(target.shieldActive),
 					def: target.def || 0,
+					comboMult,
 				})
 				const dmg = calc.damage
 				target.hp = Math.max(0, target.hp - dmg)
@@ -1068,6 +1083,9 @@ export default class Game {
 					onHit: () => {
 						this.ui.setHP('enemy', hpAfter, target.maxHp)
 						target.fighter?.setUnitHp?.(hpAfter, target.maxHp)
+						if (ok && comboMult > 1) {
+							vfx.skillName(target.fighter.sprite.x, target.fighter.feetY - 172, `🔥 Chuỗi ${this.combo} ×${comboMult.toFixed(1)}`, '#fde047', 1, 'COMBO')
+						}
 						if (calc.countered) {
 							vfx.skillName(target.fighter.sprite.x, target.fighter.feetY - 148, '🔥 Khắc hệ ×1.3!', '#fb923c', 1, 'KHẮC HỆ')
 						}
@@ -1409,6 +1427,7 @@ export default class Game {
 		const atkElem = ELEM_FROM_SKILL(skill?.element) !== 'Kiếm' ? ELEM_FROM_SKILL(skill?.element) : (unit.data.element || 'Kiếm')
 
 		// Tính trước sát thương & trạng thái cho tất cả mục tiêu
+		const skillComboMult = computeComboMultiplier(this.combo)
 		const results = hitTargets.map((t) => {
 			let mult = resolveSkillMultiplier(skill, t, aliveEnemies.length)
 			if (skill.splashPct && t !== primary) mult *= skill.splashPct
@@ -1421,6 +1440,7 @@ export default class Game {
 				critBonus: unit.critBonus || 12,
 				bossShielded: Boolean(t.shieldActive),
 				def: t.def || 0,
+				comboMult: skillComboMult,
 			})
 			let poisonBurst = 0
 			if (skill.detonatePoison) poisonBurst = detonatePoison(t)
@@ -1442,6 +1462,12 @@ export default class Game {
 			skill,
 			parry: false,
 			onHit: () => {
+				if (isUlt || isCrit) {
+					vfx.ultimateZoomImpact?.(primary.fighter.sprite.x, primary.fighter.feetY - 90, {
+						isUlt,
+						color: hexToInt(skill.color || '#fde047'),
+					})
+				}
 				vfx.playHeroSkillVfx(unit.data.id, skill, unit.fighter, primary.fighter, hitTargets, this.party)
 				results.forEach(({ t, calc, totalDmg, poisonBurst, died }, idx) => {
 					const tx = t.fighter.sprite.x
@@ -1449,6 +1475,9 @@ export default class Game {
 					if (idx > 0) vfx.damage(tx, ty - 110, totalDmg, isCrit || isUlt)
 					t.fighter?.setUnitHp?.(t.hp, t.maxHp)
 					if (idx === 0) this.ui.setHP('enemy', t.hp, t.maxHp)
+					if (skillComboMult > 1 && idx === 0) {
+						vfx.skillName(tx, ty - 190, `🔥 Chuỗi ${this.combo} ×${skillComboMult.toFixed(1)}`, '#fde047', 1, 'COMBO')
+					}
 					if (skill.hits && skill.hits > 1 && idx === 0) {
 						vfx.skillName(tx, ty - 166, `${skill.hits} Liên Kích!`, skill.color || '#ffffff', 1, 'COMBO')
 					}

@@ -1,5 +1,6 @@
-// Âm thanh tổng hợp (SFX via Web Audio API) + Nhạc nền theo màn (BGM via Howler)
+// Âm thanh tổng hợp (SFX via Web Audio API) + Nhạc nền theo màn (BGM via Howler) + Ambient 7 vùng
 import { Howl } from 'howler'
+import { AMBIENT_PROFILES, resolveAmbientZone } from './ambientProfiles'
 
 const AUDIO_KEY = 'kktv_audio_v1'
 const AVAILABLE_SFX = typeof __PUBLIC_SFX__ !== 'undefined' ? __PUBLIC_SFX__ : []
@@ -40,6 +41,90 @@ let master = null
 const howls = {}
 let currentTrack = null
 let activeHowl = null
+
+let ambientZone = null
+let ambientBedSrc = null
+let ambientBedGain = null
+let ambientLfo = null
+let ambientMotifTimer = null
+let ambientMasterDuck = 1
+
+function teardownAmbientNodes() {
+	if (ambientMotifTimer) {
+		clearInterval(ambientMotifTimer)
+		ambientMotifTimer = null
+	}
+	try { ambientBedSrc?.stop?.() } catch { /* ignore */ }
+	try { ambientBedSrc?.disconnect?.() } catch { /* ignore */ }
+	try { ambientLfo?.stop?.() } catch { /* ignore */ }
+	try { ambientLfo?.disconnect?.() } catch { /* ignore */ }
+	try { ambientBedGain?.disconnect?.() } catch { /* ignore */ }
+	ambientBedSrc = null
+	ambientLfo = null
+	ambientBedGain = null
+}
+
+function playAmbientMotif(profile) {
+	if (!prefs.bgm || !ctx || ctx.state !== 'running' || !profile?.motif) return
+	const m = profile.motif
+	const vol = Math.max(0.005, (m.gain ?? 0.035) * (prefs.bgmVol ?? 0.35) * 2.1 * ambientMasterDuck)
+	const freq = m.notes[Math.floor(Math.random() * m.notes.length)] || 440
+	const now = ctx.currentTime
+	const osc = ctx.createOscillator()
+	const g = ctx.createGain()
+	if (m.kind === 'bird') {
+		osc.type = 'sine'
+		osc.frequency.setValueAtTime(freq, now)
+		osc.frequency.exponentialRampToValueAtTime(freq * 1.24, now + 0.09)
+		osc.frequency.exponentialRampToValueAtTime(freq * 0.96, now + 0.19)
+		g.gain.setValueAtTime(0.0001, now)
+		g.gain.exponentialRampToValueAtTime(vol, now + 0.025)
+		g.gain.exponentialRampToValueAtTime(0.0001, now + 0.24)
+		osc.connect(g).connect(ctx.destination)
+		osc.start(now)
+		osc.stop(now + 0.26)
+	} else if (m.kind === 'bell' || m.kind === 'chime' || m.kind === 'celestial') {
+		osc.type = m.kind === 'bell' ? 'triangle' : 'sine'
+		osc.frequency.setValueAtTime(freq, now)
+		const dur = m.kind === 'bell' ? 2.4 : 1.4
+		g.gain.setValueAtTime(0.0001, now)
+		g.gain.exponentialRampToValueAtTime(vol, now + 0.04)
+		g.gain.exponentialRampToValueAtTime(0.0001, now + dur)
+		osc.connect(g).connect(ctx.destination)
+		osc.start(now)
+		osc.stop(now + dur + 0.08)
+	} else if (m.kind === 'wind_ice') {
+		osc.type = 'sine'
+		osc.frequency.setValueAtTime(freq, now)
+		osc.frequency.exponentialRampToValueAtTime(freq * 0.92, now + 0.9)
+		g.gain.setValueAtTime(0.0001, now)
+		g.gain.exponentialRampToValueAtTime(vol * 0.75, now + 0.08)
+		g.gain.exponentialRampToValueAtTime(0.0001, now + 0.95)
+		osc.connect(g).connect(ctx.destination)
+		osc.start(now)
+		osc.stop(now + 1.0)
+	} else if (m.kind === 'ember') {
+		osc.type = 'triangle'
+		osc.frequency.setValueAtTime(freq, now)
+		osc.frequency.exponentialRampToValueAtTime(freq * 0.65, now + 0.65)
+		g.gain.setValueAtTime(0.0001, now)
+		g.gain.exponentialRampToValueAtTime(vol, now + 0.04)
+		g.gain.exponentialRampToValueAtTime(0.0001, now + 0.7)
+		osc.connect(g).connect(ctx.destination)
+		osc.start(now)
+		osc.stop(now + 0.74)
+	} else {
+		osc.type = 'sine'
+		osc.frequency.setValueAtTime(freq, now)
+		osc.frequency.exponentialRampToValueAtTime(freq * 1.18, now + 0.16)
+		g.gain.setValueAtTime(0.0001, now)
+		g.gain.exponentialRampToValueAtTime(vol, now + 0.02)
+		g.gain.exponentialRampToValueAtTime(0.0001, now + 0.25)
+		osc.connect(g).connect(ctx.destination)
+		osc.start(now)
+		osc.stop(now + 0.28)
+	}
+}
 
 function ensure() {
 	if (!ctx) {
@@ -118,6 +203,60 @@ const audio = {
 		if (prefs.bgm && currentTrack && activeHowl && !activeHowl.playing()) {
 			activeHowl.play()
 		}
+		if (prefs.bgm && ambientZone && !ambientBedSrc) {
+			audio.startAmbient(ambientZone)
+		}
+	},
+
+	getAmbientZone: () => ambientZone,
+
+	startAmbient(zoneKey) {
+		const resolved = resolveAmbientZone(zoneKey)
+		ambientZone = resolved
+		if (!prefs.bgm) {
+			teardownAmbientNodes()
+			return resolved
+		}
+		const c = ensure()
+		if (!c || !noiseBuf) return resolved
+		teardownAmbientNodes()
+		const profile = AMBIENT_PROFILES[resolved]
+		const b = profile.bed
+		try {
+			const src = c.createBufferSource()
+			src.buffer = noiseBuf
+			src.loop = true
+			const filter = c.createBiquadFilter()
+			filter.type = b.filterType
+			filter.frequency.value = b.freq
+			filter.Q.value = b.q
+			const gainNode = c.createGain()
+			const targetGain = Math.max(0.0001, b.gain * (prefs.bgmVol ?? 0.35) * 2.2 * ambientMasterDuck)
+			gainNode.gain.setValueAtTime(0.0001, c.currentTime)
+			gainNode.gain.linearRampToValueAtTime(targetGain, c.currentTime + 0.65)
+			const lfo = c.createOscillator()
+			const lfoGain = c.createGain()
+			lfo.frequency.value = b.lfoRate
+			lfoGain.gain.value = b.lfoDepth
+			lfo.connect(lfoGain).connect(filter.frequency)
+			src.connect(filter).connect(gainNode).connect(c.destination)
+			src.start()
+			lfo.start()
+			ambientBedSrc = src
+			ambientBedGain = gainNode
+			ambientLfo = lfo
+			ambientMotifTimer = setInterval(() => {
+				if (ambientZone === resolved) playAmbientMotif(profile)
+			}, profile.motif.intervalMs)
+		} catch {
+			teardownAmbientNodes()
+		}
+		return resolved
+	},
+
+	stopAmbient() {
+		ambientZone = null
+		teardownAmbientNodes()
 	},
 
 	isBgmEnabled: () => prefs.bgm,
@@ -128,8 +267,10 @@ const audio = {
 		savePrefs(prefs)
 		if (prefs.bgm) {
 			this.playBgm(currentTrack || 'hub')
-		} else if (activeHowl) {
-			activeHowl.pause()
+			if (ambientZone) this.startAmbient(ambientZone)
+		} else {
+			if (activeHowl) activeHowl.pause()
+			teardownAmbientNodes()
 		}
 		return prefs.bgm
 	},
@@ -147,6 +288,10 @@ const audio = {
 		prefs.bgmVol = Math.max(0, Math.min(1, Number(v)))
 		savePrefs(prefs)
 		if (activeHowl) activeHowl.volume(prefs.bgmVol)
+		if (ambientBedGain && ambientZone && ctx) {
+			const base = AMBIENT_PROFILES[ambientZone]?.bed?.gain ?? 0.05
+			ambientBedGain.gain.setTargetAtTime(Math.max(0.0001, base * prefs.bgmVol * 2.2 * ambientMasterDuck), ctx.currentTime, 0.08)
+		}
 		return prefs.bgmVol
 	},
 
@@ -182,8 +327,21 @@ const audio = {
 		} catch { /* ignore */ }
 	},
 
-	// Hạ nhạc nền xuống 25% khi phát âm từ tiếng Anh (M8)
+	// Hạ nhạc nền + ambient xuống 25% khi phát âm từ tiếng Anh (M8)
 	duckForSpeech(durationMs = 1500) {
+		ambientMasterDuck = 0.25
+		if (ambientBedGain && ambientZone && ctx) {
+			const base = AMBIENT_PROFILES[ambientZone]?.bed?.gain ?? 0.05
+			ambientBedGain.gain.setTargetAtTime(Math.max(0.0001, base * (prefs.bgmVol ?? 0.35) * 2.2 * ambientMasterDuck), ctx.currentTime, 0.06)
+		}
+		clearTimeout(audio.__ambDuckTimer)
+		audio.__ambDuckTimer = setTimeout(() => {
+			ambientMasterDuck = 1
+			if (ambientBedGain && ambientZone && ctx) {
+				const base = AMBIENT_PROFILES[ambientZone]?.bed?.gain ?? 0.05
+				ambientBedGain.gain.setTargetAtTime(Math.max(0.0001, base * (prefs.bgmVol ?? 0.35) * 2.2), ctx.currentTime, 0.14)
+			}
+		}, durationMs)
 		if (!activeHowl || !prefs.bgm) return
 		const target = prefs.bgmVol ?? 0.35
 		try {

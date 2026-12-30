@@ -18,6 +18,7 @@ import { MONSTERS_BY_ZONE } from '../data/monsters.js'
 import { playZoneIntroCutscene } from '../ui/cutscenes.js'
 import { openNpcDialogue } from '../ui/npcDialogue.js'
 import { isAnyDomModalOpen, wasModalClosedRecently } from '../ui/modalManager.js'
+import audio from '../audio.js'
 import { GAME_W } from '../config.js'
 import { parseWalkMask, isPointWalkable, slideMoveWithMask, findNearestWalkable } from './walkMask.js'
 import { attachWalkMaskEditor, loadWalkMaskOverride } from './walkMaskEditor.js'
@@ -439,7 +440,12 @@ export function createScenicWorld(scene, cfg) {
 	})
 
 	playZoneIntroCutscene(zoneKey)
+	audio.startAmbient?.(zoneKey)
+	const onWakeAmbient = () => audio.startAmbient?.(zoneKey)
+	scene.events.on('wake', onWakeAmbient)
 	scene.events.once('shutdown', () => {
+		scene.events.off('wake', onWakeAmbient)
+		audio.stopAmbient?.()
 		scene.noticeTimer?.remove?.()
 		scene.__ambientParticles.forEach((p) => p.spr?.destroy?.())
 		scene.__ambientParticles = []
@@ -1410,6 +1416,7 @@ export function spawnScenicPatrol(scene, { zoneKey, monsterId, monsterObj = null
 			]
 		}
 		const group = [mon, ...extra].slice(0, 4)
+		audio.stopAmbient?.()
 		scene.scene.sleep(scene.scene.key)
 		const finishStart = () => {
 			try {

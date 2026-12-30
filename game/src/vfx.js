@@ -511,8 +511,36 @@ export default class VFX {
 		}, 170)
 	}
 
+	// Đòn chí mạng / Tuyệt kỹ: hitstop ngắn + zoom mượt + chớp màn + rung camera (tôn trọng reduceShake)
+	ultimateZoomImpact(x, y, { isUlt = false, color = 0xfde047 } = {}) {
+		this.hitstop(isUlt ? 115 : 70)
+		this.screenFlash(color, isUlt ? 0.32 : 0.16, isUlt ? 240 : 140)
+		this.shake(isUlt ? 0.017 : 0.009, isUlt ? 260 : 160)
+		this.burst(x, y, isUlt ? 26 : 14, { color, speed: isUlt ? 460 : 310, size: isUlt ? 1.5 : 1.1, g: 240, up: 90 })
+		let reduceShake = false
+		try {
+			reduceShake = Boolean(JSON.parse(localStorage.getItem('kktv_settings_v1') || '{}').reduceShake)
+		} catch { /* ignore */ }
+		if (reduceShake) return
+		const cam = this.scene?.cameras?.main
+		if (!cam) return
+		clearTimeout(this.ultZoomTimer)
+		try {
+			cam.zoomTo(isUlt ? 1.12 : 1.06, 120, 'Sine.easeOut', true)
+			this.ultZoomTimer = setTimeout(() => {
+				if (!this.scene || !this.scene.sys || !this.scene.sys.isActive()) return
+				try {
+					this.scene.cameras?.main?.zoomTo(1, 220, 'Sine.easeInOut', true)
+				} catch { /* ignore */ }
+				this.ultZoomTimer = null
+			}, isUlt ? 260 : 180)
+		} catch { /* ignore */ }
+	}
+
 	clearHitstop() {
 		clearTimeout(this.slowTimer)
+		clearTimeout(this.ultZoomTimer)
+		this.ultZoomTimer = null
 		if (this.scene?.time) this.scene.time.timeScale = 1
 		this.scene?.cameras?.main?.zoomEffect.reset()
 		clearTimeout(this.hitstopTimer)

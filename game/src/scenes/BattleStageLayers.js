@@ -5,6 +5,37 @@ import Phaser from 'phaser'
 import { GAME_W, GAME_H, GROUND_Y } from '../config'
 
 const ZONE_STAGE_CFG = {
+	lang_khoi_dau: {
+		skyTint: 0xfff0cc,
+		cloudTint: 0xfff8e6,
+		farTint: 0x99b898,
+		midTint: 0x8ea86c,
+		groundTint: 0xc2ab7e,
+		floorColor: 0x6e593d,
+		floorStripe: 0x9c825a,
+		sunColor: 0xffe082,
+		fogColor: 0xfff3cc,
+		fgTint: 0xffb7cf,
+		particle: { color: [0xffd54f, 0xffe8a3, 0xffc1d8], vx: [-34, -10], vy: [20, 52], mode: 'fall', w: 9, h: 6 },
+		sunbeams: true,
+		waterStrip: false,
+		props: [],
+	},
+	ho_nguyet: {
+		skyTint: 0x1e3a5f,
+		cloudTint: 0x475569,
+		farTint: 0x334155,
+		midTint: 0x1e40af,
+		groundTint: 0x475569,
+		floorColor: 0x1e293b,
+		floorStripe: 0x38bdf8,
+		sunColor: 0x7dd3fc,
+		fogColor: 0x38bdf8,
+		fgTint: 0x1e3a5f,
+		particle: { color: [0x7dd3fc, 0xfef08a, 0xf9a8d4], vx: [-14, 14], vy: [-32, -10], mode: 'rise', w: 5, h: 5 },
+		waterStrip: true,
+		props: [],
+	},
 	son_mon: {
 		skyTint: 0xffecd6,
 		cloudTint: 0xfff5e4,

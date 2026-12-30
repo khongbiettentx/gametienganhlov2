@@ -256,7 +256,10 @@ export const SAMPLE_ASSETS = {
 		pet_crane: { key: 'pet_crane_walk', path: 'assets/pets/pet_crane_walk.png', frameWidth: 48, frameHeight: 48 },
 	},
 	stageHd: {
+		lang_khoi_dau: 'assets/maps/arenas/lkd_stage_hd.png',
+		son_mon: 'assets/maps/arenas/sm_stage_hd.png',
 		truc_lam: 'assets/maps/arenas/tl_stage_hd.png',
+		ho_nguyet: 'assets/maps/arenas/hn_stage_hd.png',
 		tang_kinh_cac: 'assets/maps/arenas/tk_stage_hd.png',
 		tuyet_son: 'assets/maps/arenas/ts_stage_hd.png',
 		ma_vuc: 'assets/maps/arenas/mv_stage_hd.png',
