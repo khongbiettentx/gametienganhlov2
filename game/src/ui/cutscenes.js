@@ -55,27 +55,30 @@ export const ZONE_INTRO_SCENES = {
 const INTRO_SLIDES = [
 	{
 		id: 'c1',
-		durationMs: 7000,
+		durationMs: 8400,
 		bg: 'linear-gradient(135deg,#0f172a 0%,#1e1b4b 55%,#312e81 100%)',
 		art: 'assets/ui/cg_intro_study.png',
+		video: 'assets/video/intro_1_study.mp4',
 		caption: 'Ngươi có nhớ từ đầu tiên mình từng học không?',
 		sub: 'Đêm khuya trong phòng học, quyển sách tiếng Anh bỗng phát sáng rực rỡ…',
 		glyphs: ['WORD', 'LIGHT', 'SWORD', 'WIND', 'HOPE', 'BOOK'],
 	},
 	{
 		id: 'c2',
-		durationMs: 6000,
+		durationMs: 8400,
 		bg: 'radial-gradient(circle at center,#fef08a 0%,#d97706 32%,#1e1b4b 82%)',
 		art: 'assets/ui/cg_intro_beam.png',
+		video: 'assets/video/intro_2_beam.mp4',
 		caption: 'Khi thế giới này mất đi chữ viết, mọi thứ đều hóa hư vô…',
 		sub: 'Một luồng linh quang trắng vàng cuốn theo hàng vạn Cổ Ngữ xuyên không.',
 		glyphs: ['FIRE', 'ICE', 'SKY', 'SOUL', 'TRUTH', 'PATH'],
 	},
 	{
 		id: 'c3',
-		durationMs: 8000,
+		durationMs: 8400,
 		bg: 'linear-gradient(160deg,#1B1E2B 0%,#3b0764 48%,#450a0a 100%)',
 		art: 'assets/ui/cg_intro_votu.png',
+		video: 'assets/video/intro_3_votu.mp4',
 		caption: 'Kẻ mang tên Vô Tự đang xóa sạch Cổ Ngữ khỏi thế gian.',
 		sub: 'Qua năm vùng đất, bảng hiệu hóa trắng, kinh sách rỗng không…',
 		glyphs: ['???', '∅', 'SILENCE', 'FADE', 'VOID', 'LOST'],
@@ -270,8 +273,11 @@ function ensureCutsceneStyles() {
 		@keyframes csFloatGlyph { 0% { opacity: 0; transform: translateY(32px) scale(0.9); } 30% { opacity: 0.78; } 100% { opacity: 0; transform: translateY(-110px) scale(1.15); } }
 		.cs-overlay { position: fixed; inset: 0; z-index: 12000; background: #0d1018; color: #F6EFD9; font-family: "Noto Serif", Georgia, serif; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; overflow: hidden; }
 		.cs-bg { position: absolute; inset: 0; background-size: cover; background-position: center; opacity: 0.78; animation: csKenBurns 8s ease-out forwards; }
-		.cs-glyph { position: absolute; font-weight: 700; color: #fef08a; text-shadow: 0 0 18px rgba(201,162,75,0.85); pointer-events: none; animation: csFloatGlyph 4.6s ease-out infinite; }
-		.cs-skip { position: absolute; top: 20px; right: 24px; z-index: 5; min-width: 112px; min-height: 44px; background: rgba(27,30,43,0.92); color: #F6EFD9; border: 2px solid #C9A24B; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; font-family: inherit; }
+		.cs-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; opacity: 0; transition: opacity .45s ease; pointer-events: none; }
+		.cs-video.ready { opacity: 0.94; }
+		.cs-glyph { position: absolute; z-index: 2; font-weight: 700; color: #fef08a; text-shadow: 0 0 18px rgba(201,162,75,0.85); pointer-events: none; animation: csFloatGlyph 4.6s ease-out infinite; }
+		.cs-top-bar { position: absolute; top: 18px; right: 22px; z-index: 6; display: flex; gap: 10px; align-items: center; }
+		.cs-skip { min-width: 112px; min-height: 42px; padding: 0 14px; background: rgba(27,30,43,0.92); color: #F6EFD9; border: 2px solid #C9A24B; border-radius: 10px; font-size: 14.5px; font-weight: 700; cursor: pointer; font-family: inherit; }
 		.cs-skip:hover { background: #C9A24B; color: #1B1E2B; }
 		.cs-box { position: relative; z-index: 4; width: min(860px, 92vw); margin-bottom: 42px; padding: 20px 26px; background: rgba(27,30,43,0.92); border: 2px solid #C9A24B; border-radius: 14px; box-shadow: 0 20px 56px rgba(0,0,0,0.65); text-align: center; }
 		.cs-title { font-size: 20px; font-weight: 700; color: #fef08a; margin-bottom: 8px; }
@@ -286,6 +292,43 @@ function ensureCutsceneStyles() {
 	document.head.appendChild(st)
 }
 
+let cutsceneMuted = true
+
+function attachCutsceneVideo(el, src, poster, { loop = false, onEnded = null } = {}) {
+	if (!src) return null
+	const vid = document.createElement('video')
+	vid.className = 'cs-video'
+	vid.src = src
+	if (poster) vid.poster = poster
+	vid.autoplay = true
+	vid.playsInline = true
+	vid.muted = cutsceneMuted
+	vid.loop = loop
+	vid.preload = 'auto'
+	const reveal = () => vid.classList.add('ready')
+	vid.addEventListener('loadeddata', reveal, { once: true })
+	vid.addEventListener('playing', reveal, { once: true })
+	vid.addEventListener('error', () => {
+		vid.classList.remove('ready')
+		vid.remove()
+	}, { once: true })
+	if (onEnded) vid.addEventListener('ended', onEnded, { once: true })
+	el.prepend(vid)
+	const p = vid.play?.()
+	if (p && typeof p.catch === 'function') p.catch(() => {})
+	return vid
+}
+
+function disposeVideo(vid) {
+	if (!vid) return
+	try {
+		vid.pause?.()
+		vid.removeAttribute?.('src')
+		vid.load?.()
+	} catch { /* ignore */ }
+	vid.remove?.()
+}
+
 export function playIntroCutscene(onDone, { forceReplay = false } = {}) {
 	if (!forceReplay && storyState.introSeen) {
 		onDone?.()
@@ -296,14 +339,18 @@ export function playIntroCutscene(onDone, { forceReplay = false } = {}) {
 	const el = document.createElement('div')
 	el.id = 'kktv-cutscene'
 	el.className = 'cs-overlay'
+	el.addEventListener('pointerdown', (ev) => ev.stopPropagation())
 	let idx = 0
 	let timer = null
+	let activeVid = null
 	let closed = false
 
 	const finish = () => {
 		if (closed) return
 		closed = true
 		if (timer) clearTimeout(timer)
+		disposeVideo(activeVid)
+		activeVid = null
 		window.removeEventListener('keydown', onKey)
 		el.remove()
 		storyProgress.markIntroSeen()
@@ -316,12 +363,17 @@ export function playIntroCutscene(onDone, { forceReplay = false } = {}) {
 
 	const renderSlide = () => {
 		if (closed) return
+		disposeVideo(activeVid)
+		activeVid = null
 		if (idx >= INTRO_SLIDES.length) return renderFirstQuestion()
 		const s = INTRO_SLIDES[idx]
 		el.style.background = s.bg
 		el.innerHTML = `
 			<div class="cs-bg" style="background-image:url('${s.art}')"></div>
-			<button class="cs-skip" id="cs-skip-btn">Bỏ qua ⏭</button>
+			<div class="cs-top-bar">
+				${s.video ? `<button class="cs-skip" id="cs-mute-btn">${cutsceneMuted ? '🔇 Bật tiếng' : '🔊 Tắt tiếng'}</button>` : ''}
+				<button class="cs-skip" id="cs-skip-btn">Bỏ qua ⏭</button>
+			</div>
 			${(s.glyphs || [])
 				.map(
 					(g, i) =>
@@ -337,16 +389,24 @@ export function playIntroCutscene(onDone, { forceReplay = false } = {}) {
 				</div>
 			</div>
 		`
-		el.querySelector('#cs-skip-btn').onclick = finish
-		el.querySelector('#cs-next-btn').onclick = () => {
+		const advanceSlide = () => {
 			if (timer) clearTimeout(timer)
 			idx++
 			renderSlide()
 		}
-		timer = setTimeout(() => {
-			idx++
-			renderSlide()
-		}, s.durationMs)
+		if (s.video) {
+			activeVid = attachCutsceneVideo(el, s.video, s.art, { loop: false })
+			const muteBtn = el.querySelector('#cs-mute-btn')
+			muteBtn?.addEventListener('click', (ev) => {
+				ev.stopPropagation()
+				cutsceneMuted = !cutsceneMuted
+				if (activeVid) activeVid.muted = cutsceneMuted
+				muteBtn.textContent = cutsceneMuted ? '🔇 Bật tiếng' : '🔊 Tắt tiếng'
+			})
+		}
+		el.querySelector('#cs-skip-btn').onclick = (ev) => { ev.stopPropagation(); finish() }
+		el.querySelector('#cs-next-btn').onclick = (ev) => { ev.stopPropagation(); advanceSlide() }
+		timer = setTimeout(advanceSlide, s.durationMs)
 	}
 
 	// Cảnh 5 tương tác: câu hỏi đầu tiên cực dễ ("sword" = ?)
@@ -354,7 +414,7 @@ export function playIntroCutscene(onDone, { forceReplay = false } = {}) {
 		el.style.background = 'linear-gradient(180deg,#1e3a5f 0%,#1B1E2B 100%)'
 		el.innerHTML = `
 			<div class="cs-bg" style="background-image:url('assets/maps/backgrounds/son_mon_bg.png');opacity:0.55"></div>
-			<button class="cs-skip" id="cs-skip-btn">Bỏ qua ⏭</button>
+			<div class="cs-top-bar"><button class="cs-skip" id="cs-skip-btn">Bỏ qua ⏭</button></div>
 			<div class="cs-box">
 				<div class="cs-title">Cổ Ngữ Đầu Tiên (5/5) · Tấm bảng gỗ nhòe chữ</div>
 				<div class="cs-line">Huyền Chân: “Đọc thử xem — <strong style="color:#fef08a">sword</strong> có nghĩa là gì?”</div>
@@ -433,11 +493,15 @@ export function playEndingCutscene(stats = {}, onDone) {
 	const el = document.createElement('div')
 	el.id = 'kktv-cutscene'
 	el.className = 'cs-overlay'
+	el.addEventListener('pointerdown', (ev) => ev.stopPropagation())
 	el.innerHTML = `
 		<div class="cs-bg" style="background-image:url('assets/ui/cg_ending_sotroi.png');opacity:0.86"></div>
 		<div class="cs-glyph" style="left:22%;top:45%;font-size:30px">SỔ TRỜI</div>
 		<div class="cs-glyph" style="left:65%;top:50%;font-size:28px;animation-delay:0.8s">CỔ NGỮ</div>
-		<button class="cs-skip" id="cs-skip-btn">Đóng [Esc]</button>
+		<div class="cs-top-bar">
+			<button class="cs-skip" id="cs-mute-btn">${cutsceneMuted ? '🔇 Bật tiếng' : '🔊 Tắt tiếng'}</button>
+			<button class="cs-skip" id="cs-skip-btn">Đóng [Esc]</button>
+		</div>
 		<div class="cs-box" style="border-color:#D9A441">
 			<div class="cs-title">✨ Kết Thúc · Cuốn Sổ Trời Sáng Chữ Trở Lại</div>
 			<div class="cs-line">Cổ Ngữ đã lan tỏa khắp 6 vùng trời đất. Ngươi đã đánh bại Vô Tự!</div>
@@ -450,7 +514,16 @@ export function playEndingCutscene(stats = {}, onDone) {
 			</div>
 		</div>
 	`
+	const endVid = attachCutsceneVideo(el, 'assets/video/ending_sotroi.mp4', 'assets/ui/cg_ending_sotroi.png', { loop: true })
+	const muteBtn = el.querySelector('#cs-mute-btn')
+	muteBtn?.addEventListener('click', (ev) => {
+		ev.stopPropagation()
+		cutsceneMuted = !cutsceneMuted
+		if (endVid) endVid.muted = cutsceneMuted
+		muteBtn.textContent = cutsceneMuted ? '🔇 Bật tiếng' : '🔊 Tắt tiếng'
+	})
 	const finish = () => {
+		disposeVideo(endVid)
 		window.removeEventListener('keydown', onKey)
 		el.remove()
 		onDone?.()
@@ -459,7 +532,7 @@ export function playEndingCutscene(stats = {}, onDone) {
 		if (ev.key === 'Escape') finish()
 	}
 	window.addEventListener('keydown', onKey)
-	el.querySelector('#cs-skip-btn').onclick = finish
-	el.querySelector('#cs-end-btn').onclick = finish
+	el.querySelector('#cs-skip-btn').onclick = (ev) => { ev.stopPropagation(); finish() }
+	el.querySelector('#cs-end-btn').onclick = (ev) => { ev.stopPropagation(); finish() }
 	document.body.appendChild(el)
 }

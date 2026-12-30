@@ -1,10 +1,25 @@
 # Tiến độ Phát triển Game: Kiếm Khách Chuyển Sinh – Bí Mật Cổ Ngữ
 
-- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K (`a6ff1e4`, `d45b801`), Polish World (`aa7eeb1`), UI Overhaul 5 màn hình (`ff3b515`), Cleanup (`963ca1d`), Nâng cấp 6/6 vùng (`aaa27b8`..`2625696`), Grand Architecture (`06665e3`), 4 Quy luật Bố cục Khế Linh Đạo (`3a23975`), Sửa 6 lỗi hiển thị & va chạm (`a93ee02`), 7 nâng cấp gameplay & thế giới sống (`5fe3ea3`), Sửa màn hình đen `Khiêu Chiến` & cụm làng/phố (`523bfee`), Đồ họa indie atmospheric & 4 nhà Flow mới (`0cd7393`), Trọn bộ 10 hệ thống thế giới mở (`ce5793f`), Phủ kín 10 hệ thống thế giới mở cho 6/6 vùng (`1f49d0f`), 20 PNG mở rộng & lấp kín 2 cụm Đông cho 6/6 vùng (`79ee21d`), Trúc Lâm `Bí Mật Sau Rừng Trúc` (`0065474`), Đợt 3: `Hồ Nguyệt – Bí mật dưới mặt nước` (`3bed6a0`), VFX kép cho `Hồ Nguyệt` & Boss `Nguyệt Giao` (`270303b`), Nền hữu cơ Trúc Lâm (`1d6f1c1`), Nền hữu cơ 6 vùng (`5702235`), `Scenic Map v2` (`0a4d962`), `Scenic Map v3` (`7efd185`), Cleanup (`acf6b69`), M1–M2 (`f6f8640`), M3–M4 Pilot (`9f511fc`), Batch `Kiếm Khách` + `Đạo Sĩ` (`55a2b6c`), M5–M6 (`92e57b3`), M7 (`374df79`), M8 (`b1e40c2`), M9 (`4bf4e1c`), **Đợt 11 (`ac02341`)**, **M7+ (`d141000`..`cb40500`)**, **M7++ (`929462d`)**, **M8+ (`3289469`)**, **M8++ (`ecbc4ca`)**, **M8+++ (`d76ff0a`)**, **Hoàn thiện Đợt 1 (`732eb4e`)**, **Hoàn thiện Đợt 2 (`92002ae`)**, **Hoàn thiện Đợt 3 — La bàn nhiệm vụ linh khí, Tân thủ 4 bước, 10 Thành tựu & Danh hiệu Tu Tiên, Điều khiển cảm ứng Mobile & Vite Code-Splitting (`index` giảm 58% còn `920.80 KiB`, `35/35` tests PASS, live verify `0` console errors / `0` 404)**
-- `DANG_LAM_DO:` **Lộ trình 4 Đợt Hoàn Thiện:** Đợt 1 ✅ XONG → Đợt 2 ✅ XONG → Đợt 3 ✅ XONG → Đợt 4 (4 video Cutscene Intro/Ending trên Google Flow Veo — tùy chọn theo tín dụng miễn phí).
-- `BUOC_TIEP_THEO:` Bắt đầu **Đợt 4 — Kiểm tra Google Flow (Veo) tạo 4 video Cutscene Intro/Ending (chỉ tạo khi 0 tín dụng / còn lượt miễn phí)**.
-- `ASSET_MOI:` `achievements.js`, `questCompass.js`, `ui/onboarding.js`, `ui/mobileControls.js`, `vite.config.js` (`manualChunks`), `settingsAndQuests.js`, `MapNavigation.js`, `ScenicMapBase.js`, `styles.js`, `test_wave3_ux_systems.mjs`
-- `TON_DONG:` Đợt 4 (4 video Cutscene Intro/Ending — tùy chọn).
+- `MOC_DA_XONG:` M0–M13, Đợt 1–4 (`4a59433`..`0b15f7b`), Maps Refresh (`0426393`), World Overhaul (`c4becf8`), Open World 16K (`a6ff1e4`, `d45b801`), Polish World (`aa7eeb1`), UI Overhaul 5 màn hình (`ff3b515`), Cleanup (`963ca1d`), Nâng cấp 6/6 vùng (`aaa27b8`..`2625696`), Grand Architecture (`06665e3`), 4 Quy luật Bố cục Khế Linh Đạo (`3a23975`), Sửa 6 lỗi hiển thị & va chạm (`a93ee02`), 7 nâng cấp gameplay & thế giới sống (`5fe3ea3`), Sửa màn hình đen `Khiêu Chiến` & cụm làng/phố (`523bfee`), Đồ họa indie atmospheric & 4 nhà Flow mới (`0cd7393`), Trọn bộ 10 hệ thống thế giới mở (`ce5793f`), Phủ kín 10 hệ thống thế giới mở cho 6/6 vùng (`1f49d0f`), 20 PNG mở rộng & lấp kín 2 cụm Đông cho 6/6 vùng (`79ee21d`), Trúc Lâm `Bí Mật Sau Rừng Trúc` (`0065474`), Đợt 3: `Hồ Nguyệt – Bí mật dưới mặt nước` (`3bed6a0`), VFX kép cho `Hồ Nguyệt` & Boss `Nguyệt Giao` (`270303b`), Nền hữu cơ Trúc Lâm (`1d6f1c1`), Nền hữu cơ 6 vùng (`5702235`), `Scenic Map v2` (`0a4d962`), `Scenic Map v3` (`7efd185`), Cleanup (`acf6b69`), M1–M2 (`f6f8640`), M3–M4 Pilot (`9f511fc`), Batch `Kiếm Khách` + `Đạo Sĩ` (`55a2b6c`), M5–M6 (`92e57b3`), M7 (`374df79`), M8 (`b1e40c2`), M9 (`4bf4e1c`), **Đợt 11 (`ac02341`)**, **M7+ (`d141000`..`cb40500`)**, **M7++ (`929462d`)**, **M8+ (`3289469`)**, **M8++ (`ecbc4ca`)**, **M8+++ (`d76ff0a`)**, **Hoàn thiện Đợt 1 (`732eb4e`)**, **Hoàn thiện Đợt 2 (`92002ae`)**, **Hoàn thiện Đợt 3 (`7a0fc6f`)**, **Hoàn thiện Đợt 4 — 4/4 Video Cutscene Intro/Ending điện ảnh Veo 3.1 Lite (`720p`, `8s`, `16:9`, 40 token / còn 916 token) + trình phát `<video>` có nút bật/tắt tiếng & fallback storyboard mượt (`37/37` tests PASS, live verify `0` console errors / `0` 404)**
+- `DANG_LAM_DO:` **ĐÃ HOÀN TẤT 100% LỘ TRÌNH 4 ĐỢT HOÀN THIỆN** (Đợt 1 ✅ · Đợt 2 ✅ · Đợt 3 ✅ · Đợt 4 ✅).
+- `BUOC_TIEP_THEO:` Không còn tồn đọng! Vite dev server đang chạy sẵn tại `http://127.0.0.1:8000/`.
+- `ASSET_MOI:` `public/assets/video/{intro_1_study,intro_2_beam,intro_3_votu,ending_sotroi}.mp4`, `ui/cutscenes.js`, `ui/settingsAndQuests.js`, `vite.config.js` (ignore `public/assets/video/**`), `scripts/test_wave4_cutscenes.mjs`
+- `TON_DONG:` Không còn tồn đọng!
+
+---
+
+## 0M. Hoàn thiện Đợt 4 — 4 Video Cutscene Intro/Ending (Google Flow Veo 3.1 Lite)
+- **4 video MP4 (`720p`, `8s`, `16:9`, `ftyp isom`, dự án `cutscenes-4-veo`, chi phí `40` token: `956` → `916`):**
+  - `intro_1_study.mp4` (`4,177,842 bytes`): đêm khuya trong phòng học, quyển sách cổ phát sáng.
+  - `intro_2_beam.mp4` (`5,949,159 bytes`): cột linh quang vàng trắng xuyên mây mở cổng Tiên Giới.
+  - `intro_3_votu.mp4` (`5,132,571 bytes`): Vô Tự lơ lửng trên cổ miếu, hắc khí xóa sạch Cổ Ngữ.
+  - `ending_sotroi.mp4` (`7,172,812 bytes`): Sổ Trời bừng sáng trên cung ngọc biển mây vàng.
+- **Trình phát Cutscene nâng cấp (`ui/cutscenes.js`, `ui/settingsAndQuests.js`, `vite.config.js`):**
+  - Tự phát `<video class="cs-video">` kèm fade-in mượt (`loadeddata`/`playing`), giữ ảnh CG nền làm poster/fallback tức thì, chặn click xuyên `pointerdown`.
+  - Thêm nút **`🔇 Bật tiếng` / `🔊 Tắt tiếng`**, tự động dọn/pause `<video>` (`disposeVideo`) khi đổi cảnh hoặc đóng.
+  - Thêm nút **`🎬 Xem lại Kết thúc`** ngay cạnh `🎬 Xem lại Intro 5 cảnh` trong `📜 BẢNG NHIỆM VỤ SƠN MÔN`.
+  - Thêm `'**/public/assets/video/**'` vào `watch.ignored` trong `vite.config.js` tránh khóa file `EBUSY` trên Windows.
+- **Kiểm định:** `npm.cmd run build` PASS (`73 modules`, 0 warnings, `index` `923.26 KiB`), 9 bộ test **`37/37 PASS`** (`test_wave4_cutscenes.mjs` mới), `verify_scenic_maps.mjs` PASS; trình duyệt live `http://127.0.0.1:8000/` (**`0` console errors, `0` HTTP 404**) xác nhận cả 4 MP4 đều `HTTP 206`, `.cs-video.ready` (`735×634`), nút bật/tắt tiếng & `Bỏ qua`/`Đóng` sạch (`orphanVideoCount: 0`).
 
 ---
 

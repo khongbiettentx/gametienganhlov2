@@ -1,7 +1,7 @@
 import audio from '../audio'
 import quests from '../quests'
 import storage from '../storage'
-import { playIntroCutscene, playZoneIntroCutscene, ZONE_INTRO_SCENES } from './cutscenes'
+import { playIntroCutscene, playEndingCutscene, playZoneIntroCutscene, ZONE_INTRO_SCENES } from './cutscenes'
 import { pushModal, popModal } from './modalManager'
 import achievements from '../achievements'
 import { getTouchMode, setTouchMode } from './mobileControls'
@@ -350,7 +350,9 @@ export function renderQuestsModal(root, opts = {}) {
 	const statusLabels = {
 		available: '🟡 Có thể nhận',
 		active: '🔵 Đang thực hiện',
+		ready: '🎁 Sẵn sàng trả',
 		done: '✅ Đã hoàn thành',
+		claimed: '✅ Đã nhận thưởng',
 		locked: '🔒 Chưa mở khóa',
 	}
 	quests.getAll().forEach((q) => {
@@ -365,7 +367,9 @@ export function renderQuestsModal(root, opts = {}) {
 	const replayRow = h('div', 'bagtabs')
 	const introBtn = h('button', 'bagtab', '🎬 Xem lại Intro 5 cảnh')
 	introBtn.addEventListener('click', () => playIntroCutscene(null, { forceReplay: true }))
-	replayRow.append(introBtn)
+	const endBtn = h('button', 'bagtab', '🎬 Xem lại Kết thúc')
+	endBtn.addEventListener('click', () => playEndingCutscene({}))
+	replayRow.append(introBtn, endBtn)
 	Object.entries(ZONE_INTRO_SCENES).forEach(([zKey, info]) => {
 		const zb = h('button', 'bagtab', `🎞 ${info.title.split('·')[1]?.trim() || zKey}`)
 		zb.addEventListener('click', () => playZoneIntroCutscene(zKey, null, { forceReplay: true }))

@@ -23,7 +23,7 @@ export default defineConfig({
 	server: {
 		host: '0.0.0.0',
 		port: 8000,
-		watch: { ignored: ['**/dist/**', '**/*.zip', '**/public/sfx/**'] },
+		watch: { ignored: ['**/dist/**', '**/*.zip', '**/public/sfx/**', '**/public/assets/video/**'] },
 	},
 	clearScreen: false,
 	build: {
