@@ -58,10 +58,10 @@ export const UI_CSS = `
 #quiz{position:absolute;left:325px;right:345px;bottom:14px;height:auto;min-height:118px;max-height:178px;padding:8px 14px 10px}
 #timerbar{height:8px;background:rgba(255,255,255,.15);border-radius:4px;overflow:hidden}
 #timerfill{height:100%;width:100%;background:#5be37d;transition:background .2s}
-#qrow{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;min-height:34px;height:auto;margin-top:4px;margin-bottom:6px}
-#qtext{font-size:19px;font-weight:700;line-height:1.25;flex:1;overflow:hidden;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-#qtext small{font-size:15px;color:#bcb8a8;font-weight:400}
-#qcue{font-size:13px;font-weight:800;padding:2px 10px;border-radius:10px;white-space:nowrap;letter-spacing:.4px}
+#qrow{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 8px;min-height:34px;height:auto;margin-top:4px;margin-bottom:6px}
+#qtext{font-size:17px;font-weight:700;line-height:1.25;flex:1 1 200px;min-width:160px;overflow:hidden;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#qtext small{font-size:14px;color:#bcb8a8;font-weight:400}
+#qcue{order:4;font-size:11.5px;font-weight:800;padding:1px 9px;border-radius:10px;white-space:nowrap;letter-spacing:.3px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 #qcue:empty{display:none}
 #qcue.combo{background:rgba(94,200,255,.18);border:1px solid #5ec8ff;color:#bff0ff}
 #qcue.parry{background:linear-gradient(180deg,#a87810,#6e4906);border:1px solid #fff0a6;color:#fff6cc;box-shadow:0 0 12px rgba(255,217,84,.65);animation:parrypulse .55s ease-in-out infinite alternate}
@@ -737,4 +737,39 @@ h1{margin:0 0 2px;font-family:'Srisakdi','Charm','Noto Serif',Georgia,serif;font
 .celeste-hint{font-size:13.5px;color:#C9C2B0;font-weight:600}
 @keyframes celesteArrowBob{0%,100%{transform:translateY(0)}50%{transform:translateY(4px)}}
 .celeste-arrow{font-size:16px;color:#F3D37A;animation:celesteArrowBob 1.1s ease-in-out infinite}
+
+/* ---------- 6. ĐỢT 1: QUIZ AUDIO 0.7x, MIC DIFF & BẢNG CEFR HỌC VIỆN ---------- */
+.quiz-audio-btns{display:flex;align-items:center;gap:4px;flex-shrink:0}
+.quiz-audio-btns.hidden{display:none}
+.quiz-spk-btn{padding:3px 7px;border-radius:7px;border:1.5px solid #C9A24B;background:rgba(27,30,43,0.92);color:#F3D37A;font:700 12px 'Segoe UI',Arial,sans-serif;cursor:pointer;white-space:nowrap;line-height:1.2;pointer-events:auto}
+.quiz-spk-btn:hover{background:#C9A24B;color:#1B1E2B}
+.fc-spk-row{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+
+.acad-tabs{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.acad-tab{padding:7px 14px;border-radius:8px;border:1.5px solid #547b98;background:rgba(19,32,48,0.88);color:#c8e3f6;font:700 14px 'Noto Serif',Georgia,serif;cursor:pointer}
+.acad-tab.active{border-color:#F3D37A;background:linear-gradient(180deg,#523e18,#2c210e);color:#F3D37A;box-shadow:0 0 12px rgba(243,211,122,0.28)}
+
+.cefr-wrap{display:flex;flex-direction:column;gap:12px}
+.cefr-hero-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.cefr-stat-card{padding:10px 12px;border-radius:9px;border:1.5px solid #547b98;background:rgba(17,31,48,0.9);text-align:center}
+.cefr-stat-val{font:800 22px 'Noto Serif',Georgia,serif;color:#F3D37A}
+.cefr-stat-lbl{font-size:12px;color:#b8d4e8;margin-top:2px}
+.cefr-grid{display:grid;grid-template-columns:1.1fr 1fr;gap:12px}
+.cefr-box{padding:12px 14px;border-radius:10px;border:1.5px solid #547b98;background:rgba(10,19,31,0.92)}
+.cefr-box-title{font:700 15px 'Noto Serif',Georgia,serif;color:#F3D37A;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.cefr-zone-row{margin-bottom:8px}
+.cefr-zone-meta{display:flex;justify-content:space-between;font-size:12.5px;color:#d8edff;margin-bottom:3px}
+.cefr-bar{height:9px;border-radius:6px;background:rgba(255,255,255,0.1);overflow:hidden;border:1px solid rgba(139,201,237,0.25)}
+.cefr-bar-fill{height:100%;border-radius:5px;background:linear-gradient(90deg,#38bdf8,#f3d37a)}
+.wrong-drill-list{display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto}
+.wrong-drill-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px;border-radius:8px;border:1px solid rgba(248,113,113,0.4);background:rgba(56,22,28,0.45);font-size:13px;color:#f8ecec}
+.wrong-drill-item b{color:#fde68a}
+.wrong-drill-btns{display:flex;gap:4px;flex-shrink:0}
+.cefr-drill-card{margin-top:8px;padding:12px 14px;border-radius:9px;border:1.5px solid #cfa346;background:rgba(18,24,36,0.96);color:#f6efd9}
+
+.speech-diff-wrap{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(12,20,32,0.9);border:1px solid #456278}
+.speech-word{padding:3px 8px;border-radius:6px;font:700 13.5px 'Segoe UI',Arial,sans-serif}
+.speech-word.ok{background:rgba(34,197,94,0.22);border:1px solid #4ade80;color:#86efac}
+.speech-word.miss{background:rgba(248,113,113,0.22);border:1px solid #f87171;color:#fca5a5}
+.mic-btn-rec{border-color:#f87171!important;background:#7f1d1d!important;color:#fee2e2!important;animation:parrypulse .55s ease-in-out infinite alternate}
 `

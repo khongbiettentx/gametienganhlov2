@@ -6,11 +6,13 @@ import { renderBagModal, renderBestiaryModal } from './ui/bagAndBestiary'
 import { buildSettingsScreen, renderQuestsModal } from './ui/settingsAndQuests'
 import { renderSkillTreeModal, showLevelUpModal, openReviveReviewModal } from './ui/progressionScreens'
 import { openNpcDialogue } from './ui/npcDialogue'
-import { speak } from './speech'
+import { speak, speakSlow } from './speech'
+import { ZONE_VOCAB } from './zoneVocab'
+import leitner from './leitner'
 import storage from './storage'
 import progress from './progress'
 import quests from './quests'
-import academy, { ACADEMY_LEVELS, ACADEMY_BANK } from './academy'
+import academy, { ACADEMY_LEVELS, ACADEMY_BANK, scoreSpeechMatch, computeCefrDashboard } from './academy'
 import audio from './audio'
 
 function h(tag, cls, text) {
@@ -459,11 +461,27 @@ export default class UI {
 		row.id = 'qrow'
 		this.qtext = h('div')
 		this.qtext.id = 'qtext'
+		this.currentSpeakText = ''
+		const audioBtns = h('div', 'quiz-audio-btns hidden')
+		const qSpk = h('button', 'quiz-spk-btn', '🔊')
+		qSpk.title = 'Nghe phát âm'
+		qSpk.addEventListener('click', (e) => {
+			e.stopPropagation()
+			if (this.currentSpeakText) speak(this.currentSpeakText)
+		})
+		const qSpkSlow = h('button', 'quiz-spk-btn', '🐢 0.7x')
+		qSpkSlow.title = 'Nghe chậm 0.7x'
+		qSpkSlow.addEventListener('click', (e) => {
+			e.stopPropagation()
+			if (this.currentSpeakText) speakSlow(this.currentSpeakText)
+		})
+		audioBtns.append(qSpk, qSpkSlow)
+		this.quizAudioBtns = audioBtns
 		this.qcue = h('div')
 		this.qcue.id = 'qcue'
 		this.timerNum = h('div')
 		this.timerNum.id = 'timernum'
-		row.append(this.qtext, this.qcue, this.timerNum)
+		row.append(this.qtext, audioBtns, this.qcue, this.timerNum)
 		const opts = h('div')
 		opts.id = 'opts'
 		this.optBtns = []
@@ -565,12 +583,14 @@ export default class UI {
 		}, 4200)
 	}
 
-	setQuestion(text, hint, options) {
+	setQuestion(text, hint, options, speakText = '') {
 		this.qtext.replaceChildren(document.createTextNode(text))
 		if (hint) {
 			const s = h('small', null, `  ${hint}`)
 			this.qtext.append(s)
 		}
+		this.currentSpeakText = String(speakText || '').trim()
+		this.quizAudioBtns?.classList.toggle('hidden', !this.currentSpeakText)
 		this.optBtns.forEach((b, i) => {
 			const has = i < options.length
 			b.style.visibility = has ? 'visible' : 'hidden'
@@ -941,26 +961,42 @@ export default class UI {
 		this.fcBadge = h('div', 'fc-badge')
 		this.fcEn = h('div', 'fc-en')
 		this.fcIpa = h('div', 'fc-ipa')
+		const spFrontRow = h('div', 'fc-spk-row')
 		const spFront = h('button', 'fc-speak', '🔊 Nghe phát âm')
 		spFront.addEventListener('click', (e) => {
 			e.stopPropagation()
 			const w = this.currentPracticeWord()
 			if (w) speak(w.en)
 		})
-		front.append(this.fcBadge, this.fcEn, this.fcIpa, spFront, h('div', 'fc-hint', 'Bấm vào thẻ hoặc Space để lật xem nghĩa'))
+		const spFrontSlow = h('button', 'fc-speak', '🐢 0.7x')
+		spFrontSlow.addEventListener('click', (e) => {
+			e.stopPropagation()
+			const w = this.currentPracticeWord()
+			if (w) speakSlow(w.en)
+		})
+		spFrontRow.append(spFront, spFrontSlow)
+		front.append(this.fcBadge, this.fcEn, this.fcIpa, spFrontRow, h('div', 'fc-hint', 'Bấm vào thẻ hoặc Space để lật xem nghĩa'))
 
 		const backFace = h('div', 'fc-face fc-back')
 		this.fcBadgeBack = h('div', 'fc-badge')
 		this.fcVi = h('div', 'fc-vi')
 		this.fcBackSub = h('div', 'fc-sub')
 		this.fcStat = h('div', 'fc-stat')
+		const spBackRow = h('div', 'fc-spk-row')
 		const spBack = h('button', 'fc-speak', '🔊 Nghe lại')
 		spBack.addEventListener('click', (e) => {
 			e.stopPropagation()
 			const w = this.currentPracticeWord()
 			if (w) speak(w.en)
 		})
-		backFace.append(this.fcBadgeBack, this.fcVi, this.fcBackSub, this.fcStat, spBack)
+		const spBackSlow = h('button', 'fc-speak', '🐢 0.7x')
+		spBackSlow.addEventListener('click', (e) => {
+			e.stopPropagation()
+			const w = this.currentPracticeWord()
+			if (w) speakSlow(w.en)
+		})
+		spBackRow.append(spBack, spBackSlow)
+		backFace.append(this.fcBadgeBack, this.fcVi, this.fcBackSub, this.fcStat, spBackRow)
 
 		fc.append(front, backFace)
 		wrap.append(fc)
@@ -995,35 +1031,65 @@ export default class UI {
 		this.pIdx = 0
 	}
 
-	// ---------- Học Viện Cổ Ngữ: luyện 4 kỹ năng theo cấp độ + thống kê & streak ----------
+	// ---------- Học Viện Cổ Ngữ: luyện 4 kỹ năng (120 bài) + Mic chấm từng từ + Bảng CEFR ----------
 	buildDaily() {
 		const d = h('div', 'overlay hidden')
 		d.id = 'daily'
 		d.style.cssText = "pointer-events:auto;background:linear-gradient(135deg,rgba(7,16,29,.94),rgba(18,28,42,.91)),url(images/bg_training.webp) center/cover"
+		d.addEventListener('pointerdown', (e) => e.stopPropagation())
 		const panel = h('div', 'panel')
 		panel.style.cssText = 'position:absolute;left:90px;top:34px;width:1100px;height:650px;padding:22px 28px;overflow:auto;border-color:#8bc9ed;background:linear-gradient(160deg,rgba(11,25,42,.96),rgba(18,24,35,.94))'
 		const head = h('div')
-		head.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:10px'
+		head.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:12px;flex-wrap:wrap'
 		const title = h('div')
-		title.innerHTML = '<div style="font:700 28px Georgia;color:#d7efff">🏯 HỌC VIỆN CỔ NGỮ</div><div style="color:#a9c7dc;font-size:14px">Bốn môn tu luyện Cổ Ngữ — nâng cao Nghe, Nói, Đọc, Viết mỗi ngày</div>'
+		title.innerHTML = '<div style="font:700 28px Georgia;color:#d7efff">🏯 HỌC VIỆN CỔ NGỮ</div><div style="color:#a9c7dc;font-size:14px">120 bài tu luyện 4 kỹ năng (Nghe · Nói · Đọc · Viết) · Chấm phát âm Mic · Bảng tiến độ CEFR</div>'
 		const back = h('button', 'back-sm', '⛩ Về Sơn Môn')
-		back.style.marginRight = '260px'
-		back.addEventListener('click', () => this.showLobby())
+		back.addEventListener('click', (e) => {
+			e.stopPropagation()
+			this.stopActiveMic?.()
+			this.showLobby()
+		})
 		head.append(title, back)
+
+		this.academyTab = 'practice'
+		this.activeMicRec = null
+		this.stopActiveMic = () => {
+			try { this.activeMicRec?.abort?.() } catch { /* ignore */ }
+			this.activeMicRec = null
+		}
+		const tabBar = h('div', 'acad-tabs')
+		const tabPrac = h('button', 'acad-tab active', '🏯 Luyện 4 Kỹ Năng (120 bài)')
+		const tabCefr = h('button', 'acad-tab', '📊 Bảng CEFR & Từ Hay Sai')
+		this.academyTabBtns = { practice: tabPrac, cefr: tabCefr }
+		const switchAcadTab = (tab) => {
+			this.stopActiveMic?.()
+			this.academyTab = tab
+			tabPrac.classList.toggle('active', tab === 'practice')
+			tabCefr.classList.toggle('active', tab === 'cefr')
+			this.dailyPracticePane.style.display = tab === 'practice' ? 'block' : 'none'
+			this.dailyCefrPane.style.display = tab === 'cefr' ? 'block' : 'none'
+			if (tab === 'cefr') this.renderCefrDashboard()
+		}
+		this.switchAcadTab = switchAcadTab
+		tabPrac.addEventListener('click', () => switchAcadTab('practice'))
+		tabCefr.addEventListener('click', () => switchAcadTab('cefr'))
+		tabBar.append(tabPrac, tabCefr)
 
 		this.academyLevel = 'basic'
 		this.academyQIdx = { listen: 0, speak: 0, read: 0, write: 0 }
 		const lvlBar = h('div')
-		lvlBar.style.cssText = 'display:flex;gap:8px;align-items:center;margin-bottom:10px'
+		lvlBar.style.cssText = 'display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap'
 		lvlBar.append(h('span', null, 'Cấp độ:'))
 		this.academyLvlBtns = {}
 		for (const lv of ACADEMY_LEVELS) {
 			const b = h('button', 'lvl', lv.label)
 			b.style.padding = '6px 12px'
 			b.addEventListener('click', () => {
+				this.stopActiveMic?.()
 				this.academyLevel = lv.id
 				for (const k in this.academyLvlBtns) this.academyLvlBtns[k].classList.toggle('sel', k === lv.id)
 				this.dailyExercise.style.display = 'none'
+				this.refreshDaily()
 			})
 			lvlBar.append(b)
 			this.academyLvlBtns[lv.id] = b
@@ -1035,8 +1101,8 @@ export default class UI {
 		const grid = h('div')
 		grid.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:14px'
 		const defs = [
-			{ id: 'listen', icon: '🎧', name: 'Thính Ngữ · Listening', desc: 'Nghe câu Cổ Ngữ (TTS) và chọn ý nghĩa đúng.' },
-			{ id: 'speak', icon: '🗣️', name: 'Khẩu Ngữ · Speaking', desc: 'Luyện phát âm hoặc chọn câu giao tiếp đúng tình huống.' },
+			{ id: 'listen', icon: '🎧', name: 'Thính Ngữ · Listening', desc: 'Nghe câu Cổ Ngữ (1x / 0.7x) và chọn ý nghĩa đúng.' },
+			{ id: 'speak', icon: '🗣️', name: 'Khẩu Ngữ · Speaking', desc: 'Thu âm Mic chấm từng từ hoặc chọn câu giao tiếp đúng.' },
 			{ id: 'read', icon: '📖', name: 'Đọc Kinh · Reading', desc: 'Đọc bí kíp Cổ Ngữ, giải nghĩa từ mới và trả lời câu hỏi.' },
 			{ id: 'write', icon: '✍️', name: 'Chấp Bút · Writing', desc: 'Điền từ còn thiếu, sắp xếp câu hoặc viết câu hoàn chỉnh.' },
 		]
@@ -1051,7 +1117,7 @@ export default class UI {
 			desc.style.cssText = 'margin:7px 0;color:#c8d8e5;font-size:13px'
 			desc.textContent = def.desc
 			const row = h('div')
-			row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px'
+			row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'
 			const status = h('span')
 			status.style.cssText = 'font-size:12px;color:#9db7c9'
 			const btn = h('button', 'btn alt', 'Bắt đầu tu luyện')
@@ -1065,22 +1131,148 @@ export default class UI {
 		}
 		this.dailyExercise = h('div')
 		this.dailyExercise.style.cssText = 'display:none;margin-top:14px;padding:18px;border:1px solid #cfa346;border-radius:9px;background:rgba(8,15,23,.95);color:#fff2cc'
-		panel.append(head, lvlBar, this.dailySummary, grid, this.dailyExercise)
+
+		this.dailyPracticePane = h('div')
+		this.dailyPracticePane.append(lvlBar, this.dailySummary, grid, this.dailyExercise)
+
+		this.dailyCefrPane = h('div')
+		this.dailyCefrPane.style.display = 'none'
+
+		panel.append(head, tabBar, this.dailyPracticePane, this.dailyCefrPane)
 		d.append(panel)
 		this.daily = d
 		this.root.append(d)
 		this.refreshDaily()
 	}
 
+	renderCefrDashboard() {
+		const dash = computeCefrDashboard({
+			zoneVocab: ZONE_VOCAB,
+			leitnerAll: leitner.getAll(),
+			wrongWords: storage.getWrongList(),
+			academyStats: academy.getStats(),
+		})
+		const pane = this.dailyCefrPane
+		pane.replaceChildren()
+		const wrap = h('div', 'cefr-wrap')
+
+		const heroRow = h('div', 'cefr-hero-row')
+		;[
+			[dash.cefrLevel, 'Trình độ CEFR ước tính'],
+			[`${dash.totalLearned}`, `Từ đã gặp (Thành thạo: ${dash.totalMastered})`],
+			[`${dash.totalDue}`, 'Từ đến hạn ôn (Leitner)'],
+			[`${dash.streak} ngày`, `Chuỗi học · Chính xác ${dash.accuracy}%`],
+		].forEach(([val, lbl]) => {
+			const c = h('div', 'cefr-stat-card')
+			c.append(h('div', 'cefr-stat-val', val), h('div', 'cefr-stat-lbl', lbl))
+			heroRow.append(c)
+		})
+		wrap.append(heroRow)
+
+		const grid = h('div', 'cefr-grid')
+		const left = h('div', 'cefr-box')
+		left.append(h('div', 'cefr-box-title', '🗺 Tiến độ Từ vựng 5 Vùng CEFR'))
+		dash.zones.forEach((z) => {
+			const row = h('div', 'cefr-zone-row')
+			const meta = h('div', 'cefr-zone-meta')
+			meta.append(h('span', null, `${z.label} (${z.cefr})`), h('span', null, `${z.learned}/${z.total} · ${z.pct}%`))
+			const bar = h('div', 'cefr-bar')
+			const fill = h('div', 'cefr-bar-fill')
+			fill.style.width = `${Math.max(0, Math.min(100, z.pct))}%`
+			bar.append(fill)
+			row.append(meta, bar)
+			left.append(row)
+		})
+		const skillNames = { listen: '🎧 Nghe', speak: '🗣️ Nói', read: '📖 Đọc', write: '✍️ Viết' }
+		const skTitle = h('div', 'cefr-box-title', '🎯 Thành thạo 4 Kỹ Năng')
+		skTitle.style.marginTop = '12px'
+		left.append(skTitle)
+		dash.skills.forEach((s) => {
+			const row = h('div', 'cefr-zone-row')
+			const meta = h('div', 'cefr-zone-meta')
+			meta.append(h('span', null, skillNames[s.id] || s.id), h('span', null, `${s.done} bài · Đúng ${s.pct}%`))
+			const bar = h('div', 'cefr-bar')
+			const fill = h('div', 'cefr-bar-fill')
+			fill.style.width = `${Math.max(0, Math.min(100, s.pct))}%`
+			bar.append(fill)
+			row.append(meta, bar)
+			left.append(row)
+		})
+
+		const right = h('div', 'cefr-box')
+		const rHead = h('div', 'cefr-box-title')
+		rHead.append(h('span', null, `📕 Từ Hay Sai Cần Ôn Gấp (${dash.wrongCount})`))
+		const drillHost = h('div')
+		if (dash.topWrong.length) {
+			const drillBtn = h('button', 'quiz-spk-btn', '⚡ Ôn nhanh từ hay sai')
+			drillBtn.addEventListener('click', () => this.renderQuickWrongDrill(drillHost, dash.topWrong))
+			rHead.append(drillBtn)
+		}
+		right.append(rHead)
+
+		const wList = h('div', 'wrong-drill-list')
+		if (!dash.topWrong.length) {
+			wList.append(h('div', null, '🎉 Tuyệt vời! Hiện chưa có từ hay sai nào. Hãy tiếp tục chiến đấu và luyện tập nhé!'))
+		} else {
+			dash.topWrong.forEach((w) => {
+				const it = h('div', 'wrong-drill-item')
+				const txt = h('div')
+				txt.innerHTML = `<b>${w.en}</b> ${w.vi ? `— ${w.vi}` : ''} <span style="color:#fca5a5">(Sai ${w.misses} lần · Hộp ${w.box})</span>`
+				const btns = h('div', 'wrong-drill-btns')
+				const b1 = h('button', 'quiz-spk-btn', '🔊')
+				b1.addEventListener('click', () => speak(w.en))
+				const b2 = h('button', 'quiz-spk-btn', '🐢 0.7x')
+				b2.addEventListener('click', () => speakSlow(w.en))
+				btns.append(b1, b2)
+				it.append(txt, btns)
+				wList.append(it)
+			})
+		}
+		right.append(wList, drillHost)
+		grid.append(left, right)
+		wrap.append(grid)
+		pane.append(wrap)
+	}
+
+	renderQuickWrongDrill(host, words) {
+		if (!words?.length) return
+		let idx = 0
+		const showCard = () => {
+			host.replaceChildren()
+			const cur = words[idx % words.length]
+			const card = h('div', 'cefr-drill-card')
+			const top = h('div', null, `⚡ Thẻ ôn nhanh ${idx + 1}/${words.length}: “${cur.en}” ${cur.ipa || ''}`)
+			top.style.fontWeight = '700'
+			const ans = h('div', null, `Nghĩa: ${cur.vi || '—'}`)
+			ans.style.cssText = 'margin:6px 0;color:#86efac;display:none'
+			const row = h('div', 'fc-spk-row')
+			row.style.justifyContent = 'flex-start'
+			const sp1 = h('button', 'quiz-spk-btn', '🔊 Nghe')
+			sp1.addEventListener('click', () => speak(cur.en))
+			const sp2 = h('button', 'quiz-spk-btn', '🐢 0.7x')
+			sp2.addEventListener('click', () => speakSlow(cur.en))
+			const reveal = h('button', 'quiz-spk-btn', '👁 Xem nghĩa')
+			reveal.addEventListener('click', () => { ans.style.display = 'block' })
+			const next = h('button', 'quiz-spk-btn', 'Từ tiếp ▶')
+			next.addEventListener('click', () => { idx = (idx + 1) % words.length; showCard() })
+			row.append(sp1, sp2, reveal, next)
+			card.append(top, ans, row)
+			host.append(card)
+		}
+		showCard()
+	}
+
 	refreshDaily() {
 		const st = academy.getStats()
-		this.dailySummary.textContent = `🔥 Streak: ${st.streak} ngày liên tiếp · 🎯 Tỷ lệ đúng: ${st.accuracy}% (${st.totalRight}/${st.totalAttempts}) · 📚 Hoàn thành: ${st.totalDone} bài · Hôm nay: ${st.dailyDone.length}/4 môn (lần đầu mỗi ngày +25 KN, +20 💎)`
+		const curPool = ACADEMY_BANK.listen?.[this.academyLevel] || []
+		this.dailySummary.textContent = `🔥 Streak: ${st.streak} ngày · 🎯 Tỷ lệ đúng: ${st.accuracy}% (${st.totalRight}/${st.totalAttempts}) · 📚 Hoàn thành: ${st.totalDone} bài · Cấp hiện tại: ${curPool.length} bài/kỹ năng · Hôm nay: ${st.dailyDone.length}/4 môn (lần đầu mỗi ngày +25 KN, +20 💎)`
 		for (const [id, item] of Object.entries(this.dailyCards)) {
 			const doneToday = st.dailyDone.includes(id)
 			const sk = st.skills[id]
+			const poolLen = (ACADEMY_BANK[id]?.[this.academyLevel] || []).length
 			const pct = sk.total > 0 ? Math.round((sk.right / sk.total) * 100) : 0
 			item.btn.textContent = doneToday ? '↻ Luyện thêm' : 'Bắt đầu tu luyện'
-			item.status.textContent = `${doneToday ? '✓ Đã xong hôm nay · ' : ''}Đã học: ${sk.done} bài · Đúng: ${pct}%`
+			item.status.textContent = `${doneToday ? '✓ Đã xong hôm nay · ' : ''}${poolLen} bài · Đã học: ${sk.done} · Đúng: ${pct}%`
 		}
 	}
 
@@ -1136,9 +1328,12 @@ export default class UI {
 				.sort((a, b) => a.r - b.r)
 
 		if (id === 'listen') {
-			title.textContent = `🎧 Thính Ngữ (${this.academyLevel.toUpperCase()}) — Nghe và chọn nghĩa`
-			prompt.textContent = 'Nhấn “Phát câu nghe”, lắng nghe kỹ rồi chọn nghĩa tiếng Việt đúng.'
-			box.append(this.dailyActionButton('🔊 Phát câu nghe', () => speak(item.phrase)))
+			title.textContent = `🎧 Thính Ngữ (${this.academyLevel.toUpperCase()} · Bài ${idx + 1}/${pool.length}) — Nghe và chọn nghĩa`
+			prompt.textContent = 'Nhấn “Phát câu nghe” (hoặc “Nghe chậm 0.7x”), lắng nghe kỹ rồi chọn nghĩa tiếng Việt đúng.'
+			box.append(
+				this.dailyActionButton('🔊 Phát câu nghe', () => speak(item.phrase)),
+				this.dailyActionButton('🐢 Nghe chậm 0.7x', () => speakSlow(item.phrase))
+			)
 			box.append(h('div'))
 			for (const opt of mixOpts(item.options, item.correct)) {
 				box.append(
@@ -1154,38 +1349,82 @@ export default class UI {
 				)
 			}
 		} else if (id === 'speak') {
-			title.textContent = `🗣️ Khẩu Ngữ (${this.academyLevel.toUpperCase()}) — Giao tiếp & Phát âm`
+			title.textContent = `🗣️ Khẩu Ngữ (${this.academyLevel.toUpperCase()} · Bài ${idx + 1}/${pool.length}) — Giao tiếp & Phát âm`
 			prompt.textContent = `${item.situation}\nMẫu câu: “${item.phrase}” (${item.vi})`
-			box.append(this.dailyActionButton('🔊 Nghe phát âm mẫu', () => speak(item.phrase)))
+			box.append(
+				this.dailyActionButton('🔊 Nghe mẫu', () => speak(item.phrase)),
+				this.dailyActionButton('🐢 Nghe chậm 0.7x', () => speakSlow(item.phrase))
+			)
+			const diffHost = h('div')
 			const SR = window.SpeechRecognition || window.webkitSpeechRecognition
 			if (SR) {
-				box.append(
-					this.dailyActionButton('🎙 Thu âm đọc câu mẫu', () => {
-						const rec = new SR()
-						rec.lang = 'en-US'
-						rec.interimResults = false
-						rec.maxAlternatives = 1
-						feedback.style.color = '#9ee7ff'
-						feedback.textContent = 'Đang nghe… hãy đọc to câu mẫu tiếng Anh.'
-						rec.onresult = (e) => {
-							const said = e.results[0][0].transcript
-							const targetWords = item.phrase.toLowerCase().replace(/[.,!?]/g, '').split(/\s+/)
-							const saidWords = said.toLowerCase().replace(/[.,!?]/g, '').split(/\s+/)
-							const hits = targetWords.filter((w) => saidWords.includes(w)).length
-							const pass = hits >= Math.max(2, Math.floor(targetWords.length * 0.55))
-							academy.recordAttempt('speak', pass)
-							if (pass) {
-								this.completeDaily('speak', `Bạn đã đọc: “${said}”. ${item.explain}`)
-							} else {
-								this.refreshDaily()
-								showError(`Bạn đã nói: “${said}”. Hãy nghe mẫu và thử đọc rõ hơn nhé! (${item.explain})`)
-							}
+				let recBtn = null
+				recBtn = this.dailyActionButton('🎙 Thu âm đọc câu mẫu', () => {
+					if (this.activeMicRec) {
+						this.stopActiveMic()
+						recBtn.textContent = '🎙 Thu âm đọc câu mẫu'
+						recBtn.classList.remove('mic-btn-rec')
+						feedback.style.color = '#d8edff'
+						feedback.textContent = 'Đã dừng thu âm.'
+						return
+					}
+					const rec = new SR()
+					rec.lang = 'en-US'
+					rec.interimResults = false
+					rec.maxAlternatives = 1
+					this.activeMicRec = rec
+					recBtn.textContent = '⏹ Đang nghe… (Bấm để dừng)'
+					recBtn.classList.add('mic-btn-rec')
+					feedback.style.color = '#9ee7ff'
+					feedback.textContent = 'Đang nghe… hãy đọc to câu mẫu tiếng Anh.'
+					diffHost.replaceChildren()
+					const resetMicBtn = () => {
+						this.activeMicRec = null
+						recBtn.textContent = '🎙 Thu âm đọc câu mẫu'
+						recBtn.classList.remove('mic-btn-rec')
+					}
+					rec.onresult = (e) => {
+						resetMicBtn()
+						const said = e.results?.[0]?.[0]?.transcript || ''
+						const res = scoreSpeechMatch(item.phrase, said)
+						const diffWrap = h('div', 'speech-diff-wrap')
+						diffWrap.append(h('span', null, `Độ khớp ${res.pct}% (${res.matchedCount}/${res.totalCount} từ): `))
+						res.words.forEach((w) => {
+							diffWrap.append(h('span', `speech-word ${w.matched ? 'ok' : 'miss'}`, w.text))
+						})
+						diffHost.replaceChildren(diffWrap)
+						academy.recordAttempt('speak', res.passed)
+						if (res.passed) {
+							this.completeDaily('speak', `Bạn đạt ${res.pct}%! Bạn đọc: “${said}”. ${item.explain}`)
+						} else {
+							this.refreshDaily()
+							showError(`Khớp ${res.pct}% (“${said}”). Các từ cần đọc rõ hơn: ${res.missedWords.join(', ')}. ${item.explain}`)
 						}
-						rec.onerror = () => showError('Không nhận được giọng nói từ micro. Bạn có thể chọn câu giao tiếp đúng bên dưới.')
+					}
+					rec.onerror = (ev) => {
+						resetMicBtn()
+						const code = ev?.error || ''
+						if (code === 'not-allowed' || code === 'service-not-allowed') {
+							showError('Trình duyệt chưa cấp quyền micro. Hãy cấp quyền hoặc chọn câu giao tiếp đúng bên dưới.')
+						} else if (code === 'network') {
+							showError('Nhận diện giọng nói cần kết nối mạng. Bạn vẫn có thể chọn câu giao tiếp đúng bên dưới.')
+						} else {
+							showError('Chưa nghe rõ giọng nói từ micro. Hãy thử đọc gần hơn hoặc chọn câu giao tiếp đúng bên dưới.')
+						}
+					}
+					rec.onend = () => {
+						if (this.activeMicRec === rec) resetMicBtn()
+					}
+					try {
 						rec.start()
-					})
-				)
+					} catch {
+						resetMicBtn()
+						showError('Không khởi động được micro. Bạn có thể chọn câu giao tiếp đúng bên dưới.')
+					}
+				})
+				box.append(recBtn)
 			}
+			box.append(diffHost)
 			const sub = h('div')
 			sub.style.cssText = 'margin-top:10px;color:#b9d9f0;font-size:13px'
 			sub.textContent = 'Hoặc chọn câu giao tiếp phù hợp tình huống (hoạt động trên mọi trình duyệt):'
@@ -1258,8 +1497,13 @@ export default class UI {
 		box.append(feedback)
 	}
 	showDaily(autoSkill = null) {
-		for(const el of [this.lobby,this.menu,this.practice,this.hud,this.quiz,this.result])el.classList.add('hidden')
-		this.daily.classList.remove('hidden');this.dailyExercise.style.display='none';this.refreshDaily();this.notifyScreen('daily')
+		for (const el of [this.mainMenu, this.settingsEl, this.lobby, this.menu, this.practice, this.hud, this.quiz, this.result]) el?.classList?.add('hidden')
+		this.daily.style.zIndex = '55'
+		this.daily.classList.remove('hidden')
+		this.dailyExercise.style.display = 'none'
+		this.switchAcadTab?.('practice')
+		this.refreshDaily()
+		this.notifyScreen('daily')
 		if (autoSkill) this.runDailyExercise(autoSkill)
 	}
 

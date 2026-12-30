@@ -893,7 +893,7 @@ export default class Game {
 			hint = ''
 		}
 		this.q.listen = listen
-		this.ui.setQuestion(text, hint, this.q.options)
+		this.ui.setQuestion(text, hint, this.q.options, this.q.audioText || word.en)
 		this.extras.showReplay(listen)
 
 		// Kiểm tra pha Tụ ma khí của Giáo Chủ Ma Giáo (Ải 3): đếm ngược 4s
@@ -1126,7 +1126,7 @@ export default class Game {
 					listen: true,
 					explainText: item.explain,
 				}
-				this.ui.setQuestion(`🎧 [Phá Khiên · CEFR ${cefr}] Nghe câu Cổ Ngữ và chọn nghĩa đúng:`, '', this.q.options)
+				this.ui.setQuestion(`🎧 [Phá Khiên · CEFR ${cefr}] Nghe câu Cổ Ngữ và chọn nghĩa đúng:`, '', this.q.options, item.phrase)
 				this.extras.showReplay(true)
 				this.limit = 18
 				this.t = this.limit
@@ -1147,7 +1147,7 @@ export default class Game {
 					listen: false,
 					explainText: item.explain,
 				}
-				this.ui.setQuestion(`📖 [Phá Khiên · CEFR ${cefr}] ${item.question}`, item.passage.slice(0, 72) + '…', this.q.options)
+				this.ui.setQuestion(`📖 [Phá Khiên · CEFR ${cefr}] ${item.question}`, item.passage.slice(0, 72) + '…', this.q.options, item.passage)
 				this.extras.showReplay(false)
 				this.limit = 20
 				this.t = this.limit
@@ -1172,7 +1172,7 @@ export default class Game {
 		}
 		const sentence = SENTENCES[word.en]
 		const prompt = sentence ? `📜 [Phá Khiên · CEFR ${cefr}] ${sentence.replace(new RegExp(word.en, 'i'), '_____')} (“${word.en}”?)` : `📜 [Phá Khiên · CEFR ${cefr}] “${word.en}” nghĩa là gì?`
-		this.ui.setQuestion(prompt, word.ipa || '', this.q.options)
+		this.ui.setQuestion(prompt, word.ipa || '', this.q.options, word.en)
 		this.extras.showReplay(false)
 		this.limit = 16
 		this.t = this.limit

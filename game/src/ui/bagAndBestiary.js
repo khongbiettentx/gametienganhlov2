@@ -2,7 +2,7 @@ import { MONSTERS, ELEMENT_COUNTER } from '../data/monsters'
 import { HEROES } from '../characters'
 import { VOCAB, LEVELS, loadCustom, saveCustom, parseCustom } from '../vocab'
 import storage from '../storage'
-import { speak } from '../speech'
+import { speak, speakSlow } from '../speech'
 import equipment, { EQUIP_SLOTS } from '../equipment'
 import skillTree from '../skillTree'
 import progress from '../progress'
@@ -663,7 +663,9 @@ export function renderBestiaryModal(root, onChallenge = null, opts = {}) {
 			subRow.append(h('span', 'cx-badge normal', cur.group === 'custom' ? 'Từ của bạn' : cur.group))
 			const spBtn = h('button', 'cx-speak-btn', '🔊 Nghe phát âm')
 			spBtn.addEventListener('click', () => speak(cur.en))
-			subRow.append(spBtn)
+			const spSlowBtn = h('button', 'cx-speak-btn', '🐢 0.7x')
+			spSlowBtn.addEventListener('click', () => speakSlow(cur.en))
+			subRow.append(spBtn, spSlowBtn)
 
 			const meaning = h('div', 'cx-word-vi', `Nghĩa: ${cur.vi}`)
 			const statLine = h('div', 'cx-stat-grid')
