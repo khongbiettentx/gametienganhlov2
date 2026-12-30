@@ -47,7 +47,7 @@ export function setCellWalkable(mask, col, row, walkable) {
 	return prev
 }
 
-export function isPointWalkable(mask, x, y, padHw = 12, padHh = 8) {
+export function isPointWalkable(mask, x, y, padHw = 8, padHh = 6) {
 	if (!mask) return true
 	if (x - padHw < 12 || x + padHw > mask.worldW - 12 || y - padHh < 16 || y + padHh > mask.worldH - 12) return false
 	const cs = mask.cellSize
@@ -61,7 +61,7 @@ export function isPointWalkable(mask, x, y, padHw = 12, padHh = 8) {
 }
 
 // Sub-step sliding collision: ngăn xuyên mép cầu/lan can ngay cả khi chạy Shift hoặc Ngự Kiếm [F] tốc độ cao
-export function slideMoveWithMask(mask, x, y, dx, dy, padHw = 12, padHh = 8) {
+export function slideMoveWithMask(mask, x, y, dx, dy, padHw = 8, padHh = 6) {
 	if (!mask) return { x: x + dx, y: y + dy, blockedX: false, blockedY: false }
 	const maxDist = Math.max(Math.abs(dx), Math.abs(dy))
 	if (maxDist < 0.001) return { x, y, blockedX: false, blockedY: false }
@@ -124,7 +124,7 @@ export function slideMoveWithMask(mask, x, y, dx, dy, padHw = 12, padHh = 8) {
 	return { x: cx, y: cy, blockedX, blockedY }
 }
 
-export function findNearestWalkable(mask, x, y, maxRadiusCells = 12, padHw = 12, padHh = 8) {
+export function findNearestWalkable(mask, x, y, maxRadiusCells = 24, padHw = 8, padHh = 6) {
 	if (!mask || isPointWalkable(mask, x, y, padHw, padHh)) return { x, y }
 	const { col, row } = worldToCell(mask, x, y)
 	const cs = mask.cellSize

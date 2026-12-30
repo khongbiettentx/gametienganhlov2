@@ -70,17 +70,17 @@ export const MAP_BLOCKS_BY_ZONE = {
 		},
 		{
 			id: 'lkd_herb_1', kind: 'herb', tex: 'spirit_herb', label: 'Linh Thảo Đầu Làng',
-			x: 1380, y: 645, scale: 0.78, shadow: { w: 42, h: 13 }, respawnSec: 180,
+			x: 1560, y: 560, scale: 0.78, shadow: { w: 42, h: 13 }, respawnSec: 180,
 			reward: { coins: 12, xp: 15, items: [{ id: 'go_tung', qty: 2 }] },
 		},
 		{
 			id: 'lkd_ore_1', kind: 'ore', tex: 'lm_crystal_boulder', label: 'Mỏ Đá Rừng Trúc',
-			x: 3320, y: 310, scale: 0.62, shadow: { w: 54, h: 16 }, respawnSec: 180,
+			x: 3340, y: 470, scale: 0.62, shadow: { w: 54, h: 16 }, respawnSec: 180,
 			reward: { coins: 16, xp: 18, items: [{ id: 'quang_linh_thach', qty: 2 }] },
 		},
 		{
 			id: 'lkd_stele_1', kind: 'stele', tex: 'tl_sec_waterfall_stele', label: 'Bia Cổ Ngữ Làng',
-			x: 2780, y: 315, scale: 0.64, shadow: { w: 54, h: 16 },
+			x: 2560, y: 360, scale: 0.64, shadow: { w: 54, h: 16 },
 			steleWord: { en: 'courage', vi: 'lòng dũng cảm', quote: '“Courage turns a village swordsman into a legend.”' },
 			reward: { coins: 20, xp: 25 },
 		},
@@ -109,7 +109,7 @@ export const MAP_BLOCKS_BY_ZONE = {
 		},
 		{
 			id: 'sm_stele_1', kind: 'stele', tex: 'tl_sec_rune_altar', label: 'Bia Khai Sơn',
-			x: 2740, y: 620, scale: 0.64, shadow: { w: 58, h: 16 },
+			x: 2780, y: 550, scale: 0.64, shadow: { w: 58, h: 16 },
 			steleWord: { en: 'discipline', vi: 'kỷ luật', quote: '“Discipline sharpens the blade better than fire.”' },
 			reward: { coins: 22, xp: 28 },
 		},
@@ -137,7 +137,7 @@ export const MAP_BLOCKS_BY_ZONE = {
 		},
 		{
 			id: 'tl_stele_1', kind: 'stele', tex: 'tl_sec_waterfall_stele', label: 'Bia Thác Xanh',
-			x: 3740, y: 630, scale: 0.64, shadow: { w: 56, h: 16 },
+			x: 3940, y: 660, scale: 0.64, shadow: { w: 56, h: 16 },
 			steleWord: { en: 'serenity', vi: 'sự tĩnh tại', quote: '“In serenity, the bamboo hears the coming storm.”' },
 			reward: { coins: 24, xp: 30 },
 		},
@@ -150,22 +150,22 @@ export const MAP_BLOCKS_BY_ZONE = {
 		{ id: 'tk_blk_boat', kind: 'scenery', tex: 'hn_wooden_boat', x: 3880, y: 660, scale: 0.76, footprint: propFoot(34, 14), canopy: null, shadow: { w: 96, h: 18 } },
 		{
 			id: 'tk_chest_moon', kind: 'chest', tex: 'ow_waypoint_pad', label: 'Rương Hồ Nguyệt',
-			x: 4520, y: 630, scale: 0.66, shadow: { w: 62, h: 18 },
+			x: 4560, y: 465, scale: 0.66, shadow: { w: 62, h: 18 },
 			reward: { coins: 100, xp: 65, items: [{ id: 'nhan_han_ngoc', qty: 1 }, { id: 'tu_linh_dan', qty: 2 }] },
 		},
 		{
 			id: 'tk_herb_1', kind: 'herb', tex: 'spirit_herb', label: 'Nguyệt Lộ Thảo',
-			x: 2420, y: 645, scale: 0.8, shadow: { w: 42, h: 13 }, respawnSec: 180,
+			x: 2280, y: 445, scale: 0.8, shadow: { w: 42, h: 13 }, respawnSec: 180,
 			reward: { coins: 20, xp: 22, items: [{ id: 'nguyet_lo_thao', qty: 2 }] },
 		},
 		{
 			id: 'tk_ore_1', kind: 'ore', tex: 'lm_crystal_boulder', label: 'Mỏ Thủy Tinh Trăng',
-			x: 3360, y: 635, scale: 0.64, shadow: { w: 56, h: 16 }, respawnSec: 180,
+			x: 3580, y: 565, scale: 0.64, shadow: { w: 56, h: 16 }, respawnSec: 180,
 			reward: { coins: 24, xp: 25, items: [{ id: 'thuy_tinh', qty: 2 }] },
 		},
 		{
 			id: 'tk_stele_1', kind: 'stele', tex: 'tl_sec_rune_altar', label: 'Bia Cổ Thư',
-			x: 1420, y: 625, scale: 0.64, shadow: { w: 56, h: 16 },
+			x: 1320, y: 415, scale: 0.64, shadow: { w: 56, h: 16 },
 			steleWord: { en: 'wisdom', vi: 'trí tuệ', quote: '“Wisdom reflects quietly, like moonlight on a lake.”' },
 			reward: { coins: 26, xp: 32 },
 		},
@@ -193,7 +193,7 @@ export const MAP_BLOCKS_BY_ZONE = {
 		},
 		{
 			id: 'ts_stele_1', kind: 'stele', tex: 'frost_altar', label: 'Đàn Băng Cổ Ngữ',
-			x: 2340, y: 625, scale: 0.66, shadow: { w: 62, h: 18 },
+			x: 1760, y: 465, scale: 0.66, shadow: { w: 62, h: 18 },
 			steleWord: { en: 'endurance', vi: 'sự bền bỉ', quote: '“Endurance is frost that refuses to melt.”' },
 			reward: { coins: 28, xp: 34 },
 		},
@@ -206,7 +206,7 @@ export const MAP_BLOCKS_BY_ZONE = {
 		{ id: 'mv_blk_forge', kind: 'scenery', tex: 'vil_mv_forge_stall', x: 3860, y: 635, scale: 0.72, footprint: propFoot(34, 16), canopy: treeCanopy(132, 120, -40), shadow: { w: 108, h: 24 } },
 		{
 			id: 'mv_chest_demon', kind: 'chest', tex: 'ow_waypoint_pad', label: 'Rương Huyết Ma',
-			x: 4480, y: 630, scale: 0.66, shadow: { w: 62, h: 18 },
+			x: 4240, y: 520, scale: 0.66, shadow: { w: 62, h: 18 },
 			reward: { coins: 150, xp: 90, items: [{ id: 'ao_xich_lan', qty: 1 }, { id: 'tu_linh_dan', qty: 2 }] },
 		},
 		{
@@ -221,7 +221,7 @@ export const MAP_BLOCKS_BY_ZONE = {
 		},
 		{
 			id: 'mv_stele_1', kind: 'stele', tex: 'tl_sec_rune_altar', label: 'Bia Hỏa Ngữ',
-			x: 2320, y: 625, scale: 0.64, shadow: { w: 58, h: 16 },
+			x: 1740, y: 475, scale: 0.64, shadow: { w: 58, h: 16 },
 			steleWord: { en: 'resolve', vi: 'quyết tâm', quote: '“Resolve burns hotter than volcanic stone.”' },
 			reward: { coins: 32, xp: 38 },
 		},
@@ -234,12 +234,12 @@ export const MAP_BLOCKS_BY_ZONE = {
 		{ id: 'tg_blk_pillar_2', kind: 'scenery', tex: 'jade_pillar', x: 4280, y: 630, scale: 0.78, footprint: propFoot(20, 12), canopy: treeCanopy(74, 122, -40), shadow: { w: 62, h: 18 } },
 		{
 			id: 'tg_chest_celestial', kind: 'chest', tex: 'ow_waypoint_pad', label: 'Rương Thiên Cung',
-			x: 3720, y: 630, scale: 0.66, shadow: { w: 62, h: 18 },
+			x: 3220, y: 525, scale: 0.66, shadow: { w: 62, h: 18 },
 			reward: { coins: 200, xp: 120, items: [{ id: 'kiem_hoang_long', qty: 1 }, { id: 'canh_kim_vu', qty: 1 }] },
 		},
 		{
 			id: 'tg_herb_1', kind: 'herb', tex: 'spirit_herb', label: 'Tiên Lộ Thảo',
-			x: 1420, y: 640, scale: 0.8, shadow: { w: 42, h: 13 }, respawnSec: 180,
+			x: 1720, y: 625, scale: 0.8, shadow: { w: 42, h: 13 }, respawnSec: 180,
 			reward: { coins: 35, xp: 35, items: [{ id: 'tu_linh_dan', qty: 1 }] },
 		},
 		{

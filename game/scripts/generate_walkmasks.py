@@ -1,28 +1,28 @@
 """
-Generate exact 32x32 pixel-accurate Walkable Masks for all 7 Scenic v3 panoramas
+Generate exact 16x16 pixel-accurate Walkable Masks (363x54) for all 7 Scenic v3 panoramas
 using void-blocked-by-default polygon/polyline/ellipse rasterization (NO HSV guessing!).
-Every visible road, courtyard, plaza, staircase, and curved/diagonal bridge is carved walkable (1),
-while every void, cloud sea, sky, water pond, lava chasm, and house roof stays strictly blocked (0).
+Every visible road, courtyard, plaza, staircase, grass clearing, riverbank, terrace,
+and curved/diagonal bridge is carved walkable (1), while every void, cloud sea, sky,
+deep water pond, lava chasm, yak pen, and solid house roof stays strictly blocked (0).
 
 Outputs: game/public/assets/maps/scenic_v3/walkmask_<zone>.json
-QC Images: <scratch>/walkmask_audit_v2/wm_<zone>.jpg
+QC Images: <scratch>/walkmask_qc_v3/wm_<zone>.jpg
 """
 import json
 import os
-from collections import deque
 import numpy as np
 from PIL import Image, ImageDraw
 
 GAME_DIR = r"d:\Downloads\project vibe code\game\game tu tien tieng anh\game"
 MAP_DIR = os.path.join(GAME_DIR, "public", "assets", "maps", "scenic_v3")
-QC_DIR = r"C:\Users\Phuongdungcoltd\.gemini\antigravity\brain\2c1c2ebe-a361-4a16-80c6-9f13fbf6da82\scratch\walkmask_audit_v2"
+QC_DIR = r"C:\Users\Phuongdungcoltd\.gemini\antigravity\brain\02cb65c2-7a14-4bd8-89ed-02851957abe3\scratch\walkmask_qc_v3"
 
 WORLD_W = 5800
 WORLD_H = 864
-CELL = 32
-COLS = (WORLD_W + CELL - 1) // CELL  # 182
-ROWS = WORLD_H // CELL               # 27
-SCALE = 4  # rasterize at 1450 x 216 (4 world px per canvas px)
+CELL = 16
+COLS = (WORLD_W + CELL - 1) // CELL  # 363
+ROWS = WORLD_H // CELL               # 54
+SCALE = 2  # rasterize at 2900 x 432 (2 world px per canvas px)
 CW = WORLD_W // SCALE
 CH = WORLD_H // SCALE
 
@@ -59,195 +59,222 @@ def build_zone_mask(zone):
     d = ImageDraw.Draw(m)
 
     if zone == "lang_khoi_dau":
-        # Võ đài & sân tây
-        carve_poly(d, [(100, 155), (430, 155), (430, 400), (460, 440), (460, 820), (100, 820)])
-        # Sân rèn & phố chợ & sân rèn nam
-        carve_rect(d, 430, 245, 1050, 545)
-        # Đường đất cong qua ruộng lúa & rừng trúc (mở trọn lối đi thật!)
-        carve_line(d, [(1440, 415), (1760, 430), (1980, 520), (2180, 530), (2420, 480), (2880, 530)], width=130)
-        carve_line(d, [(1440, 325), (1680, 290), (2050, 240), (2560, 240), (2860, 360), (2940, 520)], width=130)
-        # Ruộng lúa bậc thang phía đông bắc đi bộ thu hoạch
-        carve_poly(d, [(1960, 190), (2880, 190), (2960, 560), (2320, 560), (2060, 380)])
-        # Bờ đất ven đường rừng trúc
-        carve_line(d, [(2850, 560), (3150, 560), (3550, 530), (3950, 495), (4350, 475), (4520, 470)], width=230)
-        # Sơn trại gỗ (tròn) & đường lên bệ cổ ngữ & đường sang Sơn Môn
-        carve_ellipse(d, 4480, 240, 5250, 670)
-        carve_line(d, [(5050, 260), (5260, 360)], width=120)
-        carve_rect(d, 5380, 400, 380, 160)
+        # 1. Võ đài & sân tây
+        carve_poly(d, [(70, 120), (440, 120), (440, 400), (470, 440), (470, 825), (70, 825)])
+        # 2. Chợ làng, sân rèn & đường phố chính
+        carve_rect(d, 430, 235, 1050, 585)
+        # 3. Đường đất nam & bãi cỏ dưới suối guồng nước (gồm điểm lkd_herb_1 & [1800,620])
+        carve_poly(d, [(1440, 405), (1710, 410), (2080, 560), (2500, 745), (2500, 835), (1440, 835)])
+        # 4. Ruộng lúa bậc thang phía bắc & đường ven suối
+        carve_poly(d, [(1480, 36), (2960, 36), (2960, 360), (1480, 360)])
+        # 5. Bãi nông trại đông & lối vào rừng trúc
+        carve_poly(d, [(2100, 200), (2960, 200), (2960, 780), (2420, 780), (2100, 530)])
+        # 6. Đường rừng trúc & các khoảng đất trống hai bên đường
+        carve_rect(d, 2840, 305, 1690, 365)
+        carve_rect(d, 2890, 255, 480, 195)
+        carve_rect(d, 2900, 620, 420, 130)
+        # 7. Sơn trại gỗ (tròn) & bệ cổ ngữ (5210,330) & thung lũng phía đông sang Sơn Môn
+        carve_ellipse(d, 4450, 220, 5295, 680)
+        carve_ellipse(d, 5130, 250, 5295, 405)  # bệ cổ ngữ portal phụ (5210, 330)
+        carve_rect(d, 5370, 240, 410, 390)
 
-        # Chặn cứng mái nhà & mương nước thật
-        carve_rect(d, 670, 0, 700, 245, val=0)      # Mái nhà dãy chợ trên
-        carve_rect(d, 600, 495, 215, 185, val=0)    # Mái nhà trái dưới
-        carve_rect(d, 1190, 485, 220, 275, val=0)   # Mái nhà phải dưới
-        carve_poly(d, [(1600, 180), (1950, 330), (2220, 490), (2540, 680), (2740, 860), (2450, 860), (2140, 665), (1830, 470), (1500, 270)], val=0)
-        # Chặn bờ đất ẩm/ruộng thấp [1800, 620] đúng test_walkmask
-        carve_rect(d, 1740, 580, 140, 100, val=0)
-        # Chặn suối cổng đông sơn trại
-        carve_rect(d, 5235, 0, 150, 864, val=0)
+        # Chặn cứng mái nhà & công trình kín ở làng + nông trại
+        carve_rect(d, 680, 0, 710, 242, val=0)      # Mái nhà dãy chợ trên
+        carve_rect(d, 588, 488, 232, 196, val=0)    # Mái nhà trái dưới
+        carve_rect(d, 1184, 476, 224, 292, val=0)   # Mái nhà phải dưới
+        carve_rect(d, 905, 760, 265, 104, val=0)    # Mép mái nhà đáy giữa
+        carve_rect(d, 2395, 36, 215, 145, val=0)    # Nhà lá tây bắc nông trại
+        carve_rect(d, 2665, 82, 195, 128, val=0)    # Nhà lá đông bắc nông trại
+        carve_rect(d, 2628, 288, 252, 152, val=0)   # Nhà lá đông nam nông trại
+        # Chặn mái/tường rào núi quanh sơn trại & sông suối xanh
+        carve_poly(d, [
+            (1910, 0), (1790, 145), (1565, 265), (1685, 345),
+            (1975, 455), (2230, 585), (2510, 750), (2730, 864),
+            (2510, 864), (2290, 735), (2050, 595), (1780, 480),
+            (1505, 325), (1660, 185), (1795, 0)
+        ], val=0)
+        # Chặn suối phía đông sơn trại
+        carve_rect(d, 5240, 0, 145, 864, val=0)
 
-        # Mở lại đúng 3 cầu gỗ bắc qua nước
-        carve_line(d, [(1580, 315), (1800, 270)], width=96)
-        carve_line(d, [(2050, 535), (2330, 485)], width=106)
-        carve_line(d, [(2180, 480), (2550, 430), (2850, 380)], width=96)
-        carve_line(d, [(5140, 455), (5460, 455)], width=104)
-        # Đảm bảo bờ suối câu cá lkd_fisher (1740, 385) và lợn rừng (2480, 400) mở
-        carve_ellipse(d, 1690, 345, 1790, 425)
+        # Mở lại đúng các cầu gỗ + bờ câu cá + bờ bắc cạnh guồng nước
+        carve_line(d, [(1575, 312), (1825, 268)], width=92)
+        carve_line(d, [(2120, 550), (2440, 515)], width=102)
+        carve_line(d, [(2030, 525), (2240, 490), (2460, 470)], width=92)
+        carve_line(d, [(5130, 458), (5465, 458)], width=98)
+        carve_ellipse(d, 1685, 345, 1795, 425)  # bờ suối câu cá lkd_fisher
 
     elif zone == "son_mon":
-        # Sân Thái Cực + Cổng + Chợ + Lò rèn
-        carve_poly(d, [(130, 170), (480, 170), (480, 450), (900, 450), (920, 330), (1340, 330), (1460, 440), (1460, 780), (120, 780)])
-        # Bậc đá rừng thông
-        carve_poly(d, [(1350, 450), (1680, 450), (1850, 430), (2060, 470), (2060, 620), (1400, 660)])
-        carve_line(d, [(1900, 415), (2180, 415)], width=98)
-        # 2 cầu vòm đá qua thác thông
-        carve_line(d, [(2120, 420), (2320, 340), (2520, 280), (2720, 340), (2950, 440)], width=92)
-        carve_line(d, [(2120, 560), (2380, 550), (2540, 515), (2760, 550), (3020, 540)], width=98)
-        # Đường núi giữa các cầu
-        carve_poly(d, [(2680, 400), (2960, 400), (2960, 600), (2680, 600)])
-        # Bờ tây hẻm vực 3 cầu treo
-        carve_rect(d, 2880, 220, 370, 520)
-        # Đúng 3 cầu treo dây gỗ cong (chừa khoảng không/hẻm núi đỏ!)
-        carve_line(d, [(3180, 220), (3400, 255), (3650, 265), (3940, 220)], width=80)
-        carve_line(d, [(3180, 380), (3420, 425), (3660, 425), (3940, 390)], width=88)
-        carve_line(d, [(3180, 680), (3440, 660), (3680, 615), (3940, 610)], width=88)
-        # Cổng rừng & bậc đá lên Đài Bát Quái
-        carve_rect(d, 3880, 280, 600, 440)
-        # Sân Boss Bát Quái & cổng ra Đông
-        carve_poly(d, [(4440, 380), (5420, 360), (5720, 470), (5720, 640), (4440, 660)])
-        carve_poly(d, [(5020, 260), (5380, 260), (5380, 400), (5020, 400)])
-        # Đảm bảo test_walkmask & npc
-        carve_line(d, [(3520, 330), (3610, 330)], width=60)  # khỉ cầu trên (3376,336)
+        # 1. Sân Thái Cực, cổng sơn môn, phố chợ & lò rèn
+        carve_poly(d, [(100, 145), (490, 145), (490, 290), (1465, 290), (1465, 815), (100, 815)])
+        # 2. Bậc đá phía bắc lên núi & phía nam xuống chân đèo
+        carve_rect(d, 1360, 32, 560, 430)
+        carve_rect(d, 1360, 420, 1050, 400)
+        # 3. Quán trà & lối xuống bờ thác dưới
+        carve_rect(d, 1740, 320, 460, 260)
+        carve_rect(d, 2280, 360, 720, 440)
+        # 4. Vách núi tây & bậc thang trước 3 cầu treo
+        carve_rect(d, 2860, 130, 410, 670)
+        # 5. Đồi cổng rừng, bậc đá lên đài & toàn bộ sân Boss Bát Quái + cổng đông
+        carve_rect(d, 3780, 210, 780, 540)
+        carve_rect(d, 4420, 240, 1330, 545)
+        carve_rect(d, 5020, 235, 420, 120)
+
+        # Chặn cứng vùng nước thác, vực mây và mái nhà quán trà/nhà trái
+        carve_rect(d, 1780, 200, 265, 165, val=0)   # Mái quán trà trên
+        carve_rect(d, 2280, 210, 390, 290, val=0)   # Vực & dòng thác giữa 2 cầu vòm
+        carve_rect(d, 2280, 360, 220, 130, val=0)   # Dòng nước thác trắng phía trái cầu
+        carve_rect(d, 3240, 0, 580, 864, val=0)     # Khe vực 3 cầu treo
+        carve_rect(d, 0, 0, 5800, 72, val=0)        # Bầu trời trên cùng
+        carve_rect(d, 0, 822, 5800, 42, val=0)      # Rìa dưới
+
+        # Mở lại chính xác 2 cầu vòm thác & 3 cầu treo dây gỗ cong
+        carve_line(d, [(2160, 365), (2360, 295), (2550, 265), (2750, 325), (2910, 410)], width=88)
+        carve_line(d, [(2140, 565), (2420, 515), (2680, 550), (2940, 545)], width=94)
+        carve_line(d, [(3230, 125), (3440, 175), (3620, 202), (3870, 215)], width=72)  # Cầu treo trên
+        carve_line(d, [(3190, 325), (3400, 392), (3580, 420), (3830, 430)], width=78)  # Cầu treo giữa
+        carve_line(d, [(3110, 680), (3450, 670), (3740, 600), (3930, 550)], width=78)  # Cầu treo dưới
+        # Chỗ đứng NPC/khỉ gần đầu cầu treo trên (vẫn chừa khoảng trống [3560, 300]!)
         carve_ellipse(d, 3330, 295, 3430, 375)
-        carve_rect(d, 3510, 250, 100, 88, val=0)  # giữ [3560, 300] bị chặn giữa 2 cầu!
-        # Đảm bảo lối vào sảnh chợ trên (sm_smith 1190, 362) và bãi trà (1935, 455)
-        carve_ellipse(d, 1140, 315, 1260, 415)
-        # Chặn bầu trời / mái nhà trái góc trên
-        carve_rect(d, 0, 0, 5800, 130, val=0)
-        carve_rect(d, 0, 790, 5800, 74, val=0)
+        carve_rect(d, 3500, 250, 120, 96, val=0)    # Đảm bảo [3560, 300] là khe vực
+        carve_ellipse(d, 1135, 310, 1265, 415)      # sm_smith
+        carve_ellipse(d, 1890, 410, 2000, 500)      # quán trà NPC
 
     elif zone == "truc_lam":
-        # Đường nhà sàn & bến gỗ
-        carve_line(d, [(220, 280), (420, 250), (660, 340)], width=88)
-        carve_line(d, [(480, 470), (640, 560)], width=96)
-        # Làng dược sư & lối vào nam (đầy đủ cả bến thuyền và bãi cỏ nam)
-        carve_poly(d, [(160, 560), (1280, 560), (1380, 420), (750, 410), (480, 470), (160, 680)])
-        carve_rect(d, 480, 530, 320, 175)
-        carve_rect(d, 740, 410, 560, 260)
-        # Con đường đèn trúc uốn lượn
-        carve_line(d, [(1240, 470), (1680, 470), (2150, 485), (2560, 500), (2950, 465), (3260, 465)], width=220)
-        # 2 cầu đá thác đôi
-        carve_line(d, [(3180, 420), (3360, 375), (3580, 360), (3880, 420), (4160, 480)], width=88)
-        carve_line(d, [(3220, 560), (3480, 585), (3740, 545), (3940, 565), (4180, 580)], width=100)
-        # Hang nhện & Đàn tế 6 trụ Bạch Hổ & Cổng Đông
-        carve_poly(d, [(4140, 340), (4820, 340), (4900, 320), (5320, 320), (5420, 420), (5740, 420), (5740, 660), (4140, 640)])
-        # Bờ đất bến câu & NPC tl_fish (3450,590) / (3505,600)
-        carve_ellipse(d, 3400, 550, 3570, 645)
-        # Chặn chuồng gà & mặt hồ sen trên trái & thác nước phía bắc
-        carve_rect(d, 800, 670, 210, 120, val=0)
-        carve_rect(d, 3420, 100, 480, 200, val=0)  # đảm bảo [3600, 220] bị chặn!
+        # 1. Làng dược sư & bến đá phía nam
+        carve_rect(d, 60, 390, 1300, 435)
+        # 2. Sân rừng trúc ngập nắng & các lối đất phụ
+        carve_rect(d, 1210, 245, 1930, 550)
+        # 3. Cầu vòm trên & lầu đỏ ngắm thác
+        carve_rect(d, 3060, 215, 620, 175)
+        # 4. Bậc đá & sân đình phía nam thác
+        carve_rect(d, 3710, 535, 540, 285)
+        # 5. Hang nhện, Đàn tế Bạch Hổ 6 trụ & cổng đông
+        carve_rect(d, 4080, 310, 1690, 480)
+        carve_rect(d, 4800, 215, 540, 120)
+
+        # Chặn mặt hồ sen phía tây, chuồng gà, vách thác bắc ([3600,220]) & hồ sâu chân thác
+        carve_rect(d, 60, 120, 600, 320, val=0)     # Hồ sen tây trên
+        carve_ellipse(d, 130, 405, 595, 595, val=0) # Mặt nước hồ sen xanh phía tây
+        carve_rect(d, 785, 645, 255, 145, val=0)    # Chuồng gà
+        carve_rect(d, 3395, 0, 665, 285, val=0)     # Vách thác phía bắc (khóa [3600,220])
+        carve_rect(d, 3110, 405, 615, 120, val=0)   # Bể nước sâu chân thác
+
+        # Mở lại lối đi nhà sàn gỗ tây, bến câu thuyền, 2 cầu đá thác đôi
+        carve_line(d, [(210, 280), (430, 250), (670, 345)], width=88)
+        carve_line(d, [(455, 470), (655, 560)], width=94)
+        carve_ellipse(d, 435, 465, 565, 560)        # Bến gỗ nhỏ cạnh thuyền
+        carve_line(d, [(3155, 415), (3375, 348), (3635, 388), (3920, 425), (4160, 470)], width=88)
+        carve_line(d, [(3205, 565), (3480, 585), (3740, 545), (3950, 575), (4190, 580)], width=98)
+        carve_ellipse(d, 3400, 550, 3575, 645)      # tl_fish
 
     elif zone == "ho_nguyet":
-        # Phố kênh trăng bờ tây
-        carve_rect(d, 160, 400, 580, 280)
-        # Cầu đá vòm lên thư các bờ bắc
-        carve_line(d, [(680, 520), (880, 420), (1040, 370), (1220, 320)], width=94)
-        # Đường đá thư các & bến thuyền gỗ
-        carve_poly(d, [(1080, 290), (1480, 290), (1480, 520), (1180, 520)])
-        # Hệ thống cầu gỗ Đầm Sen (đúng từng nhánh cầu chéo!)
-        carve_line(d, [(1420, 445), (1840, 445), (2150, 470), (2460, 470), (2950, 470), (3260, 470)], width=92)
-        carve_line(d, [(2260, 440), (2560, 295), (2840, 175)], width=80)  # Nhánh Đông-Bắc
-        carve_line(d, [(2260, 480), (2580, 595), (2860, 720)], width=80)  # Nhánh Đông-Nam
-        carve_line(d, [(2120, 480), (1850, 620), (1660, 750)], width=80)  # Bến Tây-Nam
-        # Đảo Liễu xanh
-        carve_rect(d, 3160, 400, 780, 220)
-        # Đường di tích thủy cung & 2 cầu đá vào tế đàn 8 trụ
-        carve_rect(d, 3900, 440, 840, 125)
-        carve_line(d, [(4660, 450), (4820, 390), (5000, 400)], width=84)
-        carve_line(d, [(4660, 550), (4820, 625), (5000, 600)], width=84)
-        # Tế đàn xoáy nước 8 trụ & lối ra Đông
-        carve_ellipse(d, 4940, 340, 5540, 660)
-        carve_rect(d, 5440, 390, 300, 170)
+        # 1. Phố kênh trăng bờ tây & sân đình
+        carve_rect(d, 130, 365, 640, 350)
+        # 2. Thư các bờ bắc & bến thuyền gỗ
+        carve_rect(d, 1080, 255, 465, 260)
+        # 3. Đình sen giữa hồ (tk_herb_1)
+        carve_rect(d, 2110, 340, 380, 180)
+        # 4. Đảo Liễu xanh + bến nam (tk_ore_1)
+        carve_rect(d, 3115, 408, 850, 265)
+        # 5. Di tích thủy cung & đường đá (tk_chest_moon)
+        carve_rect(d, 4135, 370, 710, 235)
+        # 6. Tế đàn xoáy nước 8 trụ & lối ra đông
+        carve_ellipse(d, 4930, 325, 5625, 685)
+        carve_rect(d, 5455, 375, 320, 230)
 
-        # Khóa chặt vùng nước mặt hồ [2200, 260] (test_walkmask)
-        carve_rect(d, 2000, 100, 360, 290, val=0)
+        # Mở lại chính xác từng cầu gỗ/đá (giữ mặt hồ mở [2200,260] bị khóa!)
+        carve_line(d, [(675, 520), (880, 418), (1045, 370), (1220, 320)], width=92)
+        carve_line(d, [(1440, 395), (1875, 412), (2155, 470), (2380, 435)], width=82)
+        carve_line(d, [(2380, 350), (2620, 235), (2860, 118)], width=78)  # Nhánh Đông-Bắc
+        carve_line(d, [(2380, 460), (2620, 592), (2860, 720)], width=78)  # Nhánh Đông-Nam
+        carve_line(d, [(2140, 510), (1890, 665), (1640, 815)], width=78)  # Nhánh Tây-Nam
+        carve_line(d, [(2440, 442), (2820, 462), (3200, 480)], width=80)  # Cầu sang Đảo Liễu
+        carve_line(d, [(3910, 468), (4190, 468)], width=92)               # Cầu sang Di Tích
+        carve_line(d, [(4660, 445), (4820, 375), (5000, 395)], width=84)  # Cầu bắc vào tế đàn
+        carve_line(d, [(4660, 555), (4820, 635), (5000, 595)], width=84)  # Cầu nam vào tế đàn
+
+        # Khóa chặt vùng nước mặt hồ phía bắc đình sen [2200, 260] & bể nước di tích
+        carve_rect(d, 2000, 80, 380, 255, val=0)
+        carve_rect(d, 4135, 250, 310, 120, val=0)
 
     elif zone == "tuyet_son":
-        # Làng tuyết & 2 bếp lửa trại (tránh mái nhà gỗ dưới!)
-        carve_rect(d, 130, 360, 950, 290)
-        # Đường vòng quanh chuồng yak + bậc tuyết lên cầu treo (nối liền 100%!)
-        carve_rect(d, 1020, 595, 680, 145)
-        carve_rect(d, 1340, 410, 360, 210)
-        carve_rect(d, 1480, 250, 220, 400)
-        carve_rect(d, 1660, 260, 380, 300)
-        # 2 cầu treo vực băng cong thật
-        carve_line(d, [(1980, 320), (2240, 365), (2480, 355), (2760, 320)], width=88)
-        carve_line(d, [(1980, 485), (2240, 510), (2480, 505), (2760, 480)], width=98)
-        # Đường vòng & nền mỏ pha lê xanh (gồm đủ 5 thợ mỏ!)
-        carve_line(d, [(2720, 440), (2980, 295), (3420, 250), (3880, 285), (4180, 420), (4380, 480)], width=116)
-        carve_rect(d, 2880, 350, 1240, 190)
-        carve_line(d, [(3000, 660), (3560, 670), (4040, 610), (4320, 520)], width=104)
-        # Hồ băng nứt & cửa hang Cổ Ngữ & cổng ra Đông
-        carve_rect(d, 4320, 360, 920, 320)
-        carve_rect(d, 5160, 440, 560, 240)
-        # Khóa cứng mái nhà gỗ & chuồng yak & hẻm vực băng trên
-        carve_rect(d, 180, 140, 420, 200, val=0)
-        carve_rect(d, 840, 140, 440, 200, val=0)
-        carve_rect(d, 1100, 470, 195, 125, val=0)
-        carve_rect(d, 2080, 90, 580, 160, val=0)
+        # 1. Làng tuyết & sân giữa 2 bếp lửa trại
+        carve_rect(d, 100, 335, 1030, 415)
+        # 2. Đường vòng quanh chuồng yak + bậc tuyết + mỏm tây cầu treo
+        carve_rect(d, 1030, 245, 740, 505)
+        carve_rect(d, 1650, 245, 400, 320)
+        # 3. Vành mỏ pha lê xanh & nền mỏ
+        carve_line(d, [(2715, 420), (2980, 215), (3400, 148), (3880, 168), (4185, 290), (4365, 430)], width=98)
+        carve_rect(d, 2870, 225, 1415, 480)
+        carve_line(d, [(2960, 675), (3560, 685), (4040, 625), (4330, 520)], width=102)
+        # 4. Hồ băng nứt, bờ tuyết bắc/nam, hang Cổ Ngữ & cổng đông
+        carve_rect(d, 4215, 255, 1555, 530)
+
+        # Chặn cứng mái nhà gỗ dưới, chuồng yak & hẻm vực băng trên ([2350,180])
+        carve_rect(d, 170, 625, 360, 195, val=0)    # Mái nhà gỗ tây nam
+        carve_rect(d, 800, 695, 390, 169, val=0)    # Mái nhà gỗ giữa nam
+        carve_rect(d, 1100, 455, 210, 125, val=0)   # Chuồng yak
+        carve_rect(d, 2040, 60, 660, 220, val=0)    # Vực băng phía bắc
+
+        # 2 cầu treo vực băng cong thật (nối sát bệ tuyết phía đông)
+        carve_line(d, [(1955, 320), (2240, 385), (2520, 365), (2810, 315)], width=88)
+        carve_line(d, [(1955, 480), (2240, 540), (2520, 520), (2810, 470)], width=96)
 
     elif zone == "ma_vuc":
-        # Lối vào tây & Trại khiên xanh (elip) & đường tới sông dung nham
-        carve_rect(d, 140, 440, 500, 200)
-        carve_ellipse(d, 610, 340, 1130, 625)
-        carve_rect(d, 1080, 440, 880, 140)
-        carve_line(d, [(1580, 320), (1980, 460)], width=100)
-        # Đúng 2 cầu đá qua sông dung nham
-        carve_line(d, [(1900, 365), (2200, 368), (2580, 365)], width=94)
-        carve_line(d, [(1900, 525), (2220, 525), (2600, 515)], width=98)
-        # Pháo đài rực lửa & nghĩa địa bia mộ (1 đại lộ đá liền mạch!)
-        carve_rect(d, 2540, 410, 1940, 210)
-        # Cầu đá xích + Đảo nổi Ngũ Mang Tinh đỏ (KHÔNG đi ra trời/dung nham!) + Cầu cổng vàng
-        carve_line(d, [(4420, 510), (4740, 510)], width=96)
-        carve_ellipse(d, 4720, 280, 5360, 645)
-        carve_line(d, [(5320, 465), (5700, 455)], width=100)
-        # Đảm bảo test_walkmask [2200, 200] bị chặn
-        carve_rect(d, 2040, 90, 420, 180, val=0)
+        # 1. Đường đá obsidian tây
+        carve_rect(d, 55, 405, 610, 355)
+        # 2. Trại khiên xanh (elip rộng)
+        carve_ellipse(d, 575, 285, 1185, 665)
+        # 3. Bình nguyên đá phía đông vòm khiên
+        carve_rect(d, 1115, 250, 870, 415)
+        # 4. Sân pháo đài & nghĩa địa bia mộ (liền mạch)
+        carve_rect(d, 2535, 235, 1930, 530)
+        # 5. Đảo nổi Ngũ Mang Tinh đỏ
+        carve_ellipse(d, 4695, 265, 5395, 660)
+
+        # Chặn tường/tháp cao phía trên pháo đài, thác dung nham & sông dung nham ([2200,200])
+        carve_rect(d, 2880, 0, 700, 325, val=0)
+        carve_rect(d, 2000, 60, 460, 210, val=0)
+        carve_rect(d, 2600, 225, 175, 240, val=0)   # Thác dung nham cam rực
+
+        # Mở 2 cầu đá qua dung nham + cầu xích vào đảo Boss + cầu ra cổng vàng
+        carve_line(d, [(1895, 355), (2220, 320), (2590, 345)], width=90)
+        carve_line(d, [(1895, 525), (2220, 525), (2605, 515)], width=94)
+        carve_line(d, [(4395, 490), (4745, 490)], width=92)
+        carve_line(d, [(5335, 465), (5745, 465)], width=96)
 
     elif zone == "thien_gioi":
-        # Vườn Đào & đại lộ bạch ngọc tây
-        carve_rect(d, 250, 410, 1230, 210)
-        carve_rect(d, 460, 340, 240, 100)
-        # Bậc thang chéo lên Chợ Mây
-        carve_poly(d, [(1280, 360), (1560, 260), (1660, 360), (1440, 540)])
-        # Toàn bộ quảng trường Chợ Mây bạch ngọc (0 lỗi cản đường!)
-        carve_rect(d, 1480, 310, 800, 350)
-        # 3 cầu vòm bạch ngọc cong thật (chừa biển mây đỏ!)
-        carve_line(d, [(2240, 340), (2560, 280), (2920, 340)], width=84)
-        carve_line(d, [(2240, 485), (2560, 445), (2920, 485)], width=92)
-        carve_line(d, [(2240, 630), (2560, 585), (2920, 630)], width=84)
-        # 3 Đài Quan Tinh
-        carve_ellipse(d, 2920, 110, 3340, 310)
-        carve_ellipse(d, 2920, 360, 3360, 640)
-        carve_ellipse(d, 3440, 110, 3880, 350)
-        # Cầu nối giữa đài quan tinh
-        carve_line(d, [(3180, 270), (3520, 340)], width=86)
-        # Đường uốn lượn quanh Hồ Cá Koi + ĐẠI BẬC THANG CẨM THẠCH lên Đảo Sét!
-        carve_line(d, [(2920, 700), (3280, 680), (3520, 530), (3760, 420), (3960, 360)], width=120)
-        carve_poly(d, [(3860, 180), (4400, 480), (4240, 680), (3740, 440)])
-        carve_rect(d, 3880, 550, 520, 130)
-        # Đảo Sét + Cầu xích chéo + Nam Thiên Môn + Cầu ngọc + Sân Thái Cực khổng lồ
-        carve_rect(d, 4280, 420, 460, 220)
-        carve_line(d, [(4620, 460), (4980, 640)], width=116)
-        carve_rect(d, 4940, 460, 400, 150)
-        carve_ellipse(d, 5280, 380, 5780, 670)
+        # 1. Vườn Đào & đại lộ bạch ngọc tây
+        carve_rect(d, 215, 255, 1290, 410)
+        # 2. Bậc thang chéo lên Chợ Mây
+        carve_poly(d, [(1275, 360), (1565, 235), (1685, 350), (1440, 565)])
+        # 3. Toàn bộ quảng trường Chợ Mây bạch ngọc
+        carve_rect(d, 1435, 220, 1010, 545)
+        # 4. 3 cầu vòm bạch ngọc cong thật (chừa biển mây [2500,190]!)
+        carve_line(d, [(2335, 335), (2600, 265), (2925, 330)], width=78)
+        carve_line(d, [(2335, 485), (2600, 435), (2925, 480)], width=84)
+        carve_line(d, [(2345, 648), (2600, 595), (2925, 635)], width=80)
+        # 5. 3 Đài Quan Tinh + cầu nối
+        carve_ellipse(d, 2895, 95, 3365, 320)
+        carve_ellipse(d, 2895, 350, 3385, 660)
+        carve_ellipse(d, 3415, 95, 3905, 360)
+        carve_line(d, [(3155, 275), (3525, 335)], width=84)
+        # 6. Lối đi quanh Hồ Cá Koi, đình ngọc & Đại bậc thang cẩm thạch
+        carve_rect(d, 3295, 335, 960, 480)
+        carve_poly(d, [(3935, 95), (4385, 255), (4305, 545), (3835, 360)])
+        # 7. Đảo Sét + Cầu xích chéo + Nam Thiên Môn + Sân Thái Cực Boss
+        carve_rect(d, 4255, 335, 470, 275)
+        carve_line(d, [(4615, 460), (4985, 620)], width=108)
+        carve_rect(d, 4915, 435, 450, 190)
+        carve_ellipse(d, 5255, 355, 5780, 695)
 
         # Chặn cứng 3 Hồ Cá Koi & khoảng trời trên cầu [2500, 190]
         carve_rect(d, 800, 320, 310, 120, val=0)
-        carve_rect(d, 620, 625, 420, 175, val=0)
-        carve_rect(d, 3440, 600, 450, 240, val=0)
-        carve_rect(d, 2320, 90, 440, 160, val=0)
+        carve_rect(d, 615, 620, 430, 180, val=0)
+        carve_rect(d, 3435, 600, 455, 240, val=0)
+        carve_rect(d, 2320, 75, 440, 170, val=0)
 
-    # Convert rasterized canvas (1450x216) -> exact 182x27 cell grid
+    # Convert rasterized canvas (2900x432) -> exact 363x54 cell grid
     arr = np.array(m, dtype=np.uint8)
     grid = np.zeros((ROWS, COLS), dtype=np.uint8)
     for r in range(ROWS):
@@ -259,8 +286,9 @@ def build_zone_mask(zone):
             x1 = min(CW, max(x0 + 1, int((c + 1) * CELL / SCALE)))
             cx = min(CW - 1, (x0 + x1) // 2)
             patch = arr[y0:y1, x0:x1]
-            if arr[cy, cx] > 127 or (patch > 127).mean() >= 0.42:
+            if arr[cy, cx] > 127 or (patch > 127).mean() >= 0.45:
                 grid[r, c] = 1
+
     # Keep outer 1-cell border strictly blocked
     grid[0, :] = 0
     grid[-1, :] = 0
@@ -287,10 +315,10 @@ def main():
         with open(out_path, "w", encoding="utf-8") as f:
             json.dump(out, f, separators=(",", ":"))
         wp = 100.0 * grid.mean()
-        print(f"[walkmask v2] {z:14s}: walkable={wp:5.1f}%  blocked={100 - wp:5.1f}%")
+        print(f"[walkmask v3 16px] {z:14s}: walkable={wp:5.1f}%  blocked={100 - wp:5.1f}%")
 
         # Render crisp stacked 2-half overlay for visual inspection
-        im = Image.open(os.path.join(MAP_DIR, f"map_{z}.png")).convert("RGBA").resize((2900, 432), Image.LANCZOS)
+        im = Image.open(os.path.join(MAP_DIR, f"map_{z}.webp")).convert("RGBA").resize((2900, 432), Image.LANCZOS)
         ov = Image.new("RGBA", im.size, (0, 0, 0, 0))
         dr = ImageDraw.Draw(ov)
         cell = CELL / 2.0
@@ -298,7 +326,7 @@ def main():
             for c in range(COLS):
                 x0, y0 = int(c * cell), int(r * cell)
                 x1, y1 = int((c + 1) * cell), int((r + 1) * cell)
-                dr.rectangle([x0, y0, x1, y1], fill=(34, 197, 94, 72) if grid[r, c] == 1 else (239, 68, 68, 108))
+                dr.rectangle([x0, y0, x1, y1], fill=(34, 197, 94, 56) if grid[r, c] == 1 else (239, 68, 68, 92))
         comp = Image.alpha_composite(im, ov).convert("RGB")
         dr2 = ImageDraw.Draw(comp)
         for wx in range(0, 5800, 400):
@@ -309,10 +337,11 @@ def main():
             sy = wy // 2
             dr2.line([(0, sy), (2900, sy)], fill=(255, 255, 0), width=1)
             dr2.text((4, sy + 2), str(wy), fill=(255, 255, 0))
+            dr2.text((1454, sy + 2), str(wy), fill=(255, 255, 0))
         stacked = Image.new("RGB", (1450, 864))
         stacked.paste(comp.crop((0, 0, 1450, 432)), (0, 0))
         stacked.paste(comp.crop((1450, 0, 2900, 432)), (0, 432))
-        stacked.save(os.path.join(QC_DIR, f"wm_{z}.jpg"), quality=86)
+        stacked.save(os.path.join(QC_DIR, f"wm_{z}.jpg"), quality=88)
     print(f"QC overlays saved -> {QC_DIR}")
 
 

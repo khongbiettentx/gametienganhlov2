@@ -8,6 +8,7 @@ import progress from '../progress.js';
 import audio from '../audio.js';
 import equipment from '../equipment.js';
 import pets, { computeMountedSpeed } from '../pets.js';
+import { findNearestWalkable } from './walkMask.js';
 import { storyProgress } from '../ui/cutscenes.js';
 import { openNpcDialogue } from '../ui/npcDialogue.js';
 import { openCraftingModal } from '../ui/craftingModal.js';
@@ -149,6 +150,13 @@ export function attachMapPerformanceAndSprint(scene, { baseSpeed = 260, sprintMu
 	const nudgeOffWaterIfNeeded = () => {
 		if (!scene.player || !scene.overlapsCollider) return;
 		if (!scene.overlapsCollider(scene.player.x, scene.player.y)) return;
+		if (scene.walkMask) {
+			const safe = findNearestWalkable(scene.walkMask, scene.player.x, scene.player.y, 28, 8, 6);
+			if (!scene.overlapsCollider(safe.x, safe.y)) {
+				scene.player.setPosition(safe.x, safe.y);
+				return;
+			}
+		}
 		const origX = scene.player.x;
 		const origY = scene.player.y;
 		for (let r = 32; r <= 480; r += 32) {

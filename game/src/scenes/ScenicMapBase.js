@@ -435,7 +435,7 @@ export function createScenicWorld(scene, cfg) {
 	const cacheMaskKey = `walkmask_${maskZoneKey}`
 	const rawMask = loadWalkMaskOverride(maskZoneKey) || scene.cache.json.get(cacheMaskKey)
 	scene.walkMask = rawMask ? parseWalkMask(rawMask) : null
-	const safeStart = scene.walkMask ? findNearestWalkable(scene.walkMask, spawnX, spawnY, 12, 12, 8) : { x: spawnX, y: spawnY }
+	const safeStart = scene.walkMask ? findNearestWalkable(scene.walkMask, spawnX, spawnY, 24, 8, 6) : { x: spawnX, y: spawnY }
 
 	const avatar = resolveHeroAvatar(scene)
 	scene.avatarCfg = avatar
@@ -524,8 +524,8 @@ export function createScenicWorld(scene, cfg) {
 	scene.__scenicZoneKey = zoneKey
 	scene.__footstepDist = 0
 
-	// 6. Va chạm cứng bằng Walkable Mask (áp dụng cả khi chạy Shift lẫn Ngự Kiếm [F]!) + trượt mép mượt
-	const pad = { hw: 12, hh: 8 }
+	// 6. Va chạm cứng bằng Walkable Mask (hộp chân gọn 8×6, tự do bay khi Ngự Kiếm [F] hoặc thú bay) + trượt mép mượt
+	const pad = { hw: 8, hh: 6 }
 	scene.overlapsCollider = (x, y) => {
 		if (scene.walkMask) {
 			return !isPointWalkable(scene.walkMask, x, y, pad.hw, pad.hh)
@@ -547,6 +547,11 @@ export function createScenicWorld(scene, cfg) {
 	}
 
 	scene.moveWithCollision = (dx, dy) => {
+		if (scene.isFlyingSword || scene.__isFlyingMount) {
+			scene.player.x = Phaser.Math.Clamp(scene.player.x + dx, 24, worldW - 24)
+			scene.player.y = Phaser.Math.Clamp(scene.player.y + dy, 32, worldH - 20)
+			return
+		}
 		if (scene.walkMask) {
 			const res = slideMoveWithMask(scene.walkMask, scene.player.x, scene.player.y, dx, dy, pad.hw, pad.hh)
 			scene.player.x = res.x
