@@ -39,8 +39,32 @@ export function unmountMobileControls() {
 	}
 }
 
+export function mountRotateGuard() {
+	if (typeof document === 'undefined') return
+	if (document.getElementById('kktv-rotate-guard')) return
+	let dismissed = false
+	try { dismissed = sessionStorage.getItem('kktv_rotate_dismissed') === '1' } catch { /* ignore */ }
+	const guard = document.createElement('div')
+	guard.id = 'kktv-rotate-guard'
+	if (dismissed) guard.classList.add('dismissed')
+	guard.innerHTML = `
+		<div class="rotate-card">
+			<div class="rotate-ico">📱↻</div>
+			<div class="rotate-title">Xoay ngang điện thoại</div>
+			<div class="rotate-desc">Game thiết kế theo tỉ lệ 16:9. Hãy xoay ngang máy để khám phá 7 Thế Giới & chiến đấu đẹp nhất!</div>
+			<button type="button" class="rotate-skip">Vẫn chơi dọc</button>
+		</div>
+	`
+	guard.querySelector('.rotate-skip')?.addEventListener('click', () => {
+		guard.classList.add('dismissed')
+		try { sessionStorage.setItem('kktv_rotate_dismissed', '1') } catch { /* ignore */ }
+	})
+	document.body.appendChild(guard)
+}
+
 export function mountMobileControls(scene) {
 	if (typeof document === 'undefined') return null
+	mountRotateGuard()
 	window.__kktvTouchInput = { ix: 0, iy: 0, active: false }
 
 	const syncVisibility = () => {
@@ -65,6 +89,7 @@ export function mountMobileControls(scene) {
 			</div>
 			<div class="touch-acts">
 				<button type="button" class="touch-act-btn" data-act="interact">💬 E</button>
+				<button type="button" class="touch-act-btn" data-act="mount">🐾 R</button>
 				<button type="button" class="touch-act-btn" data-act="fly">⚔ F</button>
 				<button type="button" class="touch-act-btn" data-act="sprint">⚡ Shift</button>
 			</div>
@@ -123,8 +148,12 @@ export function mountMobileControls(scene) {
 				e.preventDefault()
 				const act = btn.dataset.act
 				if (act === 'interact') scene.triggerNearestInteractable?.()
-				else if (act === 'fly') {
+				else if (act === 'mount') {
+					scene.__toggleMountPet?.()
+					btn.classList.toggle('active', Boolean(scene.isMountedPet))
+				} else if (act === 'fly') {
 					scene.isFlyingSword = !scene.isFlyingSword
+					if (scene.isFlyingSword && scene.isMountedPet) scene.__toggleMountPet?.(false)
 					window.__kktvOnboardAdvance?.('fly')
 					btn.classList.toggle('active', Boolean(scene.isFlyingSword))
 				} else if (act === 'sprint') {

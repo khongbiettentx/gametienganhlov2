@@ -16,22 +16,40 @@ function h(tag, cls, text) {
 	return e
 }
 
+export function getDefaultGraphicsQuality() {
+	try {
+		if (typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)')?.matches) {
+			return 'medium'
+		}
+	} catch { /* ignore */ }
+	return 'high'
+}
+
 export function loadGameSettings() {
 	try {
 		const raw = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')
+		const fallbackQuality = getDefaultGraphicsQuality()
 		return {
 			textSpeed: ['slow', 'normal', 'fast'].includes(raw.textSpeed) ? raw.textSpeed : 'normal',
 			showHints: raw.showHints !== false,
 			reduceShake: Boolean(raw.reduceShake),
+			graphicsQuality: ['high', 'medium', 'off'].includes(raw.graphicsQuality) ? raw.graphicsQuality : fallbackQuality,
 		}
 	} catch {
-		return { textSpeed: 'normal', showHints: true, reduceShake: false }
+		return { textSpeed: 'normal', showHints: true, reduceShake: false, graphicsQuality: getDefaultGraphicsQuality() }
 	}
 }
 
 export function saveGameSettings(s) {
 	try {
 		localStorage.setItem(SETTINGS_KEY, JSON.stringify(s))
+	} catch {
+		/* ignore */
+	}
+	try {
+		if (typeof window !== 'undefined') {
+			window.dispatchEvent(new CustomEvent('kktv:settings-changed', { detail: { ...s } }))
+		}
 	} catch {
 		/* ignore */
 	}
@@ -152,6 +170,31 @@ export function buildSettingsScreen(root, onBackHome, onAudioSync) {
 	})
 	shakeRow.append(shakeBtn)
 
+	const gfxRow = h('div', 'set-row')
+	gfxRow.append(h('span', 'set-lbl', 'Hiệu ứng đồ họa (Shader):'))
+	const gfxPills = h('div', 'set-pills')
+	const syncGfxPills = () => {
+		gfxPills.querySelectorAll('button').forEach((b) => {
+			b.classList.toggle('active', b.dataset.val === st.graphicsQuality)
+		})
+	}
+	;[
+		['high', 'Cao'],
+		['medium', 'Vừa'],
+		['off', 'Tắt'],
+	].forEach(([val, lbl]) => {
+		const b = h('button', 'set-pill', lbl)
+		b.dataset.val = val
+		b.addEventListener('click', () => {
+			st.graphicsQuality = val
+			saveGameSettings(st)
+			syncGfxPills()
+		})
+		gfxPills.append(b)
+	})
+	syncGfxPills()
+	gfxRow.append(gfxPills)
+
 	const touchRow = h('div', 'set-row')
 	touchRow.append(h('span', 'set-lbl', 'Điều khiển cảm ứng (Mobile):'))
 	const touchPills = h('div', 'set-pills')
@@ -191,7 +234,7 @@ export function buildSettingsScreen(root, onBackHome, onAudioSync) {
 	shortcutBtn.addEventListener('click', () => renderShortcutsModal(root))
 	shortcutRow.append(shortcutBtn)
 
-	secDisp.append(fsRow, speedRow, hintRow, shakeRow, touchRow, onboardRow, shortcutRow)
+	secDisp.append(fsRow, speedRow, hintRow, shakeRow, gfxRow, touchRow, onboardRow, shortcutRow)
 
 	// 3. Dữ liệu
 	const secData = h('div', 'set-sec')
@@ -267,6 +310,29 @@ export function buildSettingsScreen(root, onBackHome, onAudioSync) {
 	return wrap
 }
 
+// Mở bảng Cài Đặt ngay trong bản đồ 7 Thế Giới (cập nhật live Shader, Giảm rung, Mobile, Âm lượng)
+export function openInWorldSettingsModal(root, onClose = null) {
+	if (!root) return null
+	const existing = root.querySelector('#inworld-settings-modal')
+	if (existing) existing.remove()
+	let wrap = null
+	const closeModal = () => {
+		if (!wrap?.isConnected) return
+		wrap.remove()
+		popModal('settings')
+		onClose?.()
+	}
+	wrap = buildSettingsScreen(root, closeModal)
+	wrap.id = 'inworld-settings-modal'
+	wrap.classList.remove('hidden')
+	wrap.style.zIndex = '9800'
+	const backBtn = wrap.querySelector('.set-back')
+	if (backBtn) backBtn.textContent = '✕ Đóng [Esc]'
+	wrap.addEventListener('pointerdown', (e) => e.stopPropagation())
+	pushModal('settings', closeModal, () => Boolean(wrap?.isConnected))
+	return wrap
+}
+
 export function renderShortcutsModal(root, opts = {}) {
 	const existing = root.querySelector('.bagmodal')
 	if (existing) existing.remove()
@@ -300,6 +366,7 @@ export function renderShortcutsModal(root, opts = {}) {
 		makeCol('🗺 Bản đồ & Khám phá', [
 			['WASD / ↑↓←→', 'Di chuyển nhân vật'],
 			['Shift', 'Chạy nhanh'],
+			['R', 'Cưỡi / Xuống Linh Thú'],
 			['F', 'Bật / tắt Ngự Kiếm bay'],
 			['E / Space', 'Tương tác NPC, cổng, rương'],
 			['M', 'Bản đồ 7 Thế Giới'],

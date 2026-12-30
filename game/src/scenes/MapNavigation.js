@@ -5,8 +5,9 @@ import { ZONE_SUBZONES, findSubzoneAt, ESTATE_MINIMAP_BOUNDS, getZoneRoads, getZ
 import { WORLD_EXPANSION } from '../data/worldExpansion.js';
 import quests from '../quests.js';
 import progress from '../progress.js';
+import audio from '../audio.js';
 import equipment from '../equipment.js';
-import pets from '../pets.js';
+import pets, { computeMountedSpeed } from '../pets.js';
 import { storyProgress } from '../ui/cutscenes.js';
 import { openNpcDialogue } from '../ui/npcDialogue.js';
 import { openCraftingModal } from '../ui/craftingModal.js';
@@ -80,8 +81,12 @@ export function ensureSprintDustTexture(scene) {
 export function attachMapPerformanceAndSprint(scene, { baseSpeed = 260, sprintMult = 1.75, swordMult = 3.5 } = {}) {
 	scene.isSprintingToggle = false;
 	scene.isFlyingSword = false;
+	scene.isMountedPet = pets.isMounted();
+	scene.__isFlyingMount = false;
+	scene.__mountLift = 0;
 	scene.shiftKey = scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SHIFT);
 	scene.fKey = scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.F);
+	scene.rKey = scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.R);
 	scene.f3Key = scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.F3);
 	scene.sprintMult = sprintMult;
 	scene.swordMult = swordMult;
@@ -90,12 +95,16 @@ export function attachMapPerformanceAndSprint(scene, { baseSpeed = 260, sprintMu
 		const pet = pets.getActivePetDef();
 		if (scene.isFlyingSword) return Math.round(baseSpeed * swordMult * (pet?.flyMult || 1));
 		const hold = Boolean(scene.shiftKey?.isDown);
-		const raw = (hold || scene.isSprintingToggle) ? baseSpeed * sprintMult : baseSpeed;
-		return Math.round(raw * (pet?.moveMult || 1));
+		const isSprinting = Boolean(hold || scene.isSprintingToggle);
+		if (scene.isMountedPet && pet) {
+			return computeMountedSpeed(baseSpeed, pet, { isMounted: true, isSprinting, sprintMult });
+		}
+		return computeMountedSpeed(baseSpeed, pet, { isMounted: false, isSprinting, sprintMult });
 	};
+	window.__kktvCurrentScene = scene;
 	attachCompanionPet(scene);
 	attachAmbientLighting(scene);
-	scene.isSprinting = () => Boolean(scene.shiftKey?.isDown || scene.isSprintingToggle || scene.isFlyingSword);
+	scene.isSprinting = () => Boolean(scene.shiftKey?.isDown || scene.isSprintingToggle || scene.isFlyingSword || scene.isMountedPet);
 
 	// Reset camera sạch mỗi lần vào lại map (BUG-04)
 	scene.isTransitioning = false;
@@ -154,9 +163,68 @@ export function attachMapPerformanceAndSprint(scene, { baseSpeed = 260, sprintMu
 			}
 		}
 	};
+	const toggleMountPet = (forceState = null) => {
+		const next = forceState === null ? !scene.isMountedPet : Boolean(forceState);
+		scene.isMountedPet = next;
+		pets.setMounted(next);
+		if (next) {
+			if (scene.isFlyingSword) {
+				scene.isFlyingSword = false;
+				resetLandingVisuals();
+			}
+			scene.__refreshCompanionPet?.();
+			const pet = pets.getActivePetDef();
+			scene.__isFlyingMount = Boolean(pet?.flyMount);
+			audio.item?.();
+			scene.showNotice?.(`🐾 Đang cưỡi ${pet?.name || 'Linh Thú'} (${pet?.mountDesc || '+48% tốc độ'})!`);
+		} else {
+			scene.__isFlyingMount = false;
+			scene.__mountLift = 0;
+			if (scene.player) {
+				const bsc = scene.__baseHeroScale ?? scene.player.scaleX;
+				scene.player.setOrigin?.(0.5, 1);
+				scene.player.setScale?.(bsc, bsc);
+				scene.player.setAngle?.(0);
+			}
+			nudgeOffWaterIfNeeded();
+			scene.showNotice?.('⬇ Đã xuống khỏi Linh Thú.');
+		}
+		syncButtons();
+	};
+	scene.__toggleMountPet = toggleMountPet;
+	window.__kktvSyncMountState = () => {
+		scene.isMountedPet = pets.isMounted();
+		const pet = pets.getActivePetDef();
+		scene.__isFlyingMount = Boolean(scene.isMountedPet && pet?.flyMount);
+		if (scene.isMountedPet && scene.isFlyingSword) {
+			scene.isFlyingSword = false;
+			resetLandingVisuals();
+		}
+		if (!scene.isMountedPet && !scene.isFlyingSword && scene.player) {
+			scene.__mountLift = 0;
+			const bsc = scene.__baseHeroScale ?? scene.player.scaleX;
+			scene.player.setOrigin?.(0.5, 1);
+			scene.player.setScale?.(bsc, bsc);
+			scene.player.setAngle?.(0);
+		}
+		scene.__refreshCompanionPet?.();
+		syncButtons();
+	};
+
 	const toggleFlyingSword = () => {
 		const next = !scene.isFlyingSword;
 		scene.isFlyingSword = next;
+		if (next && scene.isMountedPet) {
+			scene.isMountedPet = false;
+			scene.__isFlyingMount = false;
+			scene.__mountLift = 0;
+			pets.setMounted(false);
+			if (scene.player) {
+				const bsc = scene.__baseHeroScale ?? scene.player.scaleX;
+				scene.player.setScale?.(bsc, bsc);
+				scene.player.setAngle?.(0);
+			}
+		}
 		window.__kktvOnboardAdvance?.('fly');
 		if (!next) {
 			nudgeOffWaterIfNeeded();
@@ -171,23 +239,24 @@ export function attachMapPerformanceAndSprint(scene, { baseSpeed = 260, sprintMu
 		syncButtons();
 	};
 
-	// Thanh điều khiển gọn góc dưới phải (cùng một khung capsule tối viền vàng đồng)
+	// Thanh điều khiển gọn góc dưới phải (mở rộng chứa thêm nút Cưỡi Thú [R])
 	scene.add
-		.rectangle(1264, 698, 520, 38, 0x141824, 0.92)
+		.rectangle(1264, 698, 650, 38, 0x141824, 0.92)
 		.setStrokeStyle(1.6, 0xc9a24b, 0.92)
 		.setOrigin(1, 1)
 		.setScrollFactor(0)
 		.setDepth(9215);
 
-	// Nút Ngự Kiếm [F] + Chạy [Shift] gọn cạnh nhau góc dưới phải
+	// Nút Cưỡi [R] + Ngự Kiếm [F] + Chạy [Shift] gọn cạnh nhau góc dưới phải
 	const runBtn = scene.add
 		.text(1258, 693, '🏃 Chạy [Shift]', {
-			fontFamily: '"Noto Serif", Georgia, serif',
+			fontFamily: '"Segoe UI", system-ui, -apple-system, Arial, sans-serif',
 			fontSize: '12px',
 			fontStyle: 'bold',
 			color: '#F6EFD9',
 			backgroundColor: 'rgba(31, 37, 56, 0.95)',
 			padding: { x: 10, y: 6 },
+			resolution: 2,
 		})
 		.setOrigin(1, 1)
 		.setScrollFactor(0)
@@ -195,12 +264,27 @@ export function attachMapPerformanceAndSprint(scene, { baseSpeed = 260, sprintMu
 		.setInteractive({ useHandCursor: true });
 	const swordBtn = scene.add
 		.text(1134, 693, '⚔ Ngự Kiếm [F]', {
-			fontFamily: '"Noto Serif", Georgia, serif',
+			fontFamily: '"Segoe UI", system-ui, -apple-system, Arial, sans-serif',
 			fontSize: '12px',
 			fontStyle: 'bold',
 			color: '#bae6fd',
 			backgroundColor: 'rgba(31, 37, 56, 0.95)',
 			padding: { x: 10, y: 6 },
+			resolution: 2,
+		})
+		.setOrigin(1, 1)
+		.setScrollFactor(0)
+		.setDepth(9220)
+		.setInteractive({ useHandCursor: true });
+	const mountBtn = scene.add
+		.text(1004, 693, '🐾 Cưỡi [R]', {
+			fontFamily: '"Segoe UI", system-ui, -apple-system, Arial, sans-serif',
+			fontSize: '12px',
+			fontStyle: 'bold',
+			color: '#fde68a',
+			backgroundColor: 'rgba(31, 37, 56, 0.95)',
+			padding: { x: 10, y: 6 },
+			resolution: 2,
 		})
 		.setOrigin(1, 1)
 		.setScrollFactor(0)
@@ -221,6 +305,13 @@ export function attachMapPerformanceAndSprint(scene, { baseSpeed = 260, sprintMu
 			backgroundColor: fw ? '#7dd3fc' : 'rgba(31, 37, 56, 0.95)',
 		});
 		swordBtn.setText(fw ? '✨ Đang Bay [F]' : '⚔ Ngự Kiếm [F]');
+
+		const mt = Boolean(scene.isMountedPet);
+		mountBtn.setStyle({
+			color: mt ? '#1B1E2B' : '#fde68a',
+			backgroundColor: mt ? '#facc15' : 'rgba(31, 37, 56, 0.95)',
+		});
+		mountBtn.setText(mt ? '🐴 Đang Cưỡi [R]' : '🐾 Cưỡi [R]');
 	};
 	runBtn.on('pointerdown', () => {
 		if (isAnyDomModalOpen() || wasModalClosedRecently(300)) return;
@@ -231,6 +322,15 @@ export function attachMapPerformanceAndSprint(scene, { baseSpeed = 260, sprintMu
 		if (isAnyDomModalOpen() || wasModalClosedRecently(300)) return;
 		toggleFlyingSword();
 	});
+	mountBtn.on('pointerdown', () => {
+		if (isAnyDomModalOpen() || wasModalClosedRecently(300)) return;
+		toggleMountPet();
+	});
+	scene.input.keyboard.on('keydown-R', () => {
+		if (isAnyDomModalOpen() || wasModalClosedRecently(300)) return;
+		toggleMountPet();
+	});
+	syncButtons();
 
 	// FPS + Max-Frame (ms) + Culling HUD (bật mặc định, nhấn [F3] để ẩn/hiện)
 	let fpsVisible = true;
@@ -702,12 +802,13 @@ export function showZoneStoryBanner(scene, zoneKey) {
 export function attachZoneHudAndQuestCard(scene, { zoneKey, zoneName, extraLine = '' }) {
 	const topBar = scene.add
 		.text(16, 14, `${zoneName} · Cấp ${progress.level()} · 💎 ${progress.coins}${extraLine ? ' · ' + extraLine : ''}`, {
-			fontFamily: '"Noto Serif", Georgia, serif',
+			fontFamily: '"Segoe UI", system-ui, -apple-system, Arial, sans-serif',
 			fontSize: '13px',
 			fontStyle: 'bold',
 			color: '#fef3c7',
 			backgroundColor: 'rgba(11, 18, 32, 0.86)',
 			padding: { x: 11, y: 6 },
+			resolution: 2,
 		})
 		.setScrollFactor(0)
 		.setDepth(9200);
@@ -849,9 +950,9 @@ export function applyHeroVisualEquipment(scene, sprite) {
 			.setDepth(Math.max(4, sprite.y - 2));
 	}
 
-	// Chỉ hiển thị đôi cánh (canh) gắn sát lưng nếu thực sự có trang bị cánh
+	// Chỉ hiển thị đôi cánh (canh) gắn sát vai/lưng nhân vật (nằm trước thú cưỡi, sau lưng nhân vật)
 	const defs = layers?.canh?.icon
-		? [{ slot: 'canh', dx: 0, dy: -64, scale: 0.92, depthOff: -0.5 }]
+		? [{ slot: 'canh', dx: 0, dy: -44, scale: 0.92, depthOff: -0.22 }]
 		: [];
 	let needLoad = false;
 	for (const d of defs) {
@@ -884,20 +985,33 @@ export function applyHeroVisualEquipment(scene, sprite) {
 
 	if (!scene.__heroEqHooked) {
 		scene.__heroEqHooked = true;
-		const sync = () => {
-			if (!sprite.active) return;
+		const sync = (time = 0) => {
+			const spPlayer = scene.player || sprite;
+			if (!spPlayer || !spPlayer.active) return;
 			if (scene.__heroAuraRing?.active) {
-				scene.__heroAuraRing.setPosition(sprite.x, sprite.y - 2).setDepth(Math.max(4, sprite.y - 2));
+				scene.__heroAuraRing.setPosition(spPlayer.x, spPlayer.y - 2).setDepth(Math.max(4, spPlayer.y - 2));
 			}
 			if (!scene.__heroEqLayers) return;
-			const fl = sprite.flipX ? -1 : 1;
-			const lift = scene.__flyLift || 0;
+			const fl = spPlayer.flipX ? -1 : 1;
+			const lift = (scene.__flyLift || 0) + (scene.isMountedPet ? (scene.__mountLift || 0) : 0);
+			const curSpd = Math.hypot(scene.__moveVx || 0, scene.__moveVy || 0);
+			const moving = curSpd > 15 || Boolean(scene.isFlyingSword);
+			const nowT = Number(time) || 0;
+			const freq = scene.isFlyingSword ? 0.017 : (moving ? 0.013 : 0.005);
+			const flap = Math.sin(nowT * freq);
+			const flapAmpX = moving ? 0.15 : 0.07;
+			const flapAmpY = moving ? 0.05 : 0.03;
+			const bobY = flap * (moving ? -2.5 : -1.5);
+			const flapAng = flap * (moving ? 4 : 1.5);
+			const sitRatio = scene.isMountedPet ? 0.94 : 1.0;
+
 			for (const l of scene.__heroEqLayers) {
 				if (!l.sp?.active) continue;
-				l.sp.setPosition(sprite.x + l.dx * fl, sprite.y + l.dy - lift)
-					.setFlipX(Boolean(sprite.flipX))
-					.setAngle((l.angle || 0) * fl)
-					.setDepth(sprite.depth + l.depthOff);
+				l.sp.setPosition(spPlayer.x + l.dx * fl, spPlayer.y + l.dy - lift + bobY)
+					.setFlipX(Boolean(spPlayer.flipX))
+					.setScale(l.scale * (1 + flap * flapAmpX), l.scale * sitRatio * (1 + flap * flapAmpY))
+					.setAngle((spPlayer.angle || 0) + ((l.angle || 0) + flapAng) * fl)
+					.setDepth(spPlayer.depth + l.depthOff);
 			}
 		};
 		scene.events.on('update', sync);
@@ -967,6 +1081,50 @@ export function attachCompanionPet(scene) {
 	const onPetUpdate = (time, delta) => {
 		if (!state.spr || !state.spr.active || !scene.player) return;
 		const dt = Math.min(delta || 16, 60) / 1000;
+		const animKey = `${state.def?.sheetKey}_anim`;
+		const mounted = Boolean(scene.isMountedPet && !scene.isFlyingSword && state.def);
+
+		if (mounted) {
+			if (scene.__baseHeroScale == null) scene.__baseHeroScale = scene.player.scaleX;
+			const baseSc = scene.__baseHeroScale;
+			const def = state.def;
+			const curSpd = Math.hypot(scene.__moveVx || 0, scene.__moveVy || 0);
+			const moving = curSpd > 15;
+			const isFlyM = Boolean(def.flyMount);
+			const hoverY = isFlyM
+				? Math.sin((time || 0) * 0.007) * 5 - 10
+				: (moving ? Math.abs(Math.sin((time || 0) * 0.02)) * -4 : Math.sin((time || 0) * 0.0035) * 1.2);
+
+			state.spr.setPosition(scene.player.x, scene.player.y + 4 + hoverY);
+			state.spr.setFlipX(Boolean(scene.player.flipX));
+			state.spr.setOrigin(0.5, 0.92);
+			state.spr.setScale(def.mountScale || 1.6);
+			state.spr.setDepth(scene.player.y - 0.35);
+
+			// Dáng ngồi gọn trên lưng thú: thu nhẹ chiều cao chân & nghiêng nhẹ về hướng phi
+			scene.player.setScale(baseSc * 1.03, baseSc * 0.90);
+			scene.player.setAngle(moving ? (scene.player.flipX ? -4 : 4) : 0);
+			const dispH = Math.max(40, scene.player.displayHeight || 58);
+			const liftPx = Math.abs((def.riderOffsetY || -22) + hoverY);
+			scene.__mountLift = liftPx;
+			scene.player.setOrigin(0.5, 1 + liftPx / dispH);
+			scene.player.setDepth(scene.player.y + 0.15);
+
+			if (state.sh) state.sh.setPosition(scene.player.x, scene.player.y + 4).setScale(1.35, 1.15).setDepth(Math.max(3, scene.player.y - 2));
+			if (state.cloud) {
+				state.cloud.setVisible(isFlyM).setPosition(scene.player.x, scene.player.y + 6 + hoverY * 0.35).setScale(1.35, 1.1).setDepth(Math.max(3, scene.player.y - 1.5));
+			}
+			if (moving || isFlyM) {
+				if (state.spr.anims.currentAnim?.key !== animKey || !state.spr.anims.isPlaying) state.spr.play(animKey);
+				state.spr.anims.timeScale = isFlyM ? 1.15 : Phaser.Math.Clamp(curSpd / 255, 1.0, 1.9);
+			} else {
+				if (state.spr.anims.isPlaying) state.spr.anims.stop();
+				state.spr.setFrame(0);
+			}
+			return;
+		}
+
+		// Chế độ chạy theo sau bình thường
 		const flying = Boolean(scene.isFlyingSword || state.def?.flyMode);
 		const targetOffX = scene.player.flipX ? 58 : -58;
 		const tx = scene.player.x + targetOffX;
@@ -989,11 +1147,11 @@ export function attachCompanionPet(scene) {
 		state.spr.setFlipX(state.facingLeft);
 		state.spr.setDepth(state.spr.y);
 		state.spr.setOrigin(0.5, 0.94);
-		if (state.sh) state.sh.setPosition(state.spr.x, state.spr.y + 2).setDepth(Math.max(3, state.spr.y - 2));
+		state.spr.anims.timeScale = 1;
+		if (state.sh) state.sh.setPosition(state.spr.x, state.spr.y + 2).setScale(1, 1).setDepth(Math.max(3, state.spr.y - 2));
 		if (state.cloud) {
-			state.cloud.setVisible(Boolean(scene.isFlyingSword)).setPosition(state.spr.x, state.spr.y + 5 + hover * 0.4).setDepth(Math.max(3, state.spr.y - 3));
+			state.cloud.setVisible(Boolean(scene.isFlyingSword)).setPosition(state.spr.x, state.spr.y + 5 + hover * 0.4).setScale(1, 1).setDepth(Math.max(3, state.spr.y - 3));
 		}
-		const animKey = `${state.def?.sheetKey}_anim`;
 		if (moving || flying) {
 			if (state.spr.anims.currentAnim?.key !== animKey || !state.spr.anims.isPlaying) state.spr.play(animKey);
 			state.spr.setScale(1.15, 1.15);

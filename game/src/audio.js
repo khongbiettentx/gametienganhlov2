@@ -1,6 +1,6 @@
 // Âm thanh tổng hợp (SFX via Web Audio API) + Nhạc nền theo màn (BGM via Howler) + Ambient 7 vùng
 import { Howl } from 'howler'
-import { AMBIENT_PROFILES, resolveAmbientZone } from './ambientProfiles'
+import { AMBIENT_PROFILES, resolveAmbientZone } from './ambientProfiles.js'
 
 const AUDIO_KEY = 'kktv_audio_v1'
 const AVAILABLE_SFX = typeof __PUBLIC_SFX__ !== 'undefined' ? __PUBLIC_SFX__ : []
@@ -37,6 +37,26 @@ const prefs = loadPrefs()
 let ctx = null
 let noiseBuf = null
 let master = null
+let compressor = null
+let lowHpTimer = null
+let lowHpActive = false
+
+// Âm giai Ngũ Cung (C5 -> G6) leo thang theo chuỗi Combo đúng
+export const PENTATONIC_SCALE = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51, 1567.98]
+
+export function getComboPentatonicFreq(combo = 1) {
+	const idx = Math.max(0, Math.min(PENTATONIC_SCALE.length - 1, Math.floor((Number(combo) || 1) - 1)))
+	return PENTATONIC_SCALE[idx]
+}
+
+export function resolveZoneFootstepSurface(zoneKey) {
+	const z = String(zoneKey || '').toLowerCase()
+	if (z === 'tuyet_son') return 'snow'
+	if (z === 'ma_vuc') return 'lava'
+	if (z === 'tang_kinh_cac' || z === 'ho_nguyet') return 'water'
+	if (z === 'son_mon' || z === 'thien_gioi') return 'stone'
+	return 'grass'
+}
 
 const howls = {}
 let currentTrack = null
@@ -133,7 +153,40 @@ function ensure() {
 		ctx = new AC()
 		master = ctx.createGain()
 		master.gain.value = prefs.sfxVol ?? 0.6
-		master.connect(ctx.destination)
+		// Master bus: DynamicsCompressor + vang kiếm hiệp nhẹ (delay lọc lowpass ngắn)
+		try {
+			if (typeof ctx.createDynamicsCompressor === 'function') {
+				compressor = ctx.createDynamicsCompressor()
+				compressor.threshold.value = -16
+				compressor.knee.value = 18
+				compressor.ratio.value = 6
+				compressor.attack.value = 0.004
+				compressor.release.value = 0.14
+				master.connect(compressor)
+				compressor.connect(ctx.destination)
+				if (typeof ctx.createDelay === 'function') {
+					const delay = ctx.createDelay(0.5)
+					delay.delayTime.value = 0.095
+					const damp = ctx.createBiquadFilter()
+					damp.type = 'lowpass'
+					damp.frequency.value = 2400
+					const wet = ctx.createGain()
+					wet.gain.value = 0.14
+					const fb = ctx.createGain()
+					fb.gain.value = 0.22
+					master.connect(delay)
+					delay.connect(damp)
+					damp.connect(wet)
+					wet.connect(compressor)
+					damp.connect(fb)
+					fb.connect(delay)
+				}
+			} else {
+				master.connect(ctx.destination)
+			}
+		} catch {
+			master.connect(ctx.destination)
+		}
 		noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate)
 		const d = noiseBuf.getChannelData(0)
 		for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
@@ -278,6 +331,12 @@ const audio = {
 	toggleSfx() {
 		prefs.sfx = !prefs.sfx
 		savePrefs(prefs)
+		if (!prefs.sfx && lowHpTimer) {
+			clearInterval(lowHpTimer)
+			lowHpTimer = null
+		} else if (prefs.sfx && lowHpActive) {
+			audio.setLowHpTension(true)
+		}
 		return prefs.sfx
 	},
 
@@ -353,12 +412,58 @@ const audio = {
 		} catch { /* ignore */ }
 	},
 
-	// Tiếng bước chân theo mặt đất (M8: cỏ / đá / gỗ / tuyết)
+	// Tiếng bước chân theo mặt đất (cỏ / đá / gỗ / tuyết / nước / đá núi lửa)
 	footstep(surface = 'grass') {
-		if (surface === 'stone') noise('bandpass', 700, 1400, 0.05, 0.1)
-		else if (surface === 'wood') tone('triangle', 165, 95, 0.06, 0.09)
-		else if (surface === 'snow') noise('highpass', 1800, 3600, 0.07, 0.08)
-		else noise('lowpass', 550, 900, 0.05, 0.08)
+		if (!prefs.sfx) return
+		const p = 0.92 + Math.random() * 0.16
+		if (surface === 'stone') noise('bandpass', 720 * p, 1450 * p, 0.045, 0.085, 0, 2.0)
+		else if (surface === 'wood') tone('triangle', 165 * p, 92 * p, 0.055, 0.08)
+		else if (surface === 'snow') noise('highpass', 1800 * p, 3600 * p, 0.07, 0.075)
+		else if (surface === 'water') {
+			noise('bandpass', 620 * p, 1900 * p, 0.09, 0.08, 0, 2.4)
+			tone('sine', 340 * p, 520 * p, 0.06, 0.03)
+		} else if (surface === 'lava') {
+			noise('bandpass', 420 * p, 980 * p, 0.06, 0.09, 0, 1.5)
+			noise('highpass', 2400 * p, 4200 * p, 0.03, 0.035)
+		} else noise('lowpass', 520 * p, 880 * p, 0.05, 0.07)
+	},
+
+	// Phối lớp SFX nguyên tố nhẹ khi vung chiêu (không át giọng đọc tiếng Anh)
+	elementalLayer(elem = '') {
+		if (!prefs.sfx) return
+		const e = String(elem || '').toLowerCase()
+		if (e === 'hoa' || e === 'hỏa' || e === 'fire') {
+			noise('lowpass', 1400, 260, 0.18, 0.14, 0.02)
+			tone('sawtooth', 260, 105, 0.16, 0.06, 0.02)
+		} else if (e === 'bang' || e === 'băng' || e === 'ice') {
+			tone('triangle', 2200, 3100, 0.14, 0.08, 0.02)
+			noise('highpass', 3200, 6200, 0.12, 0.09, 0.02)
+		} else if (e === 'loi' || e === 'lôi' || e === 'lightning' || e === 'thunder') {
+			tone('square', 1350, 260, 0.1, 0.07, 0.02)
+			noise('bandpass', 2400, 700, 0.16, 0.14, 0.02, 2.4)
+		} else if (e === 'doc' || e === 'độc' || e === 'poison') {
+			noise('bandpass', 1600, 620, 0.16, 0.11, 0.03, 3.2)
+		}
+	},
+
+	// Nhịp tim căng thẳng khi HP đội ta < 25%
+	setLowHpTension(active) {
+		lowHpActive = Boolean(active)
+		if (!lowHpActive || !prefs.sfx) {
+			if (lowHpTimer) {
+				clearInterval(lowHpTimer)
+				lowHpTimer = null
+			}
+			return
+		}
+		if (lowHpTimer) return
+		const beat = () => {
+			if (!lowHpActive || !prefs.sfx) return
+			tone('sine', 64, 34, 0.13, 0.14, 0)
+			tone('sine', 56, 30, 0.11, 0.1, 0.18)
+		}
+		beat()
+		lowHpTimer = setInterval(beat, 860)
 	},
 
 	shieldBreak() {
@@ -513,10 +618,18 @@ const audio = {
 		tone('sine', 120, 34, 0.24, 0.32)
 		noise('lowpass', 700, 120, 0.24, 0.45)
 	},
-	correct() {
-		tone('triangle', 660, 660, 0.14, 0.28)
-		tone('triangle', 880, 880, 0.14, 0.28, 0.1)
-		tone('triangle', 1320, 1320, 0.3, 0.26, 0.2)
+	correct(combo = 1) {
+		const base = getComboPentatonicFreq(combo)
+		tone('triangle', base, base * 1.004, 0.13, 0.24)
+		tone('triangle', base * 1.25, base * 1.255, 0.15, 0.22, 0.08)
+		tone('triangle', base * 1.5, base * 1.5, 0.26, 0.2, 0.16)
+		// Hợp âm chuông ngọc ở mốc Combo 3 / 5 / 8 / 10+
+		if (combo >= 3) {
+			tone('sine', base * 2, base * 2.01, 0.32, 0.11, 0.2)
+		}
+		if (combo >= 5) {
+			tone('sine', base * 2.5, base * 2.5, 0.36, 0.09, 0.26)
+		}
 	},
 	wrong() {
 		tone('sawtooth', 240, 120, 0.28, 0.22)

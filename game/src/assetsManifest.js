@@ -105,6 +105,13 @@ export const SAMPLE_ASSETS = {
 		sunburst: { key: 'vfx_w_sunburst', png: 'vfx/world/vfx_world_sunburst.png', json: 'vfx/world/vfx_world_sunburst.json', fps: 14 },
 		shadow_flames: { key: 'vfx_w_shadow_flames', png: 'vfx/world/vfx_world_shadow_flames.png', json: 'vfx/world/vfx_world_shadow_flames.json', fps: 18 },
 		fish_school: { key: 'vfx_w_fish_school', png: 'vfx/world/vfx_world_fish_school.png', json: 'vfx/world/vfx_world_fish_school.json', fps: 14 },
+		// 6 atlas thế giới & khối tương tác tuyển chọn mới từ pixelfx
+		chest_open: { key: 'vfx_w_chest_open', png: 'vfx/world/vfx_world_chest_open.png', json: 'vfx/world/vfx_world_chest_open.json', fps: 26, loop: false },
+		collect_burst: { key: 'vfx_w_collect_burst', png: 'vfx/world/vfx_world_collect_burst.png', json: 'vfx/world/vfx_world_collect_burst.json', fps: 26, loop: false },
+		loot_beam: { key: 'vfx_w_loot_beam', png: 'vfx/world/vfx_world_loot_beam.png', json: 'vfx/world/vfx_world_loot_beam.json', fps: 22, loop: true },
+		rune_portal: { key: 'vfx_w_rune_portal', png: 'vfx/world/vfx_world_rune_portal.png', json: 'vfx/world/vfx_world_rune_portal.json', fps: 22, loop: true },
+		rune_circle: { key: 'vfx_w_rune_circle', png: 'vfx/world/vfx_world_rune_circle.png', json: 'vfx/world/vfx_world_rune_circle.json', fps: 24, loop: true },
+		level_up: { key: 'vfx_w_level_up', png: 'vfx/world/vfx_world_level_up.png', json: 'vfx/world/vfx_world_level_up.json', fps: 28, loop: false },
 	},
 	backgrounds: {
 		son_mon_bg: 'assets/maps/backgrounds/son_mon_bg.webp',

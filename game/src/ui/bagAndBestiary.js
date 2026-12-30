@@ -56,336 +56,492 @@ function h(tag, cls, text) {
 }
 
 // =========================================================================
-// 1. TÚI ĐỒ [I], ĐỘI HÌNH & PET — bố cục cuốn sổ mở đôi kiểu Moonlighter
+// 1. TÚI ĐỒ [I], ĐỘI HÌNH & LINH THÚ CƯỠI — Bố cục 3 cột Responsive Cổ Trang Tối Giản
 // =========================================================================
+const RARITY_ORDER = {
+	'Huyền thoại': 4,
+	'Sử thi': 3,
+	'Hiếm': 2,
+	'Thường': 1,
+}
+
 export function renderBagModal(root, onClose = null, onEquipChanged = null) {
 	const existing = root.querySelector('.bagmodal')
 	if (existing) existing.remove()
-	const modal = h('div', 'bagmodal ml-overlay')
+	const modal = h('div', 'bagmodal inv-overlay')
 
 	let activeHeroId = HEROES[0].id
+	let leftMode = 'equip' // 'equip' | 'pet'
 	let activeTab = 'all'
+	let sortBy = 'rarity' // 'rarity' | 'power' | 'name'
+	let searchQuery = ''
 	let selectedItem = null
+	let toastMsg = ''
+	let toastTimer = null
+	let onKeyDown = null
 
 	const closeModal = () => {
+		if (toastTimer) clearTimeout(toastTimer)
+		if (onKeyDown && typeof window !== 'undefined') window.removeEventListener('keydown', onKeyDown)
 		if (!modal.isConnected) return
 		modal.remove()
 		popModal('bag')
 		onClose?.()
 	}
 
-	const bookWrap = h('div', 'ml-book-wrap')
-	const book = h('div', 'ml-book')
-	const ribbon = h('div', 'ml-ribbon')
-	ribbon.setAttribute('aria-hidden', 'true')
+	const shell = h('div', 'inv-shell')
 
-	// Cạnh trên cuốn sổ: Thanh 2 hàng — Hàng 1: Tiêu đề + Menu chuyển nhanh thống nhất; Hàng 2: 5 nhân vật đầy đủ tên
-	const partyBar = h('div', 'ml-party-bar')
-	const partyTop = h('div', 'ml-party-top')
-	const partyTitle = h('div', 'ml-party-title', '👥 Đội hình ra trận')
-	const partyList = h('div', 'ml-party-list')
-	const partyActions = h('div', 'ml-party-actions')
-	const navBag = h('button', 'ml-top-btn active', '🎒 Hành trang [I]')
-	const navSkill = h('button', 'ml-top-btn', '🌟 Kỹ năng [K]')
+	const topbar = h('div', 'inv-topbar')
+	const brandWrap = h('div', 'inv-brand-wrap')
+	const brandTitle = h('div', 'inv-brand', '🎒 Hành Trang')
+	const coinsChip = h('div', 'inv-chip coin', '💎 0')
+	const countChip = h('div', 'inv-chip', '0 món')
+	brandWrap.append(brandTitle, coinsChip, countChip)
+
+	const heroStrip = h('div', 'inv-hero-strip')
+
+	const navRow = h('div', 'inv-nav-row')
+	const navBag = h('button', 'inv-nav-btn active', '🎒 Túi [I]')
+	const navSkill = h('button', 'inv-nav-btn', '🌟 Kỹ năng [K]')
 	navSkill.addEventListener('click', () => {
+		if (toastTimer) clearTimeout(toastTimer)
+		if (onKeyDown && typeof window !== 'undefined') window.removeEventListener('keydown', onKeyDown)
 		modal.remove()
 		popModal('bag')
 		renderSkillTreeModal(root, activeHeroId, onClose)
 	})
-	const navCraft = h('button', 'ml-top-btn', '⚒ Chế tạo [C]')
-	navCraft.addEventListener('click', () => {
-		closeModal()
-		window.__kktvOpenModal?.('craft')
-	})
-	const navMap = h('button', 'ml-top-btn', '🗺 Bản đồ [M]')
-	navMap.addEventListener('click', () => {
-		closeModal()
-		window.__kktvOpenModal?.('worldmap')
-	})
-	const closeBtn = h('button', 'ml-top-btn close', '✕ Đóng [Esc]')
+	const navCraft = h('button', 'inv-nav-btn', '⚒ Chế tạo [C]')
+	navCraft.addEventListener('click', () => { closeModal(); window.__kktvOpenModal?.('craft') })
+	const navMap = h('button', 'inv-nav-btn', '🗺 Bản đồ [M]')
+	navMap.addEventListener('click', () => { closeModal(); window.__kktvOpenModal?.('worldmap') })
+	const closeBtn = h('button', 'inv-nav-btn close', '✕ [Esc]')
 	closeBtn.addEventListener('click', (ev) => { ev.stopPropagation(); closeModal() })
-	partyActions.append(navBag, navSkill, navCraft, navMap, closeBtn)
-	partyTop.append(partyTitle, partyActions)
-	partyBar.append(partyTop, partyList)
+	navRow.append(navBag, navSkill, navCraft, navMap, closeBtn)
 
-	const pages = h('div', 'ml-pages')
+	topbar.append(brandWrap, heroStrip, navRow)
 
-	// Trang trái: Hành trang (5 tab lọc + lưới + chi tiết & nút Mặc/Tháo)
-	const leftPage = h('div', 'ml-page ml-page-left')
-	const leftHead = h('div', 'ml-page-head', '🎒 Hành Trang')
-	const tabs = h('div', 'ml-tabs')
-	const grid = h('div', 'ml-grid')
-	const detail = h('div', 'ml-detail')
-	leftPage.append(leftHead, tabs, grid, detail)
+	const toastEl = h('div', 'inv-toast hidden')
+	const showToast = (msg) => {
+		toastMsg = msg
+		toastEl.textContent = msg
+		toastEl.classList.remove('hidden')
+		if (toastTimer) clearTimeout(toastTimer)
+		toastTimer = setTimeout(() => {
+			toastMsg = ''
+			toastEl.classList.add('hidden')
+		}, 2400)
+	}
 
-	// Trang phải: Sân khấu nhân vật + 8 ô trang bị + Linh Thú Đồng Hành (Pet)
-	const rightPage = h('div', 'ml-page ml-page-right')
-	const rightHead = h('div', 'ml-page-head', '⚔ Trang Bị Nhân Vật')
-	const equipStage = h('div', 'ml-stage')
-	const petBox = h('div', 'ml-petbox')
-	rightPage.append(rightHead, equipStage, petBox)
+	const body = h('div', 'inv-body')
+	const colHero = h('section', 'inv-col inv-col-hero')
+	const colBag = h('section', 'inv-col inv-col-bag')
+	const colDetail = h('section', 'inv-col inv-col-detail')
 
-	// Thẻ đánh dấu sách thò ra mép phải: Chỉ số & Lực chiến + so sánh tăng/giảm xanh-đỏ
-	const bookmark = h('div', 'ml-bookmark')
+	const leftSwitch = h('div', 'inv-subtabs')
+	const tabEquipBtn = h('button', 'inv-subtab active', '⚔ Trang bị (8)')
+	const tabPetBtn = h('button', 'inv-subtab', '🐾 Linh Thú (4)')
+	tabEquipBtn.addEventListener('click', () => { leftMode = 'equip'; renderAll() })
+	tabPetBtn.addEventListener('click', () => { leftMode = 'pet'; renderAll() })
+	leftSwitch.append(tabEquipBtn, tabPetBtn)
+	const leftContent = h('div', 'inv-left-content')
+	colHero.append(leftSwitch, leftContent)
 
-	pages.append(leftPage, ribbon, rightPage)
-	book.append(partyBar, pages)
-	bookWrap.append(book, bookmark)
+	const filterTabs = h('div', 'inv-tabs')
+	const toolsBar = h('div', 'inv-tools')
+	const searchInput = document.createElement('input')
+	searchInput.type = 'search'
+	searchInput.className = 'inv-search'
+	searchInput.placeholder = '🔍 Tìm vật phẩm...'
+	searchInput.addEventListener('input', () => {
+		searchQuery = searchInput.value.trim().toLowerCase()
+		renderBagGrid()
+	})
+	const sortSelect = document.createElement('select')
+	sortSelect.className = 'inv-sort'
+	;[
+		['rarity', 'Sắp xếp: Phẩm chất ↓'],
+		['power', 'Sắp xếp: Lực chiến ↓'],
+		['name', 'Sắp xếp: Tên A–Z'],
+	].forEach(([val, label]) => {
+		const opt = document.createElement('option')
+		opt.value = val
+		opt.textContent = label
+		sortSelect.append(opt)
+	})
+	sortSelect.addEventListener('change', () => {
+		sortBy = sortSelect.value
+		renderBagGrid()
+	})
+	toolsBar.append(searchInput, sortSelect)
+	const bagGrid = h('div', 'inv-grid')
+	colBag.append(filterTabs, toolsBar, bagGrid)
+
+	body.append(colHero, colBag, colDetail)
+	shell.append(topbar, toastEl, body)
 
 	const statLabelMap = { hp: 'HP', atk: 'Công', def: 'Thủ', crit: 'Chí mạng', spd: 'Tốc' }
+	let visibleBagEntries = []
 
-	const renderAll = () => {
-		const hero = HEROES.find((x) => x.id === activeHeroId) || HEROES[0]
-		const eqB = equipment.getHeroEquipBonus(activeHeroId)
-		const skB = skillTree.getHeroBonus(activeHeroId)
-		const pgB = progress.bonus()
-		const vis = equipment.getHeroVisual(activeHeroId)
-		const partyIds = equipment.getActivePartyIds()
-		partyTitle.textContent = `Đội hình (${partyIds.length}/4)`
+	const getFilteredSortedEntries = () => {
+		const all = equipment.getBagEntries()
+		const filtered = all.filter((it) => {
+			if (activeTab !== 'all' && it.group !== activeTab) return false
+			if (searchQuery) {
+				const hay = `${it.name || ''} ${it.desc || ''} ${it.rarity || ''}`.toLowerCase()
+				if (!hay.includes(searchQuery)) return false
+			}
+			return true
+		})
+		return filtered.sort((a, b) => {
+			if (sortBy === 'power') {
+				const d = equipment.calcItemPower(b) - equipment.calcItemPower(a)
+				if (d !== 0) return d
+			} else if (sortBy === 'name') {
+				return String(a.name || '').localeCompare(String(b.name || ''), 'vi')
+			}
+			const rDiff = (RARITY_ORDER[b.rarity] || 0) - (RARITY_ORDER[a.rarity] || 0)
+			if (rDiff !== 0) return rDiff
+			return equipment.calcItemPower(b) - equipment.calcItemPower(a)
+		})
+	}
 
-		// Thanh chọn 5 nhân vật cạnh trên
-		partyList.replaceChildren()
-		HEROES.forEach((hr) => {
-			const inTeam = partyIds.includes(hr.id)
-			const card = h('div', `ml-pcard ${hr.id === activeHeroId ? 'active' : ''}`)
-			const av = document.createElement('img')
-			av.src = hr.image
-			av.alt = hr.name
-			const info = h('div', 'ml-pinfo')
-			info.append(
-				h('div', 'ml-pname', hr.name),
-				h('span', `ml-ptag ${inTeam ? 'in' : 'bench'}`, inTeam ? 'Ra trận' : 'Dự bị')
+	const renderBagGrid = () => {
+		visibleBagEntries = getFilteredSortedEntries()
+		bagGrid.replaceChildren()
+		const curEq = equipment.getEquipped(activeHeroId)
+
+		if (!visibleBagEntries.length) {
+			bagGrid.append(h('div', 'inv-empty-state', searchQuery ? 'Không tìm thấy vật phẩm phù hợp.' : 'Nhóm này hiện chưa có vật phẩm.'))
+			return
+		}
+		visibleBagEntries.forEach((it) => {
+			const rCls = `r-${String(it.rarity || 'Thường').replace(/\s+/g, '')}`
+			const isSel = selectedItem?.id === it.id && !selectedItem?.isEquipped
+			const curSlotDef = it.slot ? equipment.getItemDef(curEq[it.slot]) : null
+			const isUpgrade = Boolean(it.slot && equipment.calcItemPower(it) > equipment.calcItemPower(curSlotDef))
+
+			const card = h('button', `inv-item ${rCls} ${isSel ? 'sel' : ''}`)
+			if (isUpgrade) card.append(h('span', 'inv-up-badge', '↑'))
+			const img = document.createElement('img')
+			img.src = it.icon
+			img.alt = it.name
+			card.append(img, h('span', 'inv-qty', `x${it.qty}`), h('span', 'inv-item-name', it.name))
+			card.title = `${it.name} (${it.rarity})${isUpgrade ? ' · Mạnh hơn đồ đang mặc!' : ''}`
+			card.addEventListener('click', () => {
+				selectedItem = { ...it, isEquipped: false }
+				renderBagGrid()
+				renderDetail()
+			})
+			bagGrid.append(card)
+		})
+	}
+
+	const renderDetail = () => {
+		colDetail.replaceChildren()
+		colDetail.append(h('div', 'inv-col-head', '🔍 Chi Tiết & So Sánh'))
+		if (!selectedItem) {
+			colDetail.append(h('div', 'inv-det-empty', 'Chọn một vật phẩm trong Hành Trang hoặc ô Trang Bị để xem chỉ số, so sánh lực chiến và Mặc / Dùng ngay.'))
+			return
+		}
+		const it = selectedItem
+		const rCls = `r-${String(it.rarity || 'Thường').replace(/\s+/g, '')}`
+
+		const showcase = h('div', `inv-det-showcase ${rCls}`)
+		const bigImg = document.createElement('img')
+		bigImg.src = it.icon
+		bigImg.alt = it.name
+		const meta = h('div', 'inv-det-meta')
+		const badges = h('div', 'inv-det-badges')
+		badges.append(h('span', `inv-rar ${rCls}`, it.rarity || 'Thường'))
+		if (it.slot) {
+			badges.append(h('span', 'inv-slot-tag', EQUIP_SLOTS.find((s) => s.id === it.slot)?.label || it.slot))
+		}
+		if (it.qty && !it.isEquipped) badges.append(h('span', 'inv-slot-tag', `x${it.qty}`))
+		meta.append(h('div', 'inv-det-name', it.name), badges)
+		showcase.append(bigImg, meta)
+		colDetail.append(showcase)
+
+		if (it.desc) colDetail.append(h('div', 'inv-det-desc', it.desc))
+
+		const statList = Object.entries(it.stats || {}).filter(([, v]) => v)
+		if (statList.length) {
+			const box = h('div', 'inv-det-stats')
+			const itemPow = equipment.calcItemPower(it)
+			box.append(h('div', 'inv-det-sthead', `Chỉ số · Lực chiến ${itemPow.toLocaleString('vi-VN')}`))
+			statList.forEach(([k, v]) => {
+				const row = h('div', 'inv-strow')
+				row.append(h('span', null, statLabelMap[k] || k), h('b', null, `+${v}${k === 'crit' ? '%' : ''}`))
+				box.append(row)
+			})
+			colDetail.append(box)
+		}
+
+		if (it.slot && !it.isEquipped) {
+			const curDef = equipment.getEquippedItemDef(activeHeroId, it.slot)
+			const diff = equipment.compareItem(activeHeroId, it)
+			const powDiff = equipment.calcItemPower(it) - equipment.calcItemPower(curDef)
+			const cmpBox = h('div', 'inv-det-cmp')
+			cmpBox.append(h('div', 'inv-det-sthead', curDef ? `So với: ${curDef.name}` : 'Ô này đang trống'))
+			const powRow = h('div', 'inv-strow')
+			powRow.append(
+				h('span', null, 'Δ Lực chiến'),
+				h('b', `inv-diff ${powDiff > 0 ? 'up' : powDiff < 0 ? 'down' : 'flat'}`, `${powDiff > 0 ? '+' : ''}${powDiff}`)
 			)
-			const tBtn = h('button', 'ml-ptoggle', inTeam ? 'Nghỉ' : 'Chọn')
-			tBtn.title = inTeam ? 'Cho vào dự bị' : 'Đưa vào đội hình 4 người'
-			tBtn.addEventListener('click', (ev) => {
-				ev.stopPropagation()
-				equipment.togglePartyMember(hr.id)
+			cmpBox.append(powRow)
+			Object.entries(diff).filter(([, d]) => d !== 0).forEach(([k, d]) => {
+				const row = h('div', 'inv-strow')
+				row.append(
+					h('span', null, statLabelMap[k] || k),
+					h('b', `inv-diff ${d > 0 ? 'up' : 'down'}`, `${d > 0 ? '+' : ''}${d}${k === 'crit' ? '%' : ''}`)
+				)
+				cmpBox.append(row)
+			})
+			colDetail.append(cmpBox)
+		}
+
+		const acts = h('div', 'inv-det-acts')
+		if (it.isEquipped) {
+			const unBtn = h('button', 'inv-act-btn alt', '↩ Tháo trang bị')
+			unBtn.addEventListener('click', () => {
+				equipment.unequip(activeHeroId, it.equippedSlot)
+				showToast(`Đã tháo ${it.name}`)
+				selectedItem = null
 				onEquipChanged?.()
 				renderAll()
 			})
-			card.addEventListener('click', () => {
+			acts.append(unBtn)
+		} else if (it.slot) {
+			const sLbl = EQUIP_SLOTS.find((s) => s.id === it.slot)?.label || it.slot
+			const eqBtn = h('button', 'inv-act-btn primary', `⚔ Mặc ngay (${sLbl})`)
+			eqBtn.addEventListener('click', () => {
+				equipment.equip(activeHeroId, it.id)
+				showToast(`✅ Đã mặc ${it.name}!`)
+				selectedItem = null
+				onEquipChanged?.()
+				renderAll()
+			})
+			acts.append(eqBtn)
+		} else if (it.group === 'thuoc') {
+			const useBtn = h('button', 'inv-act-btn heal', `💊 Dùng ngay (${it.name})`)
+			useBtn.addEventListener('click', () => {
+				const res = equipment.useBagConsumable(it.id, { progressApi: progress })
+				showToast(res.msg)
+				if (res.leveledUp && typeof window !== 'undefined') {
+					window.__kktvCurrentScene?.__playLevelUpVfx?.()
+				}
+				const still = equipment.getBagCount(it.id)
+				selectedItem = still > 0 ? { ...it, qty: still, isEquipped: false } : null
+				onEquipChanged?.()
+				renderAll()
+			})
+			acts.append(useBtn)
+		}
+		colDetail.append(acts)
+	}
+
+	const renderAll = () => {
+		const hero = HEROES.find((x) => x.id === activeHeroId) || HEROES[0]
+		const partyIds = equipment.getActivePartyIds()
+		const allBag = equipment.getBagEntries()
+		const coinsVal = typeof progress.coins === 'function' ? progress.coins() : (progress.coins ?? 0)
+		coinsChip.textContent = `💎 ${Number(coinsVal).toLocaleString('vi-VN')}`
+		countChip.textContent = `${allBag.length} loại đồ`
+
+		heroStrip.replaceChildren()
+		HEROES.forEach((hr) => {
+			const inTeam = partyIds.includes(hr.id)
+			const pill = h('button', `inv-hpill ${hr.id === activeHeroId ? 'active' : ''}`)
+			const av = document.createElement('img')
+			av.src = hr.image
+			av.alt = hr.name
+			const dot = h('span', `inv-dot ${inTeam ? 'in' : ''}`)
+			dot.title = inTeam ? 'Đang ra trận' : 'Dự bị'
+			pill.append(av, h('span', 'inv-hname', hr.name), dot)
+			pill.addEventListener('click', () => {
 				activeHeroId = hr.id
 				selectedItem = null
 				renderAll()
 			})
-			card.append(av, info, tBtn)
-			partyList.append(card)
+			heroStrip.append(pill)
 		})
 
-		// 8 ô trang bị bao quanh nhân vật (4 trái + 4 phải)
-		const leftCol = h('div', 'ml-slots-col')
-		const rightCol = h('div', 'ml-slots-col')
-		EQUIP_SLOTS.forEach((sl) => {
-			const def = equipment.getEquippedItemDef(activeHeroId, sl.id)
-			const isSelSlot = selectedItem?.isEquipped && selectedItem?.equippedSlot === sl.id
-			const btn = h('button', `ml-slot ${def ? `r-${def.rarity.replace(/\s+/g, '')}` : ''} ${isSelSlot ? 'sel' : ''}`)
-			if (def) {
-				const img = document.createElement('img')
-				img.src = def.icon
-				img.alt = def.name
-				btn.append(img, h('span', 'ml-slot-lbl', def.name))
-				btn.title = `${sl.label}: ${def.name} (Bấm để xem/tháo)`
-				btn.addEventListener('click', () => {
-					selectedItem = { ...def, isEquipped: true, equippedSlot: sl.id }
-					renderAll()
-				})
-			} else {
-				const fallback = h('div', 'eq-slot-svg')
-				fallback.innerHTML = SLOT_SVGS[sl.id] || ''
-				btn.append(fallback, h('span', 'ml-slot-empty', sl.label))
-			}
-			;(sl.side === 'left' ? leftCol : rightCol).append(btn)
-		})
+		tabEquipBtn.classList.toggle('active', leftMode === 'equip')
+		tabPetBtn.classList.toggle('active', leftMode === 'pet')
+		leftContent.replaceChildren()
 
-		const preview = h('div', 'ml-preview')
-		const layers = equipment.getHeroEquipVisualLayers(activeHeroId)
-		const pImg = document.createElement('img')
-		pImg.src = hero.image
-		pImg.alt = hero.name
-		pImg.className = 'ml-hero-img'
+		if (leftMode === 'equip') {
+			const eqB = equipment.getHeroEquipBonus(activeHeroId)
+			const skB = skillTree.getHeroBonus(activeHeroId)
+			const pgB = progress.bonus()
+			const totalHp = Math.round((hero.hp || 100) + eqB.hp + skB.hp + (pgB.hp || 0))
+			const totalAtk = Math.round(((hero.attack || 20) + eqB.atk + skB.atk + (pgB.atk || 0)) * (1 + skB.atkPct))
+			const totalDef = Math.round(eqB.def + skB.def)
+			const totalCrit = Math.round(8 + eqB.crit + skB.crit)
+			const totalSpd = Math.round((hero.speed || 100) + eqB.spd + skB.spd)
+			const power = Math.round(totalHp * 3 + totalAtk * 20 + totalDef * 15 + totalCrit * 30 + totalSpd * 10)
+			const inTeam = partyIds.includes(hero.id)
 
-		const eqStageImgs = []
-		if (layers.canh) {
-			const wing = document.createElement('img')
-			wing.src = layers.canh.icon
-			wing.alt = layers.canh.name
-			wing.className = 'eq-layer-wing'
-			eqStageImgs.push(wing)
-		}
-		if (layers.mu) {
-			const hat = document.createElement('img')
-			hat.src = layers.mu.icon
-			hat.alt = layers.mu.name
-			hat.className = 'eq-layer-hat'
-			eqStageImgs.push(hat)
-		}
-		if (layers.vu_khi) {
-			const weap = document.createElement('img')
-			weap.src = layers.vu_khi.icon
-			weap.alt = layers.vu_khi.name
-			weap.className = 'eq-layer-weapon'
-			eqStageImgs.push(weap)
-		}
-		if (layers.ao) {
-			const arm = document.createElement('img')
-			arm.src = layers.ao.icon
-			arm.alt = layers.ao.name
-			arm.className = 'eq-layer-armor'
-			eqStageImgs.push(arm)
-		}
-		const portraitWrap = h('div', 'ml-portrait-wrap')
-		portraitWrap.append(...eqStageImgs, pImg)
-		preview.append(
-			h('div', 'ml-hero-name', `${hero.name} · Cấp ${progress.level()}`),
-			portraitWrap,
-			h('div', 'ml-hero-gear', `${vis.armorName || 'Thường phục'} · ${vis.weaponName || 'Chưa vũ khí'}`)
-		)
-		equipStage.replaceChildren(leftCol, preview, rightCol)
-
-		// Linh Thú Đồng Hành (Pet)
-		const activePetId = pets.getActivePetId()
-		const petHead = h('div', 'ml-pethead', '🐾 Linh Thú Đồng Hành')
-		const petGrid = h('div', 'ml-petgrid')
-		pets.getAllPets().forEach((pt) => {
-			const isOn = activePetId === pt.id
-			const card = h('button', `ml-petcard ${isOn ? 'active' : ''}`)
-			card.title = `${pt.title}: ${pt.bonusText}`
-			const icon = h('div', 'ml-peticon')
-			icon.style.backgroundImage = `url("${pt.path}")`
-			card.append(icon, h('div', 'ml-petname', pt.name), h('div', 'ml-petstate', isOn ? 'Đang theo' : 'Gọi ra'))
-			card.addEventListener('click', () => {
-				pets.setActivePet(isOn ? null : pt.id)
+			const portraitCard = h('div', 'inv-portrait-card')
+			const pImg = document.createElement('img')
+			pImg.src = hero.image
+			pImg.alt = hero.name
+			pImg.className = 'inv-hero-img'
+			const pMeta = h('div', 'inv-hero-meta')
+			const pToggle = h('button', `inv-team-btn ${inTeam ? 'in' : ''}`, inTeam ? '✓ Ra trận' : '+ Đưa vào đội')
+			pToggle.addEventListener('click', () => {
+				const r = equipment.togglePartyMember(hero.id)
+				if (r && r.ok === false && r.msg) showToast(`⚠ ${r.msg}`)
 				onEquipChanged?.()
 				renderAll()
 			})
-			petGrid.append(card)
-		})
-		const curPetDef = pets.getActivePetDef()
-		const petHint = h('div', 'ml-pethint', curPetDef ? `${curPetDef.name}: ${curPetDef.bonusText}` : 'Đang cất linh thú — bấm để gọi ra đồng hành.')
-		petBox.replaceChildren(petHead, petGrid, petHint)
+			pMeta.append(
+				h('div', 'inv-hero-title', hero.name),
+				h('div', 'inv-hero-sub', `Cấp ${progress.level()} · LC ${power.toLocaleString('vi-VN')}`),
+				pToggle
+			)
+			portraitCard.append(pImg, pMeta)
 
-		// 5 Tab lọc ba lô
-		const filterDefs = [
-			['all', 'Tất cả'],
-			['trang_bi', 'Trang bị'],
-			['thuoc', 'Thuốc'],
-			['nguyen_lieu', 'Nguyên liệu'],
-			['nhiem_vu', 'Nhiệm vụ'],
-		]
-		tabs.replaceChildren()
-		filterDefs.forEach(([k, lbl]) => {
-			const tb = h('button', `ml-tab ${activeTab === k ? 'active' : ''}`, lbl)
-			tb.addEventListener('click', () => {
-				activeTab = k
-				renderAll()
+			const slotsGrid = h('div', 'inv-slots-grid')
+			EQUIP_SLOTS.forEach((sl) => {
+				const def = equipment.getEquippedItemDef(activeHeroId, sl.id)
+				const isSelSlot = selectedItem?.isEquipped && selectedItem?.equippedSlot === sl.id
+				const btn = h('button', `inv-slot ${def ? `r-${def.rarity.replace(/\s+/g, '')}` : ''} ${isSelSlot ? 'sel' : ''}`)
+				if (def) {
+					const img = document.createElement('img')
+					img.src = def.icon
+					img.alt = def.name
+					btn.append(img, h('span', 'inv-slot-lbl', def.name))
+					btn.title = `${sl.label}: ${def.name}`
+					btn.addEventListener('click', () => {
+						selectedItem = { ...def, isEquipped: true, equippedSlot: sl.id }
+						renderAll()
+					})
+				} else {
+					const fallback = h('div', 'eq-slot-svg')
+					fallback.innerHTML = SLOT_SVGS[sl.id] || ''
+					btn.append(fallback, h('span', 'inv-slot-empty', sl.label))
+				}
+				slotsGrid.append(btn)
 			})
-			tabs.append(tb)
-		})
 
-		// Lưới ba lô 5 cột
-		grid.replaceChildren()
-		const entries = equipment.getBagEntries().filter((it) => activeTab === 'all' || it.group === activeTab)
-		entries.forEach((it) => {
-			const rCls = `r-${it.rarity.replace(/\s+/g, '')}`
-			const card = h('button', `ml-item ${rCls} ${selectedItem?.id === it.id && !selectedItem?.isEquipped ? 'sel' : ''}`)
-			const img = document.createElement('img')
-			img.src = it.icon
-			img.alt = it.name
-			card.append(img, h('span', 'ml-qty', `x${it.qty}`))
-			card.title = `${it.name} (${it.rarity})`
-			card.addEventListener('click', () => {
-				selectedItem = { ...it, isEquipped: false }
-				renderAll()
+			const statsBox = h('div', 'inv-stats-compact')
+			;[
+				['♥ HP', totalHp],
+				['⚔ Công', totalAtk],
+				['🛡 Thủ', totalDef],
+				['⚡ Tốc', totalSpd],
+				['✦ Bạo', `${totalCrit}%`],
+			].forEach(([k, v]) => {
+				const cell = h('div', 'inv-scell')
+				cell.append(h('span', null, k), h('b', null, String(v)))
+				statsBox.append(cell)
 			})
-			grid.append(card)
+
+			const autoBtn = h('button', 'inv-act-btn primary full', '⚡ Mặc mạnh nhất')
+			autoBtn.addEventListener('click', () => {
+				const res = equipment.autoEquipBest(activeHeroId)
+				if (res.changedCount > 0) {
+					showToast(`⚡ Đã đổi ${res.changedCount} món · Lực chiến +${res.powerDelta}!`)
+					onEquipChanged?.()
+					renderAll()
+				} else {
+					showToast('✨ Nhân vật đã mặc bộ mạnh nhất hiện có!')
+				}
+			})
+
+			leftContent.append(portraitCard, slotsGrid, statsBox, autoBtn)
+		} else {
+			const activePetId = pets.getActivePetId()
+			const mountedNow = pets.isMounted()
+			const list = h('div', 'inv-pet-list')
+			pets.getAllPets().forEach((pt) => {
+				const isOn = activePetId === pt.id
+				const card = h('div', `inv-pet-card ${isOn ? 'active' : ''}`)
+				const icon = h('div', 'inv-pet-icon')
+				icon.style.backgroundImage = `url("${pt.path}")`
+				const info = h('div', 'inv-pet-info')
+				info.append(
+					h('div', 'inv-pet-name', pt.name),
+					h('div', 'inv-pet-desc', pt.mountDesc || pt.bonusText),
+					h('div', 'inv-pet-bonus', pt.bonusText)
+				)
+				const btns = h('div', 'inv-pet-btns')
+				const callBtn = h('button', `inv-pet-btn ${isOn ? 'on' : ''}`, isOn ? 'Cất' : 'Gọi ra')
+				callBtn.addEventListener('click', () => {
+					pets.setActivePet(isOn ? null : pt.id)
+					window.__kktvSyncMountState?.()
+					onEquipChanged?.()
+					renderAll()
+				})
+				btns.append(callBtn)
+				if (isOn) {
+					const mBtn = h('button', `inv-pet-btn mount ${mountedNow ? 'on' : ''}`, mountedNow ? '⬇ Xuống [R]' : '🐴 Cưỡi [R]')
+					mBtn.addEventListener('click', () => {
+						const next = pets.toggleMounted()
+						window.__kktvSyncMountState?.()
+						showToast(next ? `🐴 Đang cưỡi ${pt.name}!` : `Đã xuống khỏi ${pt.name}.`)
+						renderAll()
+					})
+					btns.append(mBtn)
+				}
+				card.append(icon, info, btns)
+				list.append(card)
+			})
+			leftContent.append(list, h('div', 'inv-det-desc', 'Mẹo: Ngoài bản đồ, bấm [R] hoặc nút "🐾 Cưỡi [R]" để cưỡi/xuống thú ngay!'))
+		}
+
+		const counts = {
+			all: allBag.length,
+			trang_bi: allBag.filter((x) => x.group === 'trang_bi').length,
+			thuoc: allBag.filter((x) => x.group === 'thuoc').length,
+			nguyen_lieu: allBag.filter((x) => x.group === 'nguyen_lieu').length,
+			nhiem_vu: allBag.filter((x) => x.group === 'nhiem_vu').length,
+		}
+		filterTabs.replaceChildren()
+		;[
+			['all', `Tất cả (${counts.all})`],
+			['trang_bi', `Trang bị (${counts.trang_bi})`],
+			['thuoc', `Thuốc (${counts.thuoc})`],
+			['nguyen_lieu', `N.liệu (${counts.nguyen_lieu})`],
+			['nhiem_vu', `N.vụ (${counts.nhiem_vu})`],
+		].forEach(([k, lbl]) => {
+			const tb = h('button', `inv-tab ${activeTab === k ? 'active' : ''}`, lbl)
+			tb.addEventListener('click', () => { activeTab = k; renderAll() })
+			filterTabs.append(tb)
 		})
-		const pad = Math.max(0, 20 - entries.length)
-		for (let i = 0; i < pad; i++) grid.append(h('div', 'ml-item empty'))
 
-		// Thẻ đánh dấu sách thò ra mép phải: Chỉ số & Lực chiến + so sánh xanh-đỏ
-		const totalHp = Math.round((hero.hp || 100) + eqB.hp + skB.hp + (pgB.hp || 0))
-		const totalAtk = Math.round(((hero.attack || 20) + eqB.atk + skB.atk + (pgB.atk || 0)) * (1 + skB.atkPct))
-		const totalDef = Math.round(eqB.def + skB.def)
-		const totalCrit = Math.round(8 + eqB.crit + skB.crit)
-		const totalSpd = Math.round((hero.speed || 100) + eqB.spd + skB.spd)
-		const power = Math.round(totalHp * 3 + totalAtk * 20 + totalDef * 15 + totalCrit * 30 + totalSpd * 10)
-		const cmpDiff = selectedItem?.slot && !selectedItem?.isEquipped
-			? equipment.compareItem(activeHeroId, selectedItem)
-			: {}
-
-		bookmark.replaceChildren()
-		const bmTop = h('div', 'ml-bm-top')
-		bmTop.append(h('div', 'ml-bm-lbl', 'LỰC CHIẾN'), h('div', 'ml-bm-power', `⚔ ${power.toLocaleString('vi-VN')}`))
-		bookmark.append(bmTop)
-		const statRows = [
-			['hp', '♥ HP', `${totalHp}`],
-			['atk', '⚔ Công', `${totalAtk}`],
-			['def', '🛡 Thủ', `${totalDef}`],
-			['spd', '⚡ Tốc', `${totalSpd}`],
-			['crit', '✦ Chí mạng', `${totalCrit}%`],
-		]
-		statRows.forEach(([k, label, val]) => {
-			const row = h('div', 'ml-bm-stat')
-			const left = h('span', 'ml-bm-slabel', label)
-			const right = h('div', 'ml-bm-sval-wrap')
-			right.append(h('span', 'ml-bm-sval', val))
-			const d = cmpDiff[k]
-			if (d) {
-				right.append(h('span', `ml-bm-diff ${d > 0 ? 'up' : 'down'}`, `${d > 0 ? '+' : ''}${d}${k === 'crit' ? '%' : ''}`))
-			}
-			row.append(left, right)
-			bookmark.append(row)
-		})
-		const bmNote = h('div', 'ml-bm-note', selectedItem?.slot && !selectedItem?.isEquipped ? `Đang so với: ${selectedItem.name}` : 'Chọn đồ trong ba lô để so sánh')
-		bookmark.append(bmNote)
-
+		renderBagGrid()
 		renderDetail()
 	}
 
-	const renderDetail = () => {
-		detail.replaceChildren()
-		if (!selectedItem) {
-			detail.append(h('div', 'ml-det-empty', 'Chọn một món đồ trong Ba lô hoặc ô Trang bị để xem chỉ số, so sánh và Mặc/Tháo.'))
-			return
+	onKeyDown = (ev) => {
+		if (!modal.isConnected || document.activeElement === searchInput || !visibleBagEntries.length) return
+		const curIdx = selectedItem && !selectedItem.isEquipped
+			? visibleBagEntries.findIndex((x) => x.id === selectedItem.id)
+			: -1
+		if (['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp'].includes(ev.key)) {
+			ev.preventDefault()
+			const cols = Math.max(1, Math.floor((bagGrid.clientWidth || 320) / 86))
+			let nextIdx = curIdx < 0 ? 0 : curIdx
+			if (ev.key === 'ArrowRight') nextIdx = Math.min(visibleBagEntries.length - 1, nextIdx + 1)
+			if (ev.key === 'ArrowLeft') nextIdx = Math.max(0, nextIdx - 1)
+			if (ev.key === 'ArrowDown') nextIdx = Math.min(visibleBagEntries.length - 1, nextIdx + cols)
+			if (ev.key === 'ArrowUp') nextIdx = Math.max(0, nextIdx - cols)
+			selectedItem = { ...visibleBagEntries[nextIdx], isEquipped: false }
+			renderBagGrid()
+			renderDetail()
+		} else if (ev.key === 'Enter' && selectedItem) {
+			const btn = colDetail.querySelector('.inv-act-btn')
+			if (btn) btn.click()
 		}
-		const it = selectedItem
-		const top = h('div', 'ml-det-top')
-		top.append(h('b', null, it.name), h('span', `ml-rar r-${it.rarity.replace(/\s+/g, '')}`, it.rarity))
-		detail.append(top)
-
-		const statParts = Object.entries(it.stats || {})
-			.filter(([, v]) => v)
-			.map(([k, v]) => `+${v}${k === 'crit' ? '%' : ''} ${statLabelMap[k] || k}`)
-		detail.append(h('div', 'ml-det-desc', statParts.length ? statParts.join(' · ') : (it.desc || 'Vật phẩm tu tiên')))
-
-		const actRow = h('div', 'ml-det-act')
-		if (it.isEquipped) {
-			const unBtn = h('button', 'btn alt', 'Tháo trang bị')
-			unBtn.addEventListener('click', () => {
-				equipment.unequip(activeHeroId, it.equippedSlot)
-				selectedItem = null
-				onEquipChanged?.()
-				renderAll()
-			})
-			actRow.append(unBtn)
-		} else if (it.slot) {
-			const eqBtn = h('button', 'btn primary', `Mặc (${EQUIP_SLOTS.find((s) => s.id === it.slot)?.label || it.slot})`)
-			eqBtn.addEventListener('click', () => {
-				equipment.equip(activeHeroId, it.id)
-				selectedItem = null
-				onEquipChanged?.()
-				renderAll()
-			})
-			actRow.append(eqBtn)
-		}
-		detail.append(actRow)
 	}
+	if (typeof window !== 'undefined') window.addEventListener('keydown', onKeyDown)
 
 	renderAll()
+	if (toastMsg) showToast(toastMsg)
 	modal.addEventListener('pointerdown', (ev) => ev.stopPropagation())
 	pushModal('bag', closeModal, () => modal.isConnected)
-	modal.append(bookWrap)
+	modal.append(shell)
 	root.append(modal)
 }
 

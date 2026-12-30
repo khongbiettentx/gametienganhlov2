@@ -10,6 +10,7 @@ import MaVucScene from './scenes/MaVucScene'
 import ThienGioiScene from './scenes/ThienGioiScene'
 import { GAME_W, GAME_H } from './config'
 import { registerPhaserGame } from './ui/modalManager'
+import { registerGamePostPipelines } from './shaders/PostFXPipelines'
 
 const config = {
 	type: Phaser.AUTO,
@@ -30,6 +31,7 @@ const config = {
 
 const game = new Phaser.Game(config)
 registerPhaserGame(game)
+registerGamePostPipelines(game)
 
 if (import.meta.env.PROD && typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
 	window.addEventListener('load', () => {

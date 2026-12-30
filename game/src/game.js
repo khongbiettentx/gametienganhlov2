@@ -424,14 +424,21 @@ export default class Game {
 		const elem = m.element || 'Kiếm'
 		const fxProfile = m.fxProfile || (elem === 'Hỏa' ? 'fire' : elem === 'Băng' || zoneKey === 'tuyet_son' ? 'ice' : elem === 'Lôi' ? 'lightning' : elem === 'Độc' || zoneKey === 'truc_lam' ? 'poison' : 'shadow')
 		const fxMap = {
-			fire: { fx: isBoss ? 'fire-tornado' : 'fire-ring', elemKey: 'hoa', color: '#fb923c', style: 'ranged' },
-			ice: { fx: 'dagger-flurry', elemKey: 'thuy_bang', color: '#7dd3fc', style: 'ranged' },
-			lightning: { fx: 'lightning-strike', elemKey: 'loi', color: '#fde047', style: 'ranged' },
-			poison: { fx: 'leaf-storm', elemKey: 'doc', color: '#4ade80', style: 'ranged' },
-			shadow: { fx: isBoss ? 'dark-explosion' : 'dash-strike', elemKey: 'hoa', color: '#c084fc', style: 'melee' },
+			fire: { fx: isBoss ? 'meteor' : 'fireball', elemKey: 'hoa', color: '#fb923c', style: 'ranged' },
+			ice: { fx: isBoss ? 'frost-nova' : 'ice-lance', elemKey: 'thuy_bang', color: '#7dd3fc', style: 'ranged' },
+			lightning: { fx: isBoss ? 'thunderclap' : 'chain-lightning', elemKey: 'loi', color: '#fde047', style: 'ranged' },
+			poison: { fx: isBoss ? 'poison-cloud' : 'claw-swipe', elemKey: 'doc', color: '#4ade80', style: 'ranged' },
+			shadow: { fx: isBoss ? 'scythe-reap' : 'claw-swipe', elemKey: 'hoa', color: '#c084fc', style: 'melee' },
 		}
-		const fcfg = fxMap[fxProfile] || fxMap.shadow
+		const baseFcfg = fxMap[fxProfile] || fxMap.shadow
 		const combatFx = m.combatFx ? { ...m.combatFx } : resolveMonsterCombatFx({ ...m, zone: zoneKey, element: elem })
+		const fcfg = combatFx.archetype === 'slam' || /khổng lồ|golem/i.test(m.name || '')
+			? { ...baseFcfg, fx: 'earth-spike', style: 'melee' }
+			: combatFx.archetype === 'boar' || combatFx.archetype === 'claw' || /hổ|sói|lợn/i.test(m.name || '')
+				? { ...baseFcfg, fx: 'claw-swipe', style: 'melee' }
+				: combatFx.archetype === 'fire' && isBoss
+					? { ...baseFcfg, fx: 'flame-pillar', style: 'ranged' }
+					: baseFcfg
 		return {
 			id: texKey,
 			catalogId: m.id,
@@ -810,6 +817,10 @@ export default class Game {
 	resetArena() {
 		this.cancelRun()
 		this.scene.vfx.clearHitstop()
+		this.scene.camJuice?.reset()
+		this.scene.battlePostFX?.reset()
+		audio.setLowHpTension?.(false)
+		;(this.party || []).forEach((u) => u.fighter?.setComboAura?.(0))
 		applyScenery(this.scene, 0)
 		this.stageIndex = 0
 		this.waveNum = 1
@@ -820,6 +831,19 @@ export default class Game {
 		this.scene.hero.setCharacter(this.heroData)
 		this.scene.enemy.setHomeX(ENEMY_OFFSET_X)
 		this.scene.enemy.setCharacter(ENEMIES[0])
+	}
+
+	syncBattleMood() {
+		const aliveHeroes = (this.party || []).filter((u) => u.alive)
+		const totalHp = aliveHeroes.reduce((s, u) => s + Math.max(0, u.hp || 0), 0)
+		const totalMax = aliveHeroes.reduce((s, u) => s + Math.max(1, u.maxHp || 1), 0)
+		const ratio = totalMax > 0 ? totalHp / totalMax : 1
+		const lowHp = ratio < 0.25 ? Math.min(1, (0.25 - ratio) / 0.25) : 0
+		const rageGlow = (this.rage || 0) >= 100 ? 0.95 : (this.combo || 0) >= 5 ? 0.55 : 0
+		const bossCharge = (this.enemies || []).some((e) => e.alive && e.data?.isBoss && (e.shieldActive || e.enraged)) ? 0.65 : 0
+		this.scene.battlePostFX?.setMoodState?.({ lowHp, rageGlow, bossCharge })
+		audio.setLowHpTension?.(lowHp > 0.05 && this.state !== 'menu' && this.state !== 'lobby' && this.state !== 'ended')
+		;(this.party || []).forEach((u) => u.fighter?.setComboAura?.(u.alive ? (this.combo || 0) : 0))
 	}
 
 	backToMenu() {
@@ -1004,7 +1028,8 @@ export default class Game {
 				target.fighter?.setUnitHp?.(target.hp, target.maxHp)
 				this.ui.setHP('enemy', target.hp, target.maxHp)
 				vfx.shieldShatter(target.fighter.sprite.x, target.fighter.feetY, target.fighter.centerY)
-				vfx.damage(target.fighter.sprite.x, target.fighter.feetY - 120, breakDmg, true)
+				vfx.damage(target.fighter.sprite.x, target.fighter.feetY - 120, breakDmg, true, 'PHÁ CHIÊU!')
+				this.syncBattleMood()
 				this.ui.setExplain('')
 				this.ui.setCombatCue(`💥 PHÁ KHIÊN CEFR ${cefr}! -${breakDmg} HP · Boss khựng (+${tuStagger} TU)!`, 'parry')
 				await this.wait(560)
@@ -1027,15 +1052,16 @@ export default class Game {
 			const gainRes = computeSpiritGain(this.basicStreak, ok)
 			this.basicStreak = gainRes.streak
 			if (ok) {
-				audio.correct()
 				this.correctCount++
 				this.combo++
 				this.maxCombo = Math.max(this.maxCombo, this.combo)
+				audio.correct(this.combo)
 				this.score += 100 + this.combo * 15
 				this.teamSpirit = Math.min(this.maxTeamSpirit, this.teamSpirit + gainRes.gain)
 				this.rage = Math.min(100, (this.rage || 0) + 18)
 				this.ui.setRage(this.rage)
 				this.ui.setScore(this.score, this.combo)
+				this.syncBattleMood()
 				if (unit?.poisoned) {
 					unit.poisoned = false
 					this.ui.setHeroStatuses({ poisoned: false, ward: Boolean(unit.ward), guard: false, shield: Boolean(target?.shieldActive) })
@@ -1048,6 +1074,7 @@ export default class Game {
 				audio.wrong()
 				this.combo = 0
 				this.ui.setScore(this.score, 0)
+				this.syncBattleMood()
 				if (q.word && !this.wrongWords.some((w) => w.en === q.word.en)) this.wrongWords.push(q.word)
 				this.ui.setExplain(`❌ “${q.word.en}” = “${q.word.vi}” (Đánh nhẹ 0.4×, +0 Linh Khí)`)
 			}
@@ -1091,9 +1118,10 @@ export default class Game {
 						}
 						this.checkBossHalfHpShield(target)
 						if (fatal) {
-							vfx.slowmo()
+							vfx.slowmo(target.data?.isBoss ? 950 : 750, { isBossFinisher: Boolean(target.data?.isBoss) })
 							target.fighter?.defeat?.()
 						}
+						this.syncBattleMood()
 					},
 				})
 			}
@@ -1508,9 +1536,10 @@ export default class Game {
 					}
 					this.checkBossHalfHpShield(t)
 					if (died) {
-						vfx.slowmo()
+						vfx.slowmo(t.data?.isBoss ? 950 : 750, { isBossFinisher: Boolean(t.data?.isBoss) })
 						t.fighter?.defeat?.(t.data?.combatFx?.deathVfx || 'dark_smoke')
 					}
+					this.syncBattleMood()
 				})
 				if (skill.killRageRefund && anyKilled) {
 					this.rage = Math.min(100, (this.rage || 0) + skill.killRageRefund)
@@ -1586,8 +1615,13 @@ export default class Game {
 		this.actionLock = false
 		this.pendingBasic = false
 		this.pendingShieldBreak = false
-		;(this.party || []).forEach((u) => u.fighter?.setTelegraphDanger?.(false))
+		;(this.party || []).forEach((u) => {
+			u.fighter?.setTelegraphDanger?.(false)
+			u.fighter?.setComboAura?.(0)
+		})
 		;(this.enemies || []).forEach((u) => u.fighter?.setTelegraphDanger?.(false))
+		audio.setLowHpTension?.(false)
+		this.scene.battlePostFX?.reset?.()
 		const run = this.run
 		this.ui.setCombatCue('')
 		let note = this.level === 'endless' ? `♾ Đúng ${this.correctCount} câu · Kỷ lục ${best('endless', this.correctCount)} · ` : ''

@@ -1,0 +1,2072 @@
+{
+  "totalCount": 24,
+  "totalKb": 13347,
+  "items": [
+    {
+      "scope": "battle",
+      "out": "ice-lance",
+      "id": "ice/ice-lance",
+      "frames": 24,
+      "fw": 176,
+      "fh": 64,
+      "fps": 30,
+      "loop": true,
+      "pivot": [
+        146,
+        32
+      ],
+      "act": null,
+      "sizeKb": 68
+    },
+    {
+      "scope": "battle",
+      "out": "ice-spikes",
+      "id": "ice/ice-spikes",
+      "frames": 91,
+      "fw": 264,
+      "fh": 112,
+      "fps": 30,
+      "loop": false,
+      "pivot": [
+        24,
+        96
+      ],
+      "act": null,
+      "sizeKb": 919
+    },
+    {
+      "scope": "battle",
+      "out": "frost-nova",
+      "id": "ice/frost-nova",
+      "frames": 103,
+      "fw": 288,
+      "fh": 192,
+      "fps": 30,
+      "loop": false,
+      "pivot": [
+        144,
+        150
+      ],
+      "act": {
+        "windup": 0.34,
+        "recovery": 0,
+        "onBody": false,
+        "targets": [
+          76
+        ],
+        "hits": [
+          {
+            "t": 0.42,
+            "freeze": 0.1,
+            "shake": 0.26,
+            "amp": 2,
+            "push": 0
+          },
+          {
+            "t": 0.66,
+            "freeze": 0,
+            "shake": 0,
+            "amp": 0,
+            "push": 0.9,
+            "skin": "ice"
+          },
+          {
+            "t": 2.9,
+            "freeze": 0,
+            "shake": 0,
+            "amp": 0,
+            "push": 0.2,
+            "skin": null
+          }
+        ],
+        "poses": [
+          {
+            "t": -0.34,
+            "how": "smooth",
+            "pose": {
+              "crouch": 3,
+              "fx": 11,
+              "fy": -21,
+              "bx": 9,
+              "by": -21,
+              "ffx": 7,
+              "fbx": -7
+            }
+          },
+          {
+            "t": -0.04,
+            "how": "smooth",
+            "pose": {
+              "turn": 1.15,
+              "crouch": 2,
+              "fx": -7,
+              "fy": -36,
+              "bx": 8,
+              "by": -36,
+              "ffx": -5,
+              "fbx": 6
+            }
+          },
+          {
+            "t": 0.36,
+            "how": "smooth",
+            "pose": {
+              "turn": 1.15,
+              "crouch": 0,
+              "fx": -7,
+              "fy": -44,
+              "bx": 8,
+              "by": -44,
+              "ffx": -5,
+              "fbx": 6
+            }
+          },
+          {
+            "t": 0.42,
+            "how": "snap",
+            "pose": {
+              "turn": 1.15,
+              "crouch": 8,
+              "lean": 3,
+              "fx": -9,
+              "fy": -8,
+              "bx": 11,
+              "by": -8,
+              "ffx": -8,
+              "fbx": 9
+            }
+          },
+          {
+            "t": 0.9,
+            "how": "smooth",
+            "pose": {
+              "turn": 1.15,
+              "crouch": 7,
+              "lean": 3,
+              "fx": -9,
+              "fy": -8,
+              "bx": 11,
+              "by": -8,
+              "ffx": -8,
+              "fbx": 9
+            }
+          },
+          {
+            "t": 1.9,
+            "how": "smooth",
+            "pose": {
+              "turn": 1.15,
+              "crouch": 6,
+              "lean": 3,
+              "fx": -9,
+              "fy": -8,
+              "bx": 11,
+              "by": -8,
+              "ffx": -8,
+              "fbx": 9
+            }
+          },
+          {
+            "t": 2.6,
+            "how": "smooth",
+            "pose": {
+              "turn": 1,
+              "crouch": 2,
+              "fx": -8,
+              "fy": -17,
+              "bx": 9,
+              "by": -17,
+              "ffx": -4,
+              "fbx": 5
+            }
+          },
+          {
+            "t": 3.4,
+            "how": "smooth",
+            "pose": {
+              "crouch": 3,
+              "fx": 11,
+              "fy": -21,
+              "bx": 9,
+              "by": -21,
+              "ffx": 7,
+              "fbx": -7
+            }
+          }
+        ]
+      },
+      "sizeKb": 803
+    },
+    {
+      "scope": "battle",
+      "out": "ice-shatter",
+      "id": "ice/ice-shatter",
+      "frames": 85,
+      "fw": 224,
+      "fh": 112,
+      "fps": 30,
+      "loop": false,
+      "pivot": [
+        68,
+        90
+      ],
+      "act": null,
+      "sizeKb": 303
+    },
+    {
+      "scope": "battle",
+      "out": "fireball",
+      "id": "fire/fireball",
+      "frames": 36,
+      "fw": 136,
+      "fh": 56,
+      "fps": 30,
+      "loop": true,
+      "pivot": [
+        112,
+        28
+      ],
+      "act": null,
+      "sizeKb": 171
+    },
+    {
+      "scope": "battle",
+      "out": "flame-pillar",
+      "id": "fire/flame-pillar",
+      "frames": 151,
+      "fw": 184,
+      "fh": 256,
+      "fps": 30,
+      "loop": false,
+      "pivot": [
+        92,
+        232
+      ],
+      "act": null,
+      "sizeKb": 1819
+    },
+    {
+      "scope": "battle",
+      "out": "meteor",
+      "id": "fire/meteor",
+      "frames": 151,
+      "fw": 272,
+      "fh": 232,
+      "fps": 30,
+      "loop": false,
+      "pivot": [
+        150,
+        208
+      ],
+      "act": null,
+      "sizeKb": 1562
+    },
+    {
+      "scope": "battle",
+      "out": "chain-lightning",
+      "id": "lightning/chain-lightning",
+      "frames": 55,
+      "fw": 248,
+      "fh": 104,
+      "fps": 30,
+      "loop": false,
+      "pivot": [
+        40,
+        82
+      ],
+      "act": {
+        "windup": 0.46,
+        "recovery": 0,
+        "onBody": false,
+        "targets": [
+          58,
+          104,
+          150
+        ],
+        "hits": [
+          {
+            "t": 0.05,
+            "freeze": 0.03,
+            "shake": 0,
+            "amp": 0,
+            "push": 1.2,
+            "skin": "shock",
+            "at": 0
+          },
+          {
+            "t": 0.14,
+            "freeze": 0.03,
+            "shake": 0,
+            "amp": 0,
+            "push": 1.2,
+            "skin": "shock",
+            "at": 1
+          },
+          {
+            "t": 0.23,
+            "freeze": 0.07,
+            "shake": 0.14,
+            "amp": 1,
+            "push": 1.2,
+            "skin": "shock",
+            "at": 2
+          },
+          {
+            "t": 1.35,
+            "freeze": 0,
+            "shake": 0,
+            "amp": 0,
+            "push": 0,
+            "skin": null
+          }
+        ],
+        "poses": [
+          {
+            "t": -0.46,
+            "how": "smooth",
+            "pose": {
+              "crouch": 3,
+              "fx": 11,
+              "fy": -21,
+              "bx": 9,
+              "by": -21,
+              "ffx": 7,
+              "fbx": -7,
+              "x": -6
+            }
+          },
+          {
+            "t": -0.22,
+            "how": "smooth",
+            "pose": {
+              "crouch": 4,
+              "fx": -5,
+              "fy": -32,
+              "bx": 8,
+              "by": -24,
+              "ffx": 9,
+              "fbx": -7,
+              "x": -6,
+              "lean": -3,
+              "armsFront": true
+            }
+          },
+          {
+            "t": 0,
+            "how": "smooth",
+            "pose": {
+              "crouch": 5,
+              "fx": -5,
+              "fy": -32,
+              "bx": 8,
+              "by": -24,
+              "ffx": 9,
+              "fbx": -7,
+              "x": -6,
+              "lean": -3,
+              "armsFront": true
+            }
+          },
+          {
+            "t": 0.04,
+            "how": "snap",
+            "pose": {
+              "crouch": 4,
+              "fx": 16,
+              "fy": -16,
+              "bx": -6,
+              "by": -23,
+              "ffx": 11,
+              "fbx": -9,
+              "x": -6,
+              "lean": 4
+            }
+          },
+          {
+            "t": 0.7,
+            "how": "smooth",
+            "pose": {
+              "crouch": 3,
+              "fx": 16,
+              "fy": -16,
+              "bx": -6,
+              "by": -23,
+              "ffx": 11,
+              "fbx": -9,
+              "x": -6,
+              "lean": 4
+            }
+          },
+          {
+            "t": 1.35,
+            "how": "smooth",
+            "pose": {
+              "crouch": 3,
+              "fx": 16,
+              "fy": -18,
+              "bx": -6,
+              "by": -23,
+              "ffx": 11,
+              "fbx": -9,
+              "x": -6,
+              "lean": 4
+            }
+          },
+          {
+            "t": 1.8,
+            "how": "smooth",
+            "pose": {
+              "crouch": 3,
+              "fx": 11,
+              "fy": -21,
+              "bx": 9,
+              "by": -21,
+              "ffx": 7,
+              "fbx": -7,
+              "x": -6
+            }
+          }
+        ]
+      },
+      "sizeKb": 313
+    },
+    {
+      "scope": "battle",
+      "out": "thunderclap",
+      "id": "lightning/thunderclap",
+      "frames": 58,
+      "fw": 288,
+      "fh": 156,
+      "fps": 30,
+      "loop": false,
+      "pivot": [
+        144,
+        124
+      ],
+      "act": {
+        "windup": 0.46,
+        "recovery": 0,
+        "onBody": true,
+        "targets": [
+          104
+        ],
+        "hits": [
+          {
+            "t": 0.12,
+            "freeze": 0.13,
+            "shake": 0.3,
+            "amp": 3,
+            "push": 0
+          },
+          {
+            "t": 0.42,
+            "freeze": 0,
+            "shake": 0,
+            "amp": 0,
+            "push": 2,
+            "skin": "shock"
+          },
+          {
+            "t": 1.2,
+            "freeze": 0,
+            "shake": 0,
+            "amp": 0,
+            "push": 0,
+            "skin": null
+          }
+        ],
+        "poses": [
+          {
+            "t": -0.46,
+            "how": "smooth",
+            "pose": {
+              "crouch": 3,
+              "fx": 11,
+              "fy": -21,
+              "bx": 9,
+              "by": -21,
+              "ffx": 7,
+              "fbx": -7
+            }
+          },
+          {
+            "t": -0.18,
+            "how": "smooth",
+            "pose": {
+              "turn": 1.15,
+              "crouch": 5,
+              "lean": -1,
+              "fx": -15,
+              "fy": -33,
+              "bx": 15,
+              "by": -33,
+              "ffx": -7,
+              "fbx": 8
+            }
+          },
+          {
+            "t": 0.08,
+            "how": "smooth",
+            "pose": {
+              "turn": 1.15,
+              "crouch": 6,
+              "lean": -1,
+              "fx": -15,
+              "fy": -33,
+              "bx": 15,
+              "by": -33,
+              "ffx": -7,
+              "fbx": 8
+            }
+          },
+          {
+            "t": 0.12,
+            "how": "snap",
+            "pose": {
+              "turn": 1.15,
+              "y": -2,
+              "crouch": 0,
+              "fx": -1,
+              "fy": -45,
+              "bx": 1,
+              "by": -45,
+              "ffx": -3,
+              "ffy": -5,
+              "fbx": 4,
+              "fby": -5
+            }
+          },
+          {
+            "t": 0.55,
+            "how": "smooth",
+            "pose": {
+              "turn": 1.15,
+              "y": 0,
+              "crouch": 1,
+              "fx": -1,
+              "fy": -45,
+              "bx": 1,
+              "by": -45,
+              "ffx": -3,
+              "ffy": -4,
+              "fbx": 4,
+              "fby": -4
+            }
+          },
+          {
+            "t": 1.05,
+            "how": "smooth",
+            "pose": {
+              "turn": 1,
+              "crouch": 3,
+              "fx": -10,
+              "fy": -28,
+              "bx": 11,
+              "by": -28,
+              "ffx": -4,
+              "fbx": 5
+            }
+          },
+          {
+            "t": 1.7,
+            "how": "smooth",
+            "pose": {
+              "crouch": 3,
+              "fx": 11,
+              "fy": -21,
+              "bx": 9,
+              "by": -21,
+              "ffx": 7,
+              "fbx": -7
+            }
+          }
+        ]
+      },
+      "sizeKb": 398
+    },
+    {
+      "scope": "battle",
+      "out": "resurrection",
+      "id": "holy/resurrection",
+      "frames": 145,
+      "fw": 192,
+      "fh": 160,
+      "fps": 30,
+      "loop": false,
+      "pivot": [
+        96,
+        140
+      ],
+      "act": {
+        "windup": 0,
+        "recovery": 0,
+        "onBody": true,
+        "targets": [],
+        "hits": [],
+        "poses": [
+          {
+            "t": 0,
+            "how": "smooth",
+            "pose": {
+              "turn": 0.9,
+              "crouch": 8,
+              "lean": 6,
+              "hy": 2,
+              "fx": -4,
+              "fy": -10,
+              "bx": 9,
+              "by": -10,
+              "ffx": 8,
+              "fbx": -7
+            }
+          },
+          {
+            "t": 0.5,
+            "how": "smooth",
+            "pose": {
+              "turn": 0.9,
+              "crouch": 8,
+              "lean": 6,
+              "hy": 2,
+              "fx": -4,
+              "fy": -10,
+              "bx": 9,
+              "by": -10,
+              "ffx": 8,
+              "fbx": -7
+            }
+          },
+          {
+            "t": 0.85,
+            "how": "smooth",
+            "pose": {
+              "turn": 0.9,
+              "crouch": 6,
+              "lean": 4,
+              "hy": 1,
+              "fx": -4,
+              "fy": -10,
+              "bx": 9,
+              "by": -10,
+              "ffx": 8,
+              "fbx": -7
+            }
+          },
+          {
+            "t": 1.15,
+            "how": "smooth",
+            "pose": {
+              "turn": 1,
+              "crouch": 2,
+              "fx": -8,
+              "fy": -17,
+              "bx": 9,
+              "by": -17
+            }
+          },
+          {
+            "t": 1.5,
+            "how": "smooth",
+            "pose": {
+              "turn": 1.15,
+              "crouch": -1,
+              "fx": -15,
+              "fy": -33,
+              "bx": 16,
+              "by": -33,
+              "hy": -1,
+              "ffx": -3,
+              "ffy": -5,
+              "fbx": 4,
+              "fby": -5,
+              "y": -2
+            }
+          },
+          {
+            "t": 1.95,
+            "how": "smooth",
+            "pose": {
+              "turn": 1.15,
+              "crouch": -1,
+              "fx": -15,
+              "fy": -33,
+              "bx": 16,
+              "by": -33,
+              "hy": -1,
+              "ffx": -3,
+              "ffy": -5,
+              "fbx": 4,
+              "fby": -5,
+              "y": -3
+            }
+          },
+          {
+            "t": 2.1,
+            "how": "smooth",
+            "pose": {
+              "turn": 1.15,
+              "crouch": 1,
+              "fx": -15,
+              "fy": -37,
+              "bx": 16,
+              "by": -37,
+              "hy": -1,
+              "ffx": -3,
+              "ffy": -5,
+              "fbx": 4,
+              "fby": -5,
+              "y": -2
+            }
+          },
+          {
+            "t": 2.3,
+            "how": "smooth",
+            "pose": {
+              "turn": 1.15,
+              "crouch": -1,
+              "fx": -15,
+              "fy": -38,
+              "bx": 16,
+              "by": -38,
+              "hy": -1,
+              "ffx": -3,
+              "ffy": -5,
+              "fbx": 4,
+              "fby": -5,
+              "y": -9
+            }
+          },
+          {
+            "t": 2.95,
+            "how": "smooth",
+            "pose": {
+              "turn": 1.15,
+              "crouch": -1,
+              "fx": -15,
+              "fy": -33,
+              "bx": 16,
+              "by": -33,
+              "hy": -1,
+              "ffx": -3,
+              "ffy": -5,
+              "fbx": 4,
+              "fby": -5,
+              "y": -6
+            }
+          },
+          {
+            "t": 3.8,
+            "how": "smooth",
+            "pose": {
+              "turn": 1,
+              "y": 0,
+              "crouch": 2,
+              "fx": -8,
+              "fy": -17,
+              "bx": 9,
+              "by": -17
+            }
+          },
+          {
+            "t": 4.3,
+            "how": "smooth",
+            "pose": {
+              "crouch": 3,
+              "fx": 11,
+              "fy": -21,
+              "bx": 9,
+              "by": -21,
+              "ffx": 7,
+              "fbx": -7
+            }
+          },
+          {
+            "t": 4.8,
+            "how": "smooth",
+            "pose": {
+              "crouch": 3,
+              "fx": 11,
+              "fy": -21,
+              "bx": 9,
+              "by": -21,
+              "ffx": 7,
+              "fbx": -7
+            }
+          }
+        ]
+      },
+      "sizeKb": 1604
+    },
+    {
+      "scope": "battle",
+      "out": "spin-slash",
+      "id": "melee/spin-slash",
+      "frames": 25,
+      "fw": 208,
+      "fh": 104,
+      "fps": 30,
+      "loop": false,
+      "pivot": [
+        104,
+        84
+      ],
+      "act": {
+        "windup": 0.46,
+        "recovery": 0.12,
+        "onBody": false,
+        "targets": [
+          60
+        ],
+        "hits": [
+          {
+            "t": 0.17,
+            "freeze": 0.12,
+            "shake": 0.16,
+            "amp": 2,
+            "push": 2.4
+          }
+        ],
+        "poses": [
+          {
+            "t": -0.46,
+            "how": "smooth",
+            "pose": {
+              "crouch": 3,
+              "fx": 12,
+              "fy": -21,
+              "bx": 9,
+              "by": -21,
+              "ffx": 7,
+              "fbx": -7,
+              "weapon": "sword",
+              "sa": -0.85
+            }
+          },
+          {
+            "t": -0.2,
+            "how": "smooth",
+            "pose": {
+              "crouch": 6,
+              "fx": 13,
+              "fy": -20,
+              "bx": 6,
+              "by": -24,
+              "ffx": 8,
+              "fbx": -8,
+              "weapon": "sword",
+              "sa": 0.3,
+              "lean": -2,
+              "yaw": 1.1
+            }
+          },
+          {
+            "t": -0.02,
+            "how": "smooth",
+            "pose": {
+              "crouch": 7,
+              "fx": 13,
+              "fy": -20,
+              "bx": 6,
+              "by": -24,
+              "ffx": 8,
+              "fbx": -8,
+              "weapon": "sword",
+              "sa": 0.3,
+              "lean": -2,
+              "yaw": 1.3
+            }
+          },
+          {
+            "t": 0,
+            "how": "snap",
+            "pose": {
+              "crouch": 5,
+              "fx": 21,
+              "fy": -21,
+              "bx": -9,
+              "by": -23,
+              "ffx": 11,
+              "fbx": -11,
+              "weapon": "sword",
+              "sa": -0.1,
+              "lean": 3,
+              "ghost": 1
+            }
+          },
+          {
+            "t": 0.05,
+            "how": "snap",
+            "pose": {
+              "crouch": 5,
+              "fx": 21,
+              "fy": -21,
+              "bx": -9,
+              "by": -23,
+              "ffx": 11,
+              "fbx": -11,
+              "weapon": "sword",
+              "sa": 0.05,
+              "lean": 3,
+              "yaw": -1.57,
+              "ghost": 1
+            }
+          },
+          {
+            "t": 0.09,
+            "how": "snap",
+            "pose": {
+              "crouch": 5,
+              "fx": 21,
+              "fy": -21,
+              "bx": -9,
+              "by": -23,
+              "ffx": 11,
+              "fbx": -11,
+              "weapon": "sword",
+              "sa": 0.05,
+              "lean": 3,
+              "yaw": -3.14,
+              "ghost": 1
+            }
+          },
+          {
+            "t": 0.13,
+            "how": "snap",
+            "pose": {
+              "crouch": 5,
+              "fx": 21,
+              "fy": -21,
+              "bx": -9,
+              "by": -23,
+              "ffx": 11,
+              "fbx": -11,
+              "weapon": "sword",
+              "sa": 0.05,
+              "lean": 3,
+              "yaw": -4.71,
+              "ghost": 1
+            }
+          },
+          {
+            "t": 0.17,
+            "how": "snap",
+            "pose": {
+              "crouch": 5,
+              "fx": 21,
+              "fy": -21,
+              "bx": -9,
+              "by": -23,
+              "ffx": 11,
+              "fbx": -11,
+              "weapon": "sword",
+              "sa": 0.05,
+              "lean": 3
+            }
+          },
+          {
+            "t": 0.56,
+            "how": "smooth",
+            "pose": {
+              "crouch": 4,
+              "fx": 21,
+              "fy": -21,
+              "bx": -9,
+              "by": -23,
+              "ffx": 11,
+              "fbx": -11,
+              "weapon": "sword",
+              "sa": 0.05,
+              "lean": 2
+            }
+          },
+          {
+            "t": 0.92,
+            "how": "smooth",
+            "pose": {
+              "crouch": 3,
+              "fx": 12,
+              "fy": -21,
+              "bx": 9,
+              "by": -21,
+              "ffx": 7,
+              "fbx": -7,
+              "weapon": "sword",
+              "sa": -0.85
+            }
+          }
+        ]
+      },
+      "sizeKb": 118
+    },
+    {
+      "scope": "battle",
+      "out": "thrust",
+      "id": "melee/thrust",
+      "frames": 24,
+      "fw": 196,
+      "fh": 76,
+      "fps": 30,
+      "loop": false,
+      "pivot": [
+        34,
+        62
+      ],
+      "act": {
+        "windup": 0.46,
+        "recovery": 0,
+        "onBody": false,
+        "targets": [
+          80
+        ],
+        "hits": [
+          {
+            "t": 0.07,
+            "freeze": 0.12,
+            "shake": 0.14,
+            "amp": 2,
+            "push": 2.8
+          }
+        ],
+        "poses": [
+          {
+            "t": -0.46,
+            "how": "smooth",
+            "pose": {
+              "crouch": 3,
+              "fx": 12,
+              "fy": -21,
+              "bx": 9,
+              "by": -21,
+              "ffx": 7,
+              "fbx": -7,
+              "weapon": "sword",
+              "x": -14,
+              "sa": -0.3
+            }
+          },
+          {
+            "t": -0.24,
+            "how": "smooth",
+            "pose": {
+              "crouch": 5,
+              "fx": -3,
+              "fy": -19,
+              "bx": 8,
+              "by": -30,
+              "ffx": 10,
+              "fbx": -8,
+              "weapon": "sword",
+              "x": -14,
+              "sa": -0.05,
+              "lean": -3,
+              "armsFront": true
+            }
+          },
+          {
+            "t": -0.05,
+            "how": "smooth",
+            "pose": {
+              "crouch": 6,
+              "fx": -5,
+              "fy": -19,
+              "bx": 8,
+              "by": -30,
+              "ffx": 10,
+              "fbx": -8,
+              "weapon": "sword",
+              "x": -14,
+              "sa": -0.05,
+              "lean": -3,
+              "armsFront": true
+            }
+          },
+          {
+            "t": 0,
+            "how": "snap",
+            "pose": {
+              "crouch": 6,
+              "fx": 23,
+              "fy": -20,
+              "bx": -8,
+              "by": -24,
+              "ffx": 15,
+              "fbx": -11,
+              "weapon": "sword",
+              "x": -14,
+              "sa": 0,
+              "lean": 6,
+              "toeB": true,
+              "ghost": 1
+            }
+          },
+          {
+            "t": 0.07,
+            "how": "snap",
+            "pose": {
+              "crouch": 6,
+              "fx": 23,
+              "fy": -20,
+              "bx": -8,
+              "by": -24,
+              "ffx": 15,
+              "fbx": -11,
+              "weapon": "sword",
+              "x": -14,
+              "sa": 0,
+              "lean": 6,
+              "toeB": true
+            }
+          },
+          {
+            "t": 0.3,
+            "how": "smooth",
+            "pose": {
+              "crouch": 5,
+              "fx": 23,
+              "fy": -20,
+              "bx": -8,
+              "by": -24,
+              "ffx": 15,
+              "fbx": -11,
+              "weapon": "sword",
+              "x": -14,
+              "sa": 0,
+              "lean": 5,
+              "toeB": true
+            }
+          },
+          {
+            "t": 0.7,
+            "how": "smooth",
+            "pose": {
+              "crouch": 3,
+              "fx": 12,
+              "fy": -21,
+              "bx": 9,
+              "by": -21,
+              "ffx": 7,
+              "fbx": -7,
+              "weapon": "sword",
+              "x": -14,
+              "sa": -0.3
+            }
+          }
+        ]
+      },
+      "sizeKb": 44
+    },
+    {
+      "scope": "battle",
+      "out": "scythe-reap",
+      "id": "melee/scythe-reap",
+      "frames": 64,
+      "fw": 184,
+      "fh": 116,
+      "fps": 30,
+      "loop": false,
+      "pivot": [
+        84,
+        98
+      ],
+      "act": {
+        "windup": 0.56,
+        "recovery": 0,
+        "onBody": false,
+        "targets": [
+          66
+        ],
+        "hits": [
+          {
+            "t": 0.14,
+            "freeze": 0.12,
+            "shake": 0.16,
+            "amp": 2,
+            "push": 2.4,
+            "skin": "shadow"
+          }
+        ],
+        "poses": [
+          {
+            "t": -0.56,
+            "how": "smooth",
+            "pose": {
+              "crouch": 3,
+              "fx": 11,
+              "fy": -22,
+              "bx": 7,
+              "by": -16,
+              "ffx": 7,
+              "fbx": -7,
+              "weapon": "scythe",
+              "x": 2,
+              "sa": -1.5
+            }
+          },
+          {
+            "t": -0.26,
+            "how": "smooth",
+            "pose": {
+              "crouch": 4,
+              "fx": 17,
+              "fy": -27,
+              "bx": 7,
+              "by": -16,
+              "ffx": 11,
+              "fbx": -8,
+              "weapon": "scythe",
+              "x": 2,
+              "sa": -0.45,
+              "two": true,
+              "lean": 4
+            }
+          },
+          {
+            "t": 0.08,
+            "how": "smooth",
+            "pose": {
+              "crouch": 5,
+              "fx": 17,
+              "fy": -27,
+              "bx": 7,
+              "by": -16,
+              "ffx": 11,
+              "fbx": -8,
+              "weapon": "scythe",
+              "x": 2,
+              "sa": -0.45,
+              "two": true,
+              "lean": 4
+            }
+          },
+          {
+            "t": 0.2,
+            "how": "smooth",
+            "pose": {
+              "crouch": 5,
+              "fx": 16,
+              "fy": -23,
+              "bx": 7,
+              "by": -16,
+              "ffx": 11,
+              "fbx": -8,
+              "weapon": "scythe",
+              "x": 2,
+              "sa": 0.1,
+              "two": true,
+              "lean": 3,
+              "yaw": 0.8,
+              "ghost": 1
+            }
+          },
+          {
+            "t": 0.3,
+            "how": "smooth",
+            "pose": {
+              "crouch": 6,
+              "fx": 15,
+              "fy": -23,
+              "bx": 7,
+              "by": -16,
+              "ffx": 11,
+              "fbx": -8,
+              "weapon": "scythe",
+              "x": 1,
+              "sa": 0.2,
+              "two": true,
+              "lean": 3,
+              "yaw": 1.9,
+              "ghost": 1
+            }
+          },
+          {
+            "t": 0.42,
+            "how": "smooth",
+            "pose": {
+              "crouch": 6,
+              "fx": 15,
+              "fy": -24,
+              "bx": 7,
+              "by": -16,
+              "ffx": 11,
+              "fbx": -10,
+              "weapon": "scythe",
+              "x": 0,
+              "sa": 0.3,
+              "two": true,
+              "yaw": 3.14,
+              "lean": 4,
+              "toeB": true
+            }
+          },
+          {
+            "t": 0.92,
+            "how": "smooth",
+            "pose": {
+              "crouch": 5,
+              "fx": 15,
+              "fy": -24,
+              "bx": 7,
+              "by": -16,
+              "ffx": 11,
+              "fbx": -10,
+              "weapon": "scythe",
+              "x": 0,
+              "sa": 0.3,
+              "two": true,
+              "yaw": 3.14,
+              "lean": 4,
+              "toeB": true
+            }
+          },
+          {
+            "t": 1.3,
+            "how": "smooth",
+            "pose": {
+              "crouch": 4,
+              "fx": 11,
+              "fy": -22,
+              "bx": 7,
+              "by": -16,
+              "ffx": 7,
+              "fbx": -7,
+              "weapon": "scythe",
+              "x": 1,
+              "sa": -1.5,
+              "yaw": 1.4
+            }
+          },
+          {
+            "t": 1.7,
+            "how": "smooth",
+            "pose": {
+              "crouch": 3,
+              "fx": 11,
+              "fy": -22,
+              "bx": 7,
+              "by": -16,
+              "ffx": 7,
+              "fbx": -7,
+              "weapon": "scythe",
+              "x": 2,
+              "sa": -1.5
+            }
+          }
+        ]
+      },
+      "sizeKb": 184
+    },
+    {
+      "scope": "battle",
+      "out": "life-steal",
+      "id": "shadow/life-steal",
+      "frames": 67,
+      "fw": 184,
+      "fh": 100,
+      "fps": 30,
+      "loop": false,
+      "pivot": [
+        36,
+        92
+      ],
+      "act": {
+        "windup": 0.46,
+        "recovery": 0,
+        "onBody": true,
+        "targets": [
+          104
+        ],
+        "hits": [
+          {
+            "t": 0.01,
+            "freeze": 0.07,
+            "shake": 0.12,
+            "amp": 1,
+            "push": 1.6,
+            "skin": "red"
+          },
+          {
+            "t": 1.6,
+            "freeze": 0,
+            "shake": 0,
+            "amp": 0,
+            "push": 0,
+            "skin": null
+          }
+        ],
+        "poses": [
+          {
+            "t": -0.46,
+            "how": "smooth",
+            "pose": {
+              "crouch": 3,
+              "fx": 11,
+              "fy": -21,
+              "bx": 9,
+              "by": -21,
+              "ffx": 7,
+              "fbx": -7
+            }
+          },
+          {
+            "t": -0.2,
+            "how": "smooth",
+            "pose": {
+              "crouch": 4,
+              "fx": 3,
+              "fy": -27,
+              "bx": 8,
+              "by": -20,
+              "ffx": 7,
+              "fbx": -7,
+              "lean": -2
+            }
+          },
+          {
+            "t": 0,
+            "how": "snap",
+            "pose": {
+              "crouch": 3,
+              "fx": 17,
+              "fy": -28,
+              "bx": -6,
+              "by": -21,
+              "ffx": 10,
+              "fbx": -9,
+              "lean": 3
+            }
+          },
+          {
+            "t": 0.4,
+            "how": "smooth",
+            "pose": {
+              "crouch": 3,
+              "fx": 17,
+              "fy": -28,
+              "bx": -6,
+              "by": -21,
+              "ffx": 10,
+              "fbx": -9,
+              "lean": 3
+            }
+          },
+          {
+            "t": 0.7,
+            "how": "smooth",
+            "pose": {
+              "crouch": 3,
+              "fx": 13,
+              "fy": -26,
+              "bx": -6,
+              "by": -21,
+              "ffx": 10,
+              "fbx": -9,
+              "lean": 1
+            }
+          },
+          {
+            "t": 0.8,
+            "how": "snap",
+            "pose": {
+              "turn": 1.15,
+              "crouch": 2,
+              "lean": -3,
+              "hy": -1,
+              "fx": -13,
+              "fy": -37,
+              "bx": 14,
+              "by": -37,
+              "ffx": -3,
+              "fbx": 4
+            }
+          },
+          {
+            "t": 1.22,
+            "how": "smooth",
+            "pose": {
+              "turn": 1.15,
+              "crouch": 0,
+              "lean": -3,
+              "hy": -1,
+              "fx": -13,
+              "fy": -37,
+              "bx": 14,
+              "by": -37,
+              "ffx": -3,
+              "fbx": 4
+            }
+          },
+          {
+            "t": 1.7,
+            "how": "smooth",
+            "pose": {
+              "turn": 1,
+              "crouch": 2,
+              "fx": -11,
+              "fy": -26,
+              "bx": 12,
+              "by": -26,
+              "ffx": -3,
+              "fbx": 4
+            }
+          },
+          {
+            "t": 2.2,
+            "how": "smooth",
+            "pose": {
+              "crouch": 3,
+              "fx": 11,
+              "fy": -21,
+              "bx": 9,
+              "by": -21,
+              "ffx": 7,
+              "fbx": -7
+            }
+          }
+        ]
+      },
+      "sizeKb": 238
+    },
+    {
+      "scope": "battle",
+      "out": "claw-swipe",
+      "id": "melee/claw-swipe",
+      "frames": 28,
+      "fw": 128,
+      "fh": 96,
+      "fps": 30,
+      "loop": false,
+      "pivot": [
+        36,
+        84
+      ],
+      "act": {
+        "windup": 0.46,
+        "recovery": 0,
+        "onBody": false,
+        "targets": [
+          58
+        ],
+        "hits": [
+          {
+            "t": 0.04,
+            "freeze": 0.03,
+            "shake": 0,
+            "amp": 0,
+            "push": 0.9
+          },
+          {
+            "t": 0.08,
+            "freeze": 0.03,
+            "shake": 0,
+            "amp": 0,
+            "push": 0.9
+          },
+          {
+            "t": 0.12,
+            "freeze": 0.08,
+            "shake": 0.14,
+            "amp": 2,
+            "push": 1.4
+          }
+        ],
+        "poses": [
+          {
+            "t": -0.46,
+            "how": "smooth",
+            "pose": {
+              "crouch": 5,
+              "fx": 14,
+              "fy": -21,
+              "bx": 8,
+              "by": -25,
+              "ffx": 9,
+              "fbx": -8,
+              "weapon": "claw",
+              "offWeapon": "claw",
+              "sa": -0.4,
+              "sb": -0.9,
+              "lean": 3,
+              "x": -6
+            }
+          },
+          {
+            "t": -0.2,
+            "how": "smooth",
+            "pose": {
+              "crouch": 4,
+              "fx": 3,
+              "fy": -41,
+              "bx": 7,
+              "by": -18,
+              "ffx": 10,
+              "fbx": -8,
+              "weapon": "claw",
+              "offWeapon": "claw",
+              "sa": -1.4,
+              "sb": -0.3,
+              "lean": -3,
+              "x": -6
+            }
+          },
+          {
+            "t": -0.05,
+            "how": "smooth",
+            "pose": {
+              "crouch": 5,
+              "fx": 3,
+              "fy": -41,
+              "bx": 7,
+              "by": -18,
+              "ffx": 10,
+              "fbx": -8,
+              "weapon": "claw",
+              "offWeapon": "claw",
+              "sa": -1.4,
+              "sb": -0.3,
+              "lean": -3,
+              "x": -6
+            }
+          },
+          {
+            "t": 0,
+            "how": "snap",
+            "pose": {
+              "crouch": 3,
+              "fx": 19,
+              "fy": -36,
+              "bx": -7,
+              "by": -24,
+              "ffx": 9,
+              "fbx": -8,
+              "weapon": "claw",
+              "offWeapon": "claw",
+              "sa": -0.9,
+              "sb": -0.9,
+              "lean": 4,
+              "x": 0,
+              "ghost": 1
+            }
+          },
+          {
+            "t": 0.05,
+            "how": "snap",
+            "pose": {
+              "crouch": 5,
+              "fx": 23,
+              "fy": -24,
+              "bx": -7,
+              "by": -24,
+              "ffx": 13,
+              "fbx": -10,
+              "weapon": "claw",
+              "offWeapon": "claw",
+              "sa": 0.5,
+              "sb": -0.9,
+              "lean": 6,
+              "x": 2,
+              "toeB": true
+            }
+          },
+          {
+            "t": 0.1,
+            "how": "snap",
+            "pose": {
+              "crouch": 7,
+              "fx": 22,
+              "fy": -12,
+              "bx": -7,
+              "by": -24,
+              "ffx": 13,
+              "fbx": -10,
+              "weapon": "claw",
+              "offWeapon": "claw",
+              "sa": 1.2,
+              "sb": -0.9,
+              "lean": 7,
+              "x": 3,
+              "toeB": true
+            }
+          },
+          {
+            "t": 0.42,
+            "how": "smooth",
+            "pose": {
+              "crouch": 6,
+              "fx": 21,
+              "fy": -13,
+              "bx": -6,
+              "by": -22,
+              "ffx": 13,
+              "fbx": -10,
+              "weapon": "claw",
+              "offWeapon": "claw",
+              "sa": 1.1,
+              "sb": -0.9,
+              "lean": 5,
+              "x": 3
+            }
+          },
+          {
+            "t": 0.9,
+            "how": "smooth",
+            "pose": {
+              "crouch": 5,
+              "fx": 14,
+              "fy": -21,
+              "bx": 8,
+              "by": -25,
+              "ffx": 9,
+              "fbx": -8,
+              "weapon": "claw",
+              "offWeapon": "claw",
+              "sa": -0.4,
+              "sb": -0.9,
+              "lean": 3,
+              "x": -6
+            }
+          }
+        ]
+      },
+      "sizeKb": 46
+    },
+    {
+      "scope": "battle",
+      "out": "earth-spike",
+      "id": "nature/earth-spike",
+      "frames": 103,
+      "fw": 272,
+      "fh": 150,
+      "fps": 30,
+      "loop": false,
+      "pivot": [
+        136,
+        132
+      ],
+      "act": null,
+      "sizeKb": 452
+    },
+    {
+      "scope": "battle",
+      "out": "parry-clash",
+      "id": "impacts/parry",
+      "frames": 31,
+      "fw": 200,
+      "fh": 112,
+      "fps": 30,
+      "loop": false,
+      "pivot": [
+        100,
+        96
+      ],
+      "act": null,
+      "sizeKb": 85
+    },
+    {
+      "scope": "battle",
+      "out": "impact-frame",
+      "id": "impacts/impact-frame",
+      "frames": 10,
+      "fw": 320,
+      "fh": 180,
+      "fps": 30,
+      "loop": false,
+      "pivot": [
+        160,
+        90
+      ],
+      "act": null,
+      "sizeKb": 34
+    },
+    {
+      "scope": "world",
+      "out": "vfx_world_chest_open",
+      "id": "pickups/chest-open",
+      "frames": 139,
+      "fw": 176,
+      "fh": 112,
+      "fps": 30,
+      "loop": false,
+      "pivot": [
+        88,
+        96
+      ],
+      "act": null,
+      "sizeKb": 754
+    },
+    {
+      "scope": "world",
+      "out": "vfx_world_collect_burst",
+      "id": "pickups/collect-burst",
+      "frames": 42,
+      "fw": 112,
+      "fh": 108,
+      "fps": 30,
+      "loop": false,
+      "pivot": [
+        56,
+        94
+      ],
+      "act": null,
+      "sizeKb": 90
+    },
+    {
+      "scope": "world",
+      "out": "vfx_world_loot_beam",
+      "id": "pickups/loot-beam",
+      "frames": 72,
+      "fw": 96,
+      "fh": 176,
+      "fps": 30,
+      "loop": true,
+      "pivot": [
+        48,
+        162
+      ],
+      "act": null,
+      "sizeKb": 568
+    },
+    {
+      "scope": "world",
+      "out": "vfx_world_rune_portal",
+      "id": "arcane/portal",
+      "frames": 72,
+      "fw": 152,
+      "fh": 116,
+      "fps": 30,
+      "loop": true,
+      "pivot": [
+        76,
+        106
+      ],
+      "act": null,
+      "sizeKb": 812
+    },
+    {
+      "scope": "world",
+      "out": "vfx_world_rune_circle",
+      "id": "arcane/rune-circle",
+      "frames": 120,
+      "fw": 136,
+      "fh": 100,
+      "fps": 30,
+      "loop": true,
+      "pivot": [
+        68,
+        80
+      ],
+      "act": null,
+      "sizeKb": 1257
+    },
+    {
+      "scope": "world",
+      "out": "vfx_world_level_up",
+      "id": "ui/level-up",
+      "frames": 97,
+      "fw": 176,
+      "fh": 138,
+      "fps": 30,
+      "loop": false,
+      "pivot": [
+        88,
+        114
+      ],
+      "act": {
+        "windup": 0.3,
+        "recovery": 0,
+        "onBody": true,
+        "targets": [],
+        "hits": [
+          {
+            "t": 0.28,
+            "freeze": 0.05,
+            "shake": 0.14,
+            "amp": 2,
+            "push": 1.2
+          }
+        ],
+        "poses": [
+          {
+            "t": -0.3,
+            "how": "smooth",
+            "pose": {
+              "crouch": 3,
+              "fx": 11,
+              "fy": -21,
+              "bx": 9,
+              "by": -21,
+              "ffx": 7,
+              "fbx": -7
+            }
+          },
+          {
+            "t": 0.28,
+            "how": "smooth",
+            "pose": {
+              "turn": 0.9,
+              "crouch": 7,
+              "lean": 2,
+              "fx": -6,
+              "fy": -13,
+              "bx": 7,
+              "by": -13,
+              "ffx": -5,
+              "fbx": 6
+            }
+          },
+          {
+            "t": 0.3,
+            "how": "snap",
+            "pose": {
+              "turn": 1.1,
+              "y": -16,
+              "crouch": -1,
+              "fx": -6,
+              "fy": -45,
+              "bx": 7,
+              "by": -44,
+              "ffx": -2,
+              "ffy": -8,
+              "fbx": 5,
+              "fby": -3,
+              "toeB": true
+            }
+          },
+          {
+            "t": 0.46,
+            "how": "smooth",
+            "pose": {
+              "turn": 1.1,
+              "y": -19,
+              "crouch": -1,
+              "fx": -6,
+              "fy": -45,
+              "bx": 7,
+              "by": -44,
+              "ffx": -2,
+              "ffy": -8,
+              "fbx": 5,
+              "fby": -3,
+              "toeB": true
+            }
+          },
+          {
+            "t": 0.72,
+            "how": "in",
+            "pose": {
+              "turn": 1.1,
+              "y": 0,
+              "crouch": -1,
+              "fx": -6,
+              "fy": -45,
+              "bx": 7,
+              "by": -44,
+              "ffx": -2,
+              "ffy": -4,
+              "fbx": 5,
+              "fby": -4,
+              "toeB": true
+            }
+          },
+          {
+            "t": 0.74,
+            "how": "snap",
+            "pose": {
+              "turn": 0.9,
+              "crouch": 5,
+              "lean": 2,
+              "fx": -6,
+              "fy": -13,
+              "bx": 7,
+              "by": -13,
+              "ffx": -5,
+              "fbx": 6
+            }
+          },
+          {
+            "t": 0.95,
+            "how": "out",
+            "pose": {
+              "turn": 0.9,
+              "crouch": 0,
+              "fx": -6,
+              "fy": -45,
+              "bx": 9,
+              "by": -15,
+              "ffx": -3,
+              "fbx": 4
+            }
+          },
+          {
+            "t": 1.2,
+            "how": "smooth",
+            "pose": {
+              "turn": 0.9,
+              "crouch": 1,
+              "fx": -6,
+              "fy": -43,
+              "bx": 9,
+              "by": -15,
+              "ffx": -3,
+              "fbx": 4
+            }
+          },
+          {
+            "t": 1.45,
+            "how": "smooth",
+            "pose": {
+              "turn": 0.9,
+              "crouch": 0,
+              "fx": -6,
+              "fy": -45,
+              "bx": 9,
+              "by": -15,
+              "ffx": -3,
+              "fbx": 4
+            }
+          },
+          {
+            "t": 2.3,
+            "how": "smooth",
+            "pose": {
+              "turn": 0.9,
+              "crouch": 0,
+              "fx": -6,
+              "fy": -41,
+              "bx": 9,
+              "by": -15,
+              "ffx": -3,
+              "fbx": 4
+            }
+          },
+          {
+            "t": 2.8,
+            "how": "smooth",
+            "pose": {
+              "crouch": 3,
+              "fx": 11,
+              "fy": -21,
+              "bx": 9,
+              "by": -21,
+              "ffx": 7,
+              "fbx": -7
+            }
+          },
+          {
+            "t": 3.2,
+            "how": "smooth",
+            "pose": {
+              "crouch": 3,
+              "fx": 11,
+              "fy": -21,
+              "bx": 9,
+              "by": -21,
+              "ffx": 7,
+              "fbx": -7
+            }
+          }
+        ]
+      },
+      "sizeKb": 705
+    }
+  ]
+}

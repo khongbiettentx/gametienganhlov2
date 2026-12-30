@@ -354,11 +354,10 @@ export default class BattleStageLayers {
 
 	update(camX = 0, time = 0) {
 		if (!this.visible) return
-		const swayCam = Math.sin(time * 0.00055) * 14
-		const effCam = camX + swayCam
+		const effCam = camX
 		if (this.usingHdStage && this.hdStageImg.visible) {
 			this.hdStageImg.x = GAME_W / 2 - effCam * 0.08
-			this.hdStageImg.y = GAME_H / 2 + Math.sin(time * 0.0007) * 3
+			this.hdStageImg.y = GAME_H / 2
 		}
 		for (const pe of this.propEntries) {
 			if (!pe.img?.active) continue

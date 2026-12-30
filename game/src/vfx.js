@@ -466,7 +466,7 @@ export default class VFX {
 		this.hitstopTimer = null
 	}
 
-	// Hit-freeze / hitstop đồng bộ theo dữ liệu stop (ms) của pixelfx
+	// Hit-freeze / hitstop đồng bộ theo dữ liệu stop (ms) của pixelfx (dùng CameraJuice để không xung đột zoom)
 	hitstop(ms = 90) {
 		const dur = Math.max(0, Math.min(165, ms))
 		if (dur < 20) return
@@ -474,12 +474,16 @@ export default class VFX {
 		const cam = this.scene.cameras.main
 		this.scene.tweens.timeScale = 0.06
 		this.scene.anims.globalTimeScale = 0.06
-		if (cam) cam.setZoom(1.028)
+		if (this.scene.camJuice) {
+			this.scene.camJuice.pulseZoom(1.035, dur + 40)
+		} else if (cam) {
+			cam.setZoom(1.028)
+		}
 		this.hitstopTimer = setTimeout(() => {
 			if (!this.scene || !this.scene.sys || !this.scene.sys.isActive()) return
 			this.scene.tweens.timeScale = 1
 			this.scene.anims.globalTimeScale = 1
-			if (cam) cam.setZoom(1)
+			if (!this.scene.camJuice && cam) cam.setZoom(1)
 			this.hitstopTimer = null
 		}, dur)
 	}
@@ -498,17 +502,29 @@ export default class VFX {
 		this.scene.tweens.add({ targets: g, alpha: 0, delay: 900, duration: 700, onComplete: () => g.destroy() })
 	}
 
-	// đòn kết liễu: làm chậm + phóng camera (chạy sau hitstop)
-	slowmo(ms = 800) {
+	// đòn kết liễu: làm chậm + phóng camera (chạy sau hitstop; Boss finisher đậm chất anime)
+	slowmo(ms = 800, { isBossFinisher = false } = {}) {
+		const dur = isBossFinisher ? Math.max(ms, 950) : ms
+		const scaleK = isBossFinisher ? 0.22 : 0.3
+		const zoomTarget = isBossFinisher ? 1.15 : 1.12
 		const set = (k, zoom) => {
+			if (!this.scene || !this.scene.sys?.isActive?.()) return
 			this.scene.tweens.timeScale = this.scene.anims.globalTimeScale = this.scene.time.timeScale = k
-			this.scene.cameras.main.zoomTo(zoom, 160, 'Sine.easeOut', true)
+			if (this.scene.camJuice) {
+				if (zoom > 1) this.scene.camJuice.pulseZoom(zoom, dur - 60)
+			} else {
+				this.scene.cameras.main.zoomTo(zoom, 160, 'Sine.easeOut', true)
+			}
 		}
 		clearTimeout(this.slowTimer)
 		this.slowTimer = setTimeout(() => {
-			set(0.3, 1.14)
-			this.slowTimer = setTimeout(() => set(1, 1), ms)
-		}, 170)
+			set(scaleK, zoomTarget)
+			if (isBossFinisher) {
+				this.screenFlash(0xfde047, 0.34, 280)
+				this.scene.battlePostFX?.triggerImpact?.({ chroma: 1.0, shockAmp: 0.018, cx: 0.35, cy: 0.5 })
+			}
+			this.slowTimer = setTimeout(() => set(1, 1), dur)
+		}, isBossFinisher ? 130 : 170)
 	}
 
 	// Đòn chí mạng / Tuyệt kỹ: hitstop ngắn + zoom mượt + chớp màn + rung camera (tôn trọng reduceShake)
@@ -517,13 +533,25 @@ export default class VFX {
 		this.screenFlash(color, isUlt ? 0.32 : 0.16, isUlt ? 240 : 140)
 		this.shake(isUlt ? 0.017 : 0.009, isUlt ? 260 : 160)
 		this.burst(x, y, isUlt ? 26 : 14, { color, speed: isUlt ? 460 : 310, size: isUlt ? 1.5 : 1.1, g: 240, up: 90 })
+		const cam = this.scene?.cameras?.main
+		const cx = cam ? Phaser.Math.Clamp((x - (cam.scrollX || 0)) / 1280, 0.08, 0.92) : 0.5
+		const cy = Phaser.Math.Clamp(y / 720, 0.08, 0.92)
+		this.scene.battlePostFX?.triggerImpact?.({
+			chroma: isUlt ? 0.95 : 0.45,
+			shockAmp: isUlt ? 0.016 : 0.008,
+			cx,
+			cy,
+		})
+		if (this.scene.camJuice) {
+			this.scene.camJuice.pulseZoom(isUlt ? 1.12 : 1.06, isUlt ? 290 : 190)
+			this.scene.camJuice.addTrauma(isUlt ? 0.78 : 0.42, { tilt: isUlt ? 0.014 : 0.007 })
+			return
+		}
 		let reduceShake = false
 		try {
 			reduceShake = Boolean(JSON.parse(localStorage.getItem('kktv_settings_v1') || '{}').reduceShake)
 		} catch { /* ignore */ }
-		if (reduceShake) return
-		const cam = this.scene?.cameras?.main
-		if (!cam) return
+		if (reduceShake || !cam) return
 		clearTimeout(this.ultZoomTimer)
 		try {
 			cam.zoomTo(isUlt ? 1.12 : 1.06, 120, 'Sine.easeOut', true)
@@ -542,15 +570,20 @@ export default class VFX {
 		clearTimeout(this.ultZoomTimer)
 		this.ultZoomTimer = null
 		if (this.scene?.time) this.scene.time.timeScale = 1
-		this.scene?.cameras?.main?.zoomEffect.reset()
 		clearTimeout(this.hitstopTimer)
 		this.hitstopTimer = null
 		if (this.scene && this.scene.tweens) this.scene.tweens.timeScale = 1
 		if (this.scene && this.scene.anims) this.scene.anims.globalTimeScale = 1
-		if (this.scene && this.scene.cameras?.main) this.scene.cameras.main.setZoom(1)
+		if (this.scene?.camJuice) {
+			this.scene.camJuice.reset()
+		} else {
+			this.scene?.cameras?.main?.zoomEffect?.reset?.()
+			if (this.scene && this.scene.cameras?.main) this.scene.cameras.main.setZoom(1)
+		}
+		this.scene?.battlePostFX?.reset?.()
 	}
 
-	// Khiên chắn đỡ đòn (Parry) dùng holy/divine-shield của pixelfx
+	// Khiên chắn đỡ đòn (Parry) dùng holy/divine-shield + tia X vàng kim impacts/parry
 	parryShield(x, feetY, dir = 1) {
 		const meta = PIXELFX_TIMING['divine-shield']
 		this.playAtlas('divine-shield', x + dir * 10, feetY + 4, {
@@ -560,14 +593,26 @@ export default class VFX {
 			depth: 16.2,
 			blend: Phaser.BlendModes.ADD,
 		})
-		this.playAtlas('hit-spark', x + dir * 28, feetY - 82, {
-			scale: 2.0,
-			originX: 0.5,
-			originY: 0.5,
-			tint: 0xffe680,
-			depth: 16.5,
-			blend: Phaser.BlendModes.ADD,
-		})
+		const pm = PIXELFX_TIMING['parry-clash']
+		if (pm && this.scene.textures.exists('vfx_parry-clash')) {
+			this.playAtlas('parry-clash', x + dir * 32, feetY - 62, {
+				flipX: dir < 0,
+				scale: 1.9,
+				originX: pm.originX,
+				originY: pm.originY,
+				depth: 17,
+				blend: Phaser.BlendModes.ADD,
+			})
+		} else {
+			this.playAtlas('hit-spark', x + dir * 28, feetY - 82, {
+				scale: 2.0,
+				originX: 0.5,
+				originY: 0.5,
+				tint: 0xffe680,
+				depth: 16.5,
+				blend: Phaser.BlendModes.ADD,
+			})
+		}
 		this.burst(x + dir * 35, feetY - 100, 26, { color: 0xffe680, speed: 480, life: 0.45, size: 1.5 })
 		this.screenFlash(0xffe680, 0.24, 180)
 		this.hitstop(meta.hitstopMs)
@@ -738,6 +783,92 @@ export default class VFX {
 				depth: 16.2,
 			})
 			this.inkSplash(tx, ty, 20, { color: 0x0b0712, accent: tint, speed: 420, size: 1.1, dir })
+			await wait(meta.hitMs)
+		} else if (fx === 'ice-lance' || fx === 'fireball') {
+			const isIce = fx === 'ice-lance'
+			const sp = this.playAtlas(fx, ax + dir * 48, ay, {
+				flipX: dir < 0,
+				scale: isIce ? 1.85 : 1.7,
+				originX: meta.originX,
+				originY: meta.originY,
+				depth: 16.2,
+				blend: Phaser.BlendModes.ADD,
+			})
+			if (sp) {
+				await new Promise((r) => {
+					let settled = false
+					const done = () => { if (!settled) { settled = true; r() } }
+					this.scene.tweens.add({ targets: sp, x: tx, y: ty, duration: meta.hitMs || 210, ease: 'Cubic.in', onComplete: done, onStop: done })
+				})
+			} else {
+				await wait(meta.hitMs)
+			}
+			this.burst(tx, ty, 16, { color: isIce ? 0x9bdcff : 0xffae35, speed: 320, life: 0.35 })
+		} else if (fx === 'ice-spikes' || fx === 'frost-nova' || fx === 'ice-shatter') {
+			this.playAtlas(fx, fx === 'ice-spikes' ? attacker.sprite.x + dir * 55 : tx, tFeet + 8, {
+				flipX: dir < 0,
+				scale: fx === 'frost-nova' ? (crit ? 2.05 : 1.78) : (crit ? 1.95 : 1.65),
+				originX: meta.originX,
+				originY: meta.originY,
+				depth: 16.1,
+				blend: Phaser.BlendModes.ADD,
+			})
+			this.screenFlash(0x9bdcff, 0.22, 170)
+			if (skill?.extraFx && PIXELFX_TIMING[skill.extraFx]) {
+				const em = PIXELFX_TIMING[skill.extraFx]
+				this.playAtlas(skill.extraFx, tx, tFeet + 10, { scale: 1.7, originX: em.originX, originY: em.originY, depth: 16.4, blend: Phaser.BlendModes.ADD })
+			}
+			await wait(meta.hitMs)
+		} else if (fx === 'flame-pillar' || fx === 'meteor' || fx === 'earth-spike') {
+			this.playAtlas(fx, tx, tFeet + 10, {
+				flipX: dir < 0,
+				scale: fx === 'flame-pillar' ? 1.75 : 1.68,
+				originX: meta.originX,
+				originY: meta.originY,
+				depth: 16.3,
+				blend: fx === 'earth-spike' ? Phaser.BlendModes.NORMAL : Phaser.BlendModes.ADD,
+			})
+			this.crack(tx, tFeet + 6, crit ? 1.3 : 1.0)
+			if (fx !== 'earth-spike') this.screenFlash(0xffae35, 0.28, 220)
+			if (skill?.extraFx && PIXELFX_TIMING[skill.extraFx]) {
+				const em = PIXELFX_TIMING[skill.extraFx]
+				this.playAtlas(skill.extraFx, tx, tFeet + 8, { scale: 1.55, originX: em.originX, originY: em.originY, depth: 15.6, blend: Phaser.BlendModes.ADD })
+			}
+			await wait(meta.hitMs)
+		} else if (fx === 'chain-lightning' || fx === 'thunderclap') {
+			this.playAtlas(fx, fx === 'chain-lightning' ? ax + dir * 32 : tx, tFeet + 8, {
+				flipX: dir < 0,
+				scale: fx === 'thunderclap' ? 1.85 : 1.75,
+				originX: meta.originX,
+				originY: meta.originY,
+				depth: 16.4,
+				blend: Phaser.BlendModes.ADD,
+			})
+			this.screenFlash(0xdbeafe, 0.24, 180)
+			await wait(meta.hitMs)
+		} else if (fx === 'resurrection') {
+			this.playAtlas('resurrection', attacker.sprite.x, attacker.feetY + 8, {
+				scale: 2.0,
+				originX: meta.originX,
+				originY: meta.originY,
+				depth: 16.4,
+				blend: Phaser.BlendModes.ADD,
+			})
+			this.screenFlash(0xfffbe6, 0.28, 240)
+			await wait(meta.hitMs)
+		} else if (fx === 'spin-slash' || fx === 'thrust' || fx === 'scythe-reap' || fx === 'claw-swipe' || fx === 'life-steal') {
+			this.playAtlas(fx, fx === 'life-steal' ? ax + dir * 18 : tx - dir * 24, tFeet + 8, {
+				flipX: dir < 0,
+				scale: crit ? 2.15 : 1.88,
+				originX: meta.originX,
+				originY: meta.originY,
+				depth: 16.2,
+				blend: fx === 'scythe-reap' ? Phaser.BlendModes.NORMAL : Phaser.BlendModes.ADD,
+			})
+			if (skill?.extraFx && PIXELFX_TIMING[skill.extraFx]) {
+				const em = PIXELFX_TIMING[skill.extraFx]
+				this.playAtlas(skill.extraFx, tx, tFeet + 10, { scale: 1.72, originX: em.originX, originY: em.originY, depth: 16.5, blend: Phaser.BlendModes.ADD })
+			}
 			await wait(meta.hitMs)
 		} else if (fx === 'fire-tornado') {
 			// Boss Giáo Chủ: fire/fire-tornado lao xoáy sang mục tiêu
@@ -1575,6 +1706,20 @@ export default class VFX {
 		drawCut(26)
 		this.shake(0.024, 380)
 		this.screenFlash(color, 0.34, 220)
+		let reduceShake = false
+		try {
+			reduceShake = Boolean(JSON.parse(localStorage.getItem('kktv_settings_v1') || '{}').reduceShake)
+		} catch { /* ignore */ }
+		if (!reduceShake && this.scene.textures.exists('vfx_impact-frame')) {
+			const camX0 = this.scene.cameras.main.scrollX || 0
+			this.playAtlas('impact-frame', camX0 + GAME_W / 2, GAME_H / 2, {
+				scale: 4.05,
+				originX: 0.5,
+				originY: 0.5,
+				alpha: 0.34,
+				depth: 29,
+			})
+		}
 		// Nổ bụi rực lửa dọc đường chém
 		const camX = this.scene.cameras.main.scrollX
 		for (let i = 0; i < 6; i++) {
@@ -1607,13 +1752,15 @@ export default class VFX {
 	// =========================================================================
 	// 6. SỐ SÁT THƯƠNG SPRING-BOUNCE + TÊN CHIÊU THỨC THƯ PHÁP
 	// =========================================================================
-	damage(x, y, value, crit = false) {
+	damage(x, y, value, crit = false, badge = '') {
 		const t = this.freeTexts.pop()
 		if (!t) return
 		const tilt = (Math.random() < 0.5 ? -1 : 1) * (6 + Math.random() * 6)
 		const endColor = crit ? '#ffd34a' : '#ff3c3c'
-		const size = crit ? 72 : 48
-		t.setText(`-${value}${crit ? '!' : ''}`)
+		const size = crit ? 74 : 48
+		const textLabel = badge ? `${badge}\n-${value}${crit ? '!' : ''}` : `-${value}${crit ? '!' : ''}`
+		t.setText(textLabel)
+			.setAlign('center')
 			.setFontFamily('"Noto Serif", Georgia, serif')
 			.setFontStyle('bold italic')
 			.setFontSize(size)
@@ -1623,14 +1770,14 @@ export default class VFX {
 			.setPosition(x + (Math.random() - 0.5) * 34, y)
 			.setAngle(tilt)
 			.setAlpha(1)
-			.setScale(0.25)
+			.setScale(0.2)
 			.setVisible(true)
 
-		// Spring bounce pop (nảy to rồi thu về)
+		// Spring bounce pop (nảy to overshoot rồi thu về có lực)
 		this.scene.tweens.add({
 			targets: t,
-			scale: crit ? 1.25 : 1.08,
-			duration: 150,
+			scale: crit ? 1.32 : 1.12,
+			duration: 135,
 			ease: 'Back.out',
 			onComplete: () => {
 				this.scene.tweens.add({ targets: t, scale: 1.0, duration: 220, ease: 'Bounce.out' })
@@ -2145,6 +2292,10 @@ export default class VFX {
 
 	// ---------- camera ----------
 	shake(strength = 0.005, dur = 140) {
+		if (this.scene.camJuice) {
+			this.scene.camJuice.addTrauma(Phaser.Math.Clamp(strength * 38, 0.12, 0.95))
+			return
+		}
 		try {
 			const s = JSON.parse(localStorage.getItem('kktv_settings_v1') || '{}')
 			if (s.reduceShake) return

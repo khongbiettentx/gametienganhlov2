@@ -1,6 +1,8 @@
 import { addSakura } from '../sakura'
 import applyScenery from '../scenery'
 import Phaser from 'phaser'
+import { BattleCameraController } from '../cameraJuice'
+import { attachBattlePostFX } from '../shaders/PostFXPipelines'
 
 import { GAME_W, GAME_H, GROUND_Y, IMAGE_KEYS, LAYERS, FOG_BANDS } from '../config'
 import { AGES, currentAge } from '../ages'
@@ -152,6 +154,8 @@ export default class BattleScene extends Phaser.Scene {
 			.setScrollFactor(0)
 			.setVisible(false)
 		this.vfx = new VFX(this)
+		this.camJuice = new BattleCameraController(this)
+		this.battlePostFX = attachBattlePostFX(this)
 		this.buildFighters()
 		this.buildGame()
 		addSakura(this)
@@ -161,6 +165,20 @@ export default class BattleScene extends Phaser.Scene {
 				this.cameras.main.resetFX?.()
 				this.cameras.main.setAlpha?.(1)
 			}
+			this.camJuice?.reset()
+			this.battlePostFX?.syncQuality()
+			this.battlePostFX?.reset()
+			audio.setLowHpTension?.(false)
+		})
+		this.events.on('sleep', () => {
+			this.camJuice?.reset()
+			this.battlePostFX?.reset()
+			audio.setLowHpTension?.(false)
+		})
+		this.events.once('shutdown', () => {
+			this.camJuice?.destroy()
+			this.battlePostFX?.detach()
+			audio.setLowHpTension?.(false)
 		})
 		// mở khóa âm thanh ở lần chạm đầu tiên
 		this.input.once('pointerdown', () => audio.unlock())
@@ -435,11 +453,11 @@ export default class BattleScene extends Phaser.Scene {
 
 	update(time, delta) {
 		if (!this.cameras?.main || !this.vfx || !this.game) return
+		this.camJuice?.update(Math.min(delta, 50) / 1000, this.game?.stageCamX ?? 0)
 		const camX = this.cameras.main.scrollX
 		for (const ts of this.layers) {
 			const L = ts.layer
-			const swayCam = Math.sin(time * 0.00055) * 14
-			ts.tilePositionX = (camX + swayCam) * L.scroll + (ts.tileOffset || 0) + (L.drift ? (time / 1000) * L.drift : 0)
+			ts.tilePositionX = camX * L.scroll + (ts.tileOffset || 0) + (L.drift ? (time / 1000) * L.drift : 0)
 		}
 		this.stageLayers?.update(camX, time)
 		this.vfx.update(delta, time)

@@ -517,7 +517,68 @@ export function resolveItemDef(itemId) {
 	}
 }
 
+export function calcItemPower(itemDef) {
+	const s = itemDef?.stats
+	if (!s) return 0
+	return Math.round(
+		(s.hp || 0) * 2.5 +
+		(s.atk || 0) * 18 +
+		(s.def || 0) * 15 +
+		(s.crit || 0) * 25 +
+		(s.spd || 0) * 12
+	)
+}
+
 export default {
+	calcItemPower,
+	getItemDef(itemId) {
+		return resolveItemDef(itemId)
+	},
+	autoEquipBest(heroId) {
+		const eq = this.getEquipped(heroId)
+		let changedCount = 0
+		let powerDelta = 0
+		for (const sl of EQUIP_SLOTS) {
+			const curId = eq[sl.id] || null
+			const curDef = curId ? resolveItemDef(curId) : null
+			let bestDef = curDef
+			let bestPow = calcItemPower(curDef)
+			for (const [bagId, qty] of Object.entries(state.bag || {})) {
+				if ((qty || 0) <= 0) continue
+				const def = resolveItemDef(bagId)
+				if (!def || def.slot !== sl.id) continue
+				const pw = calcItemPower(def)
+				if (pw > bestPow) {
+					bestPow = pw
+					bestDef = def
+				}
+			}
+			if (bestDef && bestDef.id !== curId) {
+				powerDelta += bestPow - calcItemPower(curDef)
+				this.equip(heroId, bestDef.id)
+				changedCount++
+			}
+		}
+		return { changedCount, powerDelta }
+	},
+	useBagConsumable(itemId, { progressApi = null } = {}) {
+		const def = resolveItemDef(itemId)
+		if (!def || def.group !== 'thuoc') {
+			return { ok: false, msg: 'Vật phẩm này không phải đan dược có thể dùng ngay.' }
+		}
+		if ((state.bag[itemId] || 0) <= 0) {
+			return { ok: false, msg: 'Trong túi không còn vật phẩm này.' }
+		}
+		state.bag[itemId] = Math.max(0, (state.bag[itemId] || 0) - 1)
+		if (state.bag[itemId] <= 0) delete state.bag[itemId]
+		save()
+		if (itemId === 'tu_linh_dan') {
+			const lvRes = progressApi?.reward?.(25, 0) || null
+			return { ok: true, msg: '✨ Dùng Tụ Linh Đan: +25 KN tu luyện!', leveledUp: Boolean(lvRes?.leveledUp) }
+		}
+		const lvRes = progressApi?.reward?.(15, 10) || null
+		return { ok: true, msg: `💊 Dùng ${def.name}: +15 KN · +10 💎!`, leveledUp: Boolean(lvRes?.leveledUp) }
+	},
 	getActivePartyIds() {
 		return Array.isArray(state.partyIds) && state.partyIds.length ? [...state.partyIds] : [...DEFAULT_PARTY]
 	},

@@ -90,12 +90,17 @@ export default class Fighter {
 			.setVisible(false)
 		scene.tweens.add({ targets: this.targetArrow, y: feetY - 130, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
 		this.turnRing = scene.add.ellipse(x, feetY + 2, 74, 22, 0x38bdf8, 0.25).setStrokeStyle(2.5, 0x7dd3fc, 0.95).setDepth(8.9).setVisible(false)
+		this.comboAuraRing = scene.add.ellipse(x, feetY + 3, 96, 28, 0x38bdf8, 0.0).setStrokeStyle(2.6, 0x38bdf8, 0.85).setBlendMode(Phaser.BlendModes.ADD).setDepth(8.75).setVisible(false)
+		this.comboAuraLevel = 0
+		this.comboAuraTween = null
 		this.shieldGlow = scene.add.circle(x, feetY - 62, 62, 0xfbbf24, 0.14).setStrokeStyle(3, 0xfde047, 0.85).setDepth(21).setVisible(false)
-		// Thanh HP gọn + biểu tượng hệ dưới chân mỗi đơn vị
+		// Thanh HP gọn + vệt tụt trễ (lag bar) + biểu tượng hệ dưới chân mỗi đơn vị
 		const barW = 100
 		this.elemBadge = scene.add.text(x - barW / 2 - 12, feetY + 14, '⚔', { fontSize: '12px', backgroundColor: 'rgba(15,23,42,0.92)', padding: { x: 2, y: 1 } }).setOrigin(0.5).setDepth(22)
 		this.hpBg = scene.add.rectangle(x + 8, feetY + 14, barW + 4, 13, 0x0f172a, 0.92).setStrokeStyle(1.5, 0xd97706, 0.95).setDepth(20)
+		this.hpLagFill = scene.add.rectangle(x + 8 - barW / 2, feetY + 14, barW, 9, 0xfef08a, 0.92).setOrigin(0, 0.5).setDepth(20.5)
 		this.hpFill = scene.add.rectangle(x + 8 - barW / 2, feetY + 14, barW, 9, dir < 0 ? 0x22c55e : 0xef4444, 1).setOrigin(0, 0.5).setDepth(21)
+		this._hpLagTween = null
 		this.hpLabel = scene.add.text(x + 8, feetY + 14, '', { fontSize: '9px', fontStyle: 'bold', color: '#ffffff' }).setOrigin(0.5).setDepth(22)
 		this.nameTag = scene.add.text(x, feetY + 28, '', { fontSize: '12px', fontStyle: 'bold', color: '#F6EFD9', backgroundColor: 'rgba(27,30,43,0.90)', padding: { x: 6, y: 2 } }).setOrigin(0.5, 0).setDepth(22).setVisible(false)
 		this.sprite.on('pointerover', () => { if (this.nameTag && this.sprite.visible) this.nameTag.setVisible(true) })
@@ -168,8 +173,74 @@ export default class Fighter {
 	setUnitHp(hp, maxHp) {
 		if (!this.hpFill || !this.hpLabel) return
 		const ratio = Math.max(0, Math.min(1, maxHp > 0 ? hp / maxHp : 0))
-		this.hpFill.width = Math.max(0, Math.round(this.hpBarW * ratio))
+		const newW = Math.max(0, Math.round(this.hpBarW * ratio))
+		const oldW = this.hpFill.width
+		this.hpFill.width = newW
+		if (this.hpLagFill) {
+			if (this._hpLagTween) {
+				this._hpLagTween.stop()
+				this._hpLagTween = null
+			}
+			if (newW < oldW && this.scene?.tweens) {
+				this._hpLagTween = this.scene.tweens.add({
+					targets: this.hpLagFill,
+					width: newW,
+					delay: 140,
+					duration: 380,
+					ease: 'Cubic.out',
+					onComplete: () => { this._hpLagTween = null },
+				})
+			} else {
+				this.hpLagFill.width = newW
+			}
+		}
 		this.hpLabel.setText(`${Math.max(0, Math.round(hp))}/${Math.round(maxHp)}`)
+	}
+
+	setComboAura(streak = 0) {
+		if (!this.comboAuraRing) return
+		const lv = streak >= 8 ? 3 : streak >= 5 ? 2 : streak >= 3 ? 1 : 0
+		if (lv === 0) {
+			this.comboAuraLevel = 0
+			if (this.comboAuraTween) {
+				this.comboAuraTween.stop()
+				this.comboAuraTween.remove()
+				this.comboAuraTween = null
+			}
+			this.comboAuraRing.setVisible(false)
+			return
+		}
+		const cfg = lv === 3
+			? { fill: 0xf97316, stroke: 0xfde047, alpha: 0.42, baseAlpha: 0.62, dur: 460, sc: 1.18 }
+			: lv === 2
+				? { fill: 0xfacc15, stroke: 0xfef08a, alpha: 0.28, baseAlpha: 0.48, dur: 640, sc: 1.13 }
+				: { fill: 0x38bdf8, stroke: 0xbae6fd, alpha: 0.18, baseAlpha: 0.30, dur: 820, sc: 1.09 }
+		this.comboAuraRing
+			.setPosition(this.homeX, this.feetY + 3)
+			.setFillStyle(cfg.fill, cfg.alpha)
+			.setStrokeStyle(lv === 3 ? 3 : 2.4, cfg.stroke, 0.92)
+			.setVisible(this.sprite.visible)
+		if (this.comboAuraLevel !== lv) {
+			this.comboAuraLevel = lv
+			if (this.comboAuraTween) {
+				this.comboAuraTween.stop()
+				this.comboAuraTween.remove()
+			}
+			this.comboAuraRing.setScale(1).setAlpha(cfg.baseAlpha)
+			this.comboAuraTween = this.scene.tweens.add({
+				targets: this.comboAuraRing,
+				scaleX: cfg.sc,
+				scaleY: cfg.sc * 1.04,
+				alpha: cfg.baseAlpha + 0.22,
+				duration: cfg.dur,
+				yoyo: true,
+				repeat: -1,
+				ease: 'Sine.inOut',
+			})
+		}
+		if (lv === 3 && this.vfx?.burst && Math.random() < 0.35) {
+			this.vfx.burst(this.homeX, this.feetY - 12, 3, { color: 0xfb923c, speed: 95, life: 0.35, up: 70, g: -60 })
+		}
 	}
 
 	setUnitSpirit(sp, max = 9) {
@@ -259,7 +330,9 @@ export default class Fighter {
 		this.shadow.x = x
 		if (this.elemBadge) this.elemBadge.x = x - this.hpBarW / 2 - 12
 		if (this.hpBg) this.hpBg.x = x + 8
+		if (this.hpLagFill) this.hpLagFill.x = x + 8 - this.hpBarW / 2
 		if (this.hpFill) this.hpFill.x = x + 8 - this.hpBarW / 2
+		if (this.comboAuraRing) this.comboAuraRing.x = x
 		if (this.hpLabel) this.hpLabel.x = x + 8
 		if (this.nameTag) this.nameTag.x = x
 		if (this.targetArrow) this.targetArrow.x = x
@@ -513,13 +586,23 @@ export default class Fighter {
 			: this.homeX + dir * DASH_DIST
 		const dashDur = alreadyForward ? 95 : 135
 		const baseCamX = this.scene.game?.stageCamX ?? 0
-		this.tw(cam, { scrollX: baseCamX + dir * CAM_PAN }, 140, 'Cubic.out')
+		if (this.scene.camJuice) {
+			this.scene.camJuice.setPanOffset(dir * CAM_PAN * 0.85)
+		} else {
+			this.tw(cam, { scrollX: baseCamX + dir * CAM_PAN }, 140, 'Cubic.out')
+		}
 		if (this.sheetPrefix && this.scene.anims.exists(`anim_${this.sheetPrefix}_walk`)) {
 			s.play(`anim_${this.sheetPrefix}_walk`, true)
 		}
-		// Zoom camera nhẹ khi tung chiêu lớn / Tuyệt kỹ (M4)
+		// Zoom camera nhẹ khi tung chiêu lớn / Tuyệt kỹ (M4 + CameraJuice thống nhất)
 		const isZoomMove = crit || move.style === 'ultimate' || parry
-		if (isZoomMove && cam.zoomTo) cam.zoomTo(crit || move.style === 'ultimate' ? 1.07 : 1.04, 180, 'Sine.easeOut', true)
+		if (isZoomMove) {
+			if (this.scene.camJuice) {
+				this.scene.camJuice.pulseZoom(crit || move.style === 'ultimate' ? 1.075 : 1.045, 210)
+			} else if (cam.zoomTo) {
+				cam.zoomTo(crit || move.style === 'ultimate' ? 1.07 : 1.04, 180, 'Sine.easeOut', true)
+			}
+		}
 
 		let lastGhost = 0
 		await new Promise((resolve) => {
@@ -552,8 +635,9 @@ export default class Fighter {
 		})
 		if (this.actionId !== token) return
 
-		// 3) Vung chiêu + phản lực
+		// 3) Vung chiêu + phản lực + phối lớp SFX nguyên tố
 		audio.slash(crit || move.style === 'ultimate')
+		audio.elementalLayer?.(move.elemKey || this.char?.element)
 		if (this.sheetPrefix && this.scene.anims.exists(`anim_${this.sheetPrefix}_attack`)) {
 			s.play(`anim_${this.sheetPrefix}_attack`, true)
 		} else if (this.v2Prefix && this.scene.anims.exists(`${this.v2Prefix}_danh`)) {
@@ -571,11 +655,27 @@ export default class Fighter {
 		const usedTiming = await this.vfx.playSkillMove(move, this, target, { crit: crit || move.style === 'ultimate' })
 		if (this.actionId !== token) return
 
-		// 5) Đòn trúng đích: Hitstop đồng bộ pixelfx + Crit/Knockdown
+		// 5) Đòn trúng đích: Hitstop đồng bộ pixelfx + Trauma Camera + PostFX Shockwave/Chroma
 		const isBig = crit || move.style === 'ultimate' || parry
 		if (crit || parry) {
 			audio.critFlash()
 			this.vfx.critSlashFlash(moveTint)
+		}
+		if (this.scene.camJuice) {
+			this.scene.camJuice.addTrauma(isBig ? 0.68 : 0.34, {
+				dirX: dir,
+				tilt: isBig ? dir * 0.013 : 0,
+			})
+		}
+		if (this.scene.battlePostFX && (isBig || move.style === 'ranged' || move.style === 'aoe')) {
+			const cx = Phaser.Math.Clamp((target.sprite.x - (cam.scrollX || 0)) / 1280, 0.08, 0.92)
+			const cy = Phaser.Math.Clamp((target.centerY || target.feetY - 60) / 720, 0.08, 0.92)
+			this.scene.battlePostFX.triggerImpact({
+				chroma: isBig ? 0.85 : 0.32,
+				shockAmp: isBig ? 0.014 : 0.0055,
+				cx,
+				cy,
+			})
 		}
 		this.vfx.hitstop(isBig ? Math.max(125, usedTiming.hitstopMs) : usedTiming.hitstopMs)
 		this.vfx.shake(
@@ -631,8 +731,12 @@ export default class Fighter {
 		const bs = this.baseScale
 		const cam = this.scene.cameras.main
 		const baseCamX = this.scene.game?.stageCamX ?? 0
-		if (cam.zoomTo) cam.zoomTo(1, 220, 'Sine.easeInOut', true)
-		this.tw(cam, { scrollX: baseCamX }, 250, 'Cubic.inOut')
+		if (this.scene.camJuice) {
+			this.scene.camJuice.setPanOffset(0)
+		} else {
+			if (cam.zoomTo) cam.zoomTo(1, 220, 'Sine.easeInOut', true)
+			this.tw(cam, { scrollX: baseCamX }, 250, 'Cubic.inOut')
+		}
 		if (this.sheetPrefix && this.scene.anims.exists(`anim_${this.sheetPrefix}_walk`)) {
 			s.setFlipX(this.dir > 0).play(`anim_${this.sheetPrefix}_walk`, true)
 		}
@@ -888,6 +992,7 @@ export default class Fighter {
 		this.shadow.setVisible(visible)
 		if (this.elemBadge) this.elemBadge.setVisible(visible)
 		if (this.hpBg) this.hpBg.setVisible(visible)
+		if (this.hpLagFill) this.hpLagFill.setVisible(visible)
 		if (this.hpFill) this.hpFill.setVisible(visible)
 		if (this.hpLabel) this.hpLabel.setVisible(visible)
 		if (this.nameTag) this.nameTag.setVisible(visible)
@@ -895,11 +1000,13 @@ export default class Fighter {
 		if (!visible) {
 			if (this.targetArrow) this.targetArrow.setVisible(false)
 			if (this.turnRing) this.turnRing.setVisible(false)
+			if (this.comboAuraRing) this.comboAuraRing.setVisible(false)
 			if (this.shieldGlow) this.shieldGlow.setVisible(false)
 			if (this.bossAuraOuter) this.bossAuraOuter.setVisible(false)
 			if (this.bossAuraInner) this.bossAuraInner.setVisible(false)
 			this.setTelegraphDanger(false)
 		} else {
+			if (this.comboAuraRing && this.comboAuraLevel > 0) this.comboAuraRing.setVisible(true)
 			if (this.bossAuraOuter) this.bossAuraOuter.setVisible(Boolean(this.isMoonBoss))
 			if (this.bossAuraInner) this.bossAuraInner.setVisible(Boolean(this.isMoonBoss))
 		}

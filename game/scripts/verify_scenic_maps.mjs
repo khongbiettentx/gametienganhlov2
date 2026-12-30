@@ -2,6 +2,7 @@ import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import { SAMPLE_ASSETS } from '../src/assetsManifest.js'
+import { PIXELFX_TIMING } from '../src/pixelfxTiming.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const PUBLIC = path.resolve(__dirname, '../public')
@@ -50,6 +51,21 @@ for (const [k, cfg] of vfxEntries) {
 	}
 }
 console.log(`✅ [vfxWorld] ${vfxOk}/${vfxEntries.length} atlases verified`)
+
+console.log('\n=== Pixelfx Battle VFX Atlases ===')
+const bfxKeys = Object.keys(PIXELFX_TIMING || {})
+let bfxOk = 0
+for (const k of bfxKeys) {
+	const pngOk = fs.existsSync(path.join(PUBLIC, `vfx/${k}.png`))
+	const jsonOk = fs.existsSync(path.join(PUBLIC, `vfx/${k}.json`))
+	if (!pngOk || !jsonOk) {
+		console.error(`❌ [vfxBattle.${k}] MISSING png=${pngOk} json=${jsonOk}`)
+		fails++
+	} else {
+		bfxOk++
+	}
+}
+console.log(`✅ [vfxBattle] ${bfxOk}/${bfxKeys.length} atlases verified`)
 
 if (fails > 0) {
 	console.error(`\nTOTAL FAILS: ${fails}`)
