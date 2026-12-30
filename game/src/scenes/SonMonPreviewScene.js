@@ -28,7 +28,7 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 			mapKey: MAP.key,
 			mapPath: MAP.path,
 			vfxKeys: ['brazier', 'waterfall', 'spell_charge', 'sunburst'],
-			v3NpcKeys: ['martial', 'blacksmith', 'tea_vendor', 'mage', 'meditator', 'sweeper'],
+			v3NpcKeys: ['martial', 'blacksmith', 'tea_vendor', 'soup_chef', 'mage', 'meditator', 'sweeper'],
 			v3WildKeys: ['grey_wolf', 'monkey'],
 			v3BossKeys: ['stone_golem'],
 			extraSheets: ['su_phu'],
@@ -94,39 +94,69 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 		spawnPixelfxLoop(this, 'sunburst', 4990, 260, { scale: 1.15, alpha: 0.85 })
 		spawnPixelfxLoop(this, 'sunburst', 5290, 290, { scale: 1.15, alpha: 0.85 })
 
-		// Tông Môn Tu Tiên — 100% NPC có hoạt ảnh thật, chia rõ 4 khu đặc trưng!
-		// === KHU 1: THÁI CỰC VÕ ĐÀI (2 kiếm sinh đối luyện + 2 đạo sĩ ngồi thiền tụ khí + quét sân) ===
-		spawnActionNpc(this, { id: 'sm_disc_0', v3Key: 'martial', action: 'martial', x: 205, y: 255, flip: false, hideLabel: true })
-		spawnActionNpc(this, { id: 'sm_disc_1', v3Key: 'martial', action: 'martial', x: 350, y: 255, flip: true, hideLabel: true })
-		spawnActionNpc(this, { id: 'sm_disc_2', v3Key: 'meditator', action: 'meditate', x: 215, y: 345, flip: false, hideLabel: true })
-		spawnActionNpc(this, { id: 'sm_disc_3', v3Key: 'meditator', action: 'meditate', x: 345, y: 345, flip: true, hideLabel: true })
-		spawnActionNpc(this, { id: 'sm_disc_5', v3Key: 'sweeper', action: 'sweep', x: 455, y: 565, flip: false, hideLabel: true })
-
-		// === KHU 2: CỔNG SƠN MÔN ===
+		// Tông Môn Tu Tiên — 100% NPC có hoạt ảnh thật, chia rõ 4 khu đặc trưng, 0 đứng chắn đường/đèn!
+		// === KHU 1: THÁI CỰC VÕ ĐÀI (3 kiếm sinh tập võ gọn trong sân tường bao + 2 đạo sĩ ngồi thiền) ===
 		spawnActionNpc(this, {
-			id: 'sm_master', sheetKey: 'su_phu', action: 'breathe', name: 'Huyền Chân', x: 635, y: 455,
-			dialog: 'Vượt qua 3 cầu treo dây gỗ kia là tới Đài Trận Pháp Sơn Môn — hãy cẩn thận Thạch Khổng Lồ!',
+			id: 'sm_disc_0', v3Key: 'martial', action: 'martial', name: 'Sư Huynh Kiếm Nam', x: 205, y: 255, flip: false, hideLabel: true,
+			greet: 'Nhanh tay hơn nữa! "Balance and speed!"',
+			dialog: 'Diễn võ trường là nơi rèn kiếm mỗi sớm. Nhớ nhé: "Discipline" nghĩa là kỷ luật — chìa khóa của người tu tiên!',
 		})
-		spawnActionNpc(this, { id: 'sm_disc_6', v3Key: 'martial', action: 'martial', x: 715, y: 560, flip: false, hideLabel: true })
-
-		// === KHU 3: LÒ RÈN SƠN MÔN (đúng cạnh đe rèn) ===
 		spawnActionNpc(this, {
-			id: 'sm_smith', v3Key: 'blacksmith', action: 'forge', name: 'Thợ Rèn Sơn Môn', x: 1175, y: 388, flip: false,
-			prompt: '[E] hoặc Click: Thợ Rèn — Cửa Hàng & Trang Bị',
-			onTrigger: () => {
-				const battle = this.scene.get('BattleScene')
-				const uiEl = document.getElementById('ui')
-				if (uiEl) uiEl.style.display = ''
-				this.scene.pause()
-				battle?.game?.extras?.openShop?.(() => { if (uiEl) uiEl.style.display = 'none'; this.scene.resume() })
-			},
+			id: 'sm_disc_1', v3Key: 'martial', action: 'martial', name: 'Sư Tỷ Băng Nhi', x: 350, y: 255, flip: true, hideLabel: true,
+			greet: 'Thế kiếm chuẩn xác! "Keep your stance!"',
+			dialog: 'Đối luyện trong sân giúp tăng phản xạ. Ngoài cổng đá kia là đường chính, chúng ta không bao giờ múa kiếm chắn lối đi.',
+		})
+		spawnActionNpc(this, {
+			id: 'sm_disc_6', v3Key: 'martial', action: 'martial', name: 'Đệ Tử Khải Nguyên', x: 280, y: 205, flip: false, hideLabel: true,
+			greet: 'Nhất kiếm phá vạn pháp! "Aim true!"',
+			dialog: 'Ta đứng phía Bắc sân Thái Cực luyện chiêu. Nếu muốn nâng cấp pháp bảo, nhớ ghé Lò Rèn hoặc nhấn [C] nhé!',
+		})
+		spawnActionNpc(this, {
+			id: 'sm_disc_2', v3Key: 'meditator', action: 'meditate', name: 'Đạo Sĩ Minh Tâm', x: 215, y: 345, flip: false, hideLabel: true,
+			greet: 'Tĩnh tâm tụ khí… "Breathe deeply."',
+			dialog: 'Ngồi thiền giúp linh khí ổn định. Từ tiếng Anh hôm nay: "Calm" — bình tĩnh trước mọi trận chiến!',
+		})
+		spawnActionNpc(this, {
+			id: 'sm_disc_3', v3Key: 'meditator', action: 'meditate', name: 'Đạo Sĩ Thanh Liên', x: 345, y: 345, flip: true, hideLabel: true,
+			greet: 'Tâm như chỉ thủy… "Inner peace."',
+			dialog: 'Thái Cực đồ cân bằng âm dương — giống như học từ vựng và luyện chiến đấu song hành vậy.',
+		})
+		spawnActionNpc(this, {
+			id: 'sm_disc_5', v3Key: 'sweeper', action: 'sweep', name: 'Đệ Tử Tịnh Trần', x: 555, y: 588, flip: false, hideLabel: true,
+			greet: 'Quét sạch lá đào! "Keep it tidy!"',
+			dialog: 'Quảng trường trước cổng Sơn Môn rộng thênh thang, ta quét xa đèn đá cho thoáng đẹp. Chúc đạo hữu vạn sự hanh thông!',
 		})
 
-		// === KHU 4: QUẢNG TRƯỜNG & TRÀ QUÁN THÁC NƯỚC ===
-		spawnActionNpc(this, { id: 'sm_mage', v3Key: 'mage', action: 'mage', x: 1320, y: 680, hideLabel: true })
+		// === KHU 2: CỔNG SƠN MÔN (lối đi giữa thoáng đãng!) ===
+		spawnActionNpc(this, {
+			id: 'sm_master', sheetKey: 'su_phu', action: 'breathe', name: 'Huyền Chân', x: 545, y: 495,
+			greet: 'Lối lên đỉnh mây phía trước! "Stay brave!"',
+			dialog: 'Vượt qua 3 cầu treo dây gỗ kia là tới Đài Trận Pháp Sơn Môn — hãy cẩn thận Thạch Khổng Lồ! "Mountain" là ngọn núi thiêng này.',
+		})
+
+		// === KHU 3: LÒ RÈN SƠN MÔN (đúng cạnh đe rèn!) & QUẢNG TRƯỜNG CHỢ ===
+		spawnActionNpc(this, {
+			id: 'sm_smith', v3Key: 'blacksmith', action: 'forge', name: 'Thợ Rèn Sơn Môn', x: 1190, y: 362, flip: false,
+			greet: 'Thép rèn trên mây! "Strongest blade here!"',
+			prompt: '[E] hoặc Click: Thợ Rèn — Mở Lò Rèn & Chế Tạo [C]',
+			onTrigger: () => this.__openCraftingModal?.('weapon'),
+		})
+		spawnActionNpc(this, {
+			id: 'sm_soup', v3Key: 'soup_chef', action: 'vendor', name: 'Bếp Chợ Sơn Môn', x: 1188, y: 636, hideLabel: true,
+			greet: 'Mì nóng giữa mây! "Warm meal here!"',
+			dialog: 'Ăn bát mì nóng lấy sức leo bậc đá rừng thông nhé! Trong tiếng Anh, "Market" là khu chợ nhộn nhịp này.',
+		})
 		spawnActionNpc(this, {
 			id: 'sm_tea', v3Key: 'tea_vendor', action: 'vendor', name: 'Quán Trà Đỉnh Núi', x: 1935, y: 455,
-			dialog: 'Nghỉ chân uống chén trà ấm trước khi vượt hẻm vực 3 cầu treo nhé!',
+			greet: 'Trà mây thơm mát! "Rest a moment!"',
+			dialog: 'Nghỉ chân uống chén trà ấm trước khi vượt hẻm vực 3 cầu treo nhé! "Waterfall" là dòng thác đang đổ cạnh đây.',
+		})
+
+		// === KHU 4: ĐÀI TRẬN PHÁP BÁT QUÁI (Pháp sư đứng đúng cạnh trận pháp cổ ngữ!) ===
+		spawnActionNpc(this, {
+			id: 'sm_mage', v3Key: 'mage', action: 'mage', name: 'Trận Sư Sơn Môn', x: 4695, y: 470, hideLabel: true,
+			greet: 'Cổ ngữ trận pháp đang sáng! "Ancient rune!"',
+			dialog: 'Trận pháp tím này phong ấn một phần sức mạnh của Thạch Khổng Lồ phía Đông. Đừng quên khắc hệ bằng Cổ Ngữ để thắng dễ hơn!',
 		})
 
 		// Hạc trắng, cáo linh, khói lò rèn & cờ tông môn Sơn Môn

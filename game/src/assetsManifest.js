@@ -29,6 +29,11 @@ export const SAMPLE_ASSETS = {
 		yak_herder: 'assets/v3/npc/v3_npc_yak_herder.png',
 		demon_alchemist: 'assets/v3/npc/v3_npc_demon_alchemist.png',
 		celestial_musician: 'assets/v3/npc/v3_npc_celestial_musician.png',
+		celestial_guard: 'assets/v3/npc/v3_npc_celestial_guard.png',
+		celestial_immortal: 'assets/v3/npc/v3_npc_celestial_immortal.png',
+		celestial_vendor: 'assets/v3/npc/v3_npc_celestial_vendor.png',
+		demon_guard: 'assets/v3/npc/v3_npc_demon_guard.png',
+		demon_warden: 'assets/v3/npc/v3_npc_demon_warden.png',
 	},
 	v3NpcAnim: {
 		// Multi-frame action sprite sheets (96x96 cells, horizontal strips) processed via game/scripts/process_v3_npc_anim.py
@@ -51,6 +56,11 @@ export const SAMPLE_ASSETS = {
 		yak_herder: { key: 'v3_npc_yak_herder_anim', path: 'assets/v3/npc/anim/v3_npc_yak_herder_anim.png', frameWidth: 96, frameHeight: 96, frames: 4, frameRate: 5 },
 		demon_alchemist: { key: 'v3_npc_demon_alchemist_anim', path: 'assets/v3/npc/anim/v3_npc_demon_alchemist_anim.png', frameWidth: 96, frameHeight: 96, frames: 4, frameRate: 5 },
 		celestial_musician: { key: 'v3_npc_celestial_musician_anim', path: 'assets/v3/npc/anim/v3_npc_celestial_musician_anim.png', frameWidth: 96, frameHeight: 96, frames: 4, frameRate: 5 },
+		celestial_guard: { key: 'v3_npc_celestial_guard_anim', path: 'assets/v3/npc/anim/v3_npc_celestial_guard_anim.png', frameWidth: 96, frameHeight: 96, frames: 4, frameRate: 4 },
+		celestial_immortal: { key: 'v3_npc_celestial_immortal_anim', path: 'assets/v3/npc/anim/v3_npc_celestial_immortal_anim.png', frameWidth: 96, frameHeight: 96, frames: 4, frameRate: 4 },
+		celestial_vendor: { key: 'v3_npc_celestial_vendor_anim', path: 'assets/v3/npc/anim/v3_npc_celestial_vendor_anim.png', frameWidth: 96, frameHeight: 96, frames: 4, frameRate: 4 },
+		demon_guard: { key: 'v3_npc_demon_guard_anim', path: 'assets/v3/npc/anim/v3_npc_demon_guard_anim.png', frameWidth: 96, frameHeight: 96, frames: 4, frameRate: 4 },
+		demon_warden: { key: 'v3_npc_demon_warden_anim', path: 'assets/v3/npc/anim/v3_npc_demon_warden_anim.png', frameWidth: 96, frameHeight: 96, frames: 4, frameRate: 4 },
 	},
 	v3Wildlife: {
 		wild_boar: 'assets/v3/wildlife/v3_wild_boar.png',

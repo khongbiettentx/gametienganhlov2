@@ -373,19 +373,42 @@ export function createScenicWorld(scene, cfg) {
 	scene.showToastBanner = scene.showNotice
 	scene.refreshHud = (extra = '') => scene.zoneHud?.refresh?.(extra)
 
-	const exitBtn = scene.add
-		.text(GAME_W - 20, 12, '⛩ Về Làng', {
-			fontFamily: '"Noto Serif", Georgia, serif',
-			fontSize: '13px',
+	// Zero-GC pooled Proximity Greeting Bubble (tạo 1 lần duy nhất, cập nhật vị trí trong updateScenicScene)
+	scene.__greetNpcs = []
+	scene.__ambientBubble = {
+		activeId: null,
+		hideAt: 0,
+		anchor: null,
+		bg: scene.add.rectangle(0, 0, 180, 26, 0x141824, 0.94).setStrokeStyle(1.4, 0xc9a24b, 0.95).setOrigin(0.5, 1).setDepth(8850).setVisible(false),
+		txt: scene.add.text(0, 0, '', {
+			fontFamily: '"Segoe UI", sans-serif',
+			fontSize: '11.5px',
 			fontStyle: 'bold',
-			color: '#ffe3a0',
-			backgroundColor: 'rgba(27,30,43,0.94)',
-			padding: { x: 10, y: 6 },
+			color: '#fef3c7',
+		}).setOrigin(0.5, 1).setDepth(8851).setVisible(false),
+	}
+
+	const exitBtn = scene.add
+		.text(GAME_W - 20, 14, '⛩ Về Làng', {
+			fontFamily: '"Noto Serif", Georgia, serif',
+			fontSize: '12.5px',
+			fontStyle: 'bold',
+			color: '#fde68a',
+			backgroundColor: 'rgba(20,24,36,0.94)',
+			padding: { x: 14, y: 6 },
 		})
 		.setOrigin(1, 0)
 		.setScrollFactor(0)
-		.setDepth(9200)
+		.setDepth(9201)
 		.setInteractive({ useHandCursor: true })
+	const exitFrame = scene.add
+		.rectangle(GAME_W - 20, 14, exitBtn.width, exitBtn.height, 0x141824, 0)
+		.setStrokeStyle(1.5, 0xc9a24b, 0.92)
+		.setOrigin(1, 0)
+		.setScrollFactor(0)
+		.setDepth(9202)
+	exitBtn.on('pointerover', () => { exitBtn.setColor('#1B1E2B').setBackgroundColor('#C9A24B') })
+	exitBtn.on('pointerout', () => { exitBtn.setColor('#fde68a').setBackgroundColor('rgba(20,24,36,0.94)') })
 	exitBtn.on('pointerdown', () => {
 		if (scene.exitToLobby) scene.exitToLobby()
 		else scene.scene.start('LangKhoiDauScene')
@@ -420,6 +443,11 @@ export function createScenicWorld(scene, cfg) {
 		scene.cullables = []
 		scene.__livingNpcRoster = []
 		scene.__patrolReactors = []
+		scene.__greetNpcs = []
+		scene.__ambientBubble?.bg?.destroy?.()
+		scene.__ambientBubble?.txt?.destroy?.()
+		scene.__ambientBubble = null
+		exitFrame?.destroy?.()
 	})
 }
 
@@ -641,12 +669,20 @@ export function spawnActionNpc(scene, npc) {
 	let inter = null
 	if (npc.dialog || npc.onTrigger) {
 		const trigger = npc.onTrigger || (() => {
-			const portraitPath = (npc.v3Key && SAMPLE_ASSETS.v3Npc?.[npc.v3Key]) || (npc.key && SAMPLE_ASSETS.npcStand?.[npc.key]) || sheetCfg?.path
+			const portraitPath = (npc.v3Key && (SAMPLE_ASSETS.v3Npc?.[npc.v3Key] || SAMPLE_ASSETS.v3NpcAnim?.[npc.v3Key]?.path)) || (npc.key && SAMPLE_ASSETS.npcStand?.[npc.key]) || sheetCfg?.path
+			const isV3AnimFallback = Boolean(npc.v3Key && !SAMPLE_ASSETS.v3Npc?.[npc.v3Key] && SAMPLE_ASSETS.v3NpcAnim?.[npc.v3Key]?.path)
 			openNpcDialogue({
 				lines: [{
-					speaker: npc.name,
+					speaker: npc.name || 'Nhân vật',
 					text: npc.dialog,
-					portrait: portraitPath ? { src: portraitPath, isSheet: Boolean(sheetCfg), cols: sheetCfg?.key === 'su_phu_sheet' ? 4 : 8, rows: sheetCfg?.key === 'su_phu_sheet' ? 1 : 4, fx: 0, fy: 0 } : undefined,
+					portrait: portraitPath ? {
+						src: portraitPath,
+						isSheet: Boolean(sheetCfg || isV3AnimFallback),
+						cols: isV3AnimFallback ? (SAMPLE_ASSETS.v3NpcAnim[npc.v3Key].frames || 4) : (sheetCfg?.key === 'su_phu_sheet' ? 4 : 8),
+						rows: isV3AnimFallback || sheetCfg?.key === 'su_phu_sheet' ? 1 : 4,
+						fx: 0,
+						fy: 0,
+					} : undefined,
 				}],
 			})
 		})
@@ -654,11 +690,11 @@ export function spawnActionNpc(scene, npc) {
 			id: npc.id || `npc_${npc.x}_${npc.y}`,
 			x: npc.x,
 			y: npc.y,
-			radius: npc.radius ?? 86,
+			radius: npc.radius ?? 88,
 			label: npc.hideLabel ? '' : npc.name,
 			labelOffset: npc.labelOffset ?? 84,
 			labelColor: '#fde68a',
-			prompt: npc.prompt ?? `[E] hoặc Click: ${npc.name}`,
+			prompt: npc.prompt ?? `[E] hoặc Click: ${npc.name || 'Nói chuyện'}`,
 			ringColor: npc.ringColor ?? 0xfbbf24,
 			ring: npc.ring ?? !npc.hideLabel,
 			sprite: spr,
@@ -666,6 +702,17 @@ export function spawnActionNpc(scene, npc) {
 		})
 		if (inter.ringObj) cullObjs.push(inter.ringObj)
 		if (inter.labelObj) cullObjs.push(inter.labelObj)
+	}
+	// Đăng ký bong bóng chào hỏi tự động (Proximity Greeting Bubble, 0 GC)
+	const greetText = npc.greet || (npc.dialog && npc.name ? `${npc.name}: "${String(npc.dialog).slice(0, 38)}${String(npc.dialog).length > 38 ? '…' : ''}"` : '')
+	if (greetText && scene.__greetNpcs) {
+		scene.__greetNpcs.push({
+			id: npc.id || `npc_${npc.x}_${npc.y}`,
+			getX: () => spr.x,
+			getY: () => spr.y,
+			text: greetText.length > 48 ? greetText.slice(0, 47) + '…' : greetText,
+			nextAllowed: 0,
+		})
 	}
 
 	if (act === 'martial') {
@@ -1164,9 +1211,13 @@ export function spawnActionNpc(scene, npc) {
 			}))
 		}
 		const isCultist = npc.v3Key === 'cultist'
+		const isImmortal = npc.v3Key === 'celestial_immortal'
+		const isWarden = npc.v3Key === 'demon_warden'
+		const fillCol = isCultist ? 0xa855f7 : isImmortal ? 0xfbbf24 : isWarden ? 0x06b6d4 : 0x818cf8
+		const strokeCol = isCultist ? 0xf43f5e : isImmortal ? 0xfef08a : isWarden ? 0x67e8f9 : 0x67e8f9
 		const halo = scene.add
-			.ellipse(npc.x, npc.y + 1, 40, 14, isCultist ? 0xa855f7 : 0x818cf8, 0.14)
-			.setStrokeStyle(1.6, isCultist ? 0xf43f5e : 0x67e8f9, 0.78)
+			.ellipse(npc.x, npc.y + 1, isImmortal ? 46 : 40, isImmortal ? 16 : 14, fillCol, 0.14)
+			.setStrokeStyle(1.6, strokeCol, 0.78)
 			.setBlendMode(Phaser.BlendModes.ADD)
 			.setDepth(Math.max(5, npc.y - 1))
 		cullObjs.push(halo)
@@ -1182,17 +1233,20 @@ export function spawnActionNpc(scene, npc) {
 			ease: 'Sine.inOut',
 		}))
 	} else if (act === 'guard') {
-		tweens.push(scene.tweens.add({
-			targets: spr,
-			scaleY: sc * 1.022,
-			duration: 1850,
-			delay: phase,
-			yoyo: true,
-			repeat: -1,
-			ease: 'Sine.inOut',
-		}))
+		if (!isRealV3Anim) {
+			tweens.push(scene.tweens.add({
+				targets: spr,
+				scaleY: sc * 1.022,
+				duration: 1850,
+				delay: phase,
+				yoyo: true,
+				repeat: -1,
+				ease: 'Sine.inOut',
+			}))
+		}
+		const glintColor = npc.v3Key === 'demon_guard' ? 0xfb923c : 0xfef08a
 		const glint = scene.add
-			.circle(npc.x + 12 * dir, npc.y - 52, 2.5, 0xfef9c3, 0.9)
+			.circle(npc.x + 12 * dir, npc.y - 54, 2.7, glintColor, 0.92)
 			.setBlendMode(Phaser.BlendModes.ADD)
 			.setDepth(npc.y + 12)
 			.setAlpha(0)
@@ -1681,6 +1735,46 @@ export function updateScenicScene(scene, delta) {
 	}
 	scene.playerShadow?.setPosition?.(scene.player.x, scene.player.y + 2).setDepth(Math.max(4, scene.player.y - 2))
 	scene.playerLabel?.setPosition?.(scene.player.x, scene.player.y + 6).setDepth(Math.max(12, scene.player.y + 12))
+
+	// Bong bóng chào hỏi tự động (Proximity Greeting Bubble — 0 GC, cooldown 12s/NPC)
+	const bub = scene.__ambientBubble
+	if (bub && scene.__greetNpcs?.length) {
+		const nowMs = scene.time?.now || performance.now()
+		if (bub.activeId && nowMs >= bub.hideAt) {
+			bub.activeId = null
+			bub.anchor = null
+			bub.bg.setVisible(false)
+			bub.txt.setVisible(false)
+		}
+		if (bub.activeId && bub.anchor) {
+			const bx = bub.anchor.getX()
+			const by = bub.anchor.getY() - 80
+			bub.bg.setPosition(bx, by)
+			bub.txt.setPosition(bx, by - 5)
+		} else if (!isAnyDomModalOpen()) {
+			let near = null
+			let nearD = 132
+			for (let i = 0; i < scene.__greetNpcs.length; i++) {
+				const gn = scene.__greetNpcs[i]
+				if (nowMs < gn.nextAllowed) continue
+				const d = Phaser.Math.Distance.Between(scene.player.x, scene.player.y, gn.getX(), gn.getY())
+				if (d < nearD) { nearD = d; near = gn }
+			}
+			if (near) {
+				near.nextAllowed = nowMs + 12000
+				bub.activeId = near.id
+				bub.anchor = near
+				bub.hideAt = nowMs + 2500
+				bub.txt.setText(near.text)
+				const bw = Math.max(96, Math.round(bub.txt.width + 18))
+				bub.bg.setSize(bw, 26).updateDisplayOrigin?.()
+				const bx = near.getX()
+				const by = near.getY() - 80
+				bub.bg.setPosition(bx, by).setVisible(true)
+				bub.txt.setPosition(bx, by - 5).setVisible(true)
+			}
+		}
+	}
 
 	// Tương tác gần nhất ([E] / [Space])
 	let best = null, bestD = Infinity

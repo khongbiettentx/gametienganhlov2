@@ -79,21 +79,34 @@ export function renderBagModal(root, onClose = null, onEquipChanged = null) {
 	const ribbon = h('div', 'ml-ribbon')
 	ribbon.setAttribute('aria-hidden', 'true')
 
-	// Cạnh trên cuốn sổ: Thanh chọn Đội hình 5 nhân vật + nút Kỹ năng + Đóng
+	// Cạnh trên cuốn sổ: Thanh 2 hàng — Hàng 1: Tiêu đề + Menu chuyển nhanh thống nhất; Hàng 2: 5 nhân vật đầy đủ tên
 	const partyBar = h('div', 'ml-party-bar')
-	const partyTitle = h('div', 'ml-party-title', 'Đội hình')
+	const partyTop = h('div', 'ml-party-top')
+	const partyTitle = h('div', 'ml-party-title', '👥 Đội hình ra trận')
 	const partyList = h('div', 'ml-party-list')
 	const partyActions = h('div', 'ml-party-actions')
+	const navBag = h('button', 'ml-top-btn active', '🎒 Hành trang [I]')
 	const navSkill = h('button', 'ml-top-btn', '🌟 Kỹ năng [K]')
 	navSkill.addEventListener('click', () => {
 		modal.remove()
 		popModal('bag')
 		renderSkillTreeModal(root, activeHeroId, onClose)
 	})
+	const navCraft = h('button', 'ml-top-btn', '⚒ Chế tạo [C]')
+	navCraft.addEventListener('click', () => {
+		closeModal()
+		window.__kktvOpenModal?.('craft')
+	})
+	const navMap = h('button', 'ml-top-btn', '🗺 Bản đồ [M]')
+	navMap.addEventListener('click', () => {
+		closeModal()
+		window.__kktvOpenModal?.('worldmap')
+	})
 	const closeBtn = h('button', 'ml-top-btn close', '✕ Đóng [Esc]')
 	closeBtn.addEventListener('click', closeModal)
-	partyActions.append(navSkill, closeBtn)
-	partyBar.append(partyTitle, partyList, partyActions)
+	partyActions.append(navBag, navSkill, navCraft, navMap, closeBtn)
+	partyTop.append(partyTitle, partyActions)
+	partyBar.append(partyTop, partyList)
 
 	const pages = h('div', 'ml-pages')
 

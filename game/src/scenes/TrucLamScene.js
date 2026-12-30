@@ -107,44 +107,88 @@ export default class TrucLamScene extends Phaser.Scene {
 			})
 		}
 
-		// 2 chú gấu trúc dễ thương gặm măng + thú nuôi làng + khói bếp + cờ
-		spawnActionNpc(this, { id: 'tl_panda_1', wildKey: 'panda', action: 'breathe', x: 1160, y: 585, scale: 0.68, hideLabel: true })
-		spawnActionNpc(this, { id: 'tl_panda_2', wildKey: 'panda', action: 'breathe', x: 1840, y: 435, flip: true, scale: 0.64, hideLabel: true })
+		// 2 chú gấu trúc dễ thương gặm măng + thú nuôi làng + khói bếp + cờ (sạch đá/thùng gỗ!)
+		spawnActionNpc(this, {
+			id: 'tl_panda_1', wildKey: 'panda', action: 'breathe', name: 'Gấu Trúc Nhỏ', x: 1140, y: 640, scale: 0.68, hideLabel: true,
+			greet: 'Gặm măng trúc… *munch munch*',
+			dialog: 'Chú gấu trúc tròn xoe đang thong thả nhai măng non! Từ tiếng Anh hôm nay: "Bamboo" là cây trúc xanh.',
+		})
+		spawnActionNpc(this, {
+			id: 'tl_panda_2', wildKey: 'panda', action: 'breathe', name: 'Gấu Trúc Rừng Sâu', x: 1840, y: 435, flip: true, scale: 0.64, hideLabel: true,
+			greet: 'Trúc non ngọt quá! "So peaceful!"',
+			dialog: 'Chú gấu trúc này thích nằm nghỉ ngay lối vào rừng trúc. Đừng quên hái 5 Linh Thảo để nhận thưởng nhé!',
+		})
 		spawnVillagePet(this, { petKey: 'pet_cat', x: 760, y: 515, dx: 54, duration: 4000 })
 		spawnVillagePet(this, { petKey: 'pet_shiba', x: 765, y: 635, dx: 58, duration: 3700 })
 		spawnAmbientSmoke(this, 690, 395, { color: 0xe2e8f0, radius: 8, height: 54 })
 		spawnAmbientSmoke(this, 875, 360, { color: 0xf1f5f9, radius: 7, height: 48 })
 		spawnAmbientBanner(this, 590, 480, { color: 0x0f766e, accent: 0x6ee7b7 })
 
-		// Rừng Trúc Dược Sư & Bến Câu — 100% NPC có hoạt ảnh thật!
+		// Rừng Trúc Dược Sư & Bến Câu — 100% NPC có hoạt ảnh thật & tương tác được!
 		// === KHU 1: BẾN THUYỀN ===
-		spawnActionNpc(this, { id: 'tl_lac_son', key: 'tl_sec_npc_lac_son', action: 'guard', x: 548, y: 520, hideLabel: true })
-
-		// === KHU 2: LỀU DƯỢC SƯ & CHỢ TRÚC ===
 		spawnActionNpc(this, {
-			id: 'tl_herb_npc', v3Key: 'herbalist', action: 'harvest', name: 'Lâm Dược Sư', x: 840, y: 470,
-			dialog: 'Ta đang giã linh thảo rừng trúc! Hái 5 Linh Thảo dọc lối mòn lấy thêm Linh thạch nhé.',
+			id: 'tl_lac_son', key: 'tl_sec_npc_lac_son', action: 'guard', name: 'Lạc Sơn (Canh Bến)', x: 548, y: 520, hideLabel: true,
+			greet: 'Bến trúc yên bình! "Watch your step."',
+			dialog: 'Ta trông coi bến nhà sàn này. Phía Đông là rừng trúc sâu nhiều rắn lục — trong tiếng Anh, "Forest" là khu rừng!',
 		})
-		spawnActionNpc(this, { id: 'tl_sec_duoc', key: 'tl_sec_npc_lam_duoc_su', action: 'harvest', x: 945, y: 470, hideLabel: true })
-		spawnActionNpc(this, { id: 'tl_herb_2', v3Key: 'herbalist', action: 'harvest', x: 795, y: 545, flip: false, hideLabel: true })
-		spawnActionNpc(this, { id: 'tl_merchant', sheetKey: 'tieu_thuong', action: 'patrol', dx: 125, x: 925, y: 535, hideLabel: true })
+
+		// === KHU 2: LỀU DƯỢC SƯ & CHỢ TRÚC (cách sạch ghế gỗ & giỏ tre!) ===
+		spawnActionNpc(this, {
+			id: 'tl_herb_npc', v3Key: 'herbalist', action: 'harvest', name: 'Lâm Dược Sư', x: 810, y: 445,
+			greet: 'Linh thảo tươi mới hái! "Fresh herbs!"',
+			dialog: 'Ta đang giã linh thảo rừng trúc! Hái 5 Linh Thảo dọc lối mòn lấy thêm Linh thạch nhé. "Herb" nghĩa là thảo dược.',
+		})
+		spawnActionNpc(this, {
+			id: 'tl_sec_duoc', key: 'tl_sec_npc_lam_duoc_su', action: 'harvest', name: 'Phụ Tá Dược Liệu', x: 995, y: 465, hideLabel: true,
+			greet: 'Nồi thuốc đang sôi! "Brewing potion…"',
+			prompt: '[E] hoặc Click: Mở Luyện Đan & Chế Tạo [C]',
+			onTrigger: () => this.__openCraftingModal?.('alchemy'),
+		})
+		spawnActionNpc(this, {
+			id: 'tl_herb_2', v3Key: 'herbalist', action: 'harvest', name: 'Dược Đồng Thanh', x: 795, y: 545, flip: false, hideLabel: true,
+			greet: 'Hương trúc dịu mát! "Healing scent."',
+			dialog: 'Phơi thảo dược ngoài nắng giúp giữ linh khí lâu hơn. Nhớ nhấn [I] kiểm tra thuốc trước khi đánh Boss!',
+		})
+		spawnActionNpc(this, {
+			id: 'tl_merchant', sheetKey: 'tieu_thuong', action: 'patrol', dx: 125, name: 'Tiểu Thương Trúc Lâm', x: 925, y: 535, hideLabel: true,
+			greet: 'Thuốc giải độc đây! "Need supplies?"',
+			dialog: 'Lối phía Đông có nhiều rắn độc và nhện khổng lồ — hãy mang đủ Hồi Xuân Đan ("Potion") nhé!',
+		})
 
 		// === KHU 3: ĐƯỜNG RỪNG TRÚC ===
-		spawnActionNpc(this, { id: 'tl_farmer', v3Key: 'farmer', action: 'harvest', x: 1140, y: 445, hideLabel: true })
-		spawnActionNpc(this, { id: 'tl_hunter', key: 'tl_sec_npc_tho_san_vuong', action: 'patrol', x: 1385, y: 445, hideLabel: true })
+		spawnActionNpc(this, {
+			id: 'tl_farmer', v3Key: 'farmer', action: 'harvest', name: 'Nông Phu Rừng Trúc', x: 1185, y: 475, hideLabel: true,
+			greet: 'Gom măng rừng thôi! "Busy morning!"',
+			dialog: 'Măng trúc ở đây ngon nhất vùng! Từ tiếng Anh hôm nay: "Path" nghĩa là lối mòn đi xuyên rừng.',
+		})
+		spawnActionNpc(this, {
+			id: 'tl_hunter', key: 'tl_sec_npc_tho_san_vuong', action: 'patrol', name: 'Thợ Săn Vương', x: 1325, y: 470, hideLabel: true,
+			greet: 'Coi chừng rắn lục! "Eyes open!"',
+			dialog: 'Ta canh giữ ngã ba đèn trúc. Rắn lục thường ẩn trong bụi ven đường — chúc đạo hữu "Good luck!"',
+		})
 
 		// === KHU 4: BẾN CÂU THÁC ĐÔI (cầu gỗ, phao câu rơi đúng mặt nước xanh) ===
-		spawnActionNpc(this, { id: 'tl_fish_2', v3Key: 'fisherman', action: 'fish', x: 3450, y: 590, flip: true, waterDx: -55, waterDy: 10, hideLabel: true })
+		spawnActionNpc(this, {
+			id: 'tl_fish_2', v3Key: 'fisherman', action: 'fish', name: 'Lão Ngư Thác Đôi', x: 3450, y: 590, flip: true, waterDx: -55, waterDy: 10, hideLabel: true,
+			greet: 'Nước suối trong vắt! "Crystal clear!"',
+			dialog: 'Câu cá dưới chân thác đôi giúp lòng tĩnh lặng. Nhớ nhé: "Stream" là dòng suối nhỏ, "Fish" là con cá!',
+		})
 		spawnActionNpc(this, {
 			id: 'tl_fish_1', key: 'tl_npc_ongcauca_s', action: 'fish', name: 'Ông Câu Cá', x: 3505, y: 600, flip: false, waterDx: 55, waterDy: -10,
+			greet: 'Sắp sang Hồ Nguyệt rồi! "East ahead!"',
 			dialog: 'Suối ngọc mát lạnh — qua hang mạng nhện phía Đông là tới Hồ Nguyệt dưới ánh trăng!',
 		})
 
 		// === KHU 5: CỬA CỔ MIẾU RỪNG SÂU (x = 4740..4900, y = 540) ===
-		spawnActionNpc(this, { id: 'tl_gac_mieu', key: 'tl_sec_npc_gac_mieu', action: 'mage', x: 4745, y: 540, hideLabel: true })
+		spawnActionNpc(this, {
+			id: 'tl_gac_mieu', key: 'tl_sec_npc_gac_mieu', action: 'mage', name: 'Hộ Vệ Cổ Miếu', x: 4745, y: 540, hideLabel: true,
+			greet: 'Phong ấn còn vững! "Ancient seal."',
+			dialog: 'Hang mạng nhện này dẫn thẳng tới tế đàn Bạch Hổ Linh Vương. Hãy sẵn sàng trước khi bước qua 6 trụ lửa xanh!',
+		})
 		spawnActionNpc(this, {
 			id: 'tl_mage', v3Key: 'mage', action: 'meditate', name: 'Người Gác Miếu', x: 4880, y: 540,
-			dialog: '6 trụ linh hỏa đang phong ấn Bạch Hổ Linh Vương — hãy chuẩn bị thật kỹ trước khi khiêu chiến!',
+			greet: 'Cẩn thận Bạch Hổ! "Be ready!"',
+			dialog: '6 trụ linh hỏa đang phong ấn Bạch Hổ Linh Vương — hãy chuẩn bị thật kỹ trước khi khiêu chiến! "Tiger" là chúa tể nơi đây.',
 		})
 
 		// 5 bụi Linh Thảo thu thập

@@ -28,7 +28,7 @@ export default class MaVucScene extends Phaser.Scene {
 			mapKey: MAP.key,
 			mapPath: MAP.path,
 			vfxKeys: ['campfire', 'brazier', 'torch', 'shadow_flames'],
-			v3NpcKeys: ['blacksmith', 'mage', 'cultist', 'martial', 'miner', 'demon_alchemist'],
+			v3NpcKeys: ['blacksmith', 'cultist', 'demon_alchemist', 'demon_guard', 'demon_warden'],
 			v3MobKeys: ['fire_imp', 'skeleton_knight', 'crypt_brute'],
 			v3BossKeys: ['demon_lord'],
 			extraNpcStand: ['mv_npc_laibuon_s'],
@@ -99,27 +99,47 @@ export default class MaVucScene extends Phaser.Scene {
 		spawnPixelfxLoop(this, 'brazier', 4845, 515, { scale: 0.74 })
 		spawnPixelfxLoop(this, 'brazier', 5315, 515, { scale: 0.74 })
 
-		// Trại Khiên Kháng Ma & Đàn Tế — 100% NPC có hoạt ảnh thật!
+		// Trại Khiên Kháng Ma & Đàn Tế — 100% NPC Ma Vực đúng chủ đề & tương tác được!
 		// === TRẠM 1: VÒM KHIÊN & LỀU LUYỆN ĐAN ===
 		spawnActionNpc(this, {
-			id: 'mv_mage', v3Key: 'mage', action: 'mage', name: 'Pháp Sư Giữ Khiên', x: 745, y: 415,
-			dialog: 'Chúng ta đang duy trì kết giới xanh ngăn lửa dung nham! Ngoài kia là Hỏa Quỷ & Cốt Kỵ Binh.',
+			id: 'mv_mage', v3Key: 'demon_warden', action: 'mage', name: 'Pháp Sư Giữ Khiên', x: 825, y: 485,
+			greet: 'Giữ vững kết giới! "Hold the shield!"',
+			dialog: 'Chúng ta đang duy trì kết giới xanh ngăn lửa dung nham! Ngoài kia là Hỏa Quỷ & Cốt Kỵ Binh. "Shield" nghĩa là tấm khiên hộ vệ.',
 		})
-		spawnActionNpc(this, { id: 'mv_alch_1', v3Key: 'demon_alchemist', action: 'harvest', x: 905, y: 400, flip: false, hideLabel: true })
-		spawnActionNpc(this, { id: 'mv_alch_2', v3Key: 'demon_alchemist', action: 'harvest', x: 935, y: 475, flip: true, hideLabel: true })
-		spawnActionNpc(this, { id: 'mv_vendor', key: 'mv_npc_laibuon_s', action: 'vendor', x: 935, y: 555, hideLabel: true })
+		spawnActionNpc(this, {
+			id: 'mv_warden_2', v3Key: 'demon_warden', action: 'mage', name: 'Trấn Giới Sư', x: 945, y: 490, flip: true, hideLabel: true,
+			greet: 'Linh lực không được tắt! "Channel power!"',
+			dialog: 'Hai chúng ta phối hợp giữ mái vòm lam này suốt đêm ngày. Nhớ chuẩn bị đan hồi máu trước khi bước ra khỏi trại!',
+		})
+		spawnActionNpc(this, {
+			id: 'mv_alch_1', v3Key: 'demon_alchemist', action: 'harvest', name: 'Đan Sư Ma Vực', x: 900, y: 418, flip: false, hideLabel: true,
+			greet: 'Đan kháng Hỏa đây! "Fire elixir!"',
+			prompt: '[E] hoặc Click: Đan Sư Ma Vực — Luyện Đan [C]',
+			onTrigger: () => this.__openCraftingModal?.('alchemy'),
+		})
+		spawnActionNpc(this, {
+			id: 'mv_vendor', key: 'mv_npc_laibuon_s', action: 'vendor', name: 'Thương Nhân Kháng Ma', x: 940, y: 548, hideLabel: true,
+			greet: 'Hàng hiếm vùng lửa! "Rare wares!"',
+			dialog: 'Ở Ma Vực ("Demon Realm"), Huyết Ma Hạch quý hơn vàng! Ghé Lò Rèn cạnh đây để chế Huyết Ma Đao nhé.',
+		})
 
-		// === TRẠM 2: LÒ RÈN & TẬP TRẬN ===
+		// === TRẠM 2: LÒ RÈN & HẮC GIÁP CHIẾN SĨ CANH TRẠI ===
 		spawnActionNpc(this, {
-			id: 'mv_smith', v3Key: 'blacksmith', action: 'forge', name: 'Thợ Rèn Ma Vực', x: 1025, y: 445, flip: false,
-			dialog: 'Nhấn [C] rèn thêm binh khí kháng Hỏa! Kết giới này chỉ giữ được khi còn đủ Cổ Ngữ.',
+			id: 'mv_smith', v3Key: 'blacksmith', action: 'forge', name: 'Thợ Rèn Ma Vực', x: 1035, y: 440, flip: false,
+			greet: 'Lửa ma rèn thần binh! "Forge the blade!"',
+			prompt: '[E] hoặc Click: Thợ Rèn Ma Vực — Rèn Vũ Khí [C]',
+			onTrigger: () => this.__openCraftingModal?.('weapon'),
 		})
 		spawnActionNpc(this, {
-			id: 'mv_khai', v3Key: 'martial', action: 'martial', name: 'Tướng Khải', x: 675, y: 540, flip: false,
-			dialog: 'Vượt qua pháo đài và nghĩa địa cổ phía Đông sẽ đối đầu Ma Vương Liệt Diễm!',
+			id: 'mv_khai', v3Key: 'demon_guard', action: 'guard', name: 'Tướng Khải', x: 735, y: 535, flip: false,
+			greet: 'Sẵn sàng nghênh chiến! "Stand firm!"',
+			dialog: 'Vượt qua pháo đài và nghĩa địa cổ phía Đông sẽ đối đầu Ma Vương Liệt Diễm! "Courage" là lòng dũng cảm.',
 		})
-		spawnActionNpc(this, { id: 'mv_spar', v3Key: 'martial', action: 'martial', x: 795, y: 540, flip: true, hideLabel: true })
-		spawnActionNpc(this, { id: 'mv_miner', v3Key: 'miner', action: 'mine', x: 845, y: 585, hideLabel: true })
+		spawnActionNpc(this, {
+			id: 'mv_guard_2', v3Key: 'demon_guard', action: 'guard', name: 'Hắc Giáp Vệ Sĩ', x: 800, y: 545, flip: true, hideLabel: true,
+			greet: 'Cẩn thận dung nham! "Watch for lava!"',
+			dialog: 'Bên kia sông lửa ("Lava") là pháo đài bị thiêu rụi và Cốt Kỵ Binh. Đừng để bị bất ngờ nhé!',
+		})
 
 		// Chó canh trại, khói lò rèn & cờ kháng ma
 		spawnVillagePet(this, { petKey: 'pet_shiba', x: 820, y: 580, dx: 76, duration: 3500 })
@@ -128,8 +148,15 @@ export default class MaVucScene extends Phaser.Scene {
 		spawnAmbientBanner(this, 1085, 420, { color: 0x991b1b, accent: 0x38bdf8 })
 
 		// === TRẠM 5: ĐÀN TẾ CỔ NGỮ (x = 4930..5230) ===
-		;[[4930, 520, false], [5230, 520, true]].forEach(([cx, cy, fl], i) => {
-			spawnActionNpc(this, { id: `mv_cult_${i}`, v3Key: 'cultist', action: 'mage', x: cx, y: cy, flip: fl, hideLabel: true })
+		;[
+			[4930, 520, false, 'Hắc Y Tế Sư Tây', '6 trụ đỏ đang thức tỉnh Ma Vương Liệt Diễm! Hãy dùng Cổ Ngữ để phá giải sát khí.'],
+			[5230, 520, true, 'Hắc Y Tế Sư Đông', 'Lửa đen bùng cháy rồi — "Shadow" nghĩa là bóng tối. Hãy thắp sáng lại hy vọng!'],
+		].forEach(([cx, cy, fl, cname, cdlg], i) => {
+			spawnActionNpc(this, {
+				id: `mv_cult_${i}`, v3Key: 'cultist', action: 'mage', name: cname, x: cx, y: cy, flip: fl, hideLabel: true,
+				greet: 'Nghi lễ bắt đầu… "Dark flame!"',
+				dialog: cdlg,
+			})
 		})
 
 		// Ấn Khiêu Chiến Huyết Ma Hộ Pháp (kèm chiến binh Ma Vực canh giữ)

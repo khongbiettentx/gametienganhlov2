@@ -106,9 +106,24 @@ test('M7+: all non-flying NPCs stand & patrol strictly on walkable cells with cl
 		const src = fs.readFileSync(path.join(SCENES_DIR, file), 'utf8')
 		const entries = []
 
-		// 1. Direct spawnActionNpc calls (skipping templated `forEach` ones with variable x/y)
-		for (const m of src.matchAll(/spawnActionNpc\s*\([^)]*\{([^}]*)\}/gs)) {
-			const body = m[1]
+		// 1. Direct spawnActionNpc calls (matching balanced braces safely)
+		const parseCalls = (source) => {
+			const out = []
+			const re = /spawnActionNpc\s*\(\s*this\s*,\s*\{/g
+			let m
+			while ((m = re.exec(source))) {
+				let i = m.index + m[0].length
+				let depth = 1
+				while (i < source.length && depth > 0) {
+					if (source[i] === '{') depth++
+					else if (source[i] === '}') depth--
+					i++
+				}
+				out.push(source.slice(m.index + m[0].length, i - 1))
+			}
+			return out
+		}
+		for (const body of parseCalls(src)) {
 			const xMatch = body.match(/\bx:\s*(\d+)/)
 			const yMatch = body.match(/\by:\s*(\d+)/)
 			if (!xMatch || !yMatch) continue
@@ -130,8 +145,8 @@ test('M7+: all non-flying NPCs stand & patrol strictly on walkable cells with cl
 			entries.push({ id, x: Number(xMatch[1]), y: Number(yMatch[1]), dx, action })
 		}
 
-		// 2. forEach coordinate-array spawnActionNpc calls
-		for (const fb of src.matchAll(/(\[(?:\s*\[[^\]]+\]\s*,?)+\s*\])\.forEach\(\(\[[^\]]+\](?:,\s*\w+)?\)\s*=>\s*\{[\s\S]{0,220}?spawnActionNpc\s*\([^)]*\{([^}]*)\}/g)) {
+		// 2. forEach coordinate-array spawnActionNpc calls (handles string labels inside tuples!)
+		for (const fb of src.matchAll(/(\[[\s\S]{10,1200}?\])\.forEach\(\(\[[^\]]+\](?:,\s*\w+)?\)\s*=>\s*\{[\s\S]{0,220}?spawnActionNpc\s*\([^)]*\{([\s\S]*?)\}\s*\)/g)) {
 			const action = fb[2].match(/action:\s*'([^']+)'/)?.[1] || 'breathe'
 			const idTpl = fb[2].match(/id:\s*`([^`]+)`/)?.[1] || 'arr_npc_${i}'
 			const tuples = [...fb[1].matchAll(/\[\s*(\d+)\s*,\s*(\d+)/g)]
@@ -177,9 +192,9 @@ test('M7+: all non-flying NPCs stand & patrol strictly on walkable cells with cl
 	}
 })
 
-test('M7+: all 19 v3NpcAnim sprite sheets exist with valid PNG headers and exact dimensions', () => {
+test('M7+: all 24 v3NpcAnim sprite sheets exist with valid PNG headers and exact dimensions', () => {
 	const entries = Object.entries(SAMPLE_ASSETS.v3NpcAnim || {})
-	assert.equal(entries.length, 19, `Expected exactly 19 wired v3NpcAnim sheets, got ${entries.length}`)
+	assert.equal(entries.length, 24, `Expected exactly 24 wired v3NpcAnim sheets, got ${entries.length}`)
 	for (const role of Object.keys(SAMPLE_ASSETS.v3Npc || {})) {
 		assert.ok(SAMPLE_ASSETS.v3NpcAnim?.[role], `Expected v3NpcAnim.${role} to be wired`)
 	}
@@ -199,5 +214,45 @@ test('M7+: all 19 v3NpcAnim sprite sheets exist with valid PNG headers and exact
 		const expectedH = cfg.frameHeight || 96
 		assert.equal(width, expectedW, `v3NpcAnim.${role}: expected width ${expectedW}, got ${width}`)
 		assert.equal(height, expectedH, `v3NpcAnim.${role}: expected height ${expectedH}, got ${height}`)
+	}
+})
+
+test('M8: 100% of spawnActionNpc entries across all 7 scenes are interactive (dialog or onTrigger)', () => {
+	for (const file of ZONE_FILES) {
+		const src = fs.readFileSync(path.join(SCENES_DIR, file), 'utf8')
+		const calls = []
+		const re = /spawnActionNpc\s*\(\s*this\s*,\s*\{/g
+		let m
+		while ((m = re.exec(src))) {
+			let i = m.index + m[0].length
+			let depth = 1
+			while (i < src.length && depth > 0) {
+				if (src[i] === '{') depth++
+				else if (src[i] === '}') depth--
+				i++
+			}
+			calls.push(src.slice(m.index + m[0].length, i - 1))
+		}
+		assert.ok(calls.length >= 8, `${file}: expected >= 8 spawnActionNpc calls`)
+		for (const body of calls) {
+			const id = body.match(/id:\s*['`]([^'`]+)['`]/)?.[1] || 'unknown'
+			const hasInteraction = /\bdialog\s*:/.test(body) || /\bonTrigger\s*:/.test(body)
+			assert.ok(hasInteraction, `${file}: NPC '${id}' is silent (missing dialog or onTrigger)!`)
+		}
+		console.log(`[M8] ${file}: ${calls.length}/${calls.length} NPCs interactive`)
+	}
+})
+
+test('M8: all item/crafting icon paths in equipment.js, openWorldSystems.js, and data/items.js exist on disk', () => {
+	const srcRoot = path.resolve(__dirname, '../src')
+	const files = ['equipment.js', 'data/openWorldSystems.js', 'data/items.js']
+	for (const rel of files) {
+		const txt = fs.readFileSync(path.join(srcRoot, rel), 'utf8')
+		const refs = [...new Set([...txt.matchAll(/assets\/items\/[A-Za-z0-9_.-]+/g)].map((m) => m[0]))]
+		assert.ok(refs.length > 0, `${rel}: expected item icon references`)
+		for (const r of refs) {
+			assert.ok(fs.existsSync(path.join(PUBLIC_DIR, r)), `${rel}: missing icon file ${r}`)
+		}
+		console.log(`[M8] ${rel}: ${refs.length} unique item icon paths verified`)
 	}
 })

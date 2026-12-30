@@ -104,29 +104,59 @@ export default class TuyetSonScene extends Phaser.Scene {
 			})
 		}
 
-		// Trạm Tuyết Sơn — 100% NPC có hoạt ảnh thật gắn đúng nghề vùng tuyết!
+		// Trạm Tuyết Sơn — 100% NPC có hoạt ảnh thật gắn đúng nghề vùng tuyết & tương tác được!
 		// === KHU 1: LỬA TRẠI & RỪNG THÔNG ===
-		spawnActionNpc(this, { id: 'ts_wood_1', v3Key: 'woodcutter', action: 'harvest', x: 340, y: 505, flip: false, hideLabel: true })
-		spawnActionNpc(this, { id: 'ts_wood_2', v3Key: 'woodcutter', action: 'harvest', x: 645, y: 390, flip: true, hideLabel: true })
 		spawnActionNpc(this, {
-			id: 'ts_guide', v3Key: 'mage', action: 'read', name: 'Trưởng Trạm Tuyết', x: 540, y: 475,
-			dialog: 'Bên phải là chuồng yak, qua 2 cầu treo vực băng là tới mỏ pha lê xanh. Hãy sưởi ấm trước nhé!',
+			id: 'ts_wood_1', v3Key: 'woodcutter', action: 'harvest', name: 'Tiều Phu Tây Trạm', x: 340, y: 505, flip: false, hideLabel: true,
+			greet: 'Gom củi giữ lửa! "Stay warm!"',
+			dialog: 'Gió tuyết lạnh lắm, ta chặt gỗ thông giữ ấm cho 2 bếp lửa trại. Trong tiếng Anh, "Wood" là gỗ!',
 		})
-		spawnActionNpc(this, { id: 'ts_tea', v3Key: 'tea_vendor', action: 'vendor', x: 755, y: 495, hideLabel: true })
+		spawnActionNpc(this, {
+			id: 'ts_wood_2', v3Key: 'woodcutter', action: 'harvest', name: 'Tiều Phu Bắc Trạm', x: 645, y: 390, flip: true, hideLabel: true,
+			greet: 'Tuyết rơi dày quá! "Snow is falling."',
+			dialog: 'Củi thông khô cháy rất lâu. Từ tiếng Anh hôm nay: "Winter" nghĩa là mùa đông giá lạnh.',
+		})
+		spawnActionNpc(this, {
+			id: 'ts_guide', v3Key: 'mage', action: 'read', name: 'Trưởng Trạm Tuyết', x: 470, y: 465,
+			greet: 'Sưởi ấm trước nhé! "Warm by the fire."',
+			dialog: 'Bên phải là chuồng yak, qua 2 cầu treo vực băng là tới mỏ pha lê xanh. Hãy sưởi ấm trước nhé! "Snow" là tuyết trắng phủ đầy núi.',
+		})
+		spawnActionNpc(this, {
+			id: 'ts_tea', v3Key: 'tea_vendor', action: 'vendor', name: 'Quán Trà Gừng Tuyết', x: 735, y: 475, hideLabel: true,
+			greet: 'Trà gừng nóng hổi! "Hot ginger tea!"',
+			dialog: 'Uống một ngụm trà gừng cho ấm người trước khi qua cầu treo gió lạnh. "Warm" nghĩa là ấm áp!',
+		})
 
 		// === KHU 2: LÒ RÈN TUYẾT SƠN & CHUỒNG BÒ YAK ===
-		spawnActionNpc(this, { id: 'ts_smith', v3Key: 'blacksmith', action: 'forge', x: 890, y: 525, flip: false, hideLabel: true })
-		spawnActionNpc(this, { id: 'ts_yak_girl', v3Key: 'yak_herder', action: 'harvest', x: 1050, y: 610, flip: false, hideLabel: true })
+		spawnActionNpc(this, {
+			id: 'ts_smith', v3Key: 'blacksmith', action: 'forge', name: 'Thợ Rèn Hàn Thiết', x: 900, y: 535, flip: false, hideLabel: true,
+			greet: 'Rèn giáp kháng băng! "Cold steel!"',
+			prompt: '[E] hoặc Click: Mở Lò Rèn & Chế Tạo [C]',
+			onTrigger: () => this.__openCraftingModal?.('weapon'),
+		})
+		spawnActionNpc(this, {
+			id: 'ts_yak_girl', v3Key: 'yak_herder', action: 'harvest', name: 'Cô Bé Chăn Yak', x: 1050, y: 610, flip: false, hideLabel: true,
+			greet: 'Đàn yak ngoan lắm! "Gentle yaks!"',
+			dialog: '5 chú bò yak này chở quặng pha lê từ mỏ về trạm. Nhớ tránh xa sói tuyết ngoài 2 cầu treo nhé!',
+		})
 
 		// === KHU 4: MỎ PHA LÊ BĂNG (5 thợ mỏ chia đều tại các vỉa pha lê đi bộ được!) ===
 		;[
-			[3120, 440, false], [3280, 472, true], [3600, 370, false], [3825, 435, true],
-		].forEach(([mx, my, fl], i) => {
-			spawnActionNpc(this, { id: `ts_miner_${i}`, v3Key: 'miner', action: 'mine', x: mx, y: my, flip: fl, hideLabel: true })
+			[3120, 440, false, 'Thợ Mỏ Bắc', 'Quặng xanh này gọi là "Crystal" trong Cổ Ngữ — rất cứng và phát sáng giữa đêm!'],
+			[3280, 472, true, 'Thợ Mỏ Tây', 'Đào pha lê cần kiên nhẫn từng nhát cuốc. Nhấn [C] để xem công thức Băng Phách Ngoa nhé!'],
+			[3600, 370, false, 'Thợ Mỏ Giữa', 'Cẩn thận trơn trượt quanh hồ băng nứt phía Đông — "Ice" là lớp băng dày đó!'],
+			[3825, 435, true, 'Thợ Mỏ Đông', 'Chúng ta sắp gom đủ Hàn thiết cho trạm rồi. Chúc đạo hữu sớm hạ Tuyết Quái Vương!'],
+		].forEach(([mx, my, fl, mname, mdlg], i) => {
+			spawnActionNpc(this, {
+				id: `ts_miner_${i}`, v3Key: 'miner', action: 'mine', name: mname, x: mx, y: my, flip: fl, hideLabel: true,
+				greet: 'Keng! Quặng xanh! "Shiny crystal!"',
+				dialog: mdlg,
+			})
 		})
 		spawnActionNpc(this, {
 			id: 'ts_miner_lead', v3Key: 'miner', action: 'mine', name: 'Đội Trưởng Mỏ Băng', x: 3440, y: 435, flip: false,
-			dialog: 'Hàn thiết và tinh thể băng ở đây dùng để rèn binh khí khắc chế Hỏa Ma Vực!',
+			greet: 'Hàn thiết thượng hạng! "Strong iron!"',
+			dialog: 'Hàn thiết và tinh thể băng ở đây dùng để rèn binh khí khắc chế Hỏa Ma Vực! Nhớ mang đủ đan dược trước khi vào hang.',
 		})
 
 		// Thú nuôi sưởi ấm + khói ống khói nhà gỗ tuyết + cờ trạm tuyết

@@ -113,34 +113,64 @@ export default class TangKinhCacScene extends Phaser.Scene {
 			})
 		}
 
-		// Hồ Nguyệt Thư Các & Cờ Vây — 100% NPC có hoạt ảnh thật, KHÔNG đứng dưới nước!
+		// Hồ Nguyệt Thư Các & Cờ Vây — 100% NPC có hoạt ảnh thật, tương tác được, KHÔNG đứng dưới nước/đụng thùng!
 		// === KHU 1: SÂN ĐÌNH VÀNG BỜ TÂY ===
-		spawnActionNpc(this, { id: 'hn_thuthu', v3Key: 'calligrapher', action: 'read', x: 485, y: 425, hideLabel: true })
-		spawnActionNpc(this, { id: 'hn_hocgia', key: 'tk_npc_hocgia_s', action: 'read', x: 545, y: 425, hideLabel: true })
-		spawnActionNpc(this, { id: 'hn_elder', v3Key: 'chess_elder', action: 'chess', x: 310, y: 580, hideLabel: true })
-		spawnActionNpc(this, { id: 'hn_sweep', v3Key: 'sweeper', action: 'sweep', x: 415, y: 595, hideLabel: true })
-
-		// === KHU 2: THƯ CÁC BỜ BẮC ===
 		spawnActionNpc(this, {
-			id: 'hn_reader', v3Key: 'mage', action: 'read', name: 'Thủ Thư Tàng Kinh', x: 1005, y: 260,
+			id: 'hn_thuthu', v3Key: 'calligrapher', action: 'read', name: 'Thư Sinh Mực Cổ', x: 495, y: 425, hideLabel: true,
+			greet: 'Đêm trăng viết chữ thật đẹp! "Moonlight ink."',
+			dialog: 'Đình bát giác này là nơi lưu giữ những vần thơ Cổ Ngữ. "Moon" là ánh trăng soi sáng cả mặt hồ đêm!',
+		})
+		spawnActionNpc(this, {
+			id: 'hn_scholar', v3Key: 'calligrapher', action: 'read', name: 'Học Giả Đình Trăng', x: 585, y: 425, flip: true, hideLabel: true,
+			greet: 'Đọc sách dưới đèn lồng! "Read aloud!"',
+			dialog: 'Muốn giỏi Reading, hãy đọc to từng câu và để ý từ khóa. Trong Cổ Ngữ, "Wisdom" chính là trí tuệ!',
+		})
+		spawnActionNpc(this, {
+			id: 'hn_elder', v3Key: 'chess_elder', action: 'chess', name: 'Cụ Ông Đánh Cờ', x: 285, y: 640, hideLabel: true,
+			greet: 'Cờ vây dưới trăng! "Your turn!"',
+			dialog: 'Nước cờ cũng giống học ngoại ngữ — kiên nhẫn từng bước nhỏ ("Step by step") sẽ thành đại sư.',
+		})
+		spawnActionNpc(this, {
+			id: 'hn_sweep', v3Key: 'sweeper', action: 'sweep', name: 'Bà Quét Sân Trăng', x: 535, y: 575, hideLabel: true,
+			greet: 'Sân đình sạch bóng! "Quiet night!"',
+			dialog: 'Khách đêm ghé Bến Trăng đông lắm, quét sạch khoảng sân thoáng trước đình để mọi người ngắm hoa đăng!',
+		})
+
+		// === KHU 2: THƯ CÁC BỜ BẮC (sạch hàng rào & thùng gỗ!) ===
+		spawnActionNpc(this, {
+			id: 'hn_vendor', v3Key: 'tea_vendor', action: 'vendor', name: 'Quán Đêm Bến Trăng', x: 1170, y: 310,
+			greet: 'Trà đêm ngắm trăng! "Warm tea?"',
+			dialog: 'Mặt trăng tròn soi rõ Thủy Cung bên kia đầm sen — ghé thuyền chèo qua cho nhanh nhé! "Lantern" là đèn lồng giấy.',
+		})
+		spawnActionNpc(this, {
+			id: 'hn_reader', v3Key: 'mage', action: 'read', name: 'Thủ Thư Tàng Kinh', x: 1225, y: 405,
+			greet: 'Luyện Đọc Cổ Ngữ nào! "Open your book!"',
 			prompt: '[E] hoặc Click: Luyện Đọc Cổ Ngữ (Reading)',
 			onTrigger: () => this.openReading(),
 		})
-		spawnActionNpc(this, { id: 'hn_scholar', v3Key: 'calligrapher', action: 'read', x: 1160, y: 310, flip: true, hideLabel: true })
+
+		// === KHU 3: CẦU GỖ & BẾN THUYỀN ĐẦU HỒ SEN ===
 		spawnActionNpc(this, {
-			id: 'hn_vendor', v3Key: 'tea_vendor', action: 'vendor', name: 'Quán Đêm Bến Trăng', x: 1235, y: 295,
-			dialog: 'Mặt trăng tròn soi rõ Thủy Cung bên kia đầm sen — ghé thuyền chèo qua cho nhanh nhé!',
+			id: 'hn_merchant', sheetKey: 'tieu_thuong', action: 'patrol', dx: 90, name: 'Thương Nhân Bến Trăng', x: 1290, y: 460, hideLabel: true,
+			greet: 'Ngọc nguyệt & bùa chú! "Fine wares!"',
+			dialog: 'Ta mang mực cổ và ngọc nguyệt từ bờ bên kia về. Nhấn [C] nếu đạo hữu muốn chế Cổ Ngữ Quan nhé!',
+		})
+		spawnActionNpc(this, {
+			id: 'hn_fish_2', v3Key: 'fisherman', action: 'fish', name: 'Ngư Phu Bến Thuyền', x: 1395, y: 490, flip: true, waterDx: -45, waterDy: 45, hideLabel: true,
+			greet: 'Cá chép phát sáng kìa! "Golden koi!"',
+			dialog: 'Đứng trên bến gỗ này câu cá thật tuyệt. Dưới mặt hồ ("Lake") có nhiều đèn hoa đăng trôi lững lờ.',
 		})
 
-		// === KHU 3: CẦU GỖ ĐẦU HỒ SEN ===
-		spawnActionNpc(this, { id: 'hn_merchant', sheetKey: 'tieu_thuong', action: 'patrol', dx: 110, x: 1390, y: 458, hideLabel: true })
-		spawnActionNpc(this, { id: 'hn_fish_2', v3Key: 'fisherman', action: 'fish', x: 1620, y: 458, flip: false, waterDx: 42, waterDy: 38, hideLabel: true })
-
 		// === KHU 4: ĐẢO LIỄU GIỮA HỒ ===
-		spawnActionNpc(this, { id: 'hn_spirit', key: 'tg_npc_giuvuon_s', action: 'mage', x: 3460, y: 485, hideLabel: true })
+		spawnActionNpc(this, {
+			id: 'hn_spirit', key: 'tg_npc_giuvuon_s', action: 'mage', name: 'Thủy Linh Cô', x: 3460, y: 485, hideLabel: true,
+			greet: 'Sóng hồ đang động… "Hear the water."',
+			dialog: 'Cả 8 trụ cổ ngữ đang dẫn nước về vòng xoáy tâm hồ. Hãy giữ vững tinh thần trước Nguyệt Giao Long!',
+		})
 		spawnActionNpc(this, {
 			id: 'hn_fish_1', key: 'tl_npc_ongcauca_s', action: 'breathe', name: 'Ngư Ông Hồ Nguyệt', x: 3570, y: 515, flip: false,
-			dialog: 'Dưới vòng xoáy 8 trụ cổ ngữ là Nguyệt Giao Long. Hãy đề phòng sóng nước!',
+			greet: 'Đề phòng sóng nước! "Dragon ahead!"',
+			dialog: 'Dưới vòng xoáy 8 trụ cổ ngữ là Nguyệt Giao Long ("Moon Dragon"). Hãy đề phòng sóng nước và dùng hệ Lôi khắc chế!',
 		})
 
 		// Cá koi nhảy, hạc trắng, cáo linh, khói quán đêm & cờ Bến Trăng

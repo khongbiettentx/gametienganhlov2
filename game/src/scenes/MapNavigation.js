@@ -169,28 +169,36 @@ export function attachMapPerformanceAndSprint(scene, { baseSpeed = 260, sprintMu
 		syncButtons();
 	};
 
+	// Thanh điều khiển gọn góc dưới phải (cùng một khung capsule tối viền vàng đồng)
+	scene.add
+		.rectangle(1264, 698, 520, 38, 0x141824, 0.92)
+		.setStrokeStyle(1.6, 0xc9a24b, 0.92)
+		.setOrigin(1, 1)
+		.setScrollFactor(0)
+		.setDepth(9215);
+
 	// Nút Ngự Kiếm [F] + Chạy [Shift] gọn cạnh nhau góc dưới phải
 	const runBtn = scene.add
-		.text(1260, 692, '🏃 Chạy [Shift]', {
+		.text(1258, 693, '🏃 Chạy [Shift]', {
 			fontFamily: '"Noto Serif", Georgia, serif',
-			fontSize: '12.5px',
+			fontSize: '12px',
 			fontStyle: 'bold',
 			color: '#F6EFD9',
-			backgroundColor: 'rgba(27, 30, 43, 0.92)',
-			padding: { x: 12, y: 9 },
+			backgroundColor: 'rgba(31, 37, 56, 0.95)',
+			padding: { x: 10, y: 6 },
 		})
 		.setOrigin(1, 1)
 		.setScrollFactor(0)
 		.setDepth(9220)
 		.setInteractive({ useHandCursor: true });
 	const swordBtn = scene.add
-		.text(1118, 692, '⚔ Ngự Kiếm [F]', {
+		.text(1134, 693, '⚔ Ngự Kiếm [F]', {
 			fontFamily: '"Noto Serif", Georgia, serif',
-			fontSize: '12.5px',
+			fontSize: '12px',
 			fontStyle: 'bold',
 			color: '#bae6fd',
-			backgroundColor: 'rgba(27, 30, 43, 0.92)',
-			padding: { x: 12, y: 9 },
+			backgroundColor: 'rgba(31, 37, 56, 0.95)',
+			padding: { x: 10, y: 6 },
 		})
 		.setOrigin(1, 1)
 		.setScrollFactor(0)
@@ -201,16 +209,16 @@ export function attachMapPerformanceAndSprint(scene, { baseSpeed = 260, sprintMu
 		const spActive = Boolean(scene.shiftKey?.isDown || scene.isSprintingToggle);
 		runBtn.setStyle({
 			color: spActive && !scene.isFlyingSword ? '#1B1E2B' : '#F6EFD9',
-			backgroundColor: spActive && !scene.isFlyingSword ? '#C9A24B' : 'rgba(27, 30, 43, 0.92)',
+			backgroundColor: spActive && !scene.isFlyingSword ? '#C9A24B' : 'rgba(31, 37, 56, 0.95)',
 		});
 		runBtn.setText(spActive && !scene.isFlyingSword ? '⚡ Đang chạy' : '🏃 Chạy [Shift]');
 
 		const fw = Boolean(scene.isFlyingSword);
 		swordBtn.setStyle({
 			color: fw ? '#1B1E2B' : '#bae6fd',
-			backgroundColor: fw ? '#7dd3fc' : 'rgba(27, 30, 43, 0.92)',
+			backgroundColor: fw ? '#7dd3fc' : 'rgba(31, 37, 56, 0.95)',
 		});
-		swordBtn.setText(fw ? '✨ Đang Ngự Kiếm [F]' : '⚔ Ngự Kiếm [F]');
+		swordBtn.setText(fw ? '✨ Đang Bay [F]' : '⚔ Ngự Kiếm [F]');
 	};
 	runBtn.on('pointerdown', () => {
 		scene.isSprintingToggle = !scene.isSprintingToggle;
@@ -1152,13 +1160,13 @@ export function attachAmbientLighting(scene) {
 	scene.events.on('update', onWeatherTick);
 
 	const btn = scene.add
-		.text(952, 692, TIME_PHASES[0].label, {
+		.text(1000, 693, TIME_PHASES[0].label, {
 			fontFamily: '"Noto Serif", Georgia, serif',
-			fontSize: '13px',
+			fontSize: '12px',
 			fontStyle: 'bold',
 			color: '#F6EFD9',
-			backgroundColor: 'rgba(27, 30, 43, 0.92)',
-			padding: { x: 10, y: 7 },
+			backgroundColor: 'rgba(31, 37, 56, 0.95)',
+			padding: { x: 10, y: 6 },
 		})
 		.setOrigin(1, 1)
 		.setScrollFactor(0)
@@ -1166,13 +1174,13 @@ export function attachAmbientLighting(scene) {
 		.setInteractive({ useHandCursor: true });
 
 	const weatherBtn = scene.add
-		.text(858, 692, WEATHER_META[weatherList[0]].label, {
+		.text(876, 693, WEATHER_META[weatherList[0]].label, {
 			fontFamily: '"Noto Serif", Georgia, serif',
-			fontSize: '12.5px',
+			fontSize: '12px',
 			fontStyle: 'bold',
 			color: '#bae6fd',
-			backgroundColor: 'rgba(27, 30, 43, 0.92)',
-			padding: { x: 9, y: 7 },
+			backgroundColor: 'rgba(31, 37, 56, 0.95)',
+			padding: { x: 10, y: 6 },
 		})
 		.setOrigin(1, 1)
 		.setScrollFactor(0)
@@ -1421,75 +1429,57 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 		.setScrollFactor(0)
 		.setDepth(9154);
 
-	const mapBtn = scene.add
-		.text(mmX + mmW / 2, mmY + mmH + 6, '🗺 Bản đồ [M]', {
-			fontFamily: '"Noto Serif", Georgia, serif',
-			fontSize: '12px',
-			fontStyle: 'bold',
-			color: '#fef08a',
-			backgroundColor: 'rgba(27, 30, 43, 0.94)',
-			padding: { x: 18, y: 4 },
-		})
-		.setOrigin(0.5, 0)
-		.setScrollFactor(0)
-		.setDepth(9152)
-		.setInteractive({ useHandCursor: true });
-
-	// Cụm nút gọn ngay dưới Bản đồ [M], cách nhau 6px — KHÔNG bao giờ chồng chữ
-	const quickBag = scene.add
-		.text(mmX, mmY + mmH + 34, '🎒 Túi [I]', {
-			fontFamily: '"Noto Serif", Georgia, serif',
-			fontSize: '11.5px',
-			fontStyle: 'bold',
-			color: '#fde68a',
-			backgroundColor: 'rgba(27, 30, 43, 0.94)',
-			padding: { x: 9, y: 4 },
-		})
+	// Khung menu Tiên Hiệp gọn gàng duy nhất ngay dưới Minimap (không để nút lơ lửng lung tung)
+	const dockX = mmX;
+	const dockY = mmY + mmH + 6;
+	const dockW = mmW;
+	const dockH = 104;
+	scene.add
+		.rectangle(dockX, dockY, dockW, dockH, 0x141824, 0.94)
 		.setOrigin(0, 0)
+		.setStrokeStyle(1.8, 0xc9a24b, 0.96)
 		.setScrollFactor(0)
-		.setDepth(9152)
-		.setInteractive({ useHandCursor: true });
-	const quickSkill = scene.add
-		.text(mmX + mmW, mmY + mmH + 34, '🌟 Kỹ năng [K]', {
-			fontFamily: '"Noto Serif", Georgia, serif',
-			fontSize: '11.5px',
-			fontStyle: 'bold',
-			color: '#bae6fd',
-			backgroundColor: 'rgba(27, 30, 43, 0.94)',
-			padding: { x: 9, y: 4 },
-		})
-		.setOrigin(1, 0)
+		.setDepth(9150);
+	scene.add
+		.rectangle(dockX + 2, dockY + 2, dockW - 4, dockH - 4, 0x000000, 0)
+		.setOrigin(0, 0)
+		.setStrokeStyle(1, 0xf3d37a, 0.25)
 		.setScrollFactor(0)
-		.setDepth(9152)
-		.setInteractive({ useHandCursor: true });
-	const quickParty = scene.add
-		.text(mmX + mmW / 2, mmY + mmH + 62, '👥 Đội hình & Nhân vật', {
-			fontFamily: '"Noto Serif", Georgia, serif',
-			fontSize: '11.5px',
-			fontStyle: 'bold',
-			color: '#F6EFD9',
-			backgroundColor: 'rgba(120, 53, 15, 0.92)',
-			padding: { x: 11, y: 4 },
-		})
-		.setOrigin(0.5, 0)
-		.setScrollFactor(0)
-		.setDepth(9152)
-		.setInteractive({ useHandCursor: true });
-	const quickCraft = scene.add
-		.text(mmX + mmW / 2, mmY + mmH + 90, '⚒ Chế tạo [C]', {
-			fontFamily: '"Noto Serif", Georgia, serif',
-			fontSize: '11.5px',
-			fontStyle: 'bold',
-			color: '#dcfce7',
-			backgroundColor: 'rgba(20, 83, 45, 0.92)',
-			padding: { x: 12, y: 4 },
-		})
-		.setOrigin(0.5, 0)
-		.setScrollFactor(0)
-		.setDepth(9152)
-		.setInteractive({ useHandCursor: true });
+		.setDepth(9151);
+
+	const makeDockBtn = (x, y, w, h, label, { color = '#F6EFD9', bgCol = 0x1f2538, hoverBg = 0xc9a24b, border = 0x6b5c34, fontSize = '11px' } = {}) => {
+		const r = scene.add
+			.rectangle(x, y, w, h, bgCol, 0.96)
+			.setOrigin(0, 0)
+			.setStrokeStyle(1.2, border, 0.95)
+			.setScrollFactor(0)
+			.setDepth(9152)
+			.setInteractive({ useHandCursor: true });
+		const t = scene.add
+			.text(x + w / 2, y + h / 2, label, {
+				fontFamily: '"Noto Serif", Georgia, serif',
+				fontSize,
+				fontStyle: 'bold',
+				color,
+			})
+			.setOrigin(0.5, 0.5)
+			.setScrollFactor(0)
+			.setDepth(9153);
+		r.on('pointerover', () => { r.setFillStyle(hoverBg, 0.96).setStrokeStyle(1.4, 0xfef08a, 1); t.setColor('#1B1E2B'); });
+		r.on('pointerout', () => { r.setFillStyle(bgCol, 0.96).setStrokeStyle(1.2, border, 0.95); t.setColor(color); });
+		return r;
+	};
+
+	const halfW = 82;
+	const rowH = 27;
+	const mapBtn = makeDockBtn(dockX + 5, dockY + 6, halfW, rowH, '🗺 Bản đồ [M]', { color: '#fef08a', border: 0xc9a24b, fontSize: '10.5px' });
+	const quickBag = makeDockBtn(dockX + 91, dockY + 6, halfW, rowH, '🎒 Túi [I]', { color: '#fde68a', border: 0x8e7238, fontSize: '10.5px' });
+	const quickSkill = makeDockBtn(dockX + 5, dockY + 38, halfW, rowH, '🌟 Kỹ năng [K]', { color: '#bae6fd', border: 0x3b6e8f, fontSize: '10.5px' });
+	const quickCraft = makeDockBtn(dockX + 91, dockY + 38, halfW, rowH, '⚒ Chế tạo [C]', { color: '#bbf7d0', border: 0x2d7a50, fontSize: '10.5px' });
+	const quickParty = makeDockBtn(dockX + 5, dockY + 70, dockW - 10, 28, '👥 Đội hình & Nhân vật', { color: '#fef3c7', bgCol: 0x5b3410, border: 0xc9a24b, fontSize: '11px' });
 
 	const openOverlayModal = (kind) => {
+		if (kind === 'worldmap') { toggleModal(); return; }
 		const battle = scene.scene.get('BattleScene');
 		const ui = battle?.game?.ui;
 		const uiEl = document.getElementById('ui');
@@ -1511,6 +1501,7 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 		if (kind === 'skill') ui.showSkillTree?.(() => { uiEl.style.display = 'none'; restoreGameFocus(scene); });
 		if (kind === 'craft') openCraftingModal(ui.root || document.body, { onCrafted: () => scene.zoneHud?.refresh?.(), onClose: onDone });
 	};
+	window.__kktvOpenModal = openOverlayModal;
 	scene.__openCraftingModal = (tab = 'alchemy') => {
 		const battle = scene.scene.get('BattleScene');
 		const ui = battle?.game?.ui;
@@ -1858,10 +1849,12 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 	scene.events.on('update', onUpdate);
 	scene.events.once('shutdown', () => {
 		closeDomWorldMap();
+		if (window.__kktvOpenModal === openOverlayModal) delete window.__kktvOpenModal;
 		scene.events.off('update', onUpdate);
 		scene.input.keyboard.off('keydown-M', onKeyM);
 		scene.input.keyboard.off('keydown-I', onKeyI);
 		scene.input.keyboard.off('keydown-K', onKeyK);
+		scene.input.keyboard.off('keydown-C', onKeyC);
 	});
 
 	return { minimapBg: bg, playerDot, toggleModal };

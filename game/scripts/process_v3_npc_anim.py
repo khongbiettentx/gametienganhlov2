@@ -47,6 +47,11 @@ SPECS = [
     ("yak_herder", 4, 84),
     ("demon_alchemist", 4, 84),
     ("celestial_musician", 4, 84),
+    ("celestial_guard", 4, 84),
+    ("celestial_immortal", 4, 84),
+    ("celestial_vendor", 4, 84),
+    ("demon_guard", 4, 84),
+    ("demon_warden", 4, 84),
 ]
 
 

@@ -28,7 +28,7 @@ export default class ThienGioiScene extends Phaser.Scene {
 			mapKey: MAP.key,
 			mapPath: MAP.path,
 			vfxKeys: ['spell_charge', 'fish_school', 'storm_cloud', 'spark_arc', 'sunburst'],
-			v3NpcKeys: ['peach_fairy', 'chess_elder', 'martial', 'mage', 'tea_vendor', 'celestial_musician', 'meditator', 'calligrapher'],
+			v3NpcKeys: ['peach_fairy', 'chess_elder', 'calligrapher', 'celestial_musician', 'celestial_guard', 'celestial_immortal', 'celestial_vendor'],
 			v3WildKeys: ['golden_guard'],
 			v3BossKeys: ['golden_dragon'],
 			extraSheets: ['su_phu'],
@@ -88,21 +88,56 @@ export default class ThienGioiScene extends Phaser.Scene {
 		spawnPixelfxLoop(this, 'spark_arc', 4570, 480, { scale: 0.95 })
 		spawnPixelfxLoop(this, 'sunburst', 5385, 325, { scale: 1.45, alpha: 0.88 })
 
-		// Thần Giới — 100% NPC có hoạt ảnh thật, sạch 2 Hồ Cá Koi, đặc trưng tiên cảnh!
-		// === KHU 1: VƯỜN ĐÀO & ĐÌNH BÍCH THỦY ===
-		spawnActionNpc(this, { id: 'tg_fairy_0', v3Key: 'peach_fairy', action: 'harvest', x: 435, y: 485, flip: false, hideLabel: true })
-		spawnActionNpc(this, { id: 'tg_music', v3Key: 'celestial_musician', action: 'harvest', x: 535, y: 465, flip: false, hideLabel: true })
+		// Thần Giới — 100% NPC Tiên Cung đúng chủ đề, LỐI ĐI CHÍNH BẠCH NGỌC SẠCH 100%, 100% tương tác!
+		// === KHU 1: VƯỜN ĐÀO & BÀN CỜ TIÊN (x = 385..645) ===
+		spawnActionNpc(this, {
+			id: 'tg_fairy_0', v3Key: 'peach_fairy', action: 'harvest', name: 'Tiên Nữ Hái Đào', x: 385, y: 495, flip: false, hideLabel: true,
+			greet: 'Đào tiên chín mọng! "Sweet peach!"',
+			dialog: 'Vườn đào ngàn năm nở hoa suốt bốn mùa. Trong Cổ Ngữ, "Heaven" chính là cõi Tiên Cung trên tầng mây này!',
+		})
+		spawnActionNpc(this, {
+			id: 'tg_music', v3Key: 'celestial_musician', action: 'harvest', name: 'Tiên Nhạc Cổ Cầm', x: 630, y: 425, flip: false, hideLabel: true,
+			greet: 'Khúc nhạc tiên cảnh… "Celestial melody."',
+			dialog: 'Tiếng đàn giúp tâm trí thanh tịnh trước trận chiến cuối cùng. Từ tiếng Anh hôm nay: "Music" là âm nhạc.',
+		})
+		spawnActionNpc(this, {
+			id: 'tg_elder_1', v3Key: 'chess_elder', action: 'chess', name: 'Tiên Ông Kỳ Đạo', x: 525, y: 540, flip: false,
+			greet: 'Ván cờ ngàn năm! "Wise move!"',
+			dialog: 'Thế cờ ngàn năm chưa dứt — hãy vượt 3 cầu ngọc tiến lên Nam Thiên Môn! "Strategy" là mưu lược.',
+		})
+		spawnActionNpc(this, {
+			id: 'tg_elder_2', v3Key: 'chess_elder', action: 'chess', name: 'Bạch Mi Kỳ Tiên', x: 645, y: 540, flip: true, hideLabel: true,
+			greet: 'Để xem nước này! "Checkmate soon!"',
+			dialog: 'Lối đi bạch ngọc phía Đông thẳng tắp thông thoáng — chúng ta đánh cờ bên vườn đào cho nhã nhặn!',
+		})
 
-		// === KHU 2: SÂN BẠCH NGỌC PHÍA NAM HỒ SEN TRÊN ===
-		spawnActionNpc(this, { id: 'tg_gardener', key: 'tg_npc_giuvuon_s', action: 'water_carry', x: 760, y: 500, hideLabel: true })
-		spawnActionNpc(this, { id: 'tg_med_1', v3Key: 'meditator', action: 'meditate', x: 965, y: 495, hideLabel: true })
-		spawnActionNpc(this, { id: 'tg_med_2', v3Key: 'meditator', action: 'meditate', x: 1065, y: 485, flip: true, hideLabel: true })
-		spawnActionNpc(this, { id: 'tg_guard_1', v3Key: 'martial', action: 'martial', x: 1215, y: 470, hideLabel: true })
-
-		// === KHU 3: CHỢ TIÊN & KỲ ĐẠO ===
-		spawnActionNpc(this, { id: 'tg_tea', v3Key: 'tea_vendor', action: 'vendor', x: 1860, y: 430, hideLabel: true })
-		spawnActionNpc(this, { id: 'tg_scholar_1', v3Key: 'calligrapher', action: 'read', x: 1686, y: 503, hideLabel: true })
-		spawnActionNpc(this, { id: 'tg_elder_1', v3Key: 'chess_elder', action: 'chess', x: 1707, y: 616, name: 'Tiên Ông Kỳ Đạo', dialog: 'Thế cờ ngàn năm chưa dứt — hãy vượt 3 cầu ngọc tiến lên Nam Thiên Môn!' })
+		// === KHU 2: CHỢ TIÊN & HÀNH LANG NGỌC (x = 1520..1955 — đường chính 700..1350 sạch 100%!) ===
+		spawnActionNpc(this, {
+			id: 'tg_guard_1', v3Key: 'celestial_guard', action: 'guard', name: 'Thiên Binh Kim Giáp', x: 1555, y: 505, flip: false, hideLabel: true,
+			greet: 'Cung nghênh đạo hữu! "Hail, hero!"',
+			dialog: 'Ta trấn giữ cổng vào Chợ Mây Hoàng Kim. Người có lòng kiên định học Cổ Ngữ sẽ luôn được Thiên Cung chào đón!',
+		})
+		spawnActionNpc(this, {
+			id: 'tg_guard_2', v3Key: 'celestial_guard', action: 'guard', name: 'Kim Giáp Thị Vệ', x: 1600, y: 575, flip: true, hideLabel: true,
+			greet: 'Giữ trật tự Tiên Cung! "Stand tall!"',
+			dialog: 'Qua 3 cầu ngọc là Đài Quan Tinh và Nam Thiên Môn. "Honor" nghĩa là danh dự của người tu tiên!',
+		})
+		spawnActionNpc(this, {
+			id: 'tg_scholar_1', v3Key: 'calligrapher', action: 'read', name: 'Tiên Lại Ghi Sổ', x: 1735, y: 465, hideLabel: true,
+			greet: 'Ghi danh bảng vàng! "Written in gold."',
+			dialog: 'Mỗi từ tiếng Anh con thuộc lòng đều được ghi lại trên Sổ Trời. Nhấn [K] xem lại Cây Kỹ Năng trước khi vào trận cuối!',
+		})
+		spawnActionNpc(this, {
+			id: 'tg_vendor_1', v3Key: 'celestial_vendor', action: 'vendor', name: 'Tiên Nữ Ngọc Các', x: 1855, y: 455, hideLabel: true,
+			greet: 'Tiên lộ thượng phẩm! "Pure elixir!"',
+			prompt: '[E] hoặc Click: Tiên Nữ Ngọc Các — Luyện Đan [C]',
+			onTrigger: () => this.__openCraftingModal?.('alchemy'),
+		})
+		spawnActionNpc(this, {
+			id: 'tg_vendor_2', v3Key: 'celestial_vendor', action: 'vendor', name: 'Tiên Nữ Đan Phường', x: 1955, y: 545, flip: true, hideLabel: true,
+			greet: 'Bàn đào & tiên đan! "Blossom gift!"',
+			dialog: 'Chợ Mây bày bán những linh vật quý nhất tam giới. Nhớ ghé Chế Tạo [C] rèn Thiên Quang Dực nhé!',
+		})
 
 		// 4 Hạc trắng bay lượn, cáo linh ngọc, cá koi nhảy & cờ hoàng kim!
 		;[[250, 240, 180], [920, 285, -160], [3440, 225, 210], [4920, 240, -140]].forEach(([cx, cy, dx]) => {
@@ -114,9 +149,27 @@ export default class ThienGioiScene extends Phaser.Scene {
 		spawnAmbientBanner(this, 905, 515, { color: 0xb45309, accent: 0xfef08a })
 
 		// === KHU 4: ĐÀI QUAN TINH & NAM THIÊN MÔN (x = 3260..5125) ===
-		spawnActionNpc(this, { id: 'tg_obs_1', v3Key: 'mage', action: 'mage', name: 'Sử Quan Sổ Trời', x: 3260, y: 345, prompt: '[E] hoặc Click: Tổng Ôn Toàn Bộ Cổ Ngữ', onTrigger: () => this.openAcademyReview() })
-		spawnActionNpc(this, { id: 'tg_obs_2', v3Key: 'mage', action: 'meditate', x: 3710, y: 305, flip: true, hideLabel: true })
-		spawnActionNpc(this, { id: 'tg_huyen_chan', sheetKey: 'su_phu', action: 'breathe', name: 'Huyền Chân', x: 5125, y: 515, dialog: 'Mọi hy vọng khôi phục Cổ Ngữ nay trao lại cho con — hãy đối mặt Cổ Ngữ Thần Long!' })
+		spawnActionNpc(this, {
+			id: 'tg_obs_1', v3Key: 'celestial_immortal', action: 'mage', name: 'Sử Quan Sổ Trời', x: 3260, y: 345,
+			greet: 'Tổng ôn Cổ Ngữ! "Review the stars."',
+			prompt: '[E] hoặc Click: Tổng Ôn Toàn Bộ Cổ Ngữ',
+			onTrigger: () => this.openAcademyReview(),
+		})
+		spawnActionNpc(this, {
+			id: 'tg_obs_2', v3Key: 'celestial_immortal', action: 'mage', name: 'Tiên Nhân Quan Tinh', x: 3710, y: 305, flip: true, hideLabel: true,
+			greet: 'Ánh sao dẫn lối! "Follow the stars!"',
+			dialog: 'Mặt trăng và các chòm sao đang xoay quanh Cổ Ngữ Thần Long. "Star" nghĩa là ngôi sao sáng trên trời cao!',
+		})
+		spawnActionNpc(this, {
+			id: 'tg_guard_3', v3Key: 'celestial_guard', action: 'guard', name: 'Thần Tướng Thiên Môn', x: 4995, y: 535, flip: false, hideLabel: true,
+			greet: 'Nam Thiên Môn mở! "Enter the gate!"',
+			dialog: 'Cổng vàng Nam Thiên Môn chỉ mở cho bậc đại thành Cổ Ngữ. Sau cánh cổng là Cổ Ngữ Thần Long!',
+		})
+		spawnActionNpc(this, {
+			id: 'tg_huyen_chan', sheetKey: 'su_phu', action: 'breathe', name: 'Huyền Chân', x: 5125, y: 515,
+			greet: 'Ta tin ở con! "Final battle!"',
+			dialog: 'Mọi hy vọng khôi phục Cổ Ngữ nay trao lại cho con — hãy đối mặt Cổ Ngữ Thần Long!',
+		})
 
 		// Ấn Thiên Kiếp (Vô Tận) phát sáng vàng
 		const endlessAura = this.add.ellipse(5460, 520, 62, 24, 0xfbbf24, 0.34).setStrokeStyle(2, 0xfef08a, 0.92).setBlendMode(Phaser.BlendModes.ADD).setDepth(7)

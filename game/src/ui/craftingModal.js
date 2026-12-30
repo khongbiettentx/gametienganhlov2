@@ -1,5 +1,5 @@
 // Modal Chế tạo & Nâng cấp Pháp bảo (4 tab: Luyện đan / Rèn vũ khí / Chế tạo trang bị / Nâng cấp pháp bảo)
-import equipment from '../equipment.js'
+import equipment, { resolveItemDef } from '../equipment.js'
 import progress from '../progress.js'
 import quests from '../quests.js'
 import audio from '../audio.js'
@@ -19,21 +19,24 @@ function ensureCraftStyle() {
 	st.id = 'kktv-craft-style'
 	st.textContent = `
 		.cr-overlay { position: fixed; inset: 0; z-index: 10800; background: rgba(11,14,22,0.78); display: flex; align-items: center; justify-content: center; font-family: "Noto Serif", Georgia, serif; color: #F6EFD9; }
-		.cr-panel { width: min(760px, 94vw); max-height: 86vh; overflow: hidden; display: flex; flex-direction: column; background: #1B1E2B; border: 2.5px solid #C9A24B; border-radius: 14px; box-shadow: 0 24px 64px rgba(0,0,0,0.68); }
-		.cr-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1.5px solid rgba(201,162,75,0.45); background: #232738; }
-		.cr-title { font-size: 19px; font-weight: 700; color: #fde68a; }
-		.cr-close { background: #2e344b; color: #F6EFD9; border: 1.5px solid #C9A24B; border-radius: 8px; padding: 6px 12px; font-weight: 700; cursor: pointer; }
+		.cr-panel { width: min(820px, 95vw); max-height: 86vh; overflow: hidden; display: flex; flex-direction: column; background: #1B1E2B; border: 2.5px solid #C9A24B; border-radius: 14px; box-shadow: 0 24px 64px rgba(0,0,0,0.72); }
+		.cr-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 12px 18px; border-bottom: 2px solid #C9A24B; background: rgba(16,19,29,0.96); }
+		.cr-title { font-size: 18px; font-weight: 700; color: #F3D37A; }
+		.cr-nav { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+		.cr-close { background: #6b2121; color: #F6EFD9; border: 1.5px solid #e08c8c; border-radius: 8px; padding: 5px 10px; font-size: 12.5px; font-weight: 700; cursor: pointer; font-family: inherit; }
+		.cr-close:hover { background: #922e2e; }
 		.cr-tabs { display: flex; gap: 8px; padding: 12px 18px 8px; flex-wrap: wrap; }
 		.cr-tab { background: #262c40; color: #cbd5e1; border: 1.5px solid rgba(201,162,75,0.4); border-radius: 10px; padding: 8px 14px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit; }
 		.cr-tab.active { background: #C9A24B; color: #1B1E2B; border-color: #fde68a; }
 		.cr-body { padding: 10px 18px 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
-		.cr-card { display: flex; align-items: center; gap: 14px; padding: 12px 14px; background: rgba(15,23,42,0.65); border: 1.5px solid rgba(201,162,75,0.38); border-radius: 12px; }
-		.cr-ico { width: 52px; height: 52px; object-fit: contain; border-radius: 8px; background: rgba(255,255,255,0.06); border: 1px solid rgba(201,162,75,0.4); padding: 4px; flex-shrink: 0; }
+		.cr-card { display: flex; align-items: center; gap: 14px; padding: 12px 14px; background: rgba(15,23,42,0.72); border: 1.5px solid rgba(201,162,75,0.45); border-radius: 12px; }
+		.cr-ico { width: 56px; height: 56px; object-fit: contain; border-radius: 9px; background: #131622; border: 1.5px solid rgba(201,162,75,0.5); padding: 4px; flex-shrink: 0; }
 		.cr-info { flex: 1; }
-		.cr-name { font-size: 16px; font-weight: 700; color: #fef08a; }
+		.cr-name { font-size: 16px; font-weight: 700; color: #F3D37A; }
 		.cr-desc { font-size: 13px; color: #cbd5e1; margin: 2px 0 6px; }
 		.cr-costs { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12.5px; }
-		.cr-pill { padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,0.08); border: 1px solid rgba(201,162,75,0.35); }
+		.cr-pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px 3px 5px; border-radius: 999px; background: rgba(255,255,255,0.06); border: 1px solid rgba(201,162,75,0.4); }
+		.cr-pill-ico { width: 18px; height: 18px; object-fit: contain; border-radius: 3px; flex-shrink: 0; }
 		.cr-pill.ok { color: #86efac; border-color: rgba(134,239,172,0.55); }
 		.cr-pill.miss { color: #fca5a5; border-color: rgba(252,165,165,0.55); }
 		.cr-btn { min-width: 110px; padding: 9px 14px; border-radius: 10px; border: 1.5px solid #C9A24B; background: #14532d; color: #dcfce7; font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit; }
@@ -66,7 +69,13 @@ export function openCraftingModal(root = document.body, { initialTab = 'alchemy'
 			<div class="cr-panel">
 				<div class="cr-head">
 					<div class="cr-title">⚒ Lò Rèn & Đài Đan · Pháp Bảo Cấp ${artLv}</div>
-					<button type="button" class="cr-close" id="cr-close-btn">✕ [Esc]</button>
+					<div class="cr-nav">
+						<button type="button" class="ml-top-btn" data-nav="bag">🎒 Hành trang [I]</button>
+						<button type="button" class="ml-top-btn" data-nav="skill">🌟 Kỹ năng [K]</button>
+						<button type="button" class="ml-top-btn active">⚒ Chế tạo [C]</button>
+						<button type="button" class="ml-top-btn" data-nav="worldmap">🗺 Bản đồ [M]</button>
+						<button type="button" class="cr-close" id="cr-close-btn">✕ Đóng [Esc]</button>
+					</div>
 				</div>
 				<div class="cr-tabs">
 					${TABS.map((t) => `<button type="button" class="cr-tab ${t.id === curTab ? 'active' : ''}" data-tab="${t.id}">${t.label}</button>`).join('')}
@@ -83,7 +92,8 @@ export function openCraftingModal(root = document.body, { initialTab = 'alchemy'
 									<div class="cr-costs">
 										${r.cost.map((c) => {
 											const have = equipment.getBagCount?.(c.id) || 0
-											return `<span class="cr-pill ${have >= c.qty ? 'ok' : 'miss'}">${c.name}: ${have}/${c.qty}</span>`
+											const cIco = resolveItemDef(c.id)?.icon
+											return `<span class="cr-pill ${have >= c.qty ? 'ok' : 'miss'}">${cIco ? `<img class="cr-pill-ico" src="${cIco}" alt="" />` : ''}${c.name}: ${have}/${c.qty}</span>`
 										}).join('')}
 									</div>
 								</div>
@@ -96,6 +106,13 @@ export function openCraftingModal(root = document.body, { initialTab = 'alchemy'
 			</div>
 		`
 		el.querySelector('#cr-close-btn').onclick = close
+		el.querySelectorAll('[data-nav]').forEach((b) => {
+			b.onclick = () => {
+				const kind = b.dataset.nav
+				close()
+				window.__kktvOpenModal?.(kind)
+			}
+		})
 		el.querySelectorAll('.cr-tab').forEach((btn) => {
 			btn.onclick = () => {
 				curTab = btn.dataset.tab
