@@ -4,12 +4,14 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { SAMPLE_ASSETS } from '../src/assetsManifest.js'
-import { parseWalkMask, isPointWalkable } from '../src/scenes/walkMask.js'
+import { isPointWalkable } from '../src/scenes/walkMask.js'
+import { buildZoneLayout } from '../src/world/ZoneBlueprints.js'
+import { bakeWalkMaskFromLayout } from '../src/world/WalkMaskBaker.js'
+import { MAP_BLOCKS_BY_ZONE } from '../src/data/mapBlocks.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const SCENES_DIR = path.resolve(__dirname, '../src/scenes')
 const PUBLIC_DIR = path.resolve(__dirname, '../public')
-const WALKMASK_DIR = path.resolve(__dirname, '../public/assets/maps/scenic_v3')
 
 const ZONE_FILES = [
 	'LangKhoiDauScene.js',
@@ -100,9 +102,16 @@ test('M7: all 7 zone scenes have >= 15 living NPCs, >= 6 distinct skins, and val
 
 test('M7+: all non-flying NPCs stand & patrol strictly on walkable cells with clean spacing and valid actions', () => {
 	for (const file of ZONE_FILES) {
-		const zone = ZONE_MASK_MAP[file]
-		const maskJson = JSON.parse(fs.readFileSync(path.join(WALKMASK_DIR, `walkmask_${zone}.json`), 'utf8'))
-		const mask = parseWalkMask(maskJson)
+		const rawZone = ZONE_MASK_MAP[file]
+		const zone = rawZone === 'ho_nguyet' ? 'tang_kinh_cac' : rawZone
+		const layout = buildZoneLayout(zone)
+		const keepClear = [
+			layout.spawn,
+			...layout.portals,
+			...layout.skillShrines.map((s) => ({ x: s.doorX, y: s.doorY })),
+			...(MAP_BLOCKS_BY_ZONE[zone] || []).filter((b) => b.kind !== 'scenery'),
+		]
+		const mask = bakeWalkMaskFromLayout(layout, keepClear)
 		const src = fs.readFileSync(path.join(SCENES_DIR, file), 'utf8')
 		const entries = []
 

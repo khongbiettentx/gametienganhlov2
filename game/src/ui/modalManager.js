@@ -13,6 +13,7 @@ const FALLBACK_SELECTORS = [
 	'#worldmap-modal',
 	'#npc-dialogue-modal',
 	'#kktv-cutscene',
+	'#sm-mode-menu',
 	'.story-dlg',
 	'.lvlup-modal',
 	'.revive-modal',
@@ -78,6 +79,7 @@ function onGlobalEsc(ev) {
 	} catch (err) {
 		console.error('[modalManager] close error:', err)
 	}
+	try { window.__kktvSyncTouchControls?.() } catch { /* ignore */ }
 	restoreGameFocus()
 }
 
@@ -92,12 +94,14 @@ export function pushModal(id, closeFn, isOpen = null) {
 	const idx = modalStack.findIndex((m) => m.id === id)
 	if (idx >= 0) modalStack.splice(idx, 1)
 	modalStack.push({ id, closeFn, isOpen })
+	try { window.__kktvSyncTouchControls?.() } catch { /* ignore */ }
 }
 
 export function popModal(id, sceneOrGame = null) {
 	lastModalEscTs = performance.now()
 	const idx = modalStack.findIndex((m) => m.id === id)
 	if (idx >= 0) modalStack.splice(idx, 1)
+	try { window.__kktvSyncTouchControls?.() } catch { /* ignore */ }
 	restoreGameFocus(sceneOrGame)
 	if (typeof queueMicrotask === 'function') {
 		queueMicrotask(() => restoreGameFocus(sceneOrGame))

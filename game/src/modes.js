@@ -1,6 +1,7 @@
 // Chế độ Thủ Thành (gõ từ) và Ghép Cặp (lật thẻ)
 import { allWords } from './library'
 import storage from './storage'
+import leitner from './leitner.js'
 import progress from './progress'
 import { speak } from './speech'
 
@@ -101,6 +102,7 @@ export function createModes(parent, onEndless, onExit, barParent = parent) {
 				if (f.x > 190) continue
 				lives--
 				storage.recordAnswer(f.word, false)
+				leitner.record(f.word, false)
 				speak(f.word.en)
 				f.el.remove()
 				foes.splice(foes.indexOf(f), 1)
@@ -123,6 +125,7 @@ export function createModes(parent, onEndless, onExit, barParent = parent) {
 			score++
 			progress.reward(12, 6)
 			storage.recordAnswer(hit.word, true)
+			leitner.record(hit.word, true)
 			speak(hit.word.en)
 			foes.splice(foes.indexOf(hit), 1)
 			const boom = make('div', '', '', box)
@@ -158,10 +161,14 @@ export function createModes(parent, onEndless, onExit, barParent = parent) {
 					if (x.w === y.w) {
 						x.b.style.opacity = y.b.style.opacity = 0.35
 						score++
+						storage.recordAnswer(x.w, true)
+						leitner.record(x.w, true)
 						progress.reward(5, 3)
 						show()
 						if (--left === 0) deal()
 					} else {
+						storage.recordAnswer(x.w, false)
+						leitner.record(x.w, false)
 						busy = true
 						setTimeout(() => {
 							x.b.textContent = y.b.textContent = '?'

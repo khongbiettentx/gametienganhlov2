@@ -15,15 +15,16 @@ import {
 
 const MAP = SAMPLE_ASSETS.scenicV3.tuyet_son
 
-// Vùng 5 — Tuyết Sơn (chuẩn 1:1 theo tuyet son.mp4):
-// Làng Nhà Gỗ Tuyết & 3 Lửa Trại + Chuồng Yak → 2 Cầu Treo Vực Băng (Sói Tuyết) → Mỏ Pha Lê Băng (Thợ Mỏ) → Hồ Băng Nứt & Hang Cổ Ngữ (Băng Cự Nhân + Boss Tuyết Quái Vương)
+// Vùng 5 — Tuyết Sơn (Tranh nền pixel liền mạch 3840×2160)
 export default class TuyetSonScene extends Phaser.Scene {
 	constructor() {
 		super('TuyetSonScene')
 	}
 
 	preload() {
-		this.load.on('loaderror', (f) => console.error(`[TuyetSon] load error: ${f.url}`))
+		const onLoadErr = (f) => console.error(`[TuyetSon] load error: ${f.url}`)
+		this.load.on('loaderror', onLoadErr)
+		this.events.once('shutdown', () => this.load.off('loaderror', onLoadErr))
 		preloadScenicCommons(this, {
 			mapKey: MAP.key,
 			mapPath: MAP.path,
@@ -41,19 +42,8 @@ export default class TuyetSonScene extends Phaser.Scene {
 	}
 
 	create() {
-		const sx = this.spawnPos?.x ?? 520
-		const sy = this.spawnPos?.y ?? 485
-
-		const solidRects = [
-			{ x: 0, y: 0, w: 5800, h: 100 },
-		]
-		const waterRects = [
-			{ x: 2040, y: 200, w: 660, h: 660 }, // Hẻm vực băng sâu (chừa 2 cầu treo)
-		]
-		const bridgeRects = [
-			{ x: 1990, y: 245, w: 740, h: 145 }, // Cầu treo trên
-			{ x: 1990, y: 410, w: 740, h: 145 }, // Cầu treo dưới
-		]
+		const sx = this.spawnPos?.x ?? 1720
+		const sy = this.spawnPos?.y ?? 1340
 
 		createScenicWorld(this, {
 			zoneKey: 'tuyet_son',
@@ -63,149 +53,129 @@ export default class TuyetSonScene extends Phaser.Scene {
 			worldH: MAP.worldH,
 			spawnX: sx,
 			spawnY: sy,
-			solidRects,
-			waterRects,
-			bridgeRects,
-			baseSpeed: 260,
+			baseSpeed: 280,
 			fadeColor: [10, 18, 30],
 			particles: { kind: 'snow', count: 26, vx: [-24, -6], vy: [34, 72] },
 			glows: [
-				{ x: 525, y: 425, r: 95, color: 0xff8c3a, alpha: 0.28 },
-				{ x: 3560, y: 470, r: 145, color: 0x38bdf8, alpha: 0.26 },
-				{ x: 5400, y: 420, r: 145, color: 0x22d3ee, alpha: 0.34 },
+				{ x: 2045, y: 1385, r: 105, color: 0xff8c3a, alpha: 0.28 },
+				{ x: 1925, y: 420, r: 135, color: 0x38bdf8, alpha: 0.26 },
+				{ x: 3325, y: 550, r: 145, color: 0x22d3ee, alpha: 0.28 },
+				{ x: 3565, y: 1185, r: 120, color: 0xef4444, alpha: 0.30 },
 			],
 			waypoints: [
-				{ name: 'Làng Tuyết & Chuồng Yak', safe: true, x: 520, y: 485, desc: 'Nhà gỗ mái tuyết, 3 lửa trại ấm áp & đàn bò yak trong rào.' },
-				{ name: '2 Cầu Treo Vực Băng', safe: false, x: 2350, y: 475, desc: 'Hai cầu treo tuyết giữa hai tháp canh & bầy sói tuyết trắng.' },
-				{ name: 'Mỏ Pha Lê Băng', safe: false, x: 3560, y: 485, desc: 'Thợ mỏ vung cuốc bên các cụm tinh thể băng phát sáng xanh.' },
-				{ name: 'Hồ Băng & Hang Tuyết Quái', safe: false, x: 4920, y: 495, desc: 'Băng Cự Nhân tuần tra hồ băng nứt trước Hang Tuyết Quái Vương!' },
+				{ name: 'Trạm Tuyết & Suối Nước Nóng', safe: true, x: 1620, y: 1220, desc: 'Nhà gỗ mái tuyết, suối nước nóng, lửa trại ấm áp & đàn bò yak.' },
+				{ name: 'Động Băng & 2 Đình Học (Bắc)', safe: true, x: 1925, y: 540, desc: 'Hàn Băng Khẩu Đài, Tuyết Phong Thư Quán & hang pha lê xanh.' },
+				{ name: 'Sông Băng & Hố Câu Cá (Nam)', safe: false, x: 2215, y: 1865, desc: 'Cầu gỗ vượt sông băng & sàn câu cá trên băng.' },
+				{ name: 'Đài Băng Tuyết Quái Vương (Đông)', safe: false, x: 3325, y: 550, desc: 'Đài cổ ngữ băng & Boss Tuyết Quái Vương!' },
 			],
 			portals: [
-				{ id: 'ts_to_hn', x: 145, y: 550, color: 0x38bdf8, label: '🌙 Về Hồ Nguyệt', prompt: '[E] hoặc Click: Quay về Hồ Nguyệt (Vùng 4)', onTrigger: () => this.goToHoNguyet() },
-				{ id: 'ts_to_mv', x: 5505, y: 525, color: 0xef4444, label: '🔥 Vào Ma Vực', prompt: '[E] hoặc Click: Tiến vào Ma Vực (Vùng 6)', onTrigger: () => this.goToMaVuc() },
+				{ id: 'ts_to_hn', x: 520, y: 895, radius: 96, color: 0x38bdf8, alwaysBadge: true, label: '↩ Về Hồ Nguyệt', prompt: '[E] hoặc Click: Quay về Hồ Nguyệt (Vùng 4)', onTrigger: () => this.goToHoNguyet() },
+				{ id: 'ts_to_mv', x: 3565, y: 1210, radius: 96, color: 0xef4444, alwaysBadge: true, label: '🔥 Sang Ma Vực', prompt: '[E] hoặc Click: Tiến vào Ma Vực (Vùng 6)', onTrigger: () => this.goToMaVuc() },
 			],
 		})
 
-		// Hiệu ứng VFX pixel-art thật (pixelfx)
-		spawnPixelfxLoop(this, 'campfire', 555, 465, { scale: 0.88 })
-		spawnPixelfxLoop(this, 'campfire', 585, 675, { scale: 0.84 })
-		spawnPixelfxLoop(this, 'campfire', 3690, 560, { scale: 0.82 })
-		spawnPixelfxLoop(this, 'torch', 2015, 290, { scale: 0.72 })
-		spawnPixelfxLoop(this, 'torch', 2690, 340, { scale: 0.72 })
-		spawnPixelfxLoop(this, 'ice_crystal', 3320, 445, { scale: 0.85 })
-		spawnPixelfxLoop(this, 'ice_crystal', 3580, 515, { scale: 0.92 })
-		spawnPixelfxLoop(this, 'ice_crystal', 4940, 365, { scale: 0.95 })
+		spawnPixelfxLoop(this, 'campfire', 2045, 1390, { scale: 0.84 })
+		spawnPixelfxLoop(this, 'ice_crystal', 1925, 420, { scale: 0.90 })
+		spawnPixelfxLoop(this, 'ice_crystal', 3160, 480, { scale: 0.82 })
+		spawnPixelfxLoop(this, 'ice_crystal', 3490, 480, { scale: 0.82 })
 
-		// 5 chú bò yak sống động gọn trong chuồng rào gỗ!
 		if (this.textures.exists('ts_prop_yak')) {
-			[[1135, 515, false, 0.80], [1195, 490, true, 0.78], [1245, 535, false, 0.82], [1165, 560, true, 0.76], [1225, 575, false, 0.74]].forEach(([yx, yy, fl, sc], idx) => {
+			[[1660, 1420, false, 0.86], [1740, 1455, true, 0.84], [1815, 1435, false, 0.88], [1705, 1495, true, 0.82]].forEach(([yx, yy, fl, sc], idx) => {
 				const yk = this.add.image(yx, yy, 'ts_prop_yak').setOrigin(0.5, 1).setScale(sc).setFlipX(fl).setDepth(yy)
 				this.tweens.add({ targets: yk, y: yy - 3, duration: 920 + idx * 170, yoyo: true, repeat: -1 })
 			})
 		}
 
-		// Trạm Tuyết Sơn — 100% NPC có hoạt ảnh thật gắn đúng nghề vùng tuyết & tương tác được!
-		// === KHU 1: LỬA TRẠI & RỪNG THÔNG ===
 		spawnActionNpc(this, {
-			id: 'ts_wood_1', v3Key: 'woodcutter', action: 'harvest', name: 'Tiều Phu Tây Trạm', x: 340, y: 505, flip: false, hideLabel: true,
+			id: 'ts_wood_1', v3Key: 'woodcutter', action: 'harvest', name: 'Tiều Phu Tây Trạm', x: 1890, y: 1185, flip: false, hideLabel: true,
 			greet: 'Gom củi giữ lửa! "Stay warm!"',
-			dialog: 'Gió tuyết lạnh lắm, ta chặt gỗ thông giữ ấm cho 2 bếp lửa trại. Trong tiếng Anh, "Wood" là gỗ!',
+			dialog: 'Gió tuyết lạnh lắm, ta chặt gỗ thông giữ ấm cho trạm. Trong tiếng Anh, "Wood" là gỗ!',
 		})
 		spawnActionNpc(this, {
-			id: 'ts_wood_2', v3Key: 'woodcutter', action: 'harvest', name: 'Tiều Phu Bắc Trạm', x: 645, y: 390, flip: true, hideLabel: true,
+			id: 'ts_wood_2', v3Key: 'woodcutter', action: 'harvest', name: 'Tiều Phu Bắc Trạm', x: 2040, y: 1120, flip: true, hideLabel: true,
 			greet: 'Tuyết rơi dày quá! "Snow is falling."',
 			dialog: 'Củi thông khô cháy rất lâu. Từ tiếng Anh hôm nay: "Winter" nghĩa là mùa đông giá lạnh.',
 		})
 		spawnActionNpc(this, {
-			id: 'ts_guide', v3Key: 'mage', action: 'read', name: 'Trưởng Trạm Tuyết', x: 470, y: 465,
+			id: 'ts_spring_host', v3Key: 'tea_vendor', action: 'vendor', name: 'Bà Chủ Suối Nóng', x: 1585, y: 1150, flip: true, hideLabel: true,
+			greet: 'Suối nước nóng thư giãn! "Hot spring!"',
+			dialog: 'Ngâm mình trong làn nước ấm giúp hồi phục tinh thần sau chuyến leo núi. "Spring" nghĩa là suối nước!',
+		})
+		spawnActionNpc(this, {
+			id: 'ts_guide', v3Key: 'mage', action: 'read', name: 'Trưởng Trạm Tuyết', x: 1935, y: 1295,
 			greet: 'Sưởi ấm trước nhé! "Warm by the fire."',
-			dialog: 'Bên phải là chuồng yak, qua 2 cầu treo vực băng là tới mỏ pha lê xanh. Hãy sưởi ấm trước nhé! "Snow" là tuyết trắng phủ đầy núi.',
+			dialog: 'Phía Bắc có hang pha lê băng, phía Đông Bắc là Đài Băng Tuyết Quái Vương. "Snow" là tuyết trắng phủ đầy núi.',
 		})
 		spawnActionNpc(this, {
-			id: 'ts_tea', v3Key: 'tea_vendor', action: 'vendor', name: 'Quán Trà Gừng Tuyết', x: 735, y: 475, hideLabel: true,
+			id: 'ts_tea', v3Key: 'tea_vendor', action: 'vendor', name: 'Quán Trà Gừng Tuyết', x: 2215, y: 1235, hideLabel: true,
 			greet: 'Trà gừng nóng hổi! "Hot ginger tea!"',
-			dialog: 'Uống một ngụm trà gừng cho ấm người trước khi qua cầu treo gió lạnh. "Warm" nghĩa là ấm áp!',
+			dialog: 'Uống một ngụm trà gừng cho ấm người trước khi qua sông băng lạnh. "Warm" nghĩa là ấm áp!',
 		})
-
-		// === KHU 2: LÒ RÈN TUYẾT SƠN & CHUỒNG BÒ YAK ===
 		spawnActionNpc(this, {
-			id: 'ts_smith', v3Key: 'blacksmith', action: 'forge', name: 'Thợ Rèn Hàn Thiết', x: 900, y: 535, flip: false, hideLabel: true,
+			id: 'ts_smith', v3Key: 'blacksmith', action: 'forge', name: 'Thợ Rèn Hàn Thiết', x: 2335, y: 1320, flip: false, hideLabel: true,
 			greet: 'Rèn giáp kháng băng! "Cold steel!"',
 			prompt: '[E] hoặc Click: Mở Lò Rèn & Chế Tạo [C]',
 			onTrigger: () => this.__openCraftingModal?.('weapon'),
 		})
 		spawnActionNpc(this, {
-			id: 'ts_yak_girl', v3Key: 'yak_herder', action: 'harvest', name: 'Cô Bé Chăn Yak', x: 1050, y: 610, flip: false, hideLabel: true,
+			id: 'ts_yak_girl', v3Key: 'yak_herder', action: 'harvest', name: 'Cô Bé Chăn Yak', x: 1850, y: 1475, flip: false, hideLabel: true,
 			greet: 'Đàn yak ngoan lắm! "Gentle yaks!"',
-			dialog: '5 chú bò yak này chở quặng pha lê từ mỏ về trạm. Nhớ tránh xa sói tuyết ngoài 2 cầu treo nhé!',
+			dialog: 'Đàn yak này chở quặng pha lê từ mỏ về trạm. Nhớ tránh xa sói tuyết phía Đông nhé!',
 		})
-
-		// === KHU 4: MỎ PHA LÊ BĂNG (5 thợ mỏ chia đều tại các vỉa pha lê đi bộ được!) ===
 		;[
-			[3120, 440, false, 'Thợ Mỏ Bắc', 'Quặng xanh này gọi là "Crystal" trong Cổ Ngữ — rất cứng và phát sáng giữa đêm!'],
-			[3280, 472, true, 'Thợ Mỏ Tây', 'Đào pha lê cần kiên nhẫn từng nhát cuốc. Nhấn [C] để xem công thức Băng Phách Ngoa nhé!'],
-			[3600, 370, false, 'Thợ Mỏ Giữa', 'Cẩn thận trơn trượt quanh hồ băng nứt phía Đông — "Ice" là lớp băng dày đó!'],
-			[3825, 435, true, 'Thợ Mỏ Đông', 'Chúng ta sắp gom đủ Hàn thiết cho trạm rồi. Chúc đạo hữu sớm hạ Tuyết Quái Vương!'],
+			[2595, 1345, false, 'Thợ Mỏ Tây', 'Quặng xanh này gọi là "Crystal" trong Cổ Ngữ — rất cứng và phát sáng giữa đêm!'],
+			[2845, 1085, true, 'Thợ Mỏ Giữa', 'Nhấn [C] để xem công thức Băng Phách Ngoa nhé!'],
+			[3040, 900, false, 'Đội Trưởng Mỏ Băng', 'Hàn thiết ở đây dùng để rèn binh khí khắc chế Hỏa Ma Vực!'],
 		].forEach(([mx, my, fl, mname, mdlg], i) => {
 			spawnActionNpc(this, {
-				id: `ts_miner_${i}`, v3Key: 'miner', action: 'mine', name: mname, x: mx, y: my, flip: fl, hideLabel: true,
+				id: `ts_miner_${i}`, v3Key: 'miner', action: 'mine', name: mname, x: mx, y: my, flip: fl, hideLabel: i < 2,
 				greet: 'Keng! Quặng xanh! "Shiny crystal!"',
 				dialog: mdlg,
 			})
 		})
-		spawnActionNpc(this, {
-			id: 'ts_miner_lead', v3Key: 'miner', action: 'mine', name: 'Đội Trưởng Mỏ Băng', x: 3440, y: 435, flip: false,
-			greet: 'Hàn thiết thượng hạng! "Strong iron!"',
-			dialog: 'Hàn thiết và tinh thể băng ở đây dùng để rèn binh khí khắc chế Hỏa Ma Vực! Nhớ mang đủ đan dược trước khi vào hang.',
-		})
 
-		// Thú nuôi sưởi ấm + khói ống khói nhà gỗ tuyết + cờ trạm tuyết
-		spawnVillagePet(this, { petKey: 'pet_fox', x: 540, y: 525, dx: 64, duration: 3600 })
-		spawnVillagePet(this, { petKey: 'pet_shiba', x: 405, y: 625, dx: 52, duration: 3900 })
-		spawnAmbientSmoke(this, 420, 325, { color: 0xe0f2fe, radius: 9, height: 64 })
-		spawnAmbientSmoke(this, 865, 345, { color: 0xcbd5e1, radius: 8, height: 58 })
-		spawnAmbientBanner(this, 695, 415, { color: 0x0284c7, accent: 0xe0f2fe })
+		spawnVillagePet(this, { petKey: 'pet_fox', x: 1960, y: 1510, dx: 64, duration: 3600 })
+		spawnVillagePet(this, { petKey: 'pet_shiba', x: 1675, y: 1290, dx: 52, duration: 3900 })
+		spawnAmbientSmoke(this, 1340, 1185, { color: 0xe0f2fe, radius: 11, height: 58 })
+
 		this.addInteractable({
-			id: 'ts_listen_pool', x: 5260, y: 635, radius: 92, label: '🎧 Đài Nghe Cổ Ngữ', labelOffset: 42, labelColor: '#7dd3fc', ringColor: 0x38bdf8,
+			id: 'ts_listen_pool', x: 1925, y: 455, radius: 92, label: '🎧 Đài Nghe Cổ Ngữ (Bắc)', labelOffset: 44, labelColor: '#7dd3fc', ringColor: 0x38bdf8,
 			prompt: '[E] hoặc Click: Luyện Nghe Cổ Ngữ (Listening)',
-			onTrigger: () => this.openListening(),
+			onTrigger: () => this.openListening('listen'),
 		})
 
-		// Quái trận đông đảo (4 Sói Tuyết + 4 Băng Cự Nhân) & BOSS Tuyết Quái Vương ngay TÂM cửa hang Cổ Ngữ!
 		const tsWolfPack = [V3_VIDEO_ROSTER.snow_wolf, V3_VIDEO_ROSTER.snow_wolf]
 		const tsGolemPack = [V3_VIDEO_ROSTER.ice_golem, V3_VIDEO_ROSTER.snow_wolf]
-		spawnScenicPatrol(this, { zoneKey: 'tuyet_son', monsterObj: V3_VIDEO_ROSTER.snow_wolf, groupObjs: tsWolfPack, x: 2180, y: 315, dx: 54, scale: 0.56, safePos: { x: 520, y: 485 } })
-		spawnScenicPatrol(this, { zoneKey: 'tuyet_son', monsterObj: V3_VIDEO_ROSTER.snow_wolf, groupObjs: tsWolfPack, x: 2430, y: 485, dx: -52, scale: 0.58, safePos: { x: 520, y: 485 } })
-		spawnScenicPatrol(this, { zoneKey: 'tuyet_son', monsterObj: V3_VIDEO_ROSTER.snow_wolf, groupObjs: tsWolfPack, x: 2610, y: 330, dx: -44, scale: 0.56, safePos: { x: 520, y: 485 } })
-		spawnScenicPatrol(this, { zoneKey: 'tuyet_son', monsterObj: V3_VIDEO_ROSTER.snow_wolf, groupObjs: tsWolfPack, x: 2820, y: 465, dx: 40, scale: 0.56, safePos: { x: 520, y: 485 } })
-		spawnScenicPatrol(this, { zoneKey: 'tuyet_son', monsterObj: V3_VIDEO_ROSTER.ice_golem, groupObjs: tsGolemPack, x: 4420, y: 465, dx: 38, scale: 0.62, safePos: { x: 520, y: 485 } })
-		spawnScenicPatrol(this, { zoneKey: 'tuyet_son', monsterObj: V3_VIDEO_ROSTER.ice_golem, groupObjs: tsGolemPack, x: 4660, y: 540, dx: -38, scale: 0.62, safePos: { x: 520, y: 485 } })
-		spawnScenicPatrol(this, { zoneKey: 'tuyet_son', monsterObj: V3_VIDEO_ROSTER.ice_golem, groupObjs: tsGolemPack, x: 4880, y: 460, dx: 40, scale: 0.64, safePos: { x: 520, y: 485 } })
-		spawnScenicPatrol(this, { zoneKey: 'tuyet_son', monsterObj: V3_VIDEO_ROSTER.ice_golem, groupObjs: tsGolemPack, x: 5060, y: 585, dx: -36, scale: 0.62, safePos: { x: 520, y: 485 } })
-		spawnScenicPatrol(this, { zoneKey: 'tuyet_son', monsterObj: V3_VIDEO_ROSTER.boss_ice_yeti, groupObjs: [V3_VIDEO_ROSTER.snow_wolf, V3_VIDEO_ROSTER.ice_golem], isBoss: true, x: 5385, y: 535, dx: 0, scale: 1.12, safePos: { x: 520, y: 485 }, label: '👑 Tuyết Quái Vương' })
+		spawnScenicPatrol(this, { zoneKey: 'tuyet_son', monsterObj: V3_VIDEO_ROSTER.snow_wolf, groupObjs: tsWolfPack, x: 1090, y: 1985, dx: 42, scale: 0.62, safePos: { x: 1620, y: 1220 } })
+		spawnScenicPatrol(this, { zoneKey: 'tuyet_son', monsterObj: V3_VIDEO_ROSTER.snow_wolf, groupObjs: tsWolfPack, x: 2660, y: 1985, dx: -42, scale: 0.62, safePos: { x: 1620, y: 1220 } })
+		spawnScenicPatrol(this, { zoneKey: 'tuyet_son', monsterObj: V3_VIDEO_ROSTER.snow_wolf, groupObjs: tsWolfPack, x: 2945, y: 1045, dx: 38, scale: 0.62, safePos: { x: 1620, y: 1220 } })
+		spawnScenicPatrol(this, { zoneKey: 'tuyet_son', monsterObj: V3_VIDEO_ROSTER.ice_golem, groupObjs: tsGolemPack, x: 3120, y: 745, dx: 34, scale: 0.68, safePos: { x: 1620, y: 1220 } })
+		spawnScenicPatrol(this, { zoneKey: 'tuyet_son', monsterObj: V3_VIDEO_ROSTER.ice_golem, groupObjs: tsGolemPack, x: 3325, y: 1125, dx: -36, scale: 0.68, safePos: { x: 1620, y: 1220 } })
+		spawnScenicPatrol(this, { zoneKey: 'tuyet_son', monsterObj: V3_VIDEO_ROSTER.ice_golem, groupObjs: tsGolemPack, x: 3495, y: 695, dx: 30, scale: 0.68, safePos: { x: 1620, y: 1220 } })
+		spawnScenicPatrol(this, { zoneKey: 'tuyet_son', monsterObj: V3_VIDEO_ROSTER.boss_ice_yeti, groupObjs: [V3_VIDEO_ROSTER.snow_wolf, V3_VIDEO_ROSTER.ice_golem], isBoss: true, x: 3325, y: 525, dx: 0, scale: 1.15, safePos: { x: 1620, y: 1220 }, label: '👑 Tuyết Quái Vương' })
 	}
 
-	openListening() {
+	openListening(tab = 'listen') {
 		const uiEl = document.getElementById('ui')
 		if (uiEl) uiEl.style.display = ''
 		const battle = this.scene.get('BattleScene')
 		this.scene.stop('TuyetSonScene')
 		this.scene.wake('BattleScene')
-		battle?.game?.ui?.showDaily?.('listen')
+		battle?.game?.ui?.showDaily?.(tab)
 	}
 
 	goToHoNguyet() {
 		if (this.isTransitioning) return
 		this.isTransitioning = true
 		this.scene.stop('TuyetSonScene')
-		this.scene.start('TangKinhCacScene', { spawn: { x: 5440, y: 455 } })
+		this.scene.start('TangKinhCacScene', { spawn: { x: 3390, y: 1180 } })
 	}
 
 	goToMaVuc() {
 		if (this.isTransitioning) return
 		this.isTransitioning = true
 		this.scene.stop('TuyetSonScene')
-		this.scene.start('MaVucScene', { spawn: { x: 840, y: 515 } })
+		this.scene.start('MaVucScene', { spawn: { x: 600, y: 885 } })
 	}
 
 	exitToLobby() {

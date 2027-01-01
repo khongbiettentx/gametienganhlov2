@@ -10,6 +10,7 @@ const TABS = [
 	{ id: 'alchemy', label: '🧪 Luyện đan' },
 	{ id: 'weapon', label: '⚔ Rèn vũ khí' },
 	{ id: 'armor', label: '🛡 Trang bị' },
+	{ id: 'enhance', label: '✨ Cường hóa +5' },
 	{ id: 'artifact', label: '🔮 Pháp bảo' },
 ]
 
@@ -64,7 +65,68 @@ export function openCraftingModal(root = document.body, { initialTab = 'alchemy'
 
 	const render = () => {
 		const artLv = equipment.getArtifactLevel?.() || 0
-		const recipes = CRAFT_RECIPES.filter((r) => r.tab === curTab)
+		const coins = progress.coins || 0
+		let bodyHtml = ''
+		if (curTab === 'enhance') {
+			const eqIds = new Set(Object.values(equipment.getEquipped?.('hero_1') || {}).filter(Boolean))
+			const bagGear = (equipment.getBagEntries?.() || []).filter((it) => it.slot)
+			const gearMap = new Map()
+			for (const id of eqIds) {
+				const def = resolveItemDef(id)
+				if (def) gearMap.set(id, { ...def, isEquipped: true })
+			}
+			for (const it of bagGear) {
+				if (!gearMap.has(it.id)) gearMap.set(it.id, { ...it, isEquipped: false })
+			}
+			const gearList = [...gearMap.values()]
+			const setInfo = equipment.getHeroSetBonuses?.('hero_1') || { activeSets: [] }
+			const setSummary = setInfo.activeSets.length
+				? setInfo.activeSets.map((s) => `${s.name} (${s.equippedCount} món): ${s.activeTiers.map((t) => t.label).join(' · ')}`).join(' | ')
+				: 'Mặc 2 hoặc 4 món cùng bộ để kích hoạt Hiệu Ứng Bộ Trang Bị!'
+			bodyHtml = `
+				<div style="padding:8px 12px;border-radius:10px;background:rgba(120,76,12,0.22);border:1px solid rgba(251,191,36,0.45);font-size:12.5px;color:#fde68a;">
+					💎 Linh Thạch: <b>${coins}</b> · ✨ Bộ đang kích hoạt: ${setSummary}
+				</div>
+				${gearList.length ? gearList.map((g) => {
+					const lv = equipment.getEnhanceLevel?.(g.id) || 0
+					const cost = equipment.getEnhanceCost?.(g.id) || { coins: 40, max: false }
+					const canUp = !cost.max && coins >= cost.coins
+					return `
+						<div class="cr-card">
+							<img class="cr-ico" src="${g.icon}" alt="${g.name}" />
+							<div class="cr-info">
+								<div class="cr-name">${g.name} <span style="color:#fde047">+${lv}</span>${g.isEquipped ? ' <span style="font-size:11px;color:#86efac">(Đang mặc)</span>' : ''}</div>
+								<div class="cr-desc">Tăng +12% toàn bộ chỉ số gốc mỗi cấp (+${lv * 12}% hiện tại)</div>
+								<div class="cr-costs"><span class="cr-pill ${canUp ? 'ok' : 'miss'}">${cost.max ? 'Đã đạt +5 tối đa' : `💎 ${cost.coins} Linh Thạch`}</span></div>
+							</div>
+							<button type="button" class="cr-btn cr-enh-btn" data-eid="${g.id}" ${canUp ? '' : 'disabled'}>${cost.max ? 'Tối đa' : `Cường hóa +${lv + 1}`}</button>
+						</div>
+					`
+				}).join('') : '<div style="padding:18px;text-align:center;color:#94a3b8;">Chưa có trang bị nào để cường hóa.</div>'}
+			`
+		} else {
+			const recipes = CRAFT_RECIPES.filter((r) => r.tab === curTab)
+			bodyHtml = recipes.map((r) => {
+				const canCraft = r.cost.every((c) => (equipment.getBagCount?.(c.id) || 0) >= c.qty)
+				return `
+					<div class="cr-card">
+						<img class="cr-ico" src="${r.icon}" alt="${r.name}" />
+						<div class="cr-info">
+							<div class="cr-name">${r.name}${r.isArtifactUpgrade ? ` (→ Cấp ${artLv + 1})` : ''}${r.zoneLabel ? ` <span style="font-size:11px;font-weight:700;padding:2px 7px;margin-left:6px;border-radius:999px;background:rgba(201,162,75,0.2);border:1px solid rgba(201,162,75,0.5);color:#fde68a;vertical-align:middle;">${r.zoneLabel}</span>` : ''}</div>
+							<div class="cr-desc">${r.desc}</div>
+							<div class="cr-costs">
+								${r.cost.map((c) => {
+									const have = equipment.getBagCount?.(c.id) || 0
+									const cIco = resolveItemDef(c.id)?.icon
+									return `<span class="cr-pill ${have >= c.qty ? 'ok' : 'miss'}">${cIco ? `<img class="cr-pill-ico" src="${cIco}" alt="" />` : ''}${c.name}: ${have}/${c.qty}</span>`
+								}).join('')}
+							</div>
+						</div>
+						<button type="button" class="cr-btn cr-craft-btn" data-rid="${r.id}" ${canCraft ? '' : 'disabled'}>${r.isArtifactUpgrade ? 'Nâng cấp' : 'Chế tạo'}</button>
+					</div>
+				`
+			}).join('')
+		}
 		el.innerHTML = `
 			<div class="cr-panel">
 				<div class="cr-head">
@@ -81,26 +143,7 @@ export function openCraftingModal(root = document.body, { initialTab = 'alchemy'
 					${TABS.map((t) => `<button type="button" class="cr-tab ${t.id === curTab ? 'active' : ''}" data-tab="${t.id}">${t.label}</button>`).join('')}
 				</div>
 				<div class="cr-body">
-					${recipes.map((r) => {
-						const canCraft = r.cost.every((c) => (equipment.getBagCount?.(c.id) || 0) >= c.qty)
-						return `
-							<div class="cr-card">
-								<img class="cr-ico" src="${r.icon}" alt="${r.name}" />
-								<div class="cr-info">
-									<div class="cr-name">${r.name}${r.isArtifactUpgrade ? ` (→ Cấp ${artLv + 1})` : ''}${r.zoneLabel ? ` <span style="font-size:11px;font-weight:700;padding:2px 7px;margin-left:6px;border-radius:999px;background:rgba(201,162,75,0.2);border:1px solid rgba(201,162,75,0.5);color:#fde68a;vertical-align:middle;">${r.zoneLabel}</span>` : ''}</div>
-									<div class="cr-desc">${r.desc}</div>
-									<div class="cr-costs">
-										${r.cost.map((c) => {
-											const have = equipment.getBagCount?.(c.id) || 0
-											const cIco = resolveItemDef(c.id)?.icon
-											return `<span class="cr-pill ${have >= c.qty ? 'ok' : 'miss'}">${cIco ? `<img class="cr-pill-ico" src="${cIco}" alt="" />` : ''}${c.name}: ${have}/${c.qty}</span>`
-										}).join('')}
-									</div>
-								</div>
-								<button type="button" class="cr-btn" data-rid="${r.id}" ${canCraft ? '' : 'disabled'}>${r.isArtifactUpgrade ? 'Nâng cấp' : 'Chế tạo'}</button>
-							</div>
-						`
-					}).join('')}
+					${bodyHtml}
 				</div>
 				<div class="cr-msg">${msg}</div>
 			</div>
@@ -120,7 +163,21 @@ export function openCraftingModal(root = document.body, { initialTab = 'alchemy'
 				render()
 			}
 		})
-		el.querySelectorAll('.cr-btn').forEach((btn) => {
+		el.querySelectorAll('.cr-enh-btn').forEach((btn) => {
+			btn.onclick = () => {
+				const eid = btn.dataset.eid
+				const res = equipment.enhanceItem?.(eid, progress)
+				if (res?.ok) {
+					audio.item?.()
+					msg = `✨ Cường hóa ${resolveItemDef(eid)?.name || eid} lên +${res.level}! (-${res.cost} 💎)`
+					onCrafted?.({ id: eid, enhanced: res.level })
+				} else {
+					msg = `⚠ ${res?.reason || 'Không thể cường hóa.'}`
+				}
+				render()
+			}
+		})
+		el.querySelectorAll('.cr-craft-btn').forEach((btn) => {
 			btn.onclick = () => {
 				const rec = CRAFT_RECIPES.find((x) => x.id === btn.dataset.rid)
 				if (!rec) return

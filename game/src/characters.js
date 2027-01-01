@@ -19,8 +19,8 @@ export const HEROES = [
 			{ id: 'kk_c3', name: 'Nhất Kiếm Đoạt Hồn', icon: '⚡', cost: 5, mult: 3.0, execThreshold: 0.3, execMult: 3.6, darkenSlash: true, fx: 'dash-strike', element: 'kiem', color: '#ffffff', style: 'ultimate', sfx: 'slash', tag: 'CHIÊU 3 · KẾT LIỄU', desc: '3.0× ST (3.6× nếu địch <30% HP), tối màn 1 đường chém trắng' },
 		],
 		passives: [
-			{ id: 'crit_mind', name: 'Kiếm Tâm Thông Minh', desc: '+15% sát thương khi Crit' },
-			{ id: 'ward_body', name: 'Linh Giáp Hộ Thể', desc: 'Hồi +4 HP khi Đỡ đòn (Parry)' },
+			{ id: 'kk_fast_crit', name: 'Kiếm Tâm Chớp Nhoáng', desc: 'Trả lời nhanh <3s tăng +15% sát thương Chí mạng' },
+			{ id: 'kk_kill_spirit', name: 'Trảm Yêu Tụ Khí', desc: 'Hạ gục địch hồi ngay +1 Linh Khí' },
 		],
 		ultimate: {
 			id: 'kk_ult',
@@ -52,8 +52,8 @@ export const HEROES = [
 			{ id: 'ds_c3', name: 'Cửu Thiên Lôi', icon: '⛈', cost: 5, mult: 3.0, splashPct: 0.3, fx: 'thunderclap', element: 'loi', color: '#ffd34a', style: 'ultimate', sfx: 'thunderSkill', tag: 'CHIÊU 3 · LÔI', desc: 'Sấm rền chấn thiên, 3.0× mục tiêu & lan 30% sang địch cạnh' },
 		],
 		passives: [
-			{ id: 'taiji_vital', name: 'Thái Cực Dưỡng Khí', desc: '+15% hồi phục khi Parry' },
-			{ id: 'ward_body', name: 'Hộ Thân Phù', desc: 'Hồi +3 HP khi Đỡ đòn' },
+			{ id: 'ds_guard_shield', name: 'Hộ Tâm Phù Trận', desc: 'Phòng thủ tạo khiên 15% HP cho đồng đội ít máu nhất' },
+			{ id: 'ds_shield_ward', name: 'Thái Cực Bất Diệt', desc: 'Đồng đội đang có Khiên nhận -15% sát thương' },
 		],
 		ultimate: {
 			id: 'ds_ult',
@@ -88,8 +88,8 @@ export const HEROES = [
 			{ id: 'nh_c3', name: 'Tuyết Liên Trảm', icon: '🪷', cost: 5, mult: 3.0, freezeTurns: 1, bossTuDelay: 20, fx: 'frost-nova', element: 'thuy_bang', color: '#e0f2fe', style: 'ultimate', sfx: 'iceSkill', tag: 'CHIÊU 3 · ĐÓNG BĂNG', desc: 'Băng bộc nở vỡ, 3.0× & Đóng Băng 1 lượt (Boss +20 TU)' },
 		],
 		passives: [
-			{ id: 'crit_mind', name: 'Hàn Mai Xuyên Tâm', desc: '+15% sát thương khi Crit' },
-			{ id: 'agile_parry', name: 'Khinh Công Phản Kích', desc: 'Hồi +3 HP khi Đỡ đòn' },
+			{ id: 'nh_swift_open', name: 'Khinh Công Tiên Phát', desc: 'Mở đầu trận giảm -25 TU để hành động trước' },
+			{ id: 'nh_chill_bonus', name: 'Hàn Mai Xuyên Tâm', desc: 'Đánh địch bị Đóng Băng hoặc Làm Chậm tăng +20% sát thương' },
 		],
 		ultimate: {
 			id: 'nh_ult',
@@ -123,8 +123,8 @@ export const HEROES = [
 			{ id: 'ps_c3', name: 'Phần Thiên Chú', icon: '☄', cost: 5, mult: 3.0, burnBonusMult: 3.5, fx: 'meteor', element: 'hoa', color: '#ef4444', style: 'ultimate', sfx: 'fireSkill', tag: 'CHIÊU 3 · HỎA', desc: 'Thiên thạch lửa giáng xuống, 3.0× ST (3.5× nếu mục tiêu đang Cháy)' },
 		],
 		passives: [
-			{ id: 'crit_mind', name: 'Cổ Ngữ Cộng Hưởng', desc: '+15% sát thương khi Crit' },
-			{ id: 'ward_body', name: 'Pháp Thuẫn Hộ Tâm', desc: 'Hồi +4 HP khi Đỡ đòn' },
+			{ id: 'ps_combo_burn', name: 'Cổ Ngữ Dẫn Hỏa', desc: 'Mỗi 3 câu đúng liên tiếp gây Thiêu Đốt 1 địch ngẫu nhiên' },
+			{ id: 'ps_burn_rage', name: 'Liệt Hỏa Cộng Hưởng', desc: 'Đánh địch đang Thiêu Đốt hồi thêm +10% Nộ' },
 		],
 		ultimate: {
 			id: 'ps_ult',
@@ -157,8 +157,8 @@ export const HEROES = [
 			{ id: 'av_c3', name: 'Đoạt Mệnh Liên Trảm', icon: '☠', cost: 5, mult: 3.0, hits: 5, detonatePoison: true, fx: 'scythe-reap', element: 'doc', color: '#a855f7', style: 'ultimate', sfx: 'poisonSkill', tag: 'CHIÊU 3 · NỔ ĐỘC', desc: 'Lưỡi hái u minh 3.0× ST + kích nổ toàn bộ Độc còn lại' },
 		],
 		passives: [
-			{ id: 'crit_mind', name: 'Ám Ảnh Chí Mạng', desc: '+15% sát thương khi Crit' },
-			{ id: 'agile_parry', name: 'Thân Pháp Ảnh Bộ', desc: 'Hồi +3 HP khi Đỡ đòn' },
+			{ id: 'av_ambush_full', name: 'Ám Ảnh Tập Kích', desc: 'Đánh địch còn ≥85% HP tăng +25% sát thương' },
+			{ id: 'av_venom_shred', name: 'Độc Ảnh Phá Giáp', desc: 'Địch dính Độc bị giảm 15% DEF khi Ảnh Vệ tấn công' },
 		],
 		ultimate: {
 			id: 'av_ult',

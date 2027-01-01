@@ -23,7 +23,7 @@ test('M9: MapNavigation uses zero-alloc dust pool, rolling maxMs HUD, and all 7 
 	assert.match(navSrc, /freeDust\.pop\(\)/, 'spawnDust must reuse pooled sprites')
 	assert.match(navSrc, /new Float32Array\(180\)/, 'must track rolling 180-frame times')
 	assert.match(navSrc, /Max:\s*\$\{maxMs\.toFixed\(1\)\}ms/, 'HUD must display rolling Max ms')
-	assert.match(navSrc, /let fpsVisible = true/, 'FPS HUD must be enabled by default')
+	assert.match(navSrc, /let fpsVisible = (?:true|Boolean\(import\.meta\.env\?\.DEV\))/, 'FPS HUD must default to DEV visibility')
 
 	const scenes = [
 		'LangKhoiDauScene.js',

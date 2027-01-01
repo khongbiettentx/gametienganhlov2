@@ -84,6 +84,13 @@ export function mountMobileControls(scene) {
 		root.id = 'kktv-touch-root'
 		root.className = 'touch-controls-root'
 		root.innerHTML = `
+			<div class="touch-quick-dock" aria-label="Menu nhanh">
+				<button type="button" class="touch-qbtn" data-modal="worldmap" title="Bản đồ">🗺 M</button>
+				<button type="button" class="touch-qbtn" data-modal="bag" title="Túi đồ">🎒 I</button>
+				<button type="button" class="touch-qbtn" data-modal="skill" title="Kỹ năng">🌟 K</button>
+				<button type="button" class="touch-qbtn" data-modal="craft" title="Rèn & Đan">⚒ C</button>
+				<button type="button" class="touch-qbtn" data-modal="quests" title="Nhiệm vụ">📜 J</button>
+			</div>
 			<div class="touch-joy-base" id="kktv-joy-base">
 				<div class="touch-joy-knob" id="kktv-joy-knob"></div>
 			</div>
@@ -142,6 +149,15 @@ export function mountMobileControls(scene) {
 		base.addEventListener('pointerup', (e) => { e.stopPropagation(); resetKnob() })
 		base.addEventListener('pointercancel', resetKnob)
 
+		root.querySelectorAll('.touch-qbtn').forEach((btn) => {
+			btn.addEventListener('pointerdown', (e) => {
+				e.stopPropagation()
+				e.preventDefault()
+				const kind = btn.dataset.modal
+				if (kind) window.__kktvOpenModal?.(kind)
+			})
+		})
+
 		root.querySelectorAll('.touch-act-btn').forEach((btn) => {
 			btn.addEventListener('pointerdown', (e) => {
 				e.stopPropagation()
@@ -152,9 +168,13 @@ export function mountMobileControls(scene) {
 					scene.__toggleMountPet?.()
 					btn.classList.toggle('active', Boolean(scene.isMountedPet))
 				} else if (act === 'fly') {
-					scene.isFlyingSword = !scene.isFlyingSword
-					if (scene.isFlyingSword && scene.isMountedPet) scene.__toggleMountPet?.(false)
-					window.__kktvOnboardAdvance?.('fly')
+					if (typeof scene.__toggleFlyingSword === 'function') {
+						scene.__toggleFlyingSword()
+					} else {
+						scene.isFlyingSword = !scene.isFlyingSword
+						if (scene.isFlyingSword && scene.isMountedPet) scene.__toggleMountPet?.(false)
+						window.__kktvOnboardAdvance?.('fly')
+					}
 					btn.classList.toggle('active', Boolean(scene.isFlyingSword))
 				} else if (act === 'sprint') {
 					scene.isSprintingToggle = !scene.isSprintingToggle

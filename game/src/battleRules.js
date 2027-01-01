@@ -46,18 +46,23 @@ export function computeDamage({
 	bossShielded = false,
 	def = 0,
 	comboMult = 1.0,
+	passiveDmgMult = 1.0,
+	defIgnorePct = 0,
 } = {}) {
 	const elemMult = getElementMultiplier(attackerElem, defenderElem)
 	let raw = Number(atk) * Number(mult) + (crit ? Number(critBonus) : 0)
-	raw = Math.max(1, raw - Number(def) * 0.45)
+	const effDef = Math.max(0, Number(def || 0) * (1 - Math.max(0, Math.min(0.8, Number(defIgnorePct || 0)))))
+	raw = Math.max(1, raw * (100 / (100 + effDef * 1.4)))
 	raw *= elemMult
 	raw *= Math.max(1, Number(comboMult || 1))
+	raw *= Math.max(0.1, Number(passiveDmgMult || 1))
 	if (guarded) raw *= SKILL_MULTS.guardDmgMult
 	if (bossShielded) raw *= 0.3
 	return {
 		damage: Math.max(1, Math.round(raw)),
 		elemMult,
 		countered: elemMult > 1.01,
+		resisted: elemMult < 0.99,
 		comboMult: Math.max(1, Number(comboMult || 1)),
 	}
 }
@@ -74,7 +79,37 @@ export function getActionTu(actionId) {
 }
 
 // Tự động: chỉ tự dùng skill khi đủ Linh Khí; không bao giờ tự trả lời câu hỏi thay người chơi
-export function pickAutoAction(teamSpirit = 0) {
+// Hỗ trợ ngữ cảnh thông minh (ctx): ưu tiên Tuyệt Kỹ, Phòng thủ trước telegraph, tránh phí chiêu vào Khiên Boss hoặc khiên trùng
+export function pickAutoAction(teamSpirit = 0, ctx = null) {
+	if (ctx && typeof ctx === 'object') {
+		if (Number(ctx.rage || 0) >= 100) return 'ultimate'
+		const unit = ctx.unit
+		const aliveEnemies = (ctx.enemies || []).filter((e) => e && e.alive)
+		const dangerTelegraph = aliveEnemies.some(
+			(e) => e.telegraphing && (e.bossAoEHeavy || e.telegraphTargetIdx === unit?.idx)
+		)
+		if (
+			dangerTelegraph &&
+			unit &&
+			unit.hp / Math.max(1, unit.maxHp) < 0.65 &&
+			!unit.guard &&
+			(unit.shieldHp || 0) <= 0
+		) {
+			return 'guard'
+		}
+		if (ctx.target?.shieldActive) {
+			return teamSpirit >= 8 ? 'skill_1' : 'basic'
+		}
+		if (unit?.data?.id === 'hero_2') {
+			const aliveParty = (ctx.party || []).filter((a) => a && a.alive)
+			const shieldedCount = aliveParty.filter((a) => (a.shieldHp || 0) > 0).length
+			if (aliveParty.length > 0 && shieldedCount / aliveParty.length >= 0.75) {
+				if (teamSpirit >= SPIRIT_CONFIG.costSkill3) return 'skill_3'
+				if (teamSpirit >= SPIRIT_CONFIG.costSkill1) return 'skill_1'
+				return 'basic'
+			}
+		}
+	}
 	if (teamSpirit >= SPIRIT_CONFIG.costSkill3) return 'skill_3'
 	if (teamSpirit >= SPIRIT_CONFIG.costSkill2) return 'skill_2'
 	if (teamSpirit >= SPIRIT_CONFIG.costSkill1) return 'skill_1'
@@ -269,5 +304,158 @@ export function computeBossShieldBreakDamage(boss) {
 	return {
 		damage: Math.max(28, Math.round(maxHp * 0.15)),
 		tuStagger: 35,
+	}
+}
+
+// =========================================================================
+// Wave 9: 10 Nội Tại 5 Tướng & Hệ Thống Boss Đa Pha (thuần JS để test)
+// =========================================================================
+export function applyHeroOpeningPassives(party = []) {
+	const triggered = []
+	for (const u of party) {
+		if (!u || !u.alive) continue
+		if (u.data?.id === 'hero_3') {
+			u.tu = Math.max(0, Number(u.tu || 0) - 25)
+			triggered.push({ unit: u, passive: 'Khinh Công Tiên Phát (-25 TU)' })
+		}
+	}
+	return triggered
+}
+
+export function getHeroAttackPassiveMods(attacker, target, { isFastCrit = false } = {}) {
+	const id = attacker?.data?.id || ''
+	let dmgMult = 1.0
+	let defIgnorePct = 0
+	let extraRage = 0
+	const tags = []
+
+	if (id === 'hero_1' && isFastCrit) {
+		dmgMult *= 1.15
+		tags.push('Kiếm Tâm +15%')
+	}
+	if (id === 'hero_3' && ((target?.frozenTurns || 0) > 0 || Boolean(target?.slowed))) {
+		dmgMult *= 1.2
+		tags.push('Hàn Mai +20%')
+	}
+	if (id === 'hero_4' && (target?.burnTurns || 0) > 0) {
+		extraRage += 10
+		tags.push('Liệt Hỏa +10% Nộ')
+	}
+	if (id === 'hero_5') {
+		if (target && target.maxHp > 0 && target.hp / target.maxHp >= 0.85) {
+			dmgMult *= 1.25
+			tags.push('Ám Ảnh +25%')
+		}
+		if (target?.poisoned || (target?.poisonTurns || 0) > 0) {
+			defIgnorePct = 0.15
+			tags.push('Phá Giáp -15%')
+		}
+	}
+
+	return { dmgMult, defIgnorePct, extraRage, tags }
+}
+
+export function applyHeroGuardPassive(unit, party = []) {
+	if (unit?.data?.id !== 'hero_2') return { ally: null, amount: 0 }
+	const alive = party.filter((a) => a && a.alive)
+	if (!alive.length) return { ally: null, amount: 0 }
+	const ally = [...alive].sort((a, b) => (a.hp / Math.max(1, a.maxHp)) - (b.hp / Math.max(1, b.maxHp)))[0]
+	const amount = Math.max(12, Math.round(Number(ally.maxHp || 100) * 0.15))
+	const cap = Math.round(Number(ally.maxHp || 100) * 0.6)
+	ally.shieldHp = Math.min(cap, Math.max(0, Number(ally.shieldHp || 0)) + amount)
+	return { ally, amount }
+}
+
+export function getTeamShieldDamageMult(target, party = []) {
+	if ((target?.shieldHp || 0) <= 0) return 1.0
+	const hasDaoSi = party.some((h) => h && h.alive && h.data?.id === 'hero_2')
+	return hasDaoSi ? 0.85 : 1.0
+}
+
+export function resolveBossPhaseTrigger(boss, zoneKey = '') {
+	if (!boss || !boss.alive || !boss?.data?.isBoss) return { triggered: false }
+	const hpPct = Number(boss.hp || 0) / Math.max(1, Number(boss.maxHp || 1))
+	const phase = Number(boss.bossPhase || 1)
+	const idKey = `${zoneKey} ${boss.data?.catalogId || ''} ${boss.data?.id || ''} ${boss.data?.name || ''}`.toLowerCase()
+	const isFinalDragon = zoneKey === 'thien_gioi' || /golden_dragon|than_long|thần long/.test(idKey)
+
+	if (isFinalDragon) {
+		if (phase < 2 && hpPct <= 0.65) {
+			boss.bossPhase = 2
+			boss.bossAoEHeavy = true
+			return {
+				triggered: true,
+				phase: 2,
+				raiseShield: true,
+				enrageMult: 1.2,
+				banner: '⚡ PHA 2: THIÊN LÔI GIÁNG THẾ! (AoE)',
+			}
+		}
+		if (phase < 3 && hpPct <= 0.30) {
+			boss.bossPhase = 3
+			boss.bossAoEHeavy = true
+			return {
+				triggered: true,
+				phase: 3,
+				raiseShield: true,
+				enrageMult: 1.35,
+				partyTuDelay: 15,
+				banner: '🐉 PHA 3: CỔ NGỮ TỐI THƯỢNG! (+15 TU cả đội)',
+			}
+		}
+		return { triggered: false }
+	}
+
+	if (phase >= 2 || hpPct > 0.50) return { triggered: false }
+	boss.bossPhase = 2
+
+	if (/tang_kinh_cac|moon_dragon|nguyet_giao|nguyệt giao/.test(idKey)) {
+		boss.bossAoEHeavy = true
+		return {
+			triggered: true,
+			phase: 2,
+			raiseShield: true,
+			enrageMult: 1.25,
+			banner: '🌊 PHA 2: NGUYỆT TRIỀU SÓNG LỚN! (Chiêu diện rộng)',
+		}
+	}
+	if (/tuyet_son|ice_yeti|bang_long|băng long|tuyết quái/.test(idKey)) {
+		boss.bossAoEHeavy = true
+		return {
+			triggered: true,
+			phase: 2,
+			raiseShield: true,
+			enrageMult: 1.25,
+			partyTuDelay: 25,
+			banner: '❄️ PHA 2: BÃO TUYẾT HÀN BĂNG! (+25 TU cả đội)',
+		}
+	}
+	if (/ma_vuc|demon_lord|ma_long|ma vương|ma long/.test(idKey)) {
+		boss.cleanseOnShieldBreak = true
+		return {
+			triggered: true,
+			phase: 2,
+			raiseShield: true,
+			enrageMult: 1.25,
+			inflictBurnPoison: 2,
+			banner: '🔥 PHA 2: NGHIỆP HỎA ĐỘC PHONG! (Phá khiên sẽ thanh tẩy!)',
+		}
+	}
+	if (/truc_lam|white_tiger|truc_yeu|bạch hổ|trúc yêu/.test(idKey)) {
+		boss.tu = Math.max(0, Number(boss.tu || 0) - 20)
+		return {
+			triggered: true,
+			phase: 2,
+			raiseShield: true,
+			enrageMult: 1.25,
+			banner: '🐅 PHA 2: LINH HỔ CUỒNG NỘ! (Tăng tốc -20 TU)',
+		}
+	}
+	return {
+		triggered: true,
+		phase: 2,
+		raiseShield: true,
+		enrageMult: 1.25,
+		banner: '🛡 PHA 2: BOSS CUỒNG NỘ & DỰNG KHIÊN CỔ NGỮ!',
 	}
 }

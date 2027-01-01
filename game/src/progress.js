@@ -1,4 +1,7 @@
 // Kinh nghiệm, linh thạch, trang bị và vật phẩm tiêu hao (lưu localStorage)
+import skillTree from './skillTree.js'
+import cultivation from './cultivation.js'
+
 const KEY = 'kktv_rpg_v1'
 export const GEAR = {
 	sword: { name: '🗡 Kiếm', effect: '+3 công', max: 5 },
@@ -34,17 +37,26 @@ export default {
 	get coins() { return d.coins },
 	nextXp: () => level() ** 2 * 100,
 	cost: (id) => 50 * (lv(id) + 1),
-	bonus: () => ({
-		atk: lv('sword') * 3 + Math.floor((level() - 1) / 2),
-		hp: lv('armor') * 15 + (level() - 1) * 2,
-		crit: lv('charm') * 0.5,
-	}),
+	bonus: () => {
+		const rb = cultivation.getRealmBonus()
+		return {
+			atk: lv('sword') * 3 + Math.floor((level() - 1) / 2) + rb.atk,
+			hp: lv('armor') * 15 + (level() - 1) * 2 + rb.hp,
+			crit: lv('charm') * 0.5 + rb.crit * 0.05,
+			realmCritPct: rb.crit,
+			lvAtk: Math.floor((level() - 1) / 2),
+			lvHp: (level() - 1) * 2,
+		}
+	},
 	reward(xp, coins) {
 		const prevLv = level()
 		d.xp += xp
 		d.coins += coins
 		save()
 		const newLv = level()
+		if (newLv > prevLv) {
+			skillTree.addPoints(newLv - prevLv)
+		}
 		return {
 			xp,
 			coins,
@@ -52,6 +64,14 @@ export default {
 			prevLv,
 			newLv,
 		}
+	},
+	spendCoins(amount = 0) {
+		const cost = Math.max(0, Math.round(Number(amount || 0)))
+		if (cost === 0) return true
+		if (d.coins < cost) return false
+		d.coins -= cost
+		save()
+		return true
 	},
 	upgrade(id) {
 		const price = this.cost(id)

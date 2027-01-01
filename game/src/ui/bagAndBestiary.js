@@ -1,6 +1,7 @@
-import { MONSTERS, ELEMENT_COUNTER } from '../data/monsters'
+import { MONSTERS, V3_VIDEO_ROSTER, ELEMENT_COUNTER } from '../data/monsters'
 import { HEROES } from '../characters'
 import { VOCAB, LEVELS, loadCustom, saveCustom, parseCustom } from '../vocab'
+import { getAllWords } from '../wordBank.js'
 import storage from '../storage'
 import { speak, speakSlow } from '../speech'
 import equipment, { EQUIP_SLOTS } from '../equipment'
@@ -40,12 +41,7 @@ const COUNTERED_BY = {
 const norm = (s) => String(s || '').trim().toLowerCase()
 
 function getCodexVocabWords() {
-	const map = new Map()
-	for (const L of LEVELS) {
-		for (const w of VOCAB[L.id] || []) map.set(norm(w.en), { ...w, group: L.id })
-	}
-	for (const w of loadCustom()) map.set(norm(w.en), { ...w, group: 'custom' })
-	return [...map.values()]
+	return getAllWords()
 }
 
 function h(tag, cls, text) {
@@ -349,14 +345,16 @@ export function renderBagModal(root, onClose = null, onEquipChanged = null) {
 
 		heroStrip.replaceChildren()
 		HEROES.forEach((hr) => {
+			const unlocked = equipment.isHeroUnlocked ? equipment.isHeroUnlocked(hr.id) : true
 			const inTeam = partyIds.includes(hr.id)
 			const pill = h('button', `inv-hpill ${hr.id === activeHeroId ? 'active' : ''}`)
 			const av = document.createElement('img')
 			av.src = hr.image
 			av.alt = hr.name
 			const dot = h('span', `inv-dot ${inTeam ? 'in' : ''}`)
-			dot.title = inTeam ? 'Đang ra trận' : 'Dự bị'
-			pill.append(av, h('span', 'inv-hname', hr.name), dot)
+			dot.title = !unlocked ? 'Chưa chiêu mộ' : inTeam ? 'Đang ra trận' : 'Dự bị'
+			pill.append(av, h('span', 'inv-hname', `${unlocked ? '' : '🔒 '}${hr.name}`), dot)
+			if (!unlocked) pill.style.opacity = '0.55'
 			pill.addEventListener('click', () => {
 				activeHeroId = hr.id
 				selectedItem = null
@@ -380,6 +378,7 @@ export function renderBagModal(root, onClose = null, onEquipChanged = null) {
 			const totalSpd = Math.round((hero.speed || 100) + eqB.spd + skB.spd)
 			const power = Math.round(totalHp * 3 + totalAtk * 20 + totalDef * 15 + totalCrit * 30 + totalSpd * 10)
 			const inTeam = partyIds.includes(hero.id)
+			const heroUnlocked = equipment.isHeroUnlocked ? equipment.isHeroUnlocked(hero.id) : true
 
 			const portraitCard = h('div', 'inv-portrait-card')
 			const pImg = document.createElement('img')
@@ -387,16 +386,21 @@ export function renderBagModal(root, onClose = null, onEquipChanged = null) {
 			pImg.alt = hero.name
 			pImg.className = 'inv-hero-img'
 			const pMeta = h('div', 'inv-hero-meta')
-			const pToggle = h('button', `inv-team-btn ${inTeam ? 'in' : ''}`, inTeam ? '✓ Ra trận' : '+ Đưa vào đội')
+			const pToggle = h('button', `inv-team-btn ${inTeam ? 'in' : ''}`, !heroUnlocked ? '🔒 Chưa gia nhập' : inTeam ? '✓ Ra trận' : '+ Đưa vào đội')
+			pToggle.disabled = !heroUnlocked
 			pToggle.addEventListener('click', () => {
 				const r = equipment.togglePartyMember(hero.id)
 				if (r && r.ok === false && r.msg) showToast(`⚠ ${r.msg}`)
 				onEquipChanged?.()
 				renderAll()
 			})
+			const setSummary = eqB.activeSets?.length
+				? `✨ ${eqB.activeSets.map((s) => `${s.name} (${s.equippedCount})`).join(' · ')}`
+				: ''
 			pMeta.append(
 				h('div', 'inv-hero-title', hero.name),
 				h('div', 'inv-hero-sub', `Cấp ${progress.level()} · LC ${power.toLocaleString('vi-VN')}`),
+				...(setSummary ? [h('div', 'inv-hero-sub', setSummary)] : []),
 				pToggle
 			)
 			portraitCard.append(pImg, pMeta)
@@ -407,11 +411,12 @@ export function renderBagModal(root, onClose = null, onEquipChanged = null) {
 				const isSelSlot = selectedItem?.isEquipped && selectedItem?.equippedSlot === sl.id
 				const btn = h('button', `inv-slot ${def ? `r-${def.rarity.replace(/\s+/g, '')}` : ''} ${isSelSlot ? 'sel' : ''}`)
 				if (def) {
+					const enhLv = equipment.getEnhanceLevel?.(def.id) || 0
 					const img = document.createElement('img')
 					img.src = def.icon
 					img.alt = def.name
-					btn.append(img, h('span', 'inv-slot-lbl', def.name))
-					btn.title = `${sl.label}: ${def.name}`
+					btn.append(img, h('span', 'inv-slot-lbl', `${def.name}${enhLv > 0 ? ` +${enhLv}` : ''}`))
+					btn.title = `${sl.label}: ${def.name}${enhLv > 0 ? ` +${enhLv}` : ''}`
 					btn.addEventListener('click', () => {
 						selectedItem = { ...def, isEquipped: true, equippedSlot: sl.id }
 						renderAll()
@@ -460,12 +465,28 @@ export function renderBagModal(root, onClose = null, onEquipChanged = null) {
 				const icon = h('div', 'inv-pet-icon')
 				icon.style.backgroundImage = `url("${pt.path}")`
 				const info = h('div', 'inv-pet-info')
+				const evoInfo = pets.getPetEvolutionInfo?.(pt.id) || { level: 1, xp: 0, nextXp: 60, evo: { tier: 1, label: 'Ấu Thú', bonusMult: 1 } }
 				info.append(
-					h('div', 'inv-pet-name', pt.name),
+					h('div', 'inv-pet-name', `${pt.name} · Lv.${evoInfo.level}`),
+					h('div', 'pet-evo-badge', `${evoInfo.evo.label} (×${evoInfo.evo.bonusMult.toFixed(2)} nội tại) · XP ${evoInfo.xp}/${evoInfo.nextXp}`),
 					h('div', 'inv-pet-desc', pt.mountDesc || pt.bonusText),
 					h('div', 'inv-pet-bonus', pt.bonusText)
 				)
 				const btns = h('div', 'inv-pet-btns')
+				const feedBtn = h('button', 'inv-pet-btn', `🌿 Cho ăn (${pets.PET_FEED_COST || 25}💎)`)
+				feedBtn.addEventListener('click', () => {
+					if (!progress.spendCoins(pets.PET_FEED_COST || 25)) {
+						showToast(`Cần ${pets.PET_FEED_COST || 25} 💎 để cho Linh Thú ăn!`)
+						return
+					}
+					const fr = pets.feedPet(pt.id, 40)
+					if (fr?.evolved) showToast(`✨ ${pt.name} TIẾN HÓA lên ${fr.evo.label} (Lv.${fr.level})!`)
+					else if (fr?.leveledUp) showToast(`🎉 ${pt.name} lên cấp ${fr.level}!`)
+					else showToast(`🌿 ${pt.name} +40 XP (${fr?.xp}/${fr?.nextXp}).`)
+					onEquipChanged?.()
+					renderAll()
+				})
+				btns.append(feedBtn)
 				const callBtn = h('button', `inv-pet-btn ${isOn ? 'on' : ''}`, isOn ? 'Cất' : 'Gọi ra')
 				callBtn.addEventListener('click', () => {
 					pets.setActivePet(isOn ? null : pt.id)
@@ -582,13 +603,19 @@ export function renderBestiaryModal(root, onChallenge = null, opts = {}) {
 	const rightCol = h('div', 'cx-right-col')
 	body.append(listCol, midCol, rightCol)
 
+	const allCodexMonsters = [
+		...Object.values(V3_VIDEO_ROSTER || {}).filter((m) => m.zone === 'lang_khoi_dau' || m.zone === 'son_mon'),
+		...MONSTERS,
+	]
 	const tabs = [
-		['all', 'Tất cả (100)'],
-		['truc_lam', 'Trúc Lâm (5–15 · Linh thảo, Gỗ linh)'],
-		['tang_kinh_cac', 'Tàng Kinh Các (15–25 · Thủy tinh, Ngọc nguyệt)'],
-		['tuyet_son', 'Tuyết Sơn (25–35 · Hàn thiết, Băng tinh)'],
-		['ma_vuc', 'Ma Vực (35–50 · Ma tinh, Hồn thạch)'],
-		['thien_gioi', 'Thiên Giới (50+ · Thiên tinh, Cổ văn)'],
+		['all', `Tất cả (${allCodexMonsters.length})`],
+		['lang_khoi_dau', 'Làng Khởi Đầu (1–5)'],
+		['son_mon', 'Sơn Môn (5–10)'],
+		['truc_lam', 'Trúc Lâm (10–18)'],
+		['tang_kinh_cac', 'Hồ Nguyệt (18–26)'],
+		['tuyet_son', 'Tuyết Sơn (26–36)'],
+		['ma_vuc', 'Ma Vực (36–48)'],
+		['thien_gioi', 'Thần Giới (50+)'],
 		['vocab', '📚 Sổ Từ Vựng'],
 	]
 
@@ -632,7 +659,7 @@ export function renderBestiaryModal(root, onChallenge = null, opts = {}) {
 	}
 
 	const renderMonsters = () => {
-		const list = activeTab === 'all' ? MONSTERS : MONSTERS.filter((m) => m.zone === activeTab)
+		const list = activeTab === 'all' ? allCodexMonsters : allCodexMonsters.filter((m) => m.zone === activeTab)
 		if (!list.length) return
 		let idx = list.findIndex((m) => m.id === selectedMonsterId)
 		if (idx < 0) {
@@ -745,7 +772,7 @@ export function renderBestiaryModal(root, onChallenge = null, opts = {}) {
 		const rows = all.filter(
 			(w) =>
 				(!q || norm(w.en).includes(q) || norm(w.vi).includes(q)) &&
-				(!vocabFilter || (vocabFilter === 'wrong' ? wrongSet.has(norm(w.en)) : w.group === vocabFilter))
+				(!vocabFilter || (vocabFilter === 'wrong' ? wrongSet.has(norm(w.en)) : (w.group === vocabFilter || w.zone === vocabFilter)))
 		)
 		let idx = rows.findIndex((w) => norm(w.en) === norm(selectedWordEn))
 		if (idx < 0) {
@@ -754,44 +781,53 @@ export function renderBestiaryModal(root, onChallenge = null, opts = {}) {
 		}
 		const cur = rows[idx] || null
 
-		// Cột trái: Tìm kiếm + Lọc + Danh sách dọc từ vựng
-		listCol.replaceChildren()
-		const ctrl = h('div', 'cx-vctrl')
-		const search = document.createElement('input')
-		search.type = 'text'
-		search.className = 'cx-input'
-		search.placeholder = 'Tìm Anh / Việt...'
-		search.value = vocabSearch
-		search.addEventListener('input', () => {
-			vocabSearch = search.value
-			renderVocab()
-			const nextIn = listCol.querySelector('.cx-input')
-			if (nextIn) {
-				nextIn.focus()
-				nextIn.setSelectionRange(nextIn.value.length, nextIn.value.length)
-			}
-		})
-		const filter = document.createElement('select')
-		filter.className = 'cx-select'
-		;[
-			['', 'Tất cả nhóm'],
-			...LEVELS.map((l) => [l.id, l.label.split(' ')[0]]),
-			['custom', 'Từ của bạn'],
-			['wrong', 'Hay sai'],
-		].forEach(([val, lbl]) => {
-			const op = document.createElement('option')
-			op.value = val
-			op.textContent = lbl
-			if (val === vocabFilter) op.selected = true
-			filter.append(op)
-		})
-		filter.addEventListener('change', () => {
-			vocabFilter = filter.value
-			renderVocab()
-		})
-		ctrl.append(search, filter)
+		// Cột trái: Giữ nguyên <input> & <select> để không phá gõ dấu tiếng Việt (Telex/VNI IME)
+		let ctrl = listCol.querySelector('.cx-vctrl')
+		let vlist = listCol.querySelector('.cx-vlist')
+		if (!ctrl || !vlist) {
+			listCol.replaceChildren()
+			ctrl = h('div', 'cx-vctrl')
+			const search = document.createElement('input')
+			search.type = 'text'
+			search.className = 'cx-input'
+			search.placeholder = 'Tìm Anh / Việt...'
+			search.value = vocabSearch
+			search.addEventListener('input', () => {
+				vocabSearch = search.value
+				renderVocab()
+			})
+			const filter = document.createElement('select')
+			filter.className = 'cx-select'
+			;[
+				['', 'Tất cả nhóm'],
+				...LEVELS.map((l) => [l.id, l.label.split(' ')[0]]),
+				['truc_lam', '🎋 Trúc Lâm'],
+				['tang_kinh_cac', '🌙 Hồ Nguyệt'],
+				['tuyet_son', '❄️ Tuyết Sơn'],
+				['ma_vuc', '🔥 Ma Vực'],
+				['thien_gioi', '☁️ Thần Giới'],
+				['custom', 'Từ của bạn'],
+				['wrong', 'Hay sai'],
+			].forEach(([val, lbl]) => {
+				const op = document.createElement('option')
+				op.value = val
+				op.textContent = lbl
+				if (val === vocabFilter) op.selected = true
+				filter.append(op)
+			})
+			filter.addEventListener('change', () => {
+				vocabFilter = filter.value
+				renderVocab()
+			})
+			ctrl.append(search, filter)
+			vlist = h('div', 'cx-vlist')
+			listCol.append(ctrl, vlist)
+		} else {
+			const existingSel = ctrl.querySelector('.cx-select')
+			if (existingSel && existingSel.value !== vocabFilter) existingSel.value = vocabFilter
+			vlist.replaceChildren()
+		}
 
-		const vlist = h('div', 'cx-vlist')
 		rows.slice(0, 120).forEach((w) => {
 			const isMast = storage.isMastered(w.en)
 			const isWr = wrongSet.has(norm(w.en))
@@ -806,7 +842,6 @@ export function renderBestiaryModal(root, onChallenge = null, opts = {}) {
 			})
 			vlist.append(row)
 		})
-		listCol.append(ctrl, vlist)
 
 		// Cột giữa: Chi tiết từ + thêm/sửa/xóa từ của bạn
 		midCol.replaceChildren()
@@ -831,6 +866,11 @@ export function renderBestiaryModal(root, onChallenge = null, opts = {}) {
 				h('div', 'cx-stat-cell', storage.isMastered(cur.en) ? '🌟 Đã thành thạo' : '📖 Đang tu luyện')
 			)
 			midCol.append(wordHead, subRow, meaning, statLine)
+			if (cur.example) {
+				const exBox = h('div', 'cx-entry-desc', `💬 Ví dụ: ${cur.example}${cur.exampleVi ? ` — ${cur.exampleVi}` : ''}`)
+				exBox.style.marginTop = '8px'
+				midCol.append(exBox)
+			}
 
 			if (cur.group === 'custom') {
 				const cRow = h('div', 'cx-act-row')

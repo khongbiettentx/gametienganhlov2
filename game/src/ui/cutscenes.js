@@ -1,6 +1,7 @@
 // Cutscene & Intro Storyboard system (M5, M5b, M12 — Mục 3.5, 3.6 & Chương 16)
 // Hỗ trợ phát video .webm/.mp4 (<5MB) nếu có trong public/assets/video/, tự động fallback
 // sang Animated Storyboard Cutscene (HTML/CSS + hạt chữ cổ + zoom/pan) không bao giờ lỗi!
+import { pushModal, popModal } from './modalManager.js'
 
 const STORY_KEY = 'kktv_story_v1'
 
@@ -376,15 +377,12 @@ export function playIntroCutscene(onDone, { forceReplay = false } = {}) {
 		if (timer) clearTimeout(timer)
 		disposeVideo(activeVid)
 		activeVid = null
-		window.removeEventListener('keydown', onKey)
 		el.remove()
+		popModal('cutscene')
 		storyProgress.markIntroSeen()
 		onDone?.()
 	}
-	const onKey = (ev) => {
-		if (ev.key === 'Escape') finish()
-	}
-	window.addEventListener('keydown', onKey)
+	pushModal('cutscene', finish, () => el.isConnected)
 
 	const renderSlide = () => {
 		if (closed) return
@@ -511,15 +509,12 @@ export function playZoneIntroCutscene(zoneKey, onDone, { forceReplay = false } =
 		closed = true
 		clearTimeout(timer)
 		disposeVideo(zVid)
-		window.removeEventListener('keydown', onKey)
 		el.remove()
+		popModal('cutscene')
 		storyProgress.markZoneIntroSeen(resolvedKey)
 		onDone?.()
 	}
-	const onKey = (ev) => {
-		if (ev.key === 'Escape') finish()
-	}
-	window.addEventListener('keydown', onKey)
+	pushModal('cutscene', finish, () => el.isConnected)
 	el.querySelector('#cs-skip-btn').onclick = (ev) => { ev.stopPropagation(); finish() }
 	const timer = setTimeout(finish, info.video ? 8400 : 5600)
 	document.body.appendChild(el)
@@ -543,7 +538,7 @@ export function playEndingCutscene(stats = {}, onDone) {
 		</div>
 		<div class="cs-box" style="border-color:#D9A441">
 			<div class="cs-title">✨ Kết Thúc · Cuốn Sổ Trời Sáng Chữ Trở Lại</div>
-			<div class="cs-line">Cổ Ngữ đã lan tỏa khắp 6 vùng trời đất. Ngươi đã đánh bại Vô Tự!</div>
+			<div class="cs-line">Cổ Ngữ đã lan tỏa khắp 7 thế giới Cổ Ngữ. Ngươi đã đánh bại Vô Tự!</div>
 			<div class="cs-sub" style="font-size:16px;color:#fef08a;margin-top:10px">
 				Từ đã luyện: <strong>${stats.totalWords || 0}</strong> · Câu đúng: <strong>${stats.totalRight || 0}</strong> · Độ chính xác: <strong>${stats.accuracy || 0}%</strong> · Combo cao nhất: <strong>${stats.maxCombo || 0}</strong>
 			</div>
@@ -561,16 +556,16 @@ export function playEndingCutscene(stats = {}, onDone) {
 		if (endVid) endVid.muted = cutsceneMuted
 		muteBtn.textContent = cutsceneMuted ? '🔇 Bật tiếng' : '🔊 Tắt tiếng'
 	})
+	let closed = false
 	const finish = () => {
+		if (closed) return
+		closed = true
 		disposeVideo(endVid)
-		window.removeEventListener('keydown', onKey)
 		el.remove()
+		popModal('cutscene')
 		onDone?.()
 	}
-	const onKey = (ev) => {
-		if (ev.key === 'Escape') finish()
-	}
-	window.addEventListener('keydown', onKey)
+	pushModal('cutscene', finish, () => el.isConnected)
 	el.querySelector('#cs-skip-btn').onclick = (ev) => { ev.stopPropagation(); finish() }
 	el.querySelector('#cs-end-btn').onclick = (ev) => { ev.stopPropagation(); finish() }
 	document.body.appendChild(el)

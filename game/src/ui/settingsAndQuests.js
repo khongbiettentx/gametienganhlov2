@@ -1,9 +1,12 @@
 import audio from '../audio'
 import quests from '../quests'
 import storage from '../storage'
-import { playIntroCutscene, playEndingCutscene, playZoneIntroCutscene, ZONE_INTRO_SCENES } from './cutscenes'
+import { playIntroCutscene, playEndingCutscene, playZoneIntroCutscene, ZONE_INTRO_SCENES, storyProgress } from './cutscenes'
 import { pushModal, popModal } from './modalManager'
-import achievements from '../achievements'
+import achievements, { collectLiveSnapshot } from '../achievements'
+import progress from '../progress'
+import leitner from '../leitner'
+import academy from '../academy'
 import { getTouchMode, setTouchMode } from './mobileControls'
 import { resetOnboardingGuide } from './onboarding'
 
@@ -397,21 +400,21 @@ export function renderAchievementsModal(root, onTitleChanged = null, opts = {}) 
 	modal.addEventListener('pointerdown', (e) => e.stopPropagation())
 	const head = h('div', 'baghead')
 	head.append(h('h3', null, '🏆 THÀNH TỰU & DANH HIỆU TU TIÊN'))
-	const closeModal = () => {
+	const closeModal = (isSwitching = false) => {
 		if (!modal.isConnected) return
 		modal.remove()
 		popModal('achievements')
-		opts.onClose?.()
+		if (!isSwitching) opts.onClose?.()
 	}
 	const close = h('button', 'back-sm', '✕ Đóng [Esc]')
-	close.addEventListener('click', (e) => { e.stopPropagation(); closeModal() })
-	pushModal('achievements', closeModal, () => modal.isConnected)
+	close.addEventListener('click', (e) => { e.stopPropagation(); closeModal(false) })
+	pushModal('achievements', () => closeModal(false), () => modal.isConnected)
 	head.append(close)
 
 	const navRow = h('div', 'bagtabs')
 	const qBtn = h('button', 'bagtab', '📜 Bảng Nhiệm Vụ')
 	qBtn.addEventListener('click', () => {
-		closeModal()
+		closeModal(true)
 		renderQuestsModal(root, { onClose: opts.onClose, onTitleChanged })
 	})
 	const aBtn = h('button', 'bagtab active', '🏆 Thành Tựu & Danh Hiệu')
@@ -455,22 +458,22 @@ export function renderQuestsModal(root, opts = {}) {
 	modal.addEventListener('pointerdown', (e) => e.stopPropagation())
 	const head = h('div', 'baghead')
 	head.append(h('h3', null, '📜 BẢNG NHIỆM VỤ SƠN MÔN'))
-	const closeModal = () => {
+	const closeModal = (isSwitching = false) => {
 		if (!modal.isConnected) return
 		modal.remove()
 		popModal('quests')
-		opts.onClose?.()
+		if (!isSwitching) opts.onClose?.()
 	}
 	const close = h('button', 'back-sm', '✕ Đóng [Esc]')
-	close.addEventListener('click', (e) => { e.stopPropagation(); closeModal() })
-	pushModal('quests', closeModal, () => modal.isConnected)
+	close.addEventListener('click', (e) => { e.stopPropagation(); closeModal(false) })
+	pushModal('quests', () => closeModal(false), () => modal.isConnected)
 	head.append(close)
 
 	const switchRow = h('div', 'bagtabs')
 	const qTab = h('button', 'bagtab active', '📜 Nhiệm Vụ')
 	const aTab = h('button', 'bagtab', '🏆 Thành Tựu & Danh Hiệu')
 	aTab.addEventListener('click', () => {
-		closeModal()
+		closeModal(true)
 		renderAchievementsModal(root, opts.onTitleChanged, { onClose: opts.onClose })
 	})
 	switchRow.append(qTab, aTab)
@@ -484,15 +487,49 @@ export function renderQuestsModal(root, opts = {}) {
 		claimed: '✅ Đã nhận thưởng',
 		locked: '🔒 Chưa mở khóa',
 	}
-	quests.getAll().forEach((q) => {
-		const row = h('div', `quest-item st-${q.status}`)
-		const top = h('div', 'quest-top')
-		top.append(h('span', 'quest-type', `[${q.type}] ${q.title}`), h('span', 'quest-st', statusLabels[q.status] || q.status))
-		const desc = h('div', 'quest-desc', q.desc)
-		const rew = h('div', 'quest-rew', `Thưởng: +${q.xp} KN · +${q.coins} Linh thạch`)
-		row.append(top, desc, rew)
-		list.append(row)
-	})
+	const renderRows = () => {
+		list.replaceChildren()
+		quests.getAll().forEach((q) => {
+			const row = h('div', `quest-item st-${q.status}`)
+			const top = h('div', 'quest-top')
+			top.append(h('span', 'quest-type', `[${q.type}] ${q.title}`), h('span', 'quest-st', statusLabels[q.status] || q.status))
+			const desc = h('div', 'quest-desc', q.desc)
+			const rew = h('div', 'quest-rew', `Thưởng: +${q.xp} KN · +${q.coins} Linh thạch`)
+			row.append(top, desc, rew)
+			if (q.status === 'ready') {
+				const claimBtn = h('button', 'ach-equip-btn active', '🎁 Nhận thưởng ngay')
+				claimBtn.style.marginTop = '6px'
+				claimBtn.addEventListener('click', (ev) => {
+					ev.stopPropagation()
+					const res = quests.claimQuestById(q.id)
+					if (res.ok) {
+						audio.item?.()
+						achievements.syncAndReward(
+							collectLiveSnapshot({ progress, leitner, academy, storyProgress, quests }),
+							progress,
+							true
+						)
+						window.__kktvCurrentScene?.refreshHud?.()
+						renderRows()
+					}
+				})
+				row.append(claimBtn)
+			} else if (q.status === 'available') {
+				const accBtn = h('button', 'ach-equip-btn', '✔ Nhận nhiệm vụ')
+				accBtn.style.marginTop = '6px'
+				accBtn.addEventListener('click', (ev) => {
+					ev.stopPropagation()
+					if (quests.acceptQuestById(q.id)) {
+						window.__kktvCurrentScene?.refreshHud?.()
+						renderRows()
+					}
+				})
+				row.append(accBtn)
+			}
+			list.append(row)
+		})
+	}
+	renderRows()
 	const replayRow = h('div', 'bagtabs')
 	const introBtn = h('button', 'bagtab', '🎬 Xem lại Intro 5 cảnh')
 	introBtn.addEventListener('click', () => playIntroCutscene(null, { forceReplay: true }))

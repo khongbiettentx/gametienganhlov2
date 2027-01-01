@@ -1,14 +1,15 @@
 import skillTree from '../skillTree'
+import progress from '../progress.js'
+import equipment from '../equipment.js'
 import { HEROES } from '../characters'
 import { speak } from '../speech'
-import { VOCAB, LEVELS, loadCustom } from '../vocab'
+import { getAllWords } from '../wordBank.js'
+import leitner from '../leitner.js'
+import storage from '../storage.js'
 import { pushModal, popModal } from './modalManager'
 
 function getAllWordsLocal() {
-	const map = new Map()
-	for (const L of LEVELS) for (const w of VOCAB[L.id] || []) map.set(w.en.trim().toLowerCase(), { ...w, group: L.id })
-	for (const w of loadCustom()) map.set(w.en.trim().toLowerCase(), { ...w, group: 'custom' })
-	return [...map.values()]
+	return getAllWords()
 }
 
 const HERO_SCHOOL_NAMES = {
@@ -45,6 +46,16 @@ export function renderSkillTreeModal(root, initialHeroId = 'hero_1', onClose = n
 	const title = h('h3', 'blasp-title', '🌟 CÂY KỸ NĂNG')
 	const rightHead = h('div', 'blasp-head-right')
 	const ptBadge = h('span', 'sk-points', '')
+	const respecBtn = h('button', 'ml-top-btn', '↺ Tẩy điểm (50 💎)')
+	respecBtn.addEventListener('click', () => {
+		const res = skillTree.respecHero(activeHeroId, progress, 50)
+		if (res.ok) {
+			statusNotice = `✨ Đã tẩy điểm & hoàn lại ${res.refunded} điểm kỹ năng!`
+		} else {
+			statusNotice = `⚠ ${res.reason || 'Không thể tẩy điểm.'}`
+		}
+		draw()
+	})
 	const navBag = h('button', 'ml-top-btn', '🎒 Hành trang [I]')
 	navBag.addEventListener('click', () => { closeModal(); window.__kktvOpenModal?.('bag') })
 	const navSkill = h('button', 'ml-top-btn active', '🌟 Kỹ năng [K]')
@@ -54,7 +65,7 @@ export function renderSkillTreeModal(root, initialHeroId = 'hero_1', onClose = n
 	navMap.addEventListener('click', () => { closeModal(); window.__kktvOpenModal?.('worldmap') })
 	const close = h('button', 'ml-top-btn close', '✕ Đóng [Esc]')
 	close.addEventListener('click', (ev) => { ev.stopPropagation(); closeModal() })
-	rightHead.append(ptBadge, navBag, navSkill, navCraft, navMap, close)
+	rightHead.append(ptBadge, respecBtn, navBag, navSkill, navCraft, navMap, close)
 	head.append(title, rightHead)
 
 	const heroTabs = h('div', 'blasp-herotabs')
@@ -76,11 +87,13 @@ export function renderSkillTreeModal(root, initialHeroId = 'hero_1', onClose = n
 
 		heroTabs.replaceChildren()
 		HEROES.forEach((hr) => {
+			const unlocked = equipment.isHeroUnlocked ? equipment.isHeroUnlocked(hr.id) : true
 			const b = h('button', `blasp-htab ${hr.id === activeHeroId ? 'active' : ''}`)
 			const av = document.createElement('img')
 			av.src = hr.image
 			av.alt = hr.name
-			b.append(av, h('span', null, hr.name))
+			b.append(av, h('span', null, `${unlocked ? '' : '🔒 '}${hr.name}`))
+			if (!unlocked) b.style.opacity = '0.58'
 			b.addEventListener('click', () => {
 				activeHeroId = hr.id
 				selectedNodeId = 'root'
@@ -318,7 +331,10 @@ export function openReviveReviewModal(root, wrongWords = [], onSuccess) {
 		choices.forEach((c) => {
 			const b = h('button', 'rev-opt', c.vi)
 			b.addEventListener('click', () => {
-				if (c.en === w.en) {
+				const ok = c.en === w.en
+				storage.recordAnswer(w, ok)
+				leitner.record(w, ok)
+				if (ok) {
 					msg.textContent = '✅ Chính xác!'
 					idx++
 					setTimeout(renderQ, 280)

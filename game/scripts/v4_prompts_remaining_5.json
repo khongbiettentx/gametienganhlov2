@@ -1,0 +1,27 @@
+{
+  "styleReference": "game/public/assets/maps/scenic_v4/map_lang_khoi_dau_v4.webp",
+  "pipeline": "1) Generate 16:9 master -> 2) build_zone_v4.py slice (6 exact 4:3 tiles 1600x1200) -> 3) Enhance each 4:3 tile 1:1 -> 4) build_zone_v4.py stitch --feather 72 -> 5) build_zone_v4.py qa",
+  "rules": "ZERO people, ZERO animals, ZERO monsters, ZERO text, ZERO readable letters, ZERO UI, ZERO borders, ZERO watermarks.",
+  "zones": {
+    "son_mon": {
+      "outWebp": "game/public/assets/maps/scenic_v4/map_son_mon_v4.webp",
+      "prompt": "Seamless 16:9 top-down 3/4 view crisp 2D pixel-art Xianxia mountain sect map (Sơn Môn v4) matching map_lang_khoi_dau_v4.webp: WEST carved stone Sect Gate & paved stairs; NORTH-CENTER walled courtyard with 2 symmetrical pavilions (cyan roof Listen hall, purple roof Speak hall) flanking bronze incense altar; CENTER-SOUTH wide stone plaza with Blacksmith forge + glowing furnace & Tea Hall facing north; NORTH-WEST grassy cliff garden with ancient stone stele; SOUTH turquoise mountain waterfall stream crossed by 2 arched bridges to sunny herb terrace; EAST winding stone steps into circular Boss Arena (Taiji rune floor, braziers) before glowing emerald-cyan rune portal to Bamboo Forest. Warm golden late-afternoon top-left light."
+    },
+    "truc_lam": {
+      "outWebp": "game/public/assets/maps/scenic_v4/map_truc_lam_v4.webp",
+      "prompt": "Seamless 16:9 top-down 3/4 view crisp 2D pixel-art Xianxia bamboo forest map (Trúc Lâm v4) matching map_lang_khoi_dau_v4.webp: WEST stilt-house hamlet & turning waterwheel; CENTER sunlit flagstone clearing with 2 symmetrical bamboo pavilions (gold roof Read hall, emerald roof Write hall) & wooden chest; NORTH jade rocky cliff with arched Hidden Cave entrance & mossy stone stele clearing; SOUTH crystal-clear turquoise stream crossed by 2 wooden arched bridges + wooden fishing pier jutting south; EAST glowing-bamboo trail opening into circular Boss Arena (mossy roots, cracked stone pillars) before silver-blue Moon Rune Portal to Moon Lake."
+    },
+    "tuyet_son": {
+      "outWebp": "game/public/assets/maps/scenic_v4/map_tuyet_son_v4.webp",
+      "prompt": "Seamless 16:9 top-down 3/4 view crisp 2D pixel-art Xianxia snowy peak map (Tuyết Sơn v4) matching map_lang_khoi_dau_v4.webp: crisp cool dawn light with warm lantern contrast. WEST frozen stone archway entry; CENTER snow-roofed timber village cabins & steaming turquoise Hot Spring hut (clear front door) + warm campfire; NORTH-CENTER blue ice-crystal cave & 2 symmetrical snow-trimmed pavilions (purple roof Speak hall, emerald roof Write hall); SOUTH frozen glacial river crossed by 2 sturdy wooden bridges + wooden ice-fishing hole deck; EAST windswept icy ridge leading to circular Frost Rune Boss Arena before fiery crimson Demon Portal."
+    },
+    "ma_vuc": {
+      "outWebp": "game/public/assets/maps/scenic_v4/map_ma_vuc_v4.webp",
+      "prompt": "Seamless 16:9 top-down 3/4 view crisp 2D pixel-art Xianxia volcanic demon realm map (Ma Vực v4) matching map_lang_khoi_dau_v4.webp: dramatic dark basalt stone & warm ember-orange lava glow. WEST safe sanctuary camp framed by glowing blue barrier crystals; CENTER basalt forge hall & 2 obsidian rune pavilions (emerald Write hall, cyan Listen hall); NORTH cracked volcanic cliffside with ancient obsidian stele & flat rune clearing; SOUTH glowing orange-red lava river crossed by 2 sturdy ancient stone arch bridges; EAST broken stone pillars & demon braziers leading to circular Magma Boss Arena before golden Celestial Portal."
+    },
+    "thien_gioi": {
+      "outWebp": "game/public/assets/maps/scenic_v4/map_thien_gioi_v4.webp",
+      "prompt": "Seamless 16:9 top-down 3/4 view crisp 2D pixel-art Xianxia golden celestial palace on clouds map (Thiên Giới v4) matching map_lang_khoi_dau_v4.webp: radiant golden sunrise light over misty white sea of clouds. WEST marble cloud-gate entry; NORTH-CENTER majestic golden-jade Celestial Sanctuary (clear double doors to Vault) flanked by 2 symmetrical pavilions (purple Speak hall, gold Read hall); CENTER wide white-marble Crane Plaza with golden inlays; SOUTH glowing turquoise Jade Pond over clouds crossed by white-jade arched bridge + jade fishing pier; EAST elevated Supreme Dragon Terrace Boss Arena before warm homeward golden Portal."
+    }
+  }
+}

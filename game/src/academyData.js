@@ -1,17 +1,18 @@
 // Ngân hàng 120 bài tập Học Viện Cổ Ngữ (4 kỹ năng × 3 cấp độ × 10 bài) + hàm chấm phát âm & thống kê CEFR thuần JS
+import { getZoneCefrLevel } from './battleRules.js'
 
 export const ACADEMY_LEVELS = [
 	{ id: 'basic', label: 'Cơ bản (A1–A2 · Luyện Khí)' },
 	{ id: 'inter', label: 'Trung cấp (B1 · Trúc Cơ)' },
-	{ id: 'adv', label: 'Nâng cao (B2 · Kim Đan)' },
+	{ id: 'adv', label: 'Nâng cao (B2–C1 · Kim Đan)' },
 ]
 
 export const CEFR_ZONES = [
-	{ zone: 'truc_lam', label: 'Trúc Lâm', cefr: 'A1' },
-	{ zone: 'tang_kinh_cac', label: 'Hồ Nguyệt / Tàng Kinh', cefr: 'A2' },
-	{ zone: 'tuyet_son', label: 'Tuyết Sơn', cefr: 'B1' },
-	{ zone: 'ma_vuc', label: 'Ma Vực', cefr: 'B1+' },
-	{ zone: 'thien_gioi', label: 'Thần Giới', cefr: 'B2' },
+	{ zone: 'truc_lam', label: 'Trúc Lâm', cefr: getZoneCefrLevel('truc_lam') },
+	{ zone: 'tang_kinh_cac', label: 'Hồ Nguyệt / Tàng Kinh', cefr: getZoneCefrLevel('tang_kinh_cac') },
+	{ zone: 'tuyet_son', label: 'Tuyết Sơn', cefr: getZoneCefrLevel('tuyet_son') },
+	{ zone: 'ma_vuc', label: 'Ma Vực', cefr: getZoneCefrLevel('ma_vuc') },
+	{ zone: 'thien_gioi', label: 'Thần Giới', cefr: getZoneCefrLevel('thien_gioi') },
 ]
 
 export const ACADEMY_BANK = {

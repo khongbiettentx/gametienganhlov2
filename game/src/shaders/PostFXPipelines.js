@@ -96,6 +96,10 @@ void main() {
 	float lum = dot(col, vec3(0.299, 0.587, 0.114));
 	col = mix(vec3(lum), col, 1.0 + 0.04 * uIntensity);
 
+	// Dong bo sac dem xanh mat khi nguoi choi doi pha [L]
+	float nf = clamp(uNightFactor, 0.0, 1.0);
+	col = mix(col, col * vec3(0.84, 0.90, 1.06), nf * 0.35 * uIntensity);
+
 	gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
 }
 `
@@ -108,6 +112,7 @@ uniform float uTime;
 uniform float uIntensity;
 uniform float uBiome;
 uniform float uAllowDistort;
+uniform float uNightFactor;
 
 varying vec2 outTexCoord;
 
@@ -126,10 +131,11 @@ void main() {
 	float vig = smoothstep(0.34, 0.88, length(centered * vec2(1.0, 1.15)));
 
 	if (uBiome < 0.5) {
-		// 0: Lang Khoi Dau / Son Mon / Truc Lam - nang am diu cheo goc tren trai
+		// 0: Lang Khoi Dau / Son Mon / Truc Lam - nang am diu cheo goc tren trai (giam dan ve dem)
 		float sunRay = pow(max(0.0, 1.0 - length(uv - vec2(0.08, 0.06)) * 1.15), 2.0);
 		float sway = 0.88 + 0.12 * sin(uTime * 0.9 + uv.x * 5.0);
-		col += vec3(1.0, 0.91, 0.68) * sunRay * sway * 0.09 * uIntensity;
+		float dayMask = 1.0 - clamp(uNightFactor, 0.0, 1.0) * 0.92;
+		col += vec3(1.0, 0.91, 0.68) * sunRay * sway * 0.09 * dayMask * uIntensity;
 		col *= mix(1.0, 0.96, vig * 0.4 * uIntensity);
 	} else if (uBiome < 1.5) {
 		// 1: Ho Nguyet / Tang Kinh Cac - anh trang lam ngoc + gon nuoc nhe phia duoi
@@ -155,6 +161,10 @@ void main() {
 		float breathe = 0.90 + 0.10 * sin(uTime * 1.2);
 		col += vec3(1.0, 0.93, 0.72) * cloudAura * breathe * 0.095 * uIntensity;
 	}
+
+	// Dong bo sac dem xanh mat khi nguoi choi doi pha [L]
+	float nf = clamp(uNightFactor, 0.0, 1.0);
+	col = mix(col, col * vec3(0.84, 0.90, 1.06), nf * 0.35 * uIntensity);
 
 	gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
 }
@@ -258,6 +268,7 @@ function createPostFXClasses() {
 			this._intensity = 1.0
 			this._biome = 0
 			this._allowDistort = 1.0
+			this._nightFactor = 0.0
 		}
 
 		setIntensity(v) {
@@ -272,6 +283,10 @@ function createPostFXClasses() {
 			this._allowDistort = allow ? 1.0 : 0.0
 		}
 
+		setNightFactor(v) {
+			this._nightFactor = Phaser.Math.Clamp(Number(v) || 0, 0, 1)
+		}
+
 		onPreRender() {
 			const now = (typeof performance !== 'undefined' ? performance.now() : Date.now())
 			const dt = this._lastNow ? Math.min(0.05, Math.max(0.001, (now - this._lastNow) / 1000)) : 0.016
@@ -282,6 +297,7 @@ function createPostFXClasses() {
 			this.set1f('uIntensity', this._intensity)
 			this.set1f('uBiome', this._biome)
 			this.set1f('uAllowDistort', this._allowDistort)
+			this.set1f('uNightFactor', this._nightFactor)
 		}
 	}
 
@@ -407,10 +423,17 @@ export function attachBattlePostFX(scene) {
 	}
 }
 
+export function resolveTimePhaseNightFactor(phaseKey) {
+	if (phaseKey === 'night') return 1.0
+	if (phaseKey === 'sunset' || phaseKey === 'afternoon' || phaseKey === 'dusk') return 0.4
+	return 0.0
+}
+
 export function attachWorldPostFX(scene, zoneKey) {
 	const noop = {
 		active: false,
 		setZone() {},
+		setTimePhase() {},
 		syncQuality() {},
 		detach() {},
 	}
@@ -419,6 +442,7 @@ export function attachWorldPostFX(scene, zoneKey) {
 
 	let pipeline = null
 	let currentZone = zoneKey
+	let currentNightFactor = 0.0
 	let detached = false
 
 	const syncQuality = (settingsOverride) => {
@@ -442,6 +466,7 @@ export function attachWorldPostFX(scene, zoneKey) {
 				pipeline.setIntensity(intensity)
 				pipeline.setBiome(currentZone)
 				pipeline.setAllowDistort(!st.reduceShake)
+				pipeline.setNightFactor(currentNightFactor)
 			}
 		} catch (err) {
 			console.warn('[PostFX] Tắt WorldBiomePostFX do lỗi WebGL:', err)
@@ -467,6 +492,10 @@ export function attachWorldPostFX(scene, zoneKey) {
 		setZone(nextZone) {
 			currentZone = nextZone
 			pipeline?.setBiome?.(nextZone)
+		},
+		setTimePhase(phaseKey) {
+			currentNightFactor = resolveTimePhaseNightFactor(phaseKey)
+			pipeline?.setNightFactor?.(currentNightFactor)
 		},
 		syncQuality,
 		detach,

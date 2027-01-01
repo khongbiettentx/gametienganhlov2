@@ -1,7 +1,7 @@
 // Quản lý cốt truyện chuyển sinh & hệ thống nhiệm vụ Sơn Môn (lưu localStorage)
-import progress from './progress'
-import trucLamSecret from './data/trucLamSecret'
-import hoNguyetSecret from './data/hoNguyetSecret'
+import progress from './progress.js'
+import trucLamSecret from './data/trucLamSecret.js'
+import hoNguyetSecret from './data/hoNguyetSecret.js'
 
 const KEY = 'kktv_quests_v1'
 
@@ -606,6 +606,43 @@ const quests = {
 		}
 		if (accepted.length) save()
 		return accepted
+	},
+
+	// Tự động mở khóa chuỗi nhiệm vụ của vùng khi đặt chân tới vùng đó
+	unlockZoneQuests(zoneKey) {
+		const unlocked = []
+		for (const q of QUEST_DEFS) {
+			if (q.zone !== zoneKey) continue
+			if (state.status[q.id] && state.status[q.id] !== 'locked') continue
+			if (q.requires && state.status[q.requires] !== 'claimed') continue
+			state.status[q.id] = q.id.startsWith('main_') ? 'available' : 'active'
+			unlocked.push(q)
+		}
+		if (unlocked.length) save()
+		return unlocked
+	},
+
+	acceptQuestById(id) {
+		if (state.status[id] !== 'available') return false
+		state.status[id] = 'active'
+		save()
+		return true
+	},
+
+	claimQuestById(id) {
+		const q = QUEST_DEFS.find((x) => x.id === id)
+		if (!q || state.status[id] !== 'ready') return { ok: false, xp: 0, coins: 0 }
+		state.status[id] = 'claimed'
+		progress.reward(q.xp, q.coins)
+		const unlocked = []
+		for (const other of QUEST_DEFS) {
+			if (other.requires === id && state.status[other.id] === 'locked') {
+				state.status[other.id] = 'available'
+				unlocked.push(other)
+			}
+		}
+		save()
+		return { ok: true, quest: q, xp: q.xp, coins: q.coins, unlocked }
 	},
 
 	// Ghi nhận tiến độ khi người chơi hoàn thành mục tiêu ở các chế độ

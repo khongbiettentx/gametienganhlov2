@@ -99,7 +99,8 @@ export function setupExtras(game, ui) {
 	const replay = make('button', BTN + 'position:absolute;right:12px;top:-52px;display:none', '🔊 Nghe lại (R)', ui.quiz)
 	replay.onclick = () => speak(game.q?.audioText)
 	window.addEventListener('keydown', (e) => {
-		if (e.key.toLowerCase() === 'r' && game.state === 'question' && e.target.tagName !== 'TEXTAREA') speak(game.q.audioText)
+		const tag = (e.target?.tagName || '').toUpperCase()
+		if (e.key.toLowerCase() === 'r' && game.state === 'question' && tag !== 'TEXTAREA' && tag !== 'INPUT' && tag !== 'SELECT' && game.q?.audioText) speak(game.q.audioText)
 	})
 
 	let libOnClose = null

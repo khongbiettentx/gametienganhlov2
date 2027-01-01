@@ -137,6 +137,29 @@ export default {
 		save()
 		return true
 	},
+	respecHero(heroId, progressApi = null, costCoins = 50) {
+		const defs = this.getDefs(heroId)
+		const hNodes = state.nodes?.[heroId] || {}
+		let refunded = 0
+		const nextMap = {}
+		for (const def of defs) {
+			const cur = Number(hNodes[def.id] || 0)
+			if (cur <= 0) continue
+			const keepBase = def.questUnlock && this.isQuestSkillUnlocked(def.questUnlock) ? 1 : 0
+			refunded += Math.max(0, cur - keepBase)
+			if (keepBase > 0) nextMap[def.id] = keepBase
+		}
+		if (refunded <= 0) {
+			return { ok: false, refunded: 0, reason: 'Tướng này chưa phân bổ điểm kỹ năng nào.' }
+		}
+		if (progressApi?.spendCoins && costCoins > 0 && !progressApi.spendCoins(costCoins)) {
+			return { ok: false, refunded: 0, reason: `Cần ${costCoins} 💎 Linh Thạch để tẩy điểm.` }
+		}
+		state.nodes[heroId] = nextMap
+		state.points += refunded
+		save()
+		return { ok: true, refunded, points: state.points }
+	},
 	getHeroBonus(heroId) {
 		const tot = { hp: 0, atk: 0, atkPct: 0, def: 0, crit: 0, spd: 0, startSpirit: 0 }
 		for (const def of this.getDefs(heroId)) {

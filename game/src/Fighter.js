@@ -94,15 +94,15 @@ export default class Fighter {
 		this.comboAuraLevel = 0
 		this.comboAuraTween = null
 		this.shieldGlow = scene.add.circle(x, feetY - 62, 62, 0xfbbf24, 0.14).setStrokeStyle(3, 0xfde047, 0.85).setDepth(21).setVisible(false)
-		// Thanh HP gọn + vệt tụt trễ (lag bar) + biểu tượng hệ dưới chân mỗi đơn vị
+		// Thanh HP gọn + vệt tụt trễ (lag bar) + biểu tượng hệ dưới chân mỗi đơn vị (depth 60+ để không bao giờ bị sprite hàng trước che)
 		const barW = 100
-		this.elemBadge = scene.add.text(x - barW / 2 - 12, feetY + 14, '⚔', { fontSize: '12px', backgroundColor: 'rgba(15,23,42,0.92)', padding: { x: 2, y: 1 } }).setOrigin(0.5).setDepth(22)
-		this.hpBg = scene.add.rectangle(x + 8, feetY + 14, barW + 4, 13, 0x0f172a, 0.92).setStrokeStyle(1.5, 0xd97706, 0.95).setDepth(20)
-		this.hpLagFill = scene.add.rectangle(x + 8 - barW / 2, feetY + 14, barW, 9, 0xfef08a, 0.92).setOrigin(0, 0.5).setDepth(20.5)
-		this.hpFill = scene.add.rectangle(x + 8 - barW / 2, feetY + 14, barW, 9, dir < 0 ? 0x22c55e : 0xef4444, 1).setOrigin(0, 0.5).setDepth(21)
+		this.elemBadge = scene.add.text(x - barW / 2 - 12, feetY + 14, '⚔', { fontSize: '12px', backgroundColor: 'rgba(15,23,42,0.92)', padding: { x: 2, y: 1 } }).setOrigin(0.5).setDepth(62)
+		this.hpBg = scene.add.rectangle(x + 8, feetY + 14, barW + 4, 13, 0x0f172a, 0.92).setStrokeStyle(1.5, 0xd97706, 0.95).setDepth(60)
+		this.hpLagFill = scene.add.rectangle(x + 8 - barW / 2, feetY + 14, barW, 9, 0xfef08a, 0.92).setOrigin(0, 0.5).setDepth(60.5)
+		this.hpFill = scene.add.rectangle(x + 8 - barW / 2, feetY + 14, barW, 9, dir < 0 ? 0x22c55e : 0xef4444, 1).setOrigin(0, 0.5).setDepth(61)
 		this._hpLagTween = null
-		this.hpLabel = scene.add.text(x + 8, feetY + 14, '', { fontSize: '9px', fontStyle: 'bold', color: '#ffffff' }).setOrigin(0.5).setDepth(22)
-		this.nameTag = scene.add.text(x, feetY + 28, '', { fontSize: '12px', fontStyle: 'bold', color: '#F6EFD9', backgroundColor: 'rgba(27,30,43,0.90)', padding: { x: 6, y: 2 } }).setOrigin(0.5, 0).setDepth(22).setVisible(false)
+		this.hpLabel = scene.add.text(x + 8, feetY + 14, '', { fontSize: '9px', fontStyle: 'bold', color: '#ffffff' }).setOrigin(0.5).setDepth(62)
+		this.nameTag = scene.add.text(x, feetY + 28, '', { fontSize: '12px', fontStyle: 'bold', color: '#F6EFD9', backgroundColor: 'rgba(27,30,43,0.92)', padding: { x: 6, y: 2 } }).setOrigin(0.5, 0).setDepth(64).setVisible(false)
 		this.sprite.on('pointerover', () => { if (this.nameTag && this.sprite.visible) this.nameTag.setVisible(true) })
 		this.sprite.on('pointerout', () => { if (this.nameTag && !this._isSelected && !this._isActiveTurn) this.nameTag.setVisible(false) })
 		this.hpBarW = barW

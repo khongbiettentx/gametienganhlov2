@@ -11,6 +11,7 @@ import {
 	validateMapBlocks,
 } from '../src/data/mapBlocks.js'
 import { calcItemPower, default as equipment } from '../src/equipment.js'
+import { buildZoneLayout } from '../src/world/ZoneBlueprints.js'
 import { PET_DEFS, computeMountedSpeed, setMounted, isMounted, toggleMounted, setActivePet } from '../src/pets.js'
 
 const GAME_ROOT = path.resolve(import.meta.dirname || path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..')
@@ -20,7 +21,8 @@ const REQUIRED_ZONES = ['lang_khoi_dau', 'son_mon', 'truc_lam', 'tang_kinh_cac',
 
 test('all 7 zones have valid map blocks with existing PNGs and valid bounds', () => {
 	for (const zone of REQUIRED_ZONES) {
-		const res = validateMapBlocks(zone, { worldW: 5800, worldH: 864 })
+		const layout = buildZoneLayout(zone)
+		const res = validateMapBlocks(zone, { worldW: layout?.worldW || 4800, worldH: layout?.worldH || 2880 })
 		assert.equal(res.ok, true, `Zone ${zone} failed: ${res.issues.join('; ')}`)
 		assert.ok(res.count >= 8, `Zone ${zone} should have >= 8 blocks, got ${res.count}`)
 		const blocks = MAP_BLOCKS_BY_ZONE[zone]
@@ -41,7 +43,7 @@ test('isBehindBlockCanopy and getBlockCollisionRects work accurately', () => {
 	assert.equal(isBehindBlockCanopy(500, 405, block), false)
 	assert.equal(isBehindBlockCanopy(700, 320, block), false)
 
-	const rects = getBlockCollisionRects('lang_khoi_dau', { keepClearPoints: [{ x: 130, y: 270 }] })
+	const rects = getBlockCollisionRects('lang_khoi_dau', { keepClearPoints: [{ x: 560, y: 1220 }] })
 	assert.equal(rects.some((r) => r.id === 'lkd_blk_peach_w'), false, 'must skip block too close to keep-clear point')
 })
 

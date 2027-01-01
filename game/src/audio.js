@@ -62,6 +62,7 @@ const howls = {}
 let currentTrack = null
 let activeHowl = null
 
+let ambientBus = null
 let ambientZone = null
 let ambientBedSrc = null
 let ambientBedGain = null
@@ -71,7 +72,7 @@ let ambientMasterDuck = 1
 
 function teardownAmbientNodes() {
 	if (ambientMotifTimer) {
-		clearInterval(ambientMotifTimer)
+		clearTimeout(ambientMotifTimer)
 		ambientMotifTimer = null
 	}
 	try { ambientBedSrc?.stop?.() } catch { /* ignore */ }
@@ -100,7 +101,7 @@ function playAmbientMotif(profile) {
 		g.gain.setValueAtTime(0.0001, now)
 		g.gain.exponentialRampToValueAtTime(vol, now + 0.025)
 		g.gain.exponentialRampToValueAtTime(0.0001, now + 0.24)
-		osc.connect(g).connect(ctx.destination)
+		osc.connect(g).connect(ambientBus || compressor || ctx.destination)
 		osc.start(now)
 		osc.stop(now + 0.26)
 	} else if (m.kind === 'bell' || m.kind === 'chime' || m.kind === 'celestial') {
@@ -110,7 +111,7 @@ function playAmbientMotif(profile) {
 		g.gain.setValueAtTime(0.0001, now)
 		g.gain.exponentialRampToValueAtTime(vol, now + 0.04)
 		g.gain.exponentialRampToValueAtTime(0.0001, now + dur)
-		osc.connect(g).connect(ctx.destination)
+		osc.connect(g).connect(ambientBus || compressor || ctx.destination)
 		osc.start(now)
 		osc.stop(now + dur + 0.08)
 	} else if (m.kind === 'wind_ice') {
@@ -120,7 +121,7 @@ function playAmbientMotif(profile) {
 		g.gain.setValueAtTime(0.0001, now)
 		g.gain.exponentialRampToValueAtTime(vol * 0.75, now + 0.08)
 		g.gain.exponentialRampToValueAtTime(0.0001, now + 0.95)
-		osc.connect(g).connect(ctx.destination)
+		osc.connect(g).connect(ambientBus || compressor || ctx.destination)
 		osc.start(now)
 		osc.stop(now + 1.0)
 	} else if (m.kind === 'ember') {
@@ -130,7 +131,7 @@ function playAmbientMotif(profile) {
 		g.gain.setValueAtTime(0.0001, now)
 		g.gain.exponentialRampToValueAtTime(vol, now + 0.04)
 		g.gain.exponentialRampToValueAtTime(0.0001, now + 0.7)
-		osc.connect(g).connect(ctx.destination)
+		osc.connect(g).connect(ambientBus || compressor || ctx.destination)
 		osc.start(now)
 		osc.stop(now + 0.74)
 	} else {
@@ -140,7 +141,7 @@ function playAmbientMotif(profile) {
 		g.gain.setValueAtTime(0.0001, now)
 		g.gain.exponentialRampToValueAtTime(vol, now + 0.02)
 		g.gain.exponentialRampToValueAtTime(0.0001, now + 0.25)
-		osc.connect(g).connect(ctx.destination)
+		osc.connect(g).connect(ambientBus || compressor || ctx.destination)
 		osc.start(now)
 		osc.stop(now + 0.28)
 	}
@@ -187,9 +188,30 @@ function ensure() {
 		} catch {
 			master.connect(ctx.destination)
 		}
-		noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate)
+		ambientBus = ctx.createGain()
+		ambientBus.gain.value = 1.0
+		ambientBus.connect(compressor || ctx.destination)
+		// Bộ đệm tiếng ồn hồng 5 giây có crossfade biên 0.15s giúp loop ambient mượt không vết nối
+		const len = ctx.sampleRate * 5
+		noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate)
 		const d = noiseBuf.getChannelData(0)
-		for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
+		let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0
+		for (let i = 0; i < len; i++) {
+			const white = Math.random() * 2 - 1
+			b0 = 0.99886 * b0 + white * 0.0555179
+			b1 = 0.99332 * b1 + white * 0.0750759
+			b2 = 0.96900 * b2 + white * 0.1538520
+			b3 = 0.86650 * b3 + white * 0.3104856
+			b4 = 0.55000 * b4 + white * 0.5329522
+			b5 = -0.7616 * b5 - white * 0.0168980
+			d[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.14
+			b6 = white * 0.115926
+		}
+		const fadeLen = Math.floor(ctx.sampleRate * 0.15)
+		for (let i = 0; i < fadeLen; i++) {
+			const t = i / fadeLen
+			d[i] = d[i] * t + d[len - fadeLen + i] * (1 - t)
+		}
 	}
 	if (ctx.state === 'suspended') ctx.resume()
 	return ctx
@@ -292,15 +314,22 @@ const audio = {
 			lfo.frequency.value = b.lfoRate
 			lfoGain.gain.value = b.lfoDepth
 			lfo.connect(lfoGain).connect(filter.frequency)
-			src.connect(filter).connect(gainNode).connect(c.destination)
+			src.connect(filter).connect(gainNode).connect(ambientBus || compressor || c.destination)
 			src.start()
 			lfo.start()
 			ambientBedSrc = src
 			ambientBedGain = gainNode
 			ambientLfo = lfo
-			ambientMotifTimer = setInterval(() => {
-				if (ambientZone === resolved) playAmbientMotif(profile)
-			}, profile.motif.intervalMs)
+			const scheduleNextMotif = () => {
+				ambientMotifTimer = setTimeout(() => {
+					if (ambientZone !== resolved) return
+					if (typeof document === 'undefined' || !document.hidden) {
+						playAmbientMotif(profile)
+					}
+					scheduleNextMotif()
+				}, profile.motif.intervalMs)
+			}
+			scheduleNextMotif()
 		} catch {
 			teardownAmbientNodes()
 		}
@@ -394,22 +423,37 @@ const audio = {
 			ambientBedGain.gain.setTargetAtTime(Math.max(0.0001, base * (prefs.bgmVol ?? 0.35) * 2.2 * ambientMasterDuck), ctx.currentTime, 0.06)
 		}
 		clearTimeout(audio.__ambDuckTimer)
-		audio.__ambDuckTimer = setTimeout(() => {
-			ambientMasterDuck = 1
-			if (ambientBedGain && ambientZone && ctx) {
-				const base = AMBIENT_PROFILES[ambientZone]?.bed?.gain ?? 0.05
-				ambientBedGain.gain.setTargetAtTime(Math.max(0.0001, base * (prefs.bgmVol ?? 0.35) * 2.2), ctx.currentTime, 0.14)
-			}
-		}, durationMs)
+		audio.__ambDuckTimer = setTimeout(() => audio.releaseSpeechDuck(), durationMs)
 		if (!activeHowl || !prefs.bgm) return
 		const target = prefs.bgmVol ?? 0.35
 		try {
-			activeHowl.volume(target * 0.25)
+			const cur = typeof activeHowl.volume === 'function' ? activeHowl.volume() : target
+			if (typeof activeHowl.fade === 'function') activeHowl.fade(cur, target * 0.25, 180)
+			else activeHowl.volume(target * 0.25)
 			clearTimeout(activeHowl.__duckTimer)
-			activeHowl.__duckTimer = setTimeout(() => {
-				try { activeHowl?.volume(prefs.bgmVol ?? 0.35) } catch { /* ignore */ }
-			}, durationMs)
+			activeHowl.__duckTimer = setTimeout(() => audio.releaseSpeechDuck(), durationMs)
 		} catch { /* ignore */ }
+	},
+
+	// Khôi phục âm lượng ngay khi Web Speech API phát xong (onend / onerror)
+	releaseSpeechDuck() {
+		clearTimeout(audio.__ambDuckTimer)
+		ambientMasterDuck = 1
+		if (ambientBedGain && ambientZone && ctx) {
+			const base = AMBIENT_PROFILES[ambientZone]?.bed?.gain ?? 0.05
+			ambientBedGain.gain.setTargetAtTime(Math.max(0.0001, base * (prefs.bgmVol ?? 0.35) * 2.2), ctx.currentTime, 0.14)
+		}
+		if (activeHowl) {
+			clearTimeout(activeHowl.__duckTimer)
+			if (prefs.bgm) {
+				const target = prefs.bgmVol ?? 0.35
+				try {
+					const cur = typeof activeHowl.volume === 'function' ? activeHowl.volume() : target * 0.25
+					if (typeof activeHowl.fade === 'function') activeHowl.fade(cur, target, 180)
+					else activeHowl.volume(target)
+				} catch { /* ignore */ }
+			}
+		}
 	},
 
 	// Tiếng bước chân theo mặt đất (cỏ / đá / gỗ / tuyết / nước / đá núi lửa)

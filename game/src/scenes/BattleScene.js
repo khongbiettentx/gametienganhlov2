@@ -45,7 +45,9 @@ export default class BattleScene extends Phaser.Scene {
 			bar.destroy()
 		})
 		// Thiếu file nhân vật / vfx => loaderror => bỏ qua, tự vẽ fallback ở create()
-		this.load.on('loaderror', (file) => console.warn(`[assets] tải lỗi ${file.url}, dùng đồ họa fallback`))
+		const onLoadError = (file) => console.warn(`[assets] tải lỗi ${file.url}, dùng đồ họa fallback`)
+		this.load.on('loaderror', onLoadError)
+		this.events.once('shutdown', () => this.load.off('loaderror', onLoadError))
 
 		// Nạp ảnh nền nếu có sẵn trong public/images/
 		for (const key of IMAGE_KEYS) {
@@ -82,25 +84,10 @@ export default class BattleScene extends Phaser.Scene {
 				}
 			}
 		}
-		for (const [zKey, aPath] of Object.entries(SAMPLE_ASSETS.arenas)) {
-			this.load.image(`arena_${zKey}`, aPath)
-		}
 		for (const [zKey, hPath] of Object.entries(SAMPLE_ASSETS.stageHd || {})) {
 			this.load.image(`stage_hd_${zKey}`, hPath)
 		}
-		// Preload đạo cụ PNG rời cho trung cảnh 5 layer của cả 6 vùng (không dùng 1 background dính liền)
-		for (const key of [
-			'son_mon_gate', 'peach_tree', 'stone_lantern',
-			'bamboo_dense', 'bamboo_pavilion',
-			'bookshelf_ancient', 'lantern_wood',
-			'pine_snow', 'ice_crystal', 'snow_lantern',
-			'broken_pillar', 'demon_brazier', 'demon_banner',
-			'cloud_cluster', 'jade_pillar', 'palace_lantern',
-		]) {
-			if (SAMPLE_ASSETS.obstacles[key]) this.load.image(key, SAMPLE_ASSETS.obstacles[key])
-		}
-		this.load.image('battle_meadow_bg', 'assets/maps/arenas/battle_meadow_bg.webp')
-		// M1: Đã bỏ nạp sớm 80 spritesheet quai_v2 pixel vào BattleScene (trận HD chỉ dùng ảnh HD)
+		// M1: Đã bỏ nạp sớm 80 spritesheet quai_v2 pixel & arena/obstacle cũ khi stage_hd_* đã đủ 8/8 vùng
 
 		// Nạp toàn bộ sprite-sheet hiệu ứng từ public/vfx/
 		for (const v of VFX_ATLASES) {
@@ -133,7 +120,6 @@ export default class BattleScene extends Phaser.Scene {
 
 		this.buildLayers()
 		this.registerBattleSheetAnims()
-		this.registerQuaiV2Anims()
 		this.stageLayers = new BattleStageLayers(this)
 		this.stageLayers.setZone('truc_lam')
 		this.zoneBackdrop = this.add
@@ -141,18 +127,12 @@ export default class BattleScene extends Phaser.Scene {
 			.setDepth(8.6)
 			.setScrollFactor(0)
 			.setVisible(false)
-		this.meadowBg = this.add
-			.image(GAME_W / 2, GAME_H / 2, 'battle_meadow_bg')
-			.setDisplaySize(GAME_W, GAME_H)
-			.setDepth(8.8)
-			.setScrollFactor(0)
-			.setVisible(false)
-		this.arenaPlatform = this.add
-			.image(GAME_W / 2, 415, 'arena_truc_lam')
-			.setDepth(8.5)
-			.setScale(0.88)
-			.setScrollFactor(0)
-			.setVisible(false)
+		this.meadowBg = this.textures.exists('battle_meadow_bg')
+			? this.add.image(GAME_W / 2, GAME_H / 2, 'battle_meadow_bg').setDisplaySize(GAME_W, GAME_H).setDepth(8.8).setScrollFactor(0).setVisible(false)
+			: null
+		this.arenaPlatform = this.textures.exists('arena_truc_lam')
+			? this.add.image(GAME_W / 2, 415, 'arena_truc_lam').setDepth(8.5).setScale(0.88).setScrollFactor(0).setVisible(false)
+			: null
 		this.vfx = new VFX(this)
 		this.camJuice = new BattleCameraController(this)
 		this.battlePostFX = attachBattlePostFX(this)
@@ -252,34 +232,6 @@ export default class BattleScene extends Phaser.Scene {
 		}
 	}
 
-	registerQuaiV2Anims() {
-		// Chỉ đăng ký khi texture đã thực sự được nạp (không nạp thừa 80 sheet pixel trong trận HD)
-		const manifest = this.cache.json.get('quai_v2_manifest')
-		if (!manifest) return
-		const monsters = manifest?.monsters || {}
-		for (const id of Object.keys(SAMPLE_ASSETS.quaiV2.truc_lam)) {
-			const mAnims = monsters[id]?.anims || {}
-			for (const [st, def] of [
-				['di_chuyen', { frames: 4, frameRate: 8, repeat: -1 }],
-				['danh', { frames: 4, frameRate: 10, repeat: 0 }],
-				['trung_don', { frames: 3, frameRate: 9, repeat: 0 }],
-				['chet', { frames: 4, frameRate: 8, repeat: 0 }],
-			]) {
-				const animKey = `qv2_tl_${id}_${st}`
-				const texKey = animKey
-				if (!this.anims.exists(animKey) && this.textures.exists(texKey)) {
-					const cfg = mAnims[st] || def
-					this.anims.create({
-						key: animKey,
-						frames: this.anims.generateFrameNumbers(texKey, { start: 0, end: (cfg.frames || def.frames) - 1 }),
-						frameRate: cfg.frameRate || def.frameRate,
-						repeat: cfg.repeat ?? def.repeat,
-					})
-				}
-			}
-		}
-	}
-
 	runWhenAwake(fn) {
 		const uiEl = document.getElementById('ui')
 		if (uiEl) uiEl.style.display = ''
@@ -362,6 +314,8 @@ export default class BattleScene extends Phaser.Scene {
 				onBreakShield: () => this.game.startShieldBreak(),
 				onFlee: () => this.game.fleeBattle(),
 				onUltimate: () => this.game.triggerUltimate(),
+				onCycleBoost: () => this.game.cycleBoost(),
+				onSynergy: () => this.game.triggerSynergyCombo(),
 				onReplay: () => this.game.start(this.game.level, this.game.heroData.id),
 				onMenu: () => this.game.backToMenu(),
 				onLobby: () => this.game.backToLobby(),

@@ -25,6 +25,12 @@ import {
 	detonatePoison,
 	computeSplashTargets,
 	computeBossShieldBreakDamage,
+	chooseEnemyAction,
+	applyHeroOpeningPassives,
+	getHeroAttackPassiveMods,
+	applyHeroGuardPassive,
+	getTeamShieldDamageMult,
+	resolveBossPhaseTrigger,
 } from './battleRules'
 import storage from './storage'
 import progress from './progress'
@@ -32,11 +38,15 @@ import quests from './quests'
 import skillTree from './skillTree'
 import equipment from './equipment'
 import pets from './pets'
+import achievements, { collectLiveSnapshot } from './achievements.js'
 import trucLamSecret from './data/trucLamSecret'
 import hoNguyetSecret from './data/hoNguyetSecret'
 import { allWords } from './library'
+import { getAllWords, getExampleSentence } from './wordBank.js'
 import { best } from './modes'
-import { ACADEMY_BANK } from './academy'
+import academy, { ACADEMY_BANK } from './academy'
+import { findAvailableSynergy, computeBoostMultiplier, buildQuickParryPrompt } from './combatSynergy.js'
+import { rollRelicChoices, aggregateRelicEffects } from './roguelikeRelics.js'
 import { BOSS_INTRO_DIALOGUES, BOSS_OUTRO_DIALOGUES } from './storyData'
 import { storyProgress, playEndingCutscene } from './ui/cutscenes'
 import leitner from './leitner'
@@ -83,6 +93,8 @@ export default class Game {
 		this.battleSpeed = 1
 		this.actionLock = false
 		this.pendingShieldBreak = false
+		this.boostLevel = 0
+		this.activeRelics = []
 		this.lastResultLoot = []
 		this.pendingLevelUp = null
 		this.extras = setupExtras(this, ui)
@@ -224,12 +236,16 @@ export default class Game {
 		this.ui.setSpeedMode?.(this.battleSpeed || 1)
 		this.ui.setTurnOrder?.([])
 
+		this.boostLevel = 0
+		this.activeRelics = []
 		this.gear = progress.bonus()
 		this.buildSquads(chosen)
 
-		const startBonusSpirit = skillTree.getHeroBonus(chosen.id).startSpirit || 0
+		const startBonusSpirit = (skillTree.getHeroBonus(chosen.id).startSpirit || 0) + (pets.getActivePetDef?.()?.startSpiritBonus || 0)
 		this.teamSpirit = Math.min(SPIRIT_CONFIG.max, SPIRIT_CONFIG.start + startBonusSpirit)
 		this.maxTeamSpirit = SPIRIT_CONFIG.max
+		this.ui.setBoostLevel?.(0)
+		this.ui.setSynergyState?.(findAvailableSynergy(this.party, this.teamSpirit))
 
 		this.score = 0
 		this.combo = 0
@@ -273,8 +289,10 @@ export default class Game {
 			const skB = skillTree.getHeroBonus(hData.id)
 			const eqB = equipment.getHeroEquipBonus(hData.id)
 			const eqVis = equipment.getHeroVisual(hData.id)
-			const baseHp = Number(hData.hp || 100) + (idx === 0 ? Number(this.gear.hp || 0) : 0) + skB.hp + eqB.hp
-			const baseAtk = (Number(hData.attack || 20) + (idx === 0 ? Number(this.gear.atk || 0) : 0) + skB.atk + eqB.atk) * (1 + skB.atkPct)
+			const lvHp = Number(this.gear.lvHp || 0)
+			const lvAtk = Number(this.gear.lvAtk || 0)
+			const baseHp = Number(hData.hp || 100) + (idx === 0 ? Number(this.gear.hp || 0) : lvHp) + skB.hp + eqB.hp
+			const baseAtk = (Number(hData.attack || 20) + (idx === 0 ? Number(this.gear.atk || 0) : lvAtk) + skB.atk + eqB.atk) * (1 + skB.atkPct)
 			const spd = Number(hData.speed || 100) + skB.spd + eqB.spd
 			const u = {
 				id: `${hData.id}_${idx}`,
@@ -316,6 +334,8 @@ export default class Game {
 			return u
 		})
 		for (let i = this.party.length; i < hFighters.length; i++) hFighters[i]?.setVisible(false)
+		// Nội tại mở đầu trận (Nữ Hiệp: Khinh Công Tiên Phát -25 TU)
+		applyHeroOpeningPassives(this.party)
 
 		// Tạo 1-5 quái tùy chế độ (mọi quái qua toBattleMonster để dùng ảnh HD chuẩn!)
 		let enemyList = []
@@ -327,10 +347,27 @@ export default class Game {
 			const adds = (MONSTERS_BY_ZONE.ma_vuc || []).filter((m) => !m.isBoss).slice(0, 2).map((m) => this.toBattleMonster(m, 'ma_vuc'))
 			enemyList = [{ ...TRIAL_BOSS, isBoss: true, element: 'Hỏa', speed: 105 }, ...adds]
 		} else if (this.level === 'endless') {
-			const count = Math.min(5, 2 + Math.floor((this.waveNum - 1) / 2))
 			const zoneKey = ARENA_ZONES[(this.waveNum - 1) % ARENA_ZONES.length]
-			const pool = (MONSTERS_BY_ZONE[zoneKey] || []).filter((m) => !m.isBoss)
-			for (let i = 0; i < count; i++) enemyList.push(this.toBattleMonster(pool[(i * 3) % pool.length], zoneKey))
+			const waveScale = 1 + Math.max(0, this.waveNum - 1) * 0.08
+			const zPool = MONSTERS_BY_ZONE[zoneKey] || []
+			const normals = zPool.filter((m) => !m.isBoss)
+			if (this.waveNum % 5 === 0) {
+				const bossRaw = zPool.find((m) => m.isBoss) || ENEMIES[2]
+				const bossObj = bossRaw.zone ? this.toBattleMonster(bossRaw, zoneKey) : { ...bossRaw, isBoss: true }
+				enemyList = [
+					{ ...bossObj, isBoss: true, hp: Math.round(bossObj.hp * 0.85 * waveScale), attack: Math.round((bossObj.attack ?? bossObj.atk ?? 18) * waveScale) },
+					...normals.slice(0, 2).map((m) => {
+						const bm = this.toBattleMonster(m, zoneKey)
+						return { ...bm, hp: Math.round(bm.hp * waveScale), attack: Math.round((bm.attack ?? 12) * waveScale) }
+					}),
+				]
+			} else {
+				const count = Math.min(5, 2 + Math.floor((this.waveNum - 1) / 2))
+				for (let i = 0; i < count; i++) {
+					const bm = this.toBattleMonster(normals[(i * 3) % normals.length], zoneKey)
+					enemyList.push({ ...bm, hp: Math.round(bm.hp * waveScale), attack: Math.round((bm.attack ?? 12) * waveScale) })
+				}
+			}
 		} else if (this.level === 'revenge') {
 			const pool = (MONSTERS_BY_ZONE.truc_lam || []).slice(0, 2)
 			enemyList = pool.map((m) => this.toBattleMonster(m, 'truc_lam'))
@@ -575,10 +612,17 @@ export default class Game {
 			this.ui.setHeroKit(unit.data)
 			this.ui.setShieldButtonVisible?.(Boolean(tgt.shieldActive))
 			this.ui.setCombatCue(`⚔ Lượt ${unit.data.name} (0 TU) · Linh Khí ${this.teamSpirit}/${this.maxTeamSpirit}`, 'combo')
-			// Tự động: chỉ tự dùng chiêu khi đủ Linh Khí; tuyệt đối không tự trả lời câu hỏi
+			// Tự động thông minh: ưu tiên Tuyệt Kỹ, Phòng thủ trước telegraph, tránh phí chiêu vào Khiên Boss hoặc khiên trùng
 			if (this.autoMode) {
-				const pick = pickAutoAction(this.teamSpirit)
-				if (pick !== 'basic') {
+				const pick = pickAutoAction(this.teamSpirit, { unit, party: this.party, enemies: this.enemies, target: tgt, rage: this.rage })
+				if (pick === 'ultimate') {
+					const run = this.run
+					this.scene.time.delayedCall(260, () => {
+						if (this.run === run && this.state === 'question' && this.activeUnit === unit && this.autoMode) {
+							this.triggerUltimate()
+						}
+					})
+				} else if (pick !== 'basic') {
 					const run = this.run
 					this.scene.time.delayedCall(260, () => {
 						if (this.run === run && this.state === 'question' && this.activeUnit === unit && this.autoMode) {
@@ -631,9 +675,10 @@ export default class Game {
 		}
 
 		const pattern = unit.data.aiPattern || (unit.data.isBoss ? 'boss' : 'melee')
-		// AI Hồi phục: tự chữa trị hoặc hồi cho đồng đội khi HP < 62%
-		if (!unit.telegraphing && pattern === 'healer' && unit.hp < unit.maxHp * 0.62 && Math.random() < 0.55) {
-			const healTarget = [...aliveEnemies].sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0] || unit
+		// Wave 9: AI phân vai thật từ battleRules.chooseEnemyAction()
+		const decision = chooseEnemyAction(unit, aliveEnemies, aliveHeroes)
+		if (decision.action === 'heal' && decision.target) {
+			const healTarget = decision.target
 			const healAmt = Math.max(12, Math.round(healTarget.maxHp * 0.18))
 			healTarget.hp = Math.min(healTarget.maxHp, healTarget.hp + healAmt)
 			healTarget.fighter?.setUnitHp?.(healTarget.hp, healTarget.maxHp)
@@ -646,8 +691,7 @@ export default class Game {
 			return this.stepNextTurn()
 		}
 
-		// AI Hộ vệ: dựng khiên giảm 50% sát thương khi HP < 55%
-		if (!unit.telegraphing && pattern === 'tank' && unit.hp < unit.maxHp * 0.55 && Math.random() < 0.45) {
+		if (decision.action === 'guard') {
 			unit.guard = true
 			this.scene.vfx.playAtlas('divine-shield', unit.fighter.sprite.x, unit.fighter.feetY + 4, { scale: 2.2, originX: 0.5, originY: 0.9, tint: 0x93c5fd, depth: 16 })
 			this.ui.setCombatCue(`🛡 ${unit.data.name} dựng Khiên Hộ Vệ (-50% ST)!`, 'parry')
@@ -657,47 +701,110 @@ export default class Game {
 			return this.stepNextTurn()
 		}
 
-		// Boss Cuồng Nộ khi HP <= 50%
+		// Boss Cuồng Nộ theo pha
 		let enrageMult = 1.0
-		if (unit.data.isBoss && unit.hp <= unit.maxHp * 0.5) {
-			enrageMult = 1.25
+		if (unit.data.isBoss && (unit.enraged || unit.hp <= unit.maxHp * 0.5)) {
+			enrageMult = unit.bossEnrageMult || 1.25
 			if (!unit.enraged) {
 				unit.enraged = true
-				this.ui.setCombatCue(`💢 ${unit.data.name} bước vào trạng thái CUỒNG NỘ (+25% ST)!`, 'boss')
+				this.ui.setCombatCue(`💢 ${unit.data.name} bước vào trạng thái CUỒNG NỘ (+${Math.round((enrageMult - 1) * 100)}% ST)!`, 'boss')
 				this.scene.vfx.skillName(unit.fighter.sprite.x, unit.fighter.feetY - 175, '💢 CUỒNG NỘ!', '#ef4444', 1, 'BOSS')
 				await this.wait(280)
 				if (this.run !== run || this.state === 'ended') return
 			}
 		}
 
-		// Boss cảnh báo vùng đỏ trước khi tung đòn chém nặng (M5)
-		let isTelegraphHeavy = false
-		let heroTarget = null
-		if (unit.telegraphing) {
-			unit.telegraphing = false
-			isTelegraphHeavy = true
-			const saved = this.party?.[unit.telegraphTargetIdx]
-			if (saved?.fighter) saved.fighter.setTelegraphDanger?.(false)
-			heroTarget = saved?.alive ? saved : aliveHeroes[0]
-			unit.telegraphTargetIdx = -1
-		} else if (unit.data.isBoss) {
-			unit.bossTurnCounter = (unit.bossTurnCounter || 0) + 1
-			if (unit.bossTurnCounter % 3 === 1 || Math.random() < 0.35) {
-				const warnedHero = aliveHeroes[Math.floor(Math.random() * aliveHeroes.length)]
-				unit.telegraphing = true
-				unit.telegraphTargetIdx = warnedHero.idx
+		// Boss cảnh báo vùng đỏ trước khi tung đòn nặng (đơn mục tiêu hoặc AoE Pha 2/3)
+		if (decision.action === 'telegraph') {
+			const warnedHero = decision.target || aliveHeroes[0]
+			unit.telegraphTargetIdx = warnedHero.idx
+			if (unit.bossAoEHeavy) {
+				aliveHeroes.forEach((h) => h.fighter?.setTelegraphDanger?.(true))
+				this.ui.setCombatCue(`⚠️ ${unit.data.name} tụ lực CHIÊU DIỆN RỘNG! (Hãy dựng Khiên cả đội hoặc Phòng thủ!)`, 'boss')
+			} else {
 				warnedHero.fighter?.setTelegraphDanger?.(true)
-				audio.telegraph?.()
-				this.scene.vfx.skillName(unit.fighter.sprite.x, unit.fighter.feetY - 172, '⚠ TỤ LỰC ĐÒN NẶNG!', '#ef4444', 1, 'CẢNH BÁO')
 				this.ui.setCombatCue(`⚠️ ${unit.data.name} đang khóa mục tiêu ${warnedHero.data.name}! (Hãy dựng Khiên hoặc Né!)`, 'boss')
-				unit.tu += 70
-				await this.wait(480)
-				if (this.run !== run || this.state === 'ended') return
-				return this.stepNextTurn()
 			}
+			audio.telegraph?.()
+			this.scene.vfx.skillName(unit.fighter.sprite.x, unit.fighter.feetY - 172, unit.bossAoEHeavy ? '⚠ TỤ LỰC DIỆN RỘNG!' : '⚠ TỤ LỰC ĐÒN NẶNG!', '#ef4444', 1, 'CẢNH BÁO')
+			unit.tu += 70
+			await this.wait(480)
+			if (this.run !== run || this.state === 'ended') return
+			return this.stepNextTurn()
 		}
 
-		if (!heroTarget) heroTarget = aliveHeroes[Math.floor(Math.random() * aliveHeroes.length)]
+		const isTelegraphHeavy = decision.action === 'heavy'
+		let heroTarget = null
+		if (isTelegraphHeavy) {
+			aliveHeroes.forEach((h) => h.fighter?.setTelegraphDanger?.(false))
+			const saved = this.party?.[unit.telegraphTargetIdx]
+			heroTarget = saved?.alive ? saved : (decision.target || aliveHeroes[0])
+			unit.telegraphTargetIdx = -1
+		} else {
+			heroTarget = decision.target?.alive ? decision.target : aliveHeroes[0]
+		}
+		if (!heroTarget) return this.stepNextTurn()
+
+		const fxProf = unit.data.fxProfile || 'shadow'
+		const combatFx = unit.data.combatFx || resolveMonsterCombatFx(unit.data)
+		const isAoeHit = isTelegraphHeavy && Boolean(unit.bossAoEHeavy) && aliveHeroes.length > 1
+
+		if (isAoeHit) {
+			this.rage = Math.min(100, (this.rage || 0) + 12)
+			this.ui.setRage(this.rage)
+			unit.tu += TU_COSTS.enemy
+			const aoeResults = aliveHeroes.map((h) => {
+				if (h.evadeNext) {
+					h.evadeNext = false
+					return { h, evaded: true, warded: false, dmg: 0, absorbed: 0, calc: null, wasGuarded: false }
+				}
+				if (h.ward) {
+					h.ward = false
+					return { h, evaded: false, warded: true, dmg: 0, absorbed: 0, calc: null, wasGuarded: false }
+				}
+				const calc = computeDamage({
+					atk: unit.atk * enrageMult,
+					mult: 1.15,
+					attackerElem: unit.data.element || 'Kiếm',
+					defenderElem: h.data.element || 'Kiếm',
+					guarded: Boolean(h.guard),
+					def: h.def || 0,
+					passiveDmgMult: getTeamShieldDamageMult(h, this.party),
+				})
+				const wasGuarded = Boolean(h.guard)
+				h.guard = false
+				const shRes = applyShieldAbsorb(h, calc.damage)
+				h.hp = Math.max(0, h.hp - shRes.hpDamage)
+				if (h.hp <= 0) h.alive = false
+				return { h, evaded: false, warded: false, dmg: shRes.hpDamage, absorbed: shRes.absorbed, calc, wasGuarded }
+			})
+			const primaryRes = aoeResults.find((r) => !r.evaded && !r.warded) || aoeResults[0]
+			this.ui.setCombatCue(`🌊 ${unit.data.name} tung CHIÊU DIỆN RỘNG (${unit.data.skillName || 'Bão Cổ Ngữ'})!`, 'boss')
+			await unit.fighter.attack(primaryRes.h.fighter, {
+				damage: primaryRes.dmg,
+				skill: { ...(unit.data.skills?.[0] || {}), name: unit.data.skillName || 'Tuyệt Kỹ Boss', style: 'ultimate' },
+				knockdown: false,
+				guarded: primaryRes.wasGuarded,
+				onHit: () => {
+					aoeResults.forEach((r, idx) => {
+						const hx = r.h.fighter.sprite.x
+						const hy = r.h.fighter.feetY
+						this.scene.vfx.playMonsterCombatFx(unit.fighter, r.h.fighter, combatFx)
+						if (r.evaded) this.scene.vfx.skillName(hx, hy - 140, '💨 NÉ ĐÒN!', '#c084fc', -1, 'ẢNH BỘ')
+						else if (r.warded) this.scene.vfx.skillName(hx, hy - 140, '🧿 BÙA ĐỠ!', '#fde047', -1, 'HỘ MỆNH')
+						else {
+							if (idx > 0 && r.dmg > 0) this.scene.vfx.damage(hx, hy - 96, r.dmg, false)
+							if (r.absorbed > 0) this.scene.vfx.skillName(hx, hy - 134, `🛡 Hấp thụ ${r.absorbed}`, '#fde047', -1, 'KHIÊN')
+							r.h.fighter?.setUnitHp?.(r.h.hp, r.h.maxHp)
+							if (!r.h.alive) r.h.fighter?.defeat?.('dark_smoke')
+						}
+					})
+				},
+			})
+			await this.wait(320)
+			if (this.run !== run || this.state === 'ended') return
+			return this.stepNextTurn()
+		}
 
 		// Né đòn kế (Ảnh Bộ của Ảnh Vệ)
 		if (heroTarget.evadeNext) {
@@ -723,13 +830,33 @@ export default class Game {
 			return this.stepNextTurn()
 		}
 
+		// Quick English Parry khi Boss đánh đơn mục tiêu (bỏ qua nếu Tự động)
+		let quickParryMult = 1.0
+		if (!this.autoMode && unit.data?.isBoss && typeof this.ui.showQuickParryPrompt === 'function') {
+			const qp = buildQuickParryPrompt()
+			const parried = await this.ui.showQuickParryPrompt(qp)
+			if (this.run !== run || this.state === 'ended') return
+			if (parried) {
+				quickParryMult = 0.30
+				this.teamSpirit = Math.min(this.maxTeamSpirit, this.teamSpirit + 1)
+				this.ui.setTeamSpirit?.(this.teamSpirit, this.maxTeamSpirit)
+				const counterDmg = Math.max(12, Math.round((heroTarget.atk || 25) * 0.8))
+				unit.hp = Math.max(1, unit.hp - counterDmg)
+				unit.fighter?.setUnitHp?.(unit.hp, unit.maxHp)
+				this.scene.vfx.damage(unit.fighter.sprite.x, unit.fighter.feetY - 120, counterDmg, true, 'PHẢN ĐÒN!')
+				this.ui.setCombatCue(`⚔ PHẢN ĐÒN CỔ NGỮ! Giảm 70% ST · Phản ${counterDmg} HP · +1 LK!`, 'parry')
+			}
+		}
+
+		const relicFxDef = aggregateRelicEffects(this.activeRelics)
 		const calc = computeDamage({
 			atk: unit.atk * enrageMult,
-			mult: isTelegraphHeavy ? 1.45 : (pattern === 'ranged' ? 1.05 : 1.0),
+			mult: (isTelegraphHeavy ? 1.45 : (pattern === 'ranged' ? 1.05 : 1.0)) * quickParryMult * (relicFxDef.dmgTakenMult || 1),
 			attackerElem: unit.data.element || 'Kiếm',
 			defenderElem: heroTarget.data.element || 'Kiếm',
 			guarded: Boolean(heroTarget.guard),
 			def: heroTarget.def || 0,
+			passiveDmgMult: getTeamShieldDamageMult(heroTarget, this.party),
 		})
 		const wasGuarded = Boolean(heroTarget.guard)
 		heroTarget.guard = false
@@ -738,8 +865,6 @@ export default class Game {
 		heroTarget.hp = Math.max(0, heroTarget.hp - dmg)
 		if (heroTarget.hp <= 0) heroTarget.alive = false
 
-		const fxProf = unit.data.fxProfile || 'shadow'
-		const combatFx = unit.data.combatFx || resolveMonsterCombatFx(unit.data)
 		let statusTxt = ''
 		if (heroTarget.alive && dmg > 0) {
 			if (fxProf === 'poison' && Math.random() < 0.4) {
@@ -881,23 +1006,14 @@ export default class Game {
 
 	async nextQuestion() {
 		const run = this.run
-		// Cơ chế Trúng độc (Ải 2): mất 4-5 HP mỗi câu cho tới khi trả lời đúng để Giải độc
-		if (this.poisoned && this.heroHp > 0) {
-			const dot = 4 + Math.floor(Math.random() * 2)
-			this.heroHp = Math.max(0, this.heroHp - dot)
-			audio.poison()
-			this.scene.vfx.damage(this.scene.hero.sprite.x, this.scene.hero.feetY - 80, dot, false)
-			this.ui.setHP('hero', this.heroHp, this.heroMaxHp)
-			if (this.heroHp <= 0) return this.end(false)
-		}
 		if (this.run !== run) return
 
 		if (this.deck.length === 0) {
 			const zonePool = getZoneVocab(this.currentZone)
-			const basePool = this.words?.length >= 4 ? this.words : zonePool
+			const basePool = getAllWords(this.custom)
 			this.deck = leitner.buildDeck(zonePool, basePool, 24)
 			if (this.deck.length === 0) {
-				this.deck = shuffle([...allWords()])
+				this.deck = shuffle([...basePool])
 			}
 			if (this.deck.length === 0) {
 				console.error('[Combat] Ngân hàng từ vựng rỗng! Không thể sinh câu hỏi.')
@@ -920,7 +1036,7 @@ export default class Game {
 		let text = en2vi ? `“${word.en}” nghĩa là gì?` : `Từ tiếng Anh của “${word.vi}” là gì?`
 		let hint = en2vi ? word.pos : ''
 		if (listen) {
-			const sentence = SENTENCES[word.en]
+			const sentence = getExampleSentence(word, SENTENCES)
 			const field = sentence ? 'en' : 'vi'
 			const others = this.distractors(word, field)
 			const choices = shuffle([word, ...shuffle(others).slice(0, 3)])
@@ -934,7 +1050,6 @@ export default class Game {
 
 		// Kiểm tra pha Tụ ma khí của Giáo Chủ Ma Giáo (Ải 3): đếm ngược 4s
 		this.stageQuestionCount++
-		this.bossCharging = this.enemyData.id === 'enemy_3' && this.stageQuestionCount % 3 === 0
 
 		// Hiện gợi ý nhịp chiến đấu (bỏ đỡ đòn < 2s)
 		if (this.combo > 0) {
@@ -945,8 +1060,10 @@ export default class Game {
 			this.ui.setCombatCue('⚔ Đánh thường — Đúng +1 Linh Khí (3 câu liên tiếp +2)', 'combo')
 		}
 
+		const acadBuffs = academy.getActiveBuffs()
+		const relicFxT = aggregateRelicEffects(this.activeRelics)
 		const base = this.level === 'endless' ? Math.max(4, TIME_LIMIT - Math.floor(this.correctCount / 5)) : TIME_LIMIT
-		this.limit = listen ? base + 5 : base
+		this.limit = (listen ? base + 5 : base) + (acadBuffs.quizTimeBonus || 0) + (relicFxT.quizTimeBonus || 0)
 		this.t = this.limit
 		this.ui.setTimer(this.t, this.limit)
 		this.ui.setQuizPromptVisible?.(true)
@@ -1022,16 +1139,23 @@ export default class Game {
 				this.ui.setRage(this.rage)
 				this.ui.setShieldButtonVisible?.(false)
 				this.syncActiveHeroStatuses(this.activeUnit, target)
-				const { damage: breakDmg, tuStagger } = computeBossShieldBreakDamage(target)
+				const { damage: baseBreakDmg, tuStagger } = computeBossShieldBreakDamage(target)
+				const breakDmg = Math.round(baseBreakDmg * (academy.getActiveBuffs().shieldBreakMult || 1))
 				target.hp = Math.max(1, target.hp - breakDmg)
 				target.tu = (target.tu || 0) + tuStagger
 				target.fighter?.setUnitHp?.(target.hp, target.maxHp)
 				this.ui.setHP('enemy', target.hp, target.maxHp)
 				vfx.shieldShatter(target.fighter.sprite.x, target.fighter.feetY, target.fighter.centerY)
 				vfx.damage(target.fighter.sprite.x, target.fighter.feetY - 120, breakDmg, true, 'PHÁ CHIÊU!')
+				let cleanseNote = ''
+				if (target.cleanseOnShieldBreak) {
+					target.cleanseOnShieldBreak = false
+					applyTeamHealAndCleanse(this.party, 0.1, true)
+					cleanseNote = ' · Thanh tẩy Nghiệp Hỏa!'
+				}
 				this.syncBattleMood()
 				this.ui.setExplain('')
-				this.ui.setCombatCue(`💥 PHÁ KHIÊN CEFR ${cefr}! -${breakDmg} HP · Boss khựng (+${tuStagger} TU)!`, 'parry')
+				this.ui.setCombatCue(`💥 PHÁ KHIÊN CEFR ${cefr}! -${breakDmg} HP · Boss khựng (+${tuStagger} TU)${cleanseNote}!`, 'parry')
 				await this.wait(560)
 			} else {
 				audio.wrong()
@@ -1064,6 +1188,7 @@ export default class Game {
 				this.syncBattleMood()
 				if (unit?.poisoned) {
 					unit.poisoned = false
+					unit.poisonTurns = 0
 					this.ui.setHeroStatuses({ poisoned: false, ward: Boolean(unit.ward), guard: false, shield: Boolean(target?.shieldActive) })
 				}
 				const lvRes = progress.reward(q.listen ? 15 : 10, q.listen ? 8 : 5)
@@ -1087,25 +1212,46 @@ export default class Game {
 				unit.tu += TU_COSTS.basic
 				const mult = ok ? SKILL_MULTS.basic_correct : SKILL_MULTS.basic_wrong
 				const comboMult = computeComboMultiplier(this.combo)
+				const isFastCrit = ok && (elapsed < CRIT_TIME + (this.gear?.crit || 0) || gainRes.bonus)
+				const pMod = getHeroAttackPassiveMods(unit, target, { isFastCrit })
+				if (pMod.extraRage > 0) {
+					this.rage = Math.min(100, (this.rage || 0) + pMod.extraRage)
+					this.ui.setRage(this.rage)
+				}
 				const calc = computeDamage({
 					atk: unit.atk,
 					mult,
 					attackerElem: unit.data.element || 'Kiếm',
 					defenderElem: target.data.element || 'Kiếm',
-					crit: ok && (elapsed < CRIT_TIME + (this.gear?.crit || 0) || gainRes.bonus),
+					crit: isFastCrit,
 					critBonus: unit.critBonus || 10,
 					bossShielded: Boolean(target.shieldActive),
 					def: target.def || 0,
 					comboMult,
+					passiveDmgMult: pMod.dmgMult,
+					defIgnorePct: pMod.defIgnorePct,
 				})
 				const dmg = calc.damage
 				target.hp = Math.max(0, target.hp - dmg)
 				if (target.hp <= 0) target.alive = false
 				const hpAfter = target.hp
 				const fatal = !target.alive
+				if (fatal && unit.data.id === 'hero_1') {
+					this.teamSpirit = Math.min(this.maxTeamSpirit, this.teamSpirit + 1)
+					this.ui.setTeamSpirit?.(this.teamSpirit, this.maxTeamSpirit)
+				}
+				// Nội tại Pháp Sư Cổ Ngữ: mỗi 3 combo đúng gây Thiêu Đốt 1 địch ngẫu nhiên
+				if (ok && this.combo > 0 && this.combo % 3 === 0 && (this.party || []).some((a) => a?.alive && a.data?.id === 'hero_4')) {
+					const aliveE = (this.enemies || []).filter((e) => e.alive)
+					const burnTgt = aliveE[Math.floor(Math.random() * aliveE.length)]
+					if (burnTgt) {
+						burnTgt.burnTurns = Math.max(burnTgt.burnTurns || 0, 2)
+						vfx.skillName(burnTgt.fighter.sprite.x, burnTgt.fighter.feetY - 190, '🔥 Cổ Ngữ Dẫn Hỏa!', '#fb923c', 1, 'NỘI TẠI')
+					}
+				}
 				await unit.fighter.attack(target.fighter, {
 					damage: dmg,
-					crit: ok && gainRes.bonus,
+					crit: isFastCrit,
 					skill: unit.data.skills?.[0],
 					onHit: () => {
 						this.ui.setHP('enemy', hpAfter, target.maxHp)
@@ -1115,6 +1261,11 @@ export default class Game {
 						}
 						if (calc.countered) {
 							vfx.skillName(target.fighter.sprite.x, target.fighter.feetY - 148, '🔥 Khắc hệ ×1.3!', '#fb923c', 1, 'KHẮC HỆ')
+						} else if (calc.resisted) {
+							vfx.skillName(target.fighter.sprite.x, target.fighter.feetY - 148, '🛡 Kháng hệ ×0.85', '#94a3b8', 1, 'KHÁNG')
+						}
+						if (fatal && unit.data.id === 'hero_1') {
+							vfx.skillName(unit.fighter.sprite.x, unit.fighter.feetY - 152, '⚔ Trảm Yêu +1 LK!', '#7dd3fc', 1, 'NỘI TẠI')
 						}
 						this.checkBossHalfHpShield(target)
 						if (fatal) {
@@ -1137,27 +1288,168 @@ export default class Game {
 	}
 
 	checkBossHalfHpShield(target) {
-		if (!target || !target.alive || target.shieldTriggered) return
+		if (!target || !target.alive) return
 		const isBoss = Boolean(target.data?.isBoss || this.level === 'boss_trial')
-		if (isBoss && target.hp <= target.maxHp * 0.5) {
-			const cefr = getZoneCefrLevel(this.currentZone, target?.data?.zoneName)
+		if (!isBoss) return
+		const phaseRes = resolveBossPhaseTrigger(target, this.currentZone)
+		if (!phaseRes.triggered) return
+		const cefr = getZoneCefrLevel(this.currentZone, target?.data?.zoneName)
+		target.bossEnrageMult = phaseRes.enrageMult || 1.25
+		target.enraged = true
+		if (phaseRes.partyTuDelay) {
+			(this.party || []).forEach((h) => {
+				if (h?.alive) h.tu = (h.tu || 0) + phaseRes.partyTuDelay
+			})
+		}
+		if (phaseRes.inflictBurnPoison) {
+			(this.party || []).forEach((h) => {
+				if (!h?.alive) return
+				h.burnTurns = Math.max(h.burnTurns || 0, phaseRes.inflictBurnPoison)
+				h.poisoned = true
+				h.poisonTurns = Math.max(h.poisonTurns || 0, phaseRes.inflictBurnPoison)
+			})
+		}
+		if (phaseRes.raiseShield) {
 			target.shieldTriggered = true
 			target.shieldActive = true
 			target.fighter?.setShielded?.(true)
 			this.ui.setShieldButtonVisible?.(true)
-			this.syncActiveHeroStatuses(this.activeUnit, target)
-			this.ui.setCombatCue(`🛡 BOSS DỰNG KHIÊN CỔ NGỮ (50% HP · CEFR ${cefr}) — Bấm Phá Khiên!`, 'boss')
 			this.scene.vfx.playAtlas('divine-shield', target.fighter.sprite.x, target.fighter.centerY, { scale: 2.2, tint: 0xffd34a, depth: 18 })
+		}
+		this.syncActiveHeroStatuses(this.activeUnit, target)
+		this.ui.setCombatCue(`${phaseRes.banner} (CEFR ${cefr}) — Bấm Phá Khiên!`, 'boss')
+		this.scene.vfx.skillName(target.fighter.sprite.x, target.fighter.feetY - 180, `PHA ${phaseRes.phase}!`, '#fde047', 1, 'BOSS')
+	}
+
+	switchShieldMode(mode) {
+		if (this.state !== 'question' || !this.pendingShieldBreak) return
+		this.pendingShieldBreak = false
+		this.startShieldBreak(mode)
+	}
+
+	async resolveDirectShieldBreak(ok, { skill = 'write', dmgMult = 1, extraSpirit = 0, word = null, explainText = '' } = {}) {
+		if (this.state !== 'question' || !this.pendingShieldBreak) return
+		this.state = 'resolving'
+		this.actionLock = true
+		this.pendingShieldBreak = false
+		const run = this.run
+		try {
+			academy.recordAttempt(skill, ok)
+			if (word) {
+				storage.recordAnswer(word, ok, { removeOnStreak: this.level === 'revenge' })
+				leitner.record(word, ok)
+			}
+			const target = this.enemies?.[this.selectedEnemyIdx]?.alive ? this.enemies[this.selectedEnemyIdx] : (this.enemies || []).find((e) => e.shieldActive)
+			const cefr = getZoneCefrLevel(this.currentZone, target?.data?.zoneName)
+			this.ui.clearShieldExtras?.()
+			this.ui.setQuizPromptVisible?.(false)
+			this.extras?.showReplay?.(false)
+			const { vfx } = this.scene
+			if (ok && target) {
+				this.correctCount++
+				target.shieldActive = false
+				target.fighter?.setShielded?.(false)
+				this.teamSpirit = Math.min(this.maxTeamSpirit, this.teamSpirit + 2 + extraSpirit)
+				this.rage = Math.min(100, (this.rage || 0) + 25)
+				this.ui.setTeamSpirit?.(this.teamSpirit, this.maxTeamSpirit)
+				this.ui.setRage(this.rage)
+				this.ui.setShieldButtonVisible?.(false)
+				this.syncActiveHeroStatuses(this.activeUnit, target)
+				const { damage: baseBreakDmg, tuStagger } = computeBossShieldBreakDamage(target)
+				const breakDmg = Math.round(baseBreakDmg * dmgMult * (academy.getActiveBuffs().shieldBreakMult || 1) * (aggregateRelicEffects(this.activeRelics).shieldBreakMult || 1))
+				target.hp = Math.max(1, target.hp - breakDmg)
+				target.tu = (target.tu || 0) + tuStagger
+				target.fighter?.setUnitHp?.(target.hp, target.maxHp)
+				this.ui.setHP('enemy', target.hp, target.maxHp)
+				vfx.shieldShatter(target.fighter.sprite.x, target.fighter.feetY, target.fighter.centerY)
+				vfx.damage(target.fighter.sprite.x, target.fighter.feetY - 120, breakDmg, true, skill === 'speak' ? 'NIỆM CHÚ!' : 'PHÁ CHIÊU!')
+				let cleanseNote = ''
+				if (target.cleanseOnShieldBreak) {
+					target.cleanseOnShieldBreak = false
+					applyTeamHealAndCleanse(this.party, 0.1, true)
+					cleanseNote = ' · Thanh tẩy Nghiệp Hỏa!'
+				}
+				this.syncBattleMood()
+				this.ui.setExplain('')
+				const bonusTag = skill === 'speak' ? 'NÓI +40% ST · +2 LK' : 'VIẾT +25% ST'
+				this.ui.setCombatCue(`💥 PHÁ KHIÊN [${bonusTag} · CEFR ${cefr}]! -${breakDmg} HP · Boss khựng (+${tuStagger} TU)${cleanseNote}!`, 'parry')
+				await this.wait(560)
+			} else {
+				audio.wrong()
+				this.ui.setExplain(`❌ Chưa phá được khiên (CEFR ${cefr})! ${explainText || ''}`)
+				this.ui.setCombatCue(`🛡 Khiên Cổ Ngữ (CEFR ${cefr}) vẫn còn! Thử lại ở lượt sau.`, 'boss')
+				await this.wait(420)
+			}
+			if (this.run !== run) return
+			if (this.activeUnit?.side === 'hero') this.activeUnit.tu += TU_COSTS.guard
+			return this.stepNextTurn()
+		} catch (err) {
+			console.error('[Combat] resolveDirectShieldBreak lỗi:', err)
+			this.ui.clearShieldExtras?.()
+			this.ui.setQuizPromptVisible?.(false)
+			if (this.state !== 'ended') this.stepNextTurn()
+		} finally {
+			this.actionLock = false
 		}
 	}
 
-	startShieldBreak() {
+	startShieldBreak(mode = 'standard') {
 		if (this.state !== 'question' || this.pendingBasic || this.pendingShieldBreak || this.actionLock) return
 		const target = this.enemies?.[this.selectedEnemyIdx]?.alive ? this.enemies[this.selectedEnemyIdx] : (this.enemies || []).find((e) => e.shieldActive)
 		if (!target?.shieldActive) return
 		const cefr = getZoneCefrLevel(this.currentZone, target?.data?.zoneName)
 		const acadTier = cefr === 'A1' || cefr === 'A2' ? 'basic' : cefr === 'B1' ? 'inter' : 'adv'
 		this.pendingShieldBreak = true
+		this.ui.showShieldModes?.({ activeMode: mode, onSwitch: (m) => this.switchShieldMode(m) })
+
+		if (mode === 'write') {
+			const pool = (ACADEMY_BANK.write?.[acadTier] || ACADEMY_BANK.write?.basic || []).filter((x) => x.mode === 'fill' || x.mode === 'order')
+			const fallbackPool = ACADEMY_BANK.write?.[acadTier] || ACADEMY_BANK.write?.basic || []
+			const pickPool = pool.length ? pool : fallbackPool
+			const item = pickPool[Math.floor(Math.random() * pickPool.length)]
+			if (item) {
+				this.q = { word: { en: item.answer || 'Writing', vi: item.hint || '' }, options: [], correct: -1, listen: false, explainText: item.explain }
+				this.extras.showReplay(false)
+				this.limit = 26
+				this.t = this.limit
+				this.ui.setTimer(this.t, this.limit)
+				this.ui.setQuizPromptVisible?.(true)
+				this.ui.showShieldWriteChallenge?.({
+					cefr,
+					item,
+					onResolve: (ok) => this.resolveDirectShieldBreak(ok, { skill: 'write', dmgMult: 1.25, extraSpirit: 0, explainText: item.explain }),
+				})
+				return
+			}
+		}
+
+		if (mode === 'speak') {
+			const pool = ACADEMY_BANK.speak?.[acadTier] || ACADEMY_BANK.speak?.basic || []
+			const item = pool[Math.floor(Math.random() * pool.length)]
+			if (item) {
+				this.q = {
+					word: { en: item.phrase, vi: item.vi || '' },
+					options: [...item.choices],
+					correct: item.correct,
+					audioText: item.phrase,
+					listen: true,
+					explainText: item.explain,
+				}
+				this.extras.showReplay(true)
+				this.limit = 24
+				this.t = this.limit
+				this.ui.setTimer(this.t, this.limit)
+				this.ui.setQuizPromptVisible?.(true)
+				this.ui.showShieldSpeakChallenge?.({
+					cefr,
+					item,
+					onResolve: (ok) => this.resolveDirectShieldBreak(ok, { skill: 'speak', dmgMult: 1.4, extraSpirit: 2, word: this.q?.word, explainText: item.explain }),
+				})
+				speak(item.phrase, true)
+				return
+			}
+		}
+
 		const kinds = ['rune', 'listen', 'read']
 		const kind = kinds[Math.floor(Math.random() * kinds.length)]
 		if (kind === 'listen') {
@@ -1216,7 +1508,7 @@ export default class Game {
 			listen: false,
 			explainText: `Cổ Ngữ “${word.en}” = “${word.vi}”`,
 		}
-		const sentence = SENTENCES[word.en]
+		const sentence = getExampleSentence(word, SENTENCES)
 		const prompt = sentence ? `📜 [Phá Khiên · CEFR ${cefr}] ${sentence.replace(new RegExp(word.en, 'i'), '_____')} (“${word.en}”?)` : `📜 [Phá Khiên · CEFR ${cefr}] “${word.en}” nghĩa là gì?`
 		this.ui.setQuestion(prompt, word.ipa || '', this.q.options, word.en)
 		this.extras.showReplay(false)
@@ -1228,14 +1520,16 @@ export default class Game {
 
 	handleLevelUp(lvRes) {
 		if (!lvRes?.leveledUp) return
-		skillTree.addPoints(lvRes.newLv - lvRes.prevLv)
+		const gained = Math.max(1, lvRes.newLv - lvRes.prevLv)
+		const prevLvAtk = Math.floor((lvRes.prevLv - 1) / 2)
+		const newLvAtk = Math.floor((lvRes.newLv - 1) / 2)
 		this.pendingLevelUp = {
 			newLv: lvRes.newLv,
-			hp: 40,
-			atk: 8,
-			def: 3,
-			skillPoints: lvRes.newLv - lvRes.prevLv,
-			unlockedSkill: lvRes.newLv % 2 === 0 ? 'Liên Hoàn Kiếm' : 'Kiếm Khí',
+			hp: gained * 2,
+			atk: Math.max(0, newLvAtk - prevLvAtk),
+			def: 0,
+			skillPoints: gained,
+			unlockedSkill: lvRes.newLv % 2 === 0 ? 'Điểm Kỹ Năng mới' : 'Tăng Cảnh Giới',
 		}
 	}
 
@@ -1246,20 +1540,39 @@ export default class Game {
 		const { vfx } = this.scene
 		const run = this.run
 		const clearedStage = this.waveNum
-		const lvRes = progress.reward(20, 30)
+		const isEndlessBossClear = this.level === 'endless' && clearedStage % 5 === 0
+		const lvRes = progress.reward(isEndlessBossClear ? 50 : 20, isEndlessBossClear ? 80 : 30)
 		if (lvRes?.leveledUp) this.handleLevelUp(lvRes)
 
 		this.ui.hideToast()
-		this.ui.showBanner(`✨ Vượt Ải ${clearedStage}! Hồi 25% HP đội hình…`)
+		const relicFxStage = aggregateRelicEffects(this.activeRelics)
+		this.ui.showBanner(isEndlessBossClear ? `👑 Hạ Mini-Boss Đợt ${clearedStage}! +50 💎 thưởng & Hồi HP đội!` : `✨ Vượt Ải ${clearedStage}! Hồi HP đội hình…`)
 		;(this.party || []).forEach((u) => {
 			if (!u.alive) return
-			const healAmt = Math.round(u.maxHp * 0.25)
+			const healAmt = Math.round(u.maxHp * (0.25 + (relicFxStage.stageHealBonus || 0)))
 			u.hp = Math.min(u.maxHp, u.hp + healAmt)
 			u.fighter?.setUnitHp?.(u.hp, u.maxHp)
 			if (healAmt > 0) vfx.heal(u.fighter.sprite.x, u.fighter.feetY, healAmt)
 		})
 
+		if (this.level === 'endless' && typeof this.ui.showRelicPicker === 'function') {
+			const choices = rollRelicChoices(this.activeRelics, 3)
+			if (choices.length) {
+				const pickedId = await this.ui.showRelicPicker(choices, this.activeRelics.length)
+				if (this.run !== run) return
+				if (pickedId) {
+					this.activeRelics.push(pickedId)
+					const rObj = choices.find((x) => x.id === pickedId)
+					if (rObj) this.ui.showBanner(`🏺 Nhận Cổ Vật: ${rObj.icon} ${rObj.name} (${rObj.desc})`)
+				}
+			}
+		}
+
 		this.waveNum++
+		if (relicFxStage.startSpiritBonus > 0) {
+			this.teamSpirit = Math.min(this.maxTeamSpirit, this.teamSpirit + relicFxStage.startSpiritBonus)
+			this.ui.setTeamSpirit?.(this.teamSpirit, this.maxTeamSpirit)
+		}
 		this.stageIndex = (this.stageIndex + 1) % ENEMIES.length
 		const zone = ARENA_ZONES[(this.level === 'endless' ? this.waveNum - 1 : this.stageIndex) % ARENA_ZONES.length]
 		this.currentZone = zone
@@ -1348,6 +1661,53 @@ export default class Game {
 		}
 	}
 
+	cycleBoost() {
+		if (this.state !== 'question') return
+		const maxExtra = Math.max(0, Math.min(3, this.teamSpirit - 2))
+		this.boostLevel = this.boostLevel >= maxExtra ? 0 : this.boostLevel + 1
+		this.ui.setBoostLevel?.(this.boostLevel)
+		this.ui.setCombatCue?.(
+			this.boostLevel > 0 ? `⚡ BOOST ×${this.boostLevel} (ST ×${computeBoostMultiplier(this.boostLevel).toFixed(2)})` : 'Boost đã tắt',
+			'combo'
+		)
+	}
+
+	async triggerSynergyCombo() {
+		if (this.state !== 'question' || this.actionLock) return
+		const combo = findAvailableSynergy(this.party, this.teamSpirit)
+		if (!combo) {
+			this.ui.setCombatCue?.('🤝 Cần 2 tướng tương hợp còn sống & đủ 4 Linh Khí để Hợp Kích!', 'boss')
+			return
+		}
+		const target = this.enemies?.[this.selectedEnemyIdx]?.alive ? this.enemies[this.selectedEnemyIdx] : (this.enemies || []).find((e) => e.alive)
+		const lead = this.party?.find((u) => u.alive && u.data?.id === combo.pair[0]) || this.activeUnit
+		if (!target || !lead) return
+		const run = this.run
+		this.state = 'resolving'
+		this.teamSpirit = Math.max(0, this.teamSpirit - combo.cost + (combo.refundSpirit || 0))
+		this.ui.setTeamSpirit?.(this.teamSpirit, this.maxTeamSpirit)
+		this.ui.setSynergyState?.(findAvailableSynergy(this.party, this.teamSpirit))
+		const targets = combo.aoe ? (this.enemies || []).filter((e) => e.alive) : [target]
+		const dmg = Math.round((lead.atk || 30) * combo.mult * (aggregateRelicEffects(this.activeRelics).dmgMult || 1))
+		this.ui.setCombatCue?.(`🤝 HỢP KÍCH: ${combo.name}! (${combo.desc})`, 'parry')
+		for (const t of targets) {
+			t.hp = Math.max(0, t.hp - dmg)
+			if (t.hp <= 0) t.alive = false
+			if (combo.burnTurns && t.alive) t.burnTurns = Math.max(t.burnTurns || 0, combo.burnTurns)
+			if (combo.poisonTurns && t.alive) { t.poisoned = true; t.poisonTurns = Math.max(t.poisonTurns || 0, combo.poisonTurns) }
+			if (combo.delayTu && t.alive) t.tu = (t.tu || 0) + combo.delayTu
+			t.fighter?.setUnitHp?.(t.hp, t.maxHp)
+			this.scene.vfx.damage(t.fighter.sprite.x, t.fighter.feetY - 110, dmg, true, 'HỢP KÍCH!')
+			if (!t.alive) t.fighter?.defeat?.('dark_smoke')
+		}
+		if (combo.shieldPct) applyTeamShield(this.party, combo.shieldPct)
+		if (combo.healPct || combo.cleanse) applyTeamHealAndCleanse(this.party, combo.healPct || 0, Boolean(combo.cleanse))
+		audio.ult?.()
+		await this.wait(520)
+		if (this.run !== run || this.state === 'ended') return
+		this.stepNextTurn()
+	}
+
 	async _triggerSpiritActionInner(actionId) {
 		const unit = this.activeUnit?.side === 'hero' ? this.activeUnit : this.party?.[0]
 		const target = this.enemies?.[this.selectedEnemyIdx]?.alive ? this.enemies[this.selectedEnemyIdx] : (this.enemies || []).find((e) => e.alive)
@@ -1365,6 +1725,10 @@ export default class Game {
 			const shieldRing = this.scene.add.circle(ux, uy - 58, 66, 0x34d399, 0.2).setStrokeStyle(3.5, 0xa7f3d0, 0.95).setBlendMode(Phaser.BlendModes.ADD).setDepth(17)
 			this.scene.tweens.add({ targets: shieldRing, scale: 1.18, alpha: 0, duration: 720, ease: 'Cubic.out', onComplete: () => shieldRing.destroy() })
 			this.scene.vfx.skillName(ux, uy - 148, '🛡️ Khiên Ngọc (-50% ST)', '#6ee7b7', 1, 'PHÒNG THỦ')
+			const gp = applyHeroGuardPassive(unit, this.party)
+			if (gp.ally && gp.amount > 0) {
+				this.scene.vfx.skillName(gp.ally.fighter.sprite.x, gp.ally.fighter.feetY - 168, `☯ Hộ Tâm +${gp.amount} Khiên`, '#fde047', 1, 'NỘI TẠI')
+			}
 			this.ui.setCombatCue(`🛡️ ${unit.data.name} dựng Khiên Ngọc (+${TU_COSTS.guard} TU, -50% ST)`, 'parry')
 			this.state = 'resolving'
 			await this.wait(320)
@@ -1454,21 +1818,40 @@ export default class Game {
 		const hitTargets = skill.aoeSplit ? aliveEnemies : [primary, ...splashList]
 		const atkElem = ELEM_FROM_SKILL(skill?.element) !== 'Kiếm' ? ELEM_FROM_SKILL(skill?.element) : (unit.data.element || 'Kiếm')
 
-		// Tính trước sát thương & trạng thái cho tất cả mục tiêu
+		// Tính trước sát thương & trạng thái cho tất cả mục tiêu (kèm Boost Linh Khí & Cổ Vật Roguelike)
 		const skillComboMult = computeComboMultiplier(this.combo)
+		const acadBuffs = academy.getActiveBuffs()
+		const relicFx = aggregateRelicEffects(this.activeRelics)
+		const usedBoost = isUlt ? 0 : Math.max(0, Math.min(this.boostLevel || 0, this.teamSpirit))
+		if (usedBoost > 0) {
+			this.teamSpirit -= usedBoost
+			this.ui.setTeamSpirit?.(this.teamSpirit, this.maxTeamSpirit)
+		}
+		this.boostLevel = 0
+		this.ui.setBoostLevel?.(0)
+		this.ui.setSynergyState?.(findAvailableSynergy(this.party, this.teamSpirit))
+		const boostMult = computeBoostMultiplier(usedBoost)
+		const acadCritAdd = Math.round((acadBuffs.critBonus || 0) * 100) + (relicFx.critAdd || 0)
 		const results = hitTargets.map((t) => {
 			let mult = resolveSkillMultiplier(skill, t, aliveEnemies.length)
 			if (skill.splashPct && t !== primary) mult *= skill.splashPct
+			const pMod = getHeroAttackPassiveMods(unit, t, { isFastCrit: isCrit || isUlt })
+			if (pMod.extraRage > 0) {
+				this.rage = Math.min(100, (this.rage || 0) + Math.round(pMod.extraRage * (relicFx.rageMult || 1)))
+				this.ui.setRage(this.rage)
+			}
 			const calc = computeDamage({
 				atk: unit.atk,
 				mult,
 				attackerElem: atkElem,
 				defenderElem: t.data.element || 'Kiếm',
 				crit: isCrit || isUlt,
-				critBonus: unit.critBonus || 12,
+				critBonus: (unit.critBonus || 12) + acadCritAdd,
 				bossShielded: Boolean(t.shieldActive),
 				def: t.def || 0,
 				comboMult: skillComboMult,
+				passiveDmgMult: pMod.dmgMult * (acadBuffs.skillDmgMult || 1) * boostMult * (relicFx.dmgMult || 1),
+				defIgnorePct: pMod.defIgnorePct,
 			})
 			let poisonBurst = 0
 			if (skill.detonatePoison) poisonBurst = detonatePoison(t)
@@ -1514,10 +1897,13 @@ export default class Game {
 					}
 					if (calc.countered) {
 						vfx.skillName(tx, ty - 148, '🔥 Khắc hệ ×1.3!', '#fb923c', 1, 'KHẮC HỆ')
+					} else if (calc.resisted) {
+						vfx.skillName(tx, ty - 148, '🛡 Kháng hệ ×0.85', '#94a3b8', 1, 'KHÁNG')
 					}
 					if (t.alive) {
 						if (skill.enemyTuDelay) {
 							t.tu = (t.tu || 0) + skill.enemyTuDelay
+							t.slowed = true
 							vfx.skillName(tx, ty - 126, `+${skill.enemyTuDelay} TU`, '#7dd3fc', 1, 'LÀM CHẬM')
 						}
 						if (skill.freezeTurns) {
@@ -1541,6 +1927,11 @@ export default class Game {
 					}
 					this.syncBattleMood()
 				})
+				if (anyKilled && unit.data.id === 'hero_1') {
+					this.teamSpirit = Math.min(this.maxTeamSpirit, this.teamSpirit + 1)
+					this.ui.setTeamSpirit?.(this.teamSpirit, this.maxTeamSpirit)
+					vfx.skillName(unit.fighter.sprite.x, unit.fighter.feetY - 152, '⚔ Trảm Yêu +1 LK!', '#7dd3fc', 1, 'NỘI TẠI')
+				}
 				if (skill.killRageRefund && anyKilled) {
 					this.rage = Math.min(100, (this.rage || 0) + skill.killRageRefund)
 					this.ui.setRage(this.rage)
@@ -1641,41 +2032,73 @@ export default class Game {
 				xpGain = 80
 				coinGain = 60
 			}
+			const activePet = pets.getActivePetDef()
+			if (activePet?.xpBonusPct > 0) {
+				xpGain = Math.round(xpGain * (1 + activePet.xpBonusPct))
+			}
+			const acadXpMult = academy.getActiveBuffs().xpMult || 1
+			if (acadXpMult > 1) xpGain = Math.round(xpGain * acadXpMult)
+			const relicCoinMult = aggregateRelicEffects(this.activeRelics).coinMult || 1
+			if (relicCoinMult > 1) coinGain = Math.round(coinGain * relicCoinMult)
 			const lvRes = progress.reward(xpGain, coinGain)
 			if (lvRes?.leveledUp) this.handleLevelUp(lvRes)
-			loot = equipment.rollLoot(this.currentZone || 'truc_lam', isBoss, this.soloMonster)
+			loot = equipment.rollLoot(this.currentZone || 'truc_lam', isBoss, this.soloMonster, activePet?.lootDropBonus || 0)
 			this.lastResultLoot = loot
 			if (this.level === 'boss_trial') quests.recordEvent('boss_trial_win')
-			if (isBoss && this.currentZone) quests.recordEvent(`boss_${this.currentZone}_win`)
+			if (isBoss && this.currentZone) {
+				quests.recordEvent(`boss_${this.currentZone}_win`)
+				// D1: Chiêu mộ dần đồng đội khi hạ Boss từng vùng
+				if (this.currentZone === 'truc_lam' && equipment.unlockHero('hero_2')) {
+					note = note ? `${note} · 🎉 Đạo Sĩ gia nhập đội!` : '🎉 Chúc mừng! Đạo Sĩ đã gia nhập đội hình!'
+				}
+				if (this.currentZone === 'tang_kinh_cac' && equipment.unlockHero('hero_4')) {
+					note = note ? `${note} · 🎉 Pháp Sư Cổ Ngữ gia nhập đội!` : '🎉 Chúc mừng! Pháp Sư Cổ Ngữ đã gia nhập đội hình!'
+				}
+				if ((this.currentZone === 'tuyet_son' || this.currentZone === 'ma_vuc') && equipment.unlockHero('hero_5')) {
+					note = note ? `${note} · 🎉 Ảnh Vệ gia nhập đội!` : '🎉 Chúc mừng! Ảnh Vệ đã gia nhập đội hình!'
+				}
+			}
+			const monKey = this.soloMonster?.catalogId || this.soloMonster?.id || ''
 			if (this.currentZone === 'truc_lam') {
-				if (this.soloMonster?.id === 'boss_thanh_truc_xa_vuong') {
+				if (monKey === 'boss_thanh_truc_xa_vuong' || monKey === 'v3_boss_white_tiger' || (isBoss && this.level === 'solo_monster')) {
 					trucLamSecret.markSerpentDefeated()
-					quests.recordEvent('tl_serpent_boss_win')
+					const unlockedBamboo = skillTree.unlockQuestSkill('tl_secret_done', 'hero_1', 'tl_bamboo_secret')
+					quests.recordEvent('tl_secret_bamboo_done')
+					if (unlockedBamboo) {
+						note = note ? `${note} · Mở khóa Thanh Trúc Tâm Pháp!` : '🎁 Bí Mật Rừng Trúc: Mở khóa kỹ năng Thanh Trúc Tâm Pháp!'
+					}
 				} else if (this.level === 'solo_monster') {
 					trucLamSecret.markBeastInvestigated()
 				}
 			}
-			if (this.currentZone === 'tang_kinh_cac' && this.soloMonster?.id === 'boss_nguyet_giao') {
+			if (this.currentZone === 'tang_kinh_cac' && (monKey === 'boss_nguyet_giao' || monKey === 'v3_boss_moon_dragon' || (isBoss && this.level === 'solo_monster'))) {
 				hoNguyetSecret.markNguyetGiaoDefeated()
+				const unlockedWater = skillTree.unlockQuestSkill('hn_palace_done', 'hero_1', 'hn_water_bind')
+				quests.recordEvent('hn_palace_done')
+				quests.recordEvent('boss_tang_kinh_cac_win')
 				const claim = hoNguyetSecret.claimCompletionRewards()
 				if (claim.ok) {
 					equipment.addItem('thuy_tinh', 5)
 					equipment.addItem('ngoc_nguyet', 3)
 					equipment.addItem('ao_thuy_ngoc', 1)
 					equipment.addItem('ban_do_tuyet_son', 1)
-					skillTree.unlockQuestSkill('hn_palace_done', 'hero_1', 'hn_water_bind')
-					quests.recordEvent('hn_palace_done')
-					quests.recordEvent('boss_tang_kinh_cac_win')
 					note = note ? `${note} · Mở khóa Hàn Thủy Trói Buộc & Bản Đồ Tuyết Sơn!` : '🎁 Thưởng Cung Điện Dưới Trăng: Thủy Ngọc Chiến Bào, Bản Đồ Tuyết Sơn & kỹ năng Hàn Thủy Trói Buộc!'
+				} else if (unlockedWater) {
+					note = note ? `${note} · Mở khóa Hàn Thủy Trói Buộc!` : '🎁 Thưởng Hồ Nguyệt: Mở khóa kỹ năng Hàn Thủy Trói Buộc!'
 				}
 			}
-			const activePet = pets.getActivePetDef()
-			if (activePet?.postBattleHealPct > 0) {
+			const activePetEnd = pets.getActivePetDef()
+			if (activePetEnd?.postBattleHealPct > 0) {
 				const bonusCoins = 8
 				progress.reward(0, bonusCoins)
 				coinGain += bonusCoins
-				note = note ? `${note} · ${activePet.name} hồi lực!` : `🐾 ${activePet.name} hồi +${Math.round(activePet.postBattleHealPct * 100)}% HP & tặng +${bonusCoins} 💎`
+				note = note ? `${note} · ${activePetEnd.name} hồi lực!` : `🐾 ${activePetEnd.name} hồi +${Math.round(activePetEnd.postBattleHealPct * 100)}% HP & tặng +${bonusCoins} 💎`
 			}
+			achievements.syncAndReward(
+				collectLiveSnapshot({ progress, leitner, academy, storyProgress, quests, currentZone: this.currentZone }),
+				progress,
+				true
+			)
 		}
 		const winners = win ? (this.party || []).filter((u) => u.alive) : (this.enemies || []).filter((u) => u.alive)
 		await this.wait(300)

@@ -47,9 +47,10 @@ export function setCellWalkable(mask, col, row, walkable) {
 	return prev
 }
 
-export function isPointWalkable(mask, x, y, padHw = 8, padHh = 6) {
-	if (!mask) return true
+export function isPointWalkable(mask, x, y, padHw = 8, padHh = 6, extraBlockedFn = null) {
+	if (!mask) return !(extraBlockedFn && extraBlockedFn(x, y, padHw, padHh))
 	if (x - padHw < 12 || x + padHw > mask.worldW - 12 || y - padHh < 16 || y + padHh > mask.worldH - 12) return false
+	if (extraBlockedFn && extraBlockedFn(x, y, padHw, padHh)) return false
 	const cs = mask.cellSize
 	return (
 		isCellWalkable(mask, Math.floor(x / cs), Math.floor(y / cs)) &&
@@ -61,7 +62,7 @@ export function isPointWalkable(mask, x, y, padHw = 8, padHh = 6) {
 }
 
 // Sub-step sliding collision: ngăn xuyên mép cầu/lan can ngay cả khi chạy Shift hoặc Ngự Kiếm [F] tốc độ cao
-export function slideMoveWithMask(mask, x, y, dx, dy, padHw = 8, padHh = 6) {
+export function slideMoveWithMask(mask, x, y, dx, dy, padHw = 8, padHh = 6, extraBlockedFn = null) {
 	if (!mask) return { x: x + dx, y: y + dy, blockedX: false, blockedY: false }
 	const maxDist = Math.max(Math.abs(dx), Math.abs(dy))
 	if (maxDist < 0.001) return { x, y, blockedX: false, blockedY: false }
@@ -76,19 +77,19 @@ export function slideMoveWithMask(mask, x, y, dx, dy, padHw = 8, padHh = 6) {
 	let blockedY = false
 
 	for (let i = 0; i < steps; i++) {
-		if (isPointWalkable(mask, cx + sx, cy + sy, padHw, padHh)) {
+		if (isPointWalkable(mask, cx + sx, cy + sy, padHw, padHh, extraBlockedFn)) {
 			cx += sx
 			cy += sy
 			continue
 		}
 		let moved = false
-		if (Math.abs(sx) > 0.01 && isPointWalkable(mask, cx + sx, cy, padHw, padHh)) {
+		if (Math.abs(sx) > 0.01 && isPointWalkable(mask, cx + sx, cy, padHw, padHh, extraBlockedFn)) {
 			cx += sx
 			moved = true
 		} else if (Math.abs(sx) > 0.01) {
 			blockedX = true
 		}
-		if (Math.abs(sy) > 0.01 && isPointWalkable(mask, cx, cy + sy, padHw, padHh)) {
+		if (Math.abs(sy) > 0.01 && isPointWalkable(mask, cx, cy + sy, padHw, padHh, extraBlockedFn)) {
 			cy += sy
 			moved = true
 		} else if (Math.abs(sy) > 0.01) {
@@ -98,9 +99,9 @@ export function slideMoveWithMask(mask, x, y, dx, dy, padHw = 8, padHh = 6) {
 		if (!moved) {
 			if (Math.abs(sx) >= Math.abs(sy) && Math.abs(sx) > 0.1) {
 				for (const nudge of [6, -6, 12, -12, 18, -18]) {
-					if (isPointWalkable(mask, cx + sx, cy + nudge, padHw, padHh)) {
+					if (isPointWalkable(mask, cx + sx, cy + nudge, padHw, padHh, extraBlockedFn)) {
 						const ny = cy + Math.sign(nudge) * Math.min(3, Math.abs(sx))
-						if (isPointWalkable(mask, cx, ny, padHw, padHh)) {
+						if (isPointWalkable(mask, cx, ny, padHw, padHh, extraBlockedFn)) {
 							cy = ny
 							blockedY = false
 							break
@@ -109,9 +110,9 @@ export function slideMoveWithMask(mask, x, y, dx, dy, padHw = 8, padHh = 6) {
 				}
 			} else if (Math.abs(sy) > 0.1) {
 				for (const nudge of [6, -6, 12, -12, 18, -18]) {
-					if (isPointWalkable(mask, cx + nudge, cy + sy, padHw, padHh)) {
+					if (isPointWalkable(mask, cx + nudge, cy + sy, padHw, padHh, extraBlockedFn)) {
 						const nx = cx + Math.sign(nudge) * Math.min(3, Math.abs(sy))
-						if (isPointWalkable(mask, nx, cy, padHw, padHh)) {
+						if (isPointWalkable(mask, nx, cy, padHw, padHh, extraBlockedFn)) {
 							cx = nx
 							blockedX = false
 							break

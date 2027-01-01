@@ -447,24 +447,65 @@ export const EQUIP_ITEM_DEFS = {
 	},
 }
 
+export const EQUIP_SETS = {
+	truc_lam: {
+		name: 'Bộ Thanh Trúc',
+		items: ['ao_thanh_truc', 'kiem_truc_diep', 'kiem_thanh_truc', 'quan_thanh_phong'],
+		bonuses: [
+			{ count: 2, stats: { hp: 25, atk: 5 }, label: '2 món: +25 HP, +5 Công' },
+			{ count: 4, stats: { hp: 60, atk: 12, crit: 5 }, label: '4 món: +60 HP, +12 Công, +5% Chí mạng' },
+		],
+	},
+	son_mon: {
+		name: 'Bộ Sơn Môn',
+		items: ['kiem_thiet', 'mu_kim_quan', 'ngoc_son_mon', 'ngoc_boi_bich'],
+		bonuses: [
+			{ count: 2, stats: { hp: 20, def: 4 }, label: '2 món: +20 HP, +4 Thủ' },
+			{ count: 4, stats: { hp: 50, atk: 10, def: 8 }, label: '4 món: +50 HP, +10 Công, +8 Thủ' },
+		],
+	},
+	tang_kinh_cac: {
+		name: 'Bộ Nguyệt Cung',
+		items: ['ao_thuy_ngoc', 'mu_co_ngu', 'nhan_han_ngoc'],
+		bonuses: [
+			{ count: 2, stats: { hp: 35, spd: 8, crit: 5 }, label: '2 món: +35 HP, +8 Tốc, +5% Chí mạng' },
+		],
+	},
+	tuyet_son: {
+		name: 'Bộ Hàn Băng',
+		items: ['giay_bang_phach', 'giay_dap_van', 'ao_xich_lan'],
+		bonuses: [
+			{ count: 2, stats: { hp: 45, def: 8, spd: 6 }, label: '2 món: +45 HP, +8 Thủ, +6 Tốc' },
+		],
+	},
+	ma_vuc_thien: {
+		name: 'Bộ Ma Thiên',
+		items: ['kiem_huyet_ma', 'kiem_hoang_long', 'canh_thien_quang', 'canh_kim_vu'],
+		bonuses: [
+			{ count: 2, stats: { atk: 14, crit: 6 }, label: '2 món: +14 Công, +6% Chí mạng' },
+			{ count: 4, stats: { atk: 30, hp: 80, crit: 10 }, label: '4 món: +30 Công, +80 HP, +10% Chí mạng' },
+		],
+	},
+}
+
+const ALL_HERO_IDS = ['hero_1', 'hero_2', 'hero_3', 'hero_4', 'hero_5']
+const STARTER_HERO_IDS = ['hero_1', 'hero_3']
+
+// D3: Tân thủ bắt đầu bằng trang bị Thường/Hiếm cơ bản (giữ nguyên đồ cho bản lưu cũ!)
 const DEFAULT_BAG = {
 	ao_thanh_truc: 1,
-	ao_xich_lan: 1,
 	kiem_thiet: 1,
-	kiem_hoang_long: 1,
 	mu_kim_quan: 1,
 	quan_thanh_phong: 1,
-	giay_dap_van: 1,
 	nhan_han_ngoc: 1,
 	ngoc_boi_bich: 1,
-	canh_kim_vu: 1,
 	dan_hoi_xuan: 4,
 	nl_truc_linh: 3,
 	nl_huyen_thiet: 2,
 	nv_la_thu_son_mon: 1,
 }
 
-const DEFAULT_PARTY = ['hero_1', 'hero_2', 'hero_3', 'hero_4']
+const DEFAULT_PARTY = [...STARTER_HERO_IDS]
 
 let state = {
 	bag: { ...DEFAULT_BAG },
@@ -472,18 +513,39 @@ let state = {
 		hero_1: { ao: 'ao_thanh_truc', vu_khi: 'kiem_thiet' },
 	},
 	partyIds: [...DEFAULT_PARTY],
+	unlockedHeroes: [...STARTER_HERO_IDS],
+	enhancements: {},
 	artifactLevel: 0,
 }
 
 try {
-	const raw = JSON.parse(localStorage.getItem(KEY) || '{}')
+	const rawStr = localStorage.getItem(KEY)
+	const raw = rawStr ? JSON.parse(rawStr) : null
+	let isLegacySave = Boolean(rawStr)
+	if (!isLegacySave) {
+		try {
+			const rpg = JSON.parse(localStorage.getItem('kktv_rpg_v1') || '{}')
+			if (Number(rpg?.xp || 0) > 0) isLegacySave = true
+		} catch { /* ignore */ }
+	}
 	if (raw && typeof raw === 'object') {
+		const savedUnlocked = Array.isArray(raw.unlockedHeroes) && raw.unlockedHeroes.length
+			? [...new Set(['hero_1', ...raw.unlockedHeroes])]
+			: (isLegacySave ? [...ALL_HERO_IDS] : [...STARTER_HERO_IDS])
+		const savedParty = Array.isArray(raw.partyIds) && raw.partyIds.length
+			? raw.partyIds.filter((id) => savedUnlocked.includes(id)).slice(0, 4)
+			: savedUnlocked.slice(0, 4)
 		state = {
-			bag: { ...DEFAULT_BAG, ...(raw.bag || {}) },
+			bag: raw.bag && typeof raw.bag === 'object' ? { ...raw.bag } : { ...DEFAULT_BAG },
 			equipped: raw.equipped && typeof raw.equipped === 'object' ? raw.equipped : state.equipped,
-			partyIds: Array.isArray(raw.partyIds) && raw.partyIds.length ? raw.partyIds.slice(0, 4) : [...DEFAULT_PARTY],
+			partyIds: savedParty.length ? savedParty : ['hero_1'],
+			unlockedHeroes: savedUnlocked,
+			enhancements: raw.enhancements && typeof raw.enhancements === 'object' ? { ...raw.enhancements } : {},
 			artifactLevel: Number(raw.artifactLevel || 0),
 		}
+	} else if (isLegacySave) {
+		state.unlockedHeroes = [...ALL_HERO_IDS]
+		state.partyIds = ['hero_1', 'hero_2', 'hero_3', 'hero_4']
 	}
 } catch {}
 
@@ -579,13 +641,39 @@ export default {
 		const lvRes = progressApi?.reward?.(15, 10) || null
 		return { ok: true, msg: `💊 Dùng ${def.name}: +15 KN · +10 💎!`, leveledUp: Boolean(lvRes?.leveledUp) }
 	},
+	EQUIP_SETS,
+	getUnlockedHeroes() {
+		return Array.isArray(state.unlockedHeroes) && state.unlockedHeroes.length
+			? [...state.unlockedHeroes]
+			: [...STARTER_HERO_IDS]
+	},
+	isHeroUnlocked(heroId) {
+		return this.getUnlockedHeroes().includes(heroId)
+	},
+	unlockHero(heroId) {
+		if (!ALL_HERO_IDS.includes(heroId)) return false
+		state.unlockedHeroes = this.getUnlockedHeroes()
+		if (state.unlockedHeroes.includes(heroId)) return false
+		state.unlockedHeroes.push(heroId)
+		state.partyIds = Array.isArray(state.partyIds) ? state.partyIds : ['hero_1']
+		if (state.partyIds.length < 4 && !state.partyIds.includes(heroId)) {
+			state.partyIds.push(heroId)
+		}
+		save()
+		return true
+	},
 	getActivePartyIds() {
-		return Array.isArray(state.partyIds) && state.partyIds.length ? [...state.partyIds] : [...DEFAULT_PARTY]
+		const unlocked = this.getUnlockedHeroes()
+		const list = (Array.isArray(state.partyIds) ? state.partyIds : []).filter((id) => unlocked.includes(id))
+		return list.length ? [...list] : ['hero_1']
 	},
 	isInParty(heroId) {
 		return this.getActivePartyIds().includes(heroId)
 	},
 	togglePartyMember(heroId) {
+		if (!this.isHeroUnlocked(heroId)) {
+			return { ok: false, msg: '🔒 Tướng này chưa gia nhập đội! Hãy hạ Boss vùng tương ứng để chiêu mộ.' }
+		}
 		const list = this.getActivePartyIds()
 		const idx = list.indexOf(heroId)
 		if (idx >= 0) {
@@ -675,24 +763,74 @@ export default {
 		save()
 		return true
 	},
+	getEnhanceLevel(itemId) {
+		return Math.min(5, Math.max(0, Number(state.enhancements?.[itemId] || 0)))
+	},
+	getEnhanceCost(itemId) {
+		const lv = this.getEnhanceLevel(itemId)
+		return { coins: 40 * (lv + 1), max: lv >= 5, level: lv }
+	},
+	enhanceItem(itemId, progressApi = null) {
+		const def = resolveItemDef(itemId)
+		if (!def || !def.slot) return { ok: false, reason: 'Vật phẩm này không thể cường hóa.' }
+		const lv = this.getEnhanceLevel(itemId)
+		if (lv >= 5) return { ok: false, reason: 'Đã đạt cấp cường hóa tối đa (+5).' }
+		const cost = this.getEnhanceCost(itemId)
+		if (progressApi?.spendCoins && !progressApi.spendCoins(cost.coins)) {
+			return { ok: false, reason: `Cần ${cost.coins} 💎 Linh Thạch để cường hóa!` }
+		}
+		state.enhancements = state.enhancements || {}
+		state.enhancements[itemId] = lv + 1
+		save()
+		return { ok: true, level: lv + 1, cost: cost.coins }
+	},
+	getHeroSetBonuses(heroId) {
+		const eqIds = new Set(Object.values(this.getEquipped(heroId) || {}).filter(Boolean))
+		const stats = { hp: 0, atk: 0, def: 0, crit: 0, spd: 0 }
+		const activeSets = []
+		for (const [id, setDef] of Object.entries(EQUIP_SETS)) {
+			const equippedCount = setDef.items.filter((itemId) => eqIds.has(itemId)).length
+			const activeTiers = setDef.bonuses.filter((b) => equippedCount >= b.count)
+			if (activeTiers.length > 0) {
+				activeSets.push({ id, name: setDef.name, equippedCount, totalItems: setDef.items.length, activeTiers })
+				for (const t of activeTiers) {
+					stats.hp += t.stats.hp || 0
+					stats.atk += t.stats.atk || 0
+					stats.def += t.stats.def || 0
+					stats.crit += t.stats.crit || 0
+					stats.spd += t.stats.spd || 0
+				}
+			}
+		}
+		return { activeSets, stats }
+	},
 	getHeroEquipBonus(heroId) {
 		const tot = { hp: 0, atk: 0, def: 0, crit: 0, spd: 0 }
 		const eq = this.getEquipped(heroId)
 		for (const slotId of Object.keys(eq)) {
-			const def = resolveItemDef(eq[slotId])
+			const itemId = eq[slotId]
+			const def = resolveItemDef(itemId)
 			if (!def?.stats) continue
-			tot.hp += def.stats.hp || 0
-			tot.atk += def.stats.atk || 0
-			tot.def += def.stats.def || 0
-			tot.crit += def.stats.crit || 0
-			tot.spd += def.stats.spd || 0
+			const mult = 1 + this.getEnhanceLevel(itemId) * 0.12
+			tot.hp += Math.round((def.stats.hp || 0) * mult)
+			tot.atk += Math.round((def.stats.atk || 0) * mult)
+			tot.def += Math.round((def.stats.def || 0) * mult)
+			tot.crit += Math.round((def.stats.crit || 0) * mult)
+			tot.spd += Math.round((def.stats.spd || 0) * mult)
 		}
+		const setBonus = this.getHeroSetBonuses(heroId)
+		tot.hp += setBonus.stats.hp
+		tot.atk += setBonus.stats.atk
+		tot.def += setBonus.stats.def
+		tot.crit += setBonus.stats.crit
+		tot.spd += setBonus.stats.spd
 		const artLv = Number(state.artifactLevel || 0)
 		if (artLv > 0) {
 			tot.atk += artLv * 4
 			tot.hp += artLv * 18
 		}
 		tot.power = Math.round(tot.hp * 2.5 + tot.atk * 18 + tot.def * 15 + tot.crit * 25 + tot.spd * 12)
+		tot.activeSets = setBonus.activeSets
 		return tot
 	},
 	getHeroEquipVisualLayers(heroId) {
@@ -736,7 +874,7 @@ export default {
 		}
 		return diff
 	},
-	rollLoot(zone = 'truc_lam', isBoss = false, monster = null) {
+	rollLoot(zone = 'truc_lam', isBoss = false, monster = null, dropBonus = 0) {
 		const ZONE_LOOT = {
 			son_mon: { mat: ['dao_hoa_lo', 'Đào Hoa Lộ'], bossItem: ['ngoc_son_mon', 'Sơn Môn Ngọc Bội'] },
 			truc_lam: { mat: ['nl_truc_linh', 'Trúc Linh'], bossItem: ['kiem_truc_diep', 'Trúc Diệp Kiếm'] },
@@ -748,7 +886,7 @@ export default {
 		const tbl = ZONE_LOOT[zone] || ZONE_LOOT.truc_lam
 		const matPair = monster?.lootTable?.material || tbl.mat
 		const drops = [{ id: matPair[0], name: matPair[1], qty: isBoss ? 2 : 1 }]
-		const chance = monster?.lootTable?.dropChance ?? 0.45
+		const chance = Math.min(0.95, (monster?.lootTable?.dropChance ?? 0.45) + Number(dropBonus || 0))
 		if (isBoss) {
 			drops.push({ id: tbl.bossItem[0], name: tbl.bossItem[1], qty: 1 })
 		} else if (Math.random() < chance) {

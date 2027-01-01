@@ -1,13 +1,13 @@
 // Thông số chuẩn hóa asset mẫu (Giai đoạn 2) — dùng chung cho các Scene khám phá
 export const SAMPLE_ASSETS = {
 	scenicV3: {
-		lang_khoi_dau: { key: 'scenic_v3_lkd', path: 'assets/maps/scenic_v3/map_lang_khoi_dau.webp', walkmask: 'assets/maps/scenic_v3/walkmask_lang_khoi_dau.json', worldW: 5800, worldH: 864 },
-		son_mon: { key: 'scenic_v3_sm', path: 'assets/maps/scenic_v3/map_son_mon.webp', walkmask: 'assets/maps/scenic_v3/walkmask_son_mon.json', worldW: 5800, worldH: 864 },
-		truc_lam: { key: 'scenic_v3_tl', path: 'assets/maps/scenic_v3/map_truc_lam.webp', walkmask: 'assets/maps/scenic_v3/walkmask_truc_lam.json', worldW: 5800, worldH: 864 },
-		ho_nguyet: { key: 'scenic_v3_hn', path: 'assets/maps/scenic_v3/map_ho_nguyet.webp', walkmask: 'assets/maps/scenic_v3/walkmask_ho_nguyet.json', worldW: 5800, worldH: 864 },
-		tuyet_son: { key: 'scenic_v3_ts', path: 'assets/maps/scenic_v3/map_tuyet_son.webp', walkmask: 'assets/maps/scenic_v3/walkmask_tuyet_son.json', worldW: 5800, worldH: 864 },
-		ma_vuc: { key: 'scenic_v3_mv', path: 'assets/maps/scenic_v3/map_ma_vuc.webp', walkmask: 'assets/maps/scenic_v3/walkmask_ma_vuc.json', worldW: 5800, worldH: 864 },
-		thien_gioi: { key: 'scenic_v3_tg', path: 'assets/maps/scenic_v3/map_thien_gioi.webp', walkmask: 'assets/maps/scenic_v3/walkmask_thien_gioi.json', worldW: 5800, worldH: 864 },
+		lang_khoi_dau: { key: 'scenic_v3_lkd', path: 'assets/maps/scenic_v4/map_lang_khoi_dau_v4.webp', walkmask: 'assets/maps/scenic_v3/walkmask_lang_khoi_dau.json', worldW: 3840, worldH: 2160 },
+		son_mon: { key: 'scenic_v3_sm', path: 'assets/maps/scenic_v4/map_son_mon_v4.webp', walkmask: 'assets/maps/scenic_v3/walkmask_son_mon.json', worldW: 3840, worldH: 2160 },
+		truc_lam: { key: 'scenic_v3_tl', path: 'assets/maps/scenic_v4/map_truc_lam_v4.webp', walkmask: 'assets/maps/scenic_v3/walkmask_truc_lam.json', worldW: 3840, worldH: 2160 },
+		ho_nguyet: { key: 'scenic_v3_hn', path: 'assets/maps/scenic_v4/map_ho_nguyet_v4.webp', walkmask: 'assets/maps/scenic_v3/walkmask_ho_nguyet.json', worldW: 3840, worldH: 2160 },
+		tuyet_son: { key: 'scenic_v3_ts', path: 'assets/maps/scenic_v4/map_tuyet_son_v4.webp', walkmask: 'assets/maps/scenic_v3/walkmask_tuyet_son.json', worldW: 3840, worldH: 2160 },
+		ma_vuc: { key: 'scenic_v3_mv', path: 'assets/maps/scenic_v4/map_ma_vuc_v4.webp', walkmask: 'assets/maps/scenic_v3/walkmask_ma_vuc.json', worldW: 3840, worldH: 2160 },
+		thien_gioi: { key: 'scenic_v3_tg', path: 'assets/maps/scenic_v4/map_thien_gioi_v4.webp', walkmask: 'assets/maps/scenic_v3/walkmask_thien_gioi.json', worldW: 3840, worldH: 2160 },
 	},
 	v3Npc: {
 		martial: 'assets/v3/npc/v3_npc_martial.png',

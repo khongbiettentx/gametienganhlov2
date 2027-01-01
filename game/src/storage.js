@@ -63,6 +63,10 @@ export const ALL_SAVE_KEYS = [
 	SAVE_META_KEY,
 ]
 
+export const SAVE_SLOT_COUNT = 3
+const SLOT_PREFIX = 'kktv_slot_'
+const isSlotKey = (k) => k.startsWith(SLOT_PREFIX)
+
 export function exportAllSavesJson() {
 	const snapshot = {
 		saveVersion: SAVE_VERSION,
@@ -73,7 +77,7 @@ export function exportAllSavesJson() {
 		for (let i = 0; i < localStorage.length; i++) {
 			const k = localStorage.key(i)
 			if (!k) continue
-			if (ALL_SAVE_KEYS.includes(k) || k.startsWith('kktv_best_') || k === 'kktv_leitner_v1' || k === 'kktv_story_v1' || k === 'kktv_chests_v1') {
+			if (k.startsWith('kktv_') && !isSlotKey(k) && !k.endsWith('_corrupt_backup') && k !== 'kktv_import_backup_v1') {
 				snapshot.data[k] = localStorage.getItem(k)
 			}
 		}
@@ -95,13 +99,67 @@ export function importAllSavesJson(jsonText) {
 		// Giữ bản sao lưu trước khi ghi đè
 		localStorage.setItem('kktv_import_backup_v1', exportAllSavesJson())
 		for (const [k, v] of Object.entries(parsed.data)) {
-			if (!k.startsWith('kktv_')) continue
+			if (!k.startsWith('kktv_') || isSlotKey(k) || k.endsWith('_corrupt_backup') || k === 'kktv_import_backup_v1') continue
 			if (typeof v === 'string') localStorage.setItem(k, v)
 		}
 		ensureSaveMeta()
 		return { ok: true, msg: 'Đã nhập dữ liệu lưu thành công! Tải lại trang để áp dụng đầy đủ.' }
 	} catch {
 		return { ok: false, msg: 'Không thể ghi dữ liệu vào localStorage.' }
+	}
+}
+
+export function saveToSlot(slotIdx, meta = {}) {
+	const idx = Math.max(1, Math.min(SAVE_SLOT_COUNT, Number(slotIdx) || 1))
+	const key = `${SLOT_PREFIX}${idx}`
+	const payload = {
+		slot: idx,
+		savedAt: new Date().toISOString(),
+		meta: {
+			realm: meta.realm || 'Luyện Khí',
+			cefr: meta.cefr || 'A1',
+			level: Number(meta.level) || 1,
+			coins: Number(meta.coins) || 0,
+		},
+		data: JSON.parse(exportAllSavesJson()).data || {},
+	}
+	try {
+		localStorage.setItem(key, JSON.stringify(payload))
+		return { ok: true, slot: idx, savedAt: payload.savedAt, meta: payload.meta }
+	} catch {
+		return { ok: false, msg: 'Không thể lưu vào ô này.' }
+	}
+}
+
+export function listSaveSlots() {
+	const out = []
+	for (let i = 1; i <= SAVE_SLOT_COUNT; i++) {
+		const raw = safeReadJson(`${SLOT_PREFIX}${i}`, null)
+		if (raw && typeof raw === 'object' && raw.data) {
+			out.push({ slot: i, empty: false, savedAt: raw.savedAt || '', meta: raw.meta || {} })
+		} else {
+			out.push({ slot: i, empty: true, savedAt: '', meta: null })
+		}
+	}
+	return out
+}
+
+export function loadFromSlot(slotIdx) {
+	const idx = Math.max(1, Math.min(SAVE_SLOT_COUNT, Number(slotIdx) || 1))
+	const raw = safeReadJson(`${SLOT_PREFIX}${idx}`, null)
+	if (!raw || !raw.data || typeof raw.data !== 'object') {
+		return { ok: false, msg: `Ô lưu ${idx} đang trống.` }
+	}
+	return importAllSavesJson(JSON.stringify({ saveVersion: SAVE_VERSION, data: raw.data }))
+}
+
+export function deleteSaveSlot(slotIdx) {
+	const idx = Math.max(1, Math.min(SAVE_SLOT_COUNT, Number(slotIdx) || 1))
+	try {
+		localStorage.removeItem(`${SLOT_PREFIX}${idx}`)
+		return { ok: true, slot: idx }
+	} catch {
+		return { ok: false }
 	}
 }
 
@@ -180,33 +238,6 @@ const storage = {
 
 	getWrongList() {
 		return Object.values(cache.wrongWords)
-	},
-
-	// SRS nhẹ: ưu tiên từ "Chưa thuộc", từ đang nằm trong danh sách sai, hoặc có tỉ lệ sai cao
-	getSrsWeight(word) {
-		if (!word || !word.en) return 1
-		const k = norm(word.en)
-		const st = cache.stats[k] || { right: 0, wrong: 0 }
-		const mastered = Boolean(cache.mastered[k])
-		const inWrong = Boolean(cache.wrongWords[k])
-		let w = 1
-		if (!mastered) w += 1.2
-		if (inWrong) w += 3.0
-		if (st.wrong > 0) {
-			const total = st.right + st.wrong
-			const errRate = st.wrong / Math.max(1, total)
-			w += errRate * 3.5 + Math.min(2.5, st.wrong * 0.6)
-		}
-		if (mastered && !inWrong) w *= 0.45
-		return Math.max(0.35, w)
-	},
-
-	// Sắp xếp bộ câu hỏi theo trọng số SRS (từ ưu tiên cao nằm ở cuối mảng để deck.pop() bốc ra trước)
-	pickSrsDeck(words) {
-		return [...words]
-			.map((w) => ({ w, score: this.getSrsWeight(w) + Math.random() * 2.4 }))
-			.sort((a, b) => a.score - b.score)
-			.map((x) => x.w)
 	},
 
 	getSummary() {

@@ -4,6 +4,7 @@
 import { SAMPLE_ASSETS } from '../assetsManifest.js'
 import { HEROES } from '../characters.js'
 import { pushModal, popModal } from './modalManager.js'
+import { loadGameSettings } from './settingsAndQuests.js'
 
 const PLACE_WORDS = [
 	'Sơn Môn', 'Trúc Lâm', 'Làng Trúc', 'Rừng Trúc Sâu', 'Suối Ngọc', 'Đầm Sương Độc',
@@ -220,6 +221,9 @@ export function openNpcDialogue({ lines = [], skippable = false, onDone = null }
 	const textEl = document.createElement('div')
 	textEl.className = 'celeste-text'
 
+	const choicesEl = document.createElement('div')
+	choicesEl.className = 'celeste-choices'
+
 	const foot = document.createElement('div')
 	foot.className = 'celeste-foot'
 	const hintEl = document.createElement('span')
@@ -229,17 +233,38 @@ export function openNpcDialogue({ lines = [], skippable = false, onDone = null }
 	arrowEl.textContent = '▼'
 	foot.append(hintEl, arrowEl)
 
-	content.append(head, textEl, foot)
+	content.append(head, textEl, choicesEl, foot)
 	inner.append(portraitHost, content)
 	box.appendChild(inner)
 	ov.appendChild(box)
 
+	const queue = [...lines]
 	let idx = 0
 	let closed = false
+	let isTyping = false
+	let typeTimer = null
+	let currentFullHtml = ''
+	let activeChoices = null
+
+	const stopTyping = () => {
+		if (typeTimer) {
+			clearInterval(typeTimer)
+			typeTimer = null
+		}
+		if (isTyping) {
+			isTyping = false
+			textEl.innerHTML = currentFullHtml
+		}
+	}
 
 	const finish = (silent = false) => {
 		if (closed) return
 		closed = true
+		if (typeTimer) {
+			clearInterval(typeTimer)
+			typeTimer = null
+		}
+		isTyping = false
 		window.removeEventListener('keydown', onKey)
 		if (activeClose === finish) activeClose = null
 		ov.remove()
@@ -249,26 +274,94 @@ export function openNpcDialogue({ lines = [], skippable = false, onDone = null }
 	activeClose = finish
 
 	const renderLine = () => {
-		const ln = lines[idx] || {}
+		if (typeTimer) {
+			clearInterval(typeTimer)
+			typeTimer = null
+		}
+		const ln = queue[idx] || {}
 		const speaker = ln.speaker || 'Cổ Ngữ'
 		const spec = resolvePortraitForSpeaker(speaker, ln.portrait)
 		portraitHost.replaceChildren(buildPortraitEl(spec, speaker))
 		speakerEl.textContent = speaker
-		textEl.innerHTML = formatDialogueHtml(ln.text || '')
-		const isLast = idx >= lines.length - 1
-		const countTxt = lines.length > 1 ? `(${idx + 1}/${lines.length}) · ` : ''
-		hintEl.textContent = `${countTxt}${isLast ? '[E] / Click để đóng' : '[E] / Click để tiếp'} · [Esc] Đóng`
+		const plainText = String(ln.text || '')
+		currentFullHtml = formatDialogueHtml(plainText)
+		choicesEl.replaceChildren()
+		activeChoices = Array.isArray(ln.choices) && ln.choices.length ? ln.choices : null
+		const spd = loadGameSettings?.()?.textSpeed || 'normal'
+		const msPerChar = spd === 'slow' ? 34 : spd === 'fast' ? 0 : 16
+		if (msPerChar > 0 && plainText.length > 0 && !activeChoices) {
+			isTyping = true
+			let pos = 0
+			textEl.textContent = ''
+			typeTimer = setInterval(() => {
+				pos += 2
+				if (pos >= plainText.length) {
+					stopTyping()
+				} else {
+					textEl.textContent = plainText.slice(0, pos)
+				}
+			}, msPerChar)
+		} else {
+			isTyping = false
+			textEl.innerHTML = currentFullHtml
+		}
+		if (activeChoices) {
+			activeChoices.forEach((ch, ci) => {
+				const btn = document.createElement('button')
+				btn.type = 'button'
+				btn.className = 'celeste-choice-btn'
+				btn.innerHTML = `<span class="celeste-ch-num">${ci + 1}</span><span><b>${escapeHtml(ch.label || '')}</b>${ch.sub ? `<br/><small>${escapeHtml(ch.sub)}</small>` : ''}</span>`
+				btn.addEventListener('click', (ev) => {
+					ev.stopPropagation()
+					pickChoice(ci)
+				})
+				choicesEl.appendChild(btn)
+			})
+			hintEl.textContent = 'Chọn câu trả lời (Click hoặc phím 1–3) · [Esc] Đóng'
+			arrowEl.style.visibility = 'hidden'
+		} else {
+			const isLast = idx >= queue.length - 1
+			const countTxt = queue.length > 1 ? `(${idx + 1}/${queue.length}) · ` : ''
+			hintEl.textContent = `${countTxt}${isLast ? '[E] / Click để đóng' : '[E] / Click để tiếp'} · [Esc] Đóng`
+			arrowEl.style.visibility = 'visible'
+		}
+	}
+
+	const pickChoice = (ci) => {
+		if (!activeChoices || !activeChoices[ci]) return
+		const ch = activeChoices[ci]
+		activeChoices = null
+		const insertLines = (newLines = []) => {
+			if (Array.isArray(newLines) && newLines.length) {
+				queue.splice(idx + 1, 0, ...newLines)
+			}
+		}
+		ch.onSelect?.(insertLines)
+		idx++
+		if (idx >= queue.length) finish(false)
+		else renderLine()
 	}
 
 	const advance = () => {
+		if (activeChoices) return
+		if (isTyping) {
+			stopTyping()
+			return
+		}
 		idx++
-		if (idx >= lines.length) finish(false)
+		if (idx >= queue.length) finish(false)
 		else renderLine()
 	}
 
 	const onKey = (ev) => {
 		if (ev.repeat || ev.ctrlKey || ev.altKey || ev.metaKey) return
 		const k = ev.key
+		if (activeChoices && (k === '1' || k === '2' || k === '3')) {
+			ev.preventDefault()
+			ev.stopPropagation()
+			pickChoice(Number(k) - 1)
+			return
+		}
 		if (k === 'e' || k === 'E' || k === ' ' || k === 'Enter') {
 			ev.preventDefault()
 			ev.stopPropagation()

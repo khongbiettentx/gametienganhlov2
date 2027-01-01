@@ -17,13 +17,34 @@ import { SAMPLE_ASSETS } from '../assetsManifest.js'
 import { MONSTERS_BY_ZONE } from '../data/monsters.js'
 import { playZoneIntroCutscene } from '../ui/cutscenes.js'
 import { openNpcDialogue } from '../ui/npcDialogue.js'
-import { openInWorldSettingsModal } from '../ui/settingsAndQuests.js'
-import { isAnyDomModalOpen, wasModalClosedRecently } from '../ui/modalManager.js'
+import { openInWorldSettingsModal, loadGameSettings } from '../ui/settingsAndQuests.js'
+import { isAnyDomModalOpen, wasModalClosedRecently, pushModal, popModal, restoreGameFocus } from '../ui/modalManager.js'
 import audio, { resolveZoneFootstepSurface } from '../audio.js'
 import { attachWorldPostFX } from '../shaders/PostFXPipelines.js'
 import { WorldCameraController } from '../cameraJuice.js'
 import equipment from '../equipment.js'
+import pets from '../pets.js'
 import { MAP_BLOCK_TEXTURES, getZoneMapBlocks, getBlockCollisionRects, isBehindBlockCanopy } from '../data/mapBlocks.js'
+import { buildZoneLayout, SKILL_SHRINE_META } from '../world/ZoneBlueprints.js'
+import { bakeWalkMaskFromLayout } from '../world/WalkMaskBaker.js'
+import { renderTileWorld } from '../world/TileWorldRenderer.js'
+import { renderPaintedWorld } from '../world/PaintedWorldRenderer.js'
+import worldLivingState from '../world/worldLivingState.js'
+import { ZONE_PUZZLES, isPuzzleSolved, activatePuzzleNode } from '../world/WorldPuzzleEngine.js'
+import { openFishingModal } from '../ui/fishingModal.js'
+import { speak } from '../speech.js'
+import cultivation from '../cultivation.js'
+import { getRoleplayForNpc } from '../data/npcRoleplayData.js'
+
+const ZONE_QUEST_PREFIX = {
+	lang_khoi_dau: 'sm',
+	son_mon: 'sm',
+	truc_lam: 'tl',
+	tang_kinh_cac: 'tk',
+	tuyet_son: 'ts',
+	ma_vuc: 'mv',
+	thien_gioi: 'tg',
+}
 
 const MAP_BLOCKS_STORAGE_KEY = 'kktv_map_blocks_v1'
 const WORLD_NEW_VFX_KEYS = ['chest_open', 'collect_burst', 'loot_beam', 'rune_portal', 'rune_circle', 'level_up']
@@ -67,22 +88,27 @@ function playWorldOneShotVfx(scene, vfxKey, x, y, { scale = 1.0, depth = 900, bl
 export function spawnMapBlocks(scene, zoneKey, keepClearPoints = []) {
 	const blocks = getZoneMapBlocks(zoneKey)
 	if (!blocks.length) return
-	scene.__canopyBlocks = []
-	scene.__blockSolidRects = getBlockCollisionRects(zoneKey, { keepClearPoints })
+	if (!scene.__canopyBlocks) scene.__canopyBlocks = []
+	const mapRects = getBlockCollisionRects(zoneKey, { keepClearPoints })
+	scene.__blockSolidRects = [...(scene.__blockSolidRects || []), ...mapRects]
 	const st = loadMapBlockState()
 	const now = Date.now()
 	const today = new Date().toISOString().slice(0, 10)
 
 	for (const b of blocks) {
-		if (!scene.textures.exists(b.tex)) continue
-		const sc = b.scale ?? 0.72
-		const sh = b.shadow
+		if (b.kind === 'scenery' && scene.__zoneLayout?.renderMode === 'painted_scenic') continue
+		const skipArtSpr = Boolean(b.paintedInArt && scene.__zoneLayout?.renderMode === 'painted_scenic')
+		if (!skipArtSpr && !scene.textures.exists(b.tex)) continue
+		const sc = b.scale ?? 1.25
+		const sh = !skipArtSpr && b.shadow
 			? addContactShadow(scene, b.x, b.y + 2, b.shadow.w, b.shadow.h, Math.max(4, b.y - 2))
 			: null
-		const spr = scene.add.image(b.x, b.y, b.tex).setOrigin(0.5, 1).setScale(sc).setDepth(b.y)
+		const spr = !skipArtSpr
+			? scene.add.image(b.x, b.y, b.tex).setOrigin(0.5, 1).setScale(sc).setDepth(b.y)
+			: null
 
 		if (b.kind === 'scenery') {
-			registerCullable(scene, { getX: () => b.x, objs: [spr, sh].filter(Boolean) })
+			registerCullable(scene, { getX: () => b.x, getY: () => b.y, padX: 260, padY: 260, objs: [spr, sh].filter(Boolean) })
 			if (b.canopy) {
 				scene.__canopyBlocks.push({
 					id: b.id,
@@ -104,14 +130,14 @@ export function spawnMapBlocks(scene, zoneKey, keepClearPoints = []) {
 		const isSteleReadToday = b.kind === 'stele' && rec?.readDate === today
 
 		if (b.kind === 'chest') {
-			spr.setTint(isChestOpened ? 0x64748b : 0xfef08a).setAlpha(isChestOpened ? 0.55 : 1)
+			spr?.setTint?.(isChestOpened ? 0x64748b : 0xfef08a)?.setAlpha?.(isChestOpened ? 0.55 : 1)
 			if (!isChestOpened) {
-				decoVfx = spawnPixelfxLoop(scene, 'loot_beam', b.x, b.y + 6, { scale: 0.78, depth: Math.max(5, b.y - 1), alpha: 0.85 })
+				decoVfx = spawnPixelfxLoop(scene, 'loot_beam', b.x, b.y + 6, { scale: skipArtSpr ? 0.64 : 0.78, depth: Math.max(5, b.y - 1), alpha: 0.85 })
 			}
 		} else if (b.kind === 'stele') {
-			decoVfx = spawnPixelfxLoop(scene, 'rune_circle', b.x, b.y + 8, { scale: 0.95, depth: Math.max(4, b.y - 2), alpha: isSteleReadToday ? 0.4 : 0.9 })
+			decoVfx = spawnPixelfxLoop(scene, 'rune_circle', b.x, b.y + 8, { scale: skipArtSpr ? 0.78 : 0.95, depth: Math.max(4, b.y - 2), alpha: isSteleReadToday ? 0.35 : 0.82 })
 		} else if (isRespawning) {
-			spr.setAlpha(0.28)
+			spr?.setAlpha?.(0.28)
 		}
 
 		const iconPrefix = b.kind === 'chest' ? '📦 ' : b.kind === 'ore' ? '⛏ ' : b.kind === 'herb' ? '🌿 ' : '📜 '
@@ -124,11 +150,11 @@ export function spawnMapBlocks(scene, zoneKey, keepClearPoints = []) {
 			y: b.y,
 			radius: 82,
 			label: statusLabel,
-			labelOffset: Math.round(spr.displayHeight * 0.85) + 14,
+			labelOffset: spr ? Math.round(spr.displayHeight * 0.85) + 14 : 76,
 			labelColor,
 			ringColor: b.kind === 'chest' ? 0xfbbf24 : b.kind === 'stele' ? 0x38bdf8 : 0x4ade80,
-			ringW: 54,
-			ringH: 18,
+			ringW: skipArtSpr ? 46 : 54,
+			ringH: skipArtSpr ? 15 : 18,
 			sprite: spr,
 			onTrigger: () => {
 				const cur = loadMapBlockState()
@@ -140,12 +166,17 @@ export function spawnMapBlocks(scene, zoneKey, keepClearPoints = []) {
 					}
 					cur[b.id] = { opened: true, openedAt: curNow }
 					saveMapBlockState(cur)
-					spr.setTint(0x64748b).setAlpha(0.55)
+					spr?.setTint?.(0x64748b)?.setAlpha?.(0.55)
 					if (decoVfx?.destroy) { decoVfx.destroy(); decoVfx = null }
 					it.labelObj?.setText(`${b.label} (Đã mở)`).setColor('#94a3b8')
 					playWorldOneShotVfx(scene, 'chest_open', b.x, b.y + 4, { scale: 1.1, depth: b.y + 40, blend: Phaser.BlendModes.NORMAL })
 					const rw = b.reward || {}
-					const lvRes = progress.reward(rw.xp || 0, rw.coins || 0)
+					const petXpMult = 1 + (pets.getActivePetDef?.()?.xpBonusPct || 0)
+					const grantXp = Math.round((rw.xp || 0) * petXpMult)
+					const lvRes = progress.reward(grantXp, rw.coins || 0)
+					storyProgress.markChestOpened?.(b.id)
+					const zp = ZONE_QUEST_PREFIX[zoneKey] || 'sm'
+					quests.recordEvent(`${zp}_exp_cave`)
 					const names = []
 					for (const item of rw.items || []) {
 						equipment.addItem(item.id, item.qty || 1)
@@ -153,7 +184,7 @@ export function spawnMapBlocks(scene, zoneKey, keepClearPoints = []) {
 					}
 					audio.loot?.()
 					if (lvRes?.leveledUp) scene.__playLevelUpVfx?.()
-					scene.showNotice?.(`🎉 Mở ${b.label}: +${rw.coins || 0} 💎 · +${rw.xp || 0} KN${names.length ? ` · ${names.join(', ')}` : ''}`)
+					scene.showNotice?.(`🎉 Mở ${b.label}: +${rw.coins || 0} 💎 · +${grantXp} KN${names.length ? ` · ${names.join(', ')}` : ''}`)
 					scene.refreshHud?.()
 				} else if (b.kind === 'ore' || b.kind === 'herb') {
 					if (cur[b.id]?.respawnAt && cur[b.id].respawnAt > curNow) {
@@ -163,19 +194,27 @@ export function spawnMapBlocks(scene, zoneKey, keepClearPoints = []) {
 					}
 					cur[b.id] = { respawnAt: curNow + (b.respawnSec || 180) * 1000 }
 					saveMapBlockState(cur)
-					spr.setAlpha(0.28)
+					spr?.setAlpha?.(0.28)
 					it.labelObj?.setText(`${b.label} (Đang hồi)`).setColor('#94a3b8')
 					playWorldOneShotVfx(scene, 'collect_burst', b.x, b.y - 12, { scale: 1.05, depth: b.y + 40 })
 					const rw = b.reward || {}
-					const lvRes = progress.reward(rw.xp || 0, rw.coins || 0)
+					const isNight = scene.__worldPhase === 'night'
+					const nightMult = isNight ? 1.5 : 1.0
+					const petXpMult = 1 + (pets.getActivePetDef?.()?.xpBonusPct || 0)
+					const grantXp = Math.round((rw.xp || 0) * nightMult * petXpMult)
+					const grantCoins = Math.round((rw.coins || 0) * nightMult)
+					const lvRes = progress.reward(grantXp, grantCoins)
+					storyProgress.markResourceCollected?.(b.id)
+					quests.recordEvent('sm_herbs_collected')
 					const names = []
 					for (const item of rw.items || []) {
-						equipment.addItem(item.id, item.qty || 1)
-						names.push(`${item.qty || 1}x ${equipment.getItemDef?.(item.id)?.name || item.id}`)
+						const q = item.qty || 1
+						equipment.addItem(item.id, q)
+						names.push(`${q}x ${equipment.getItemDef?.(item.id)?.name || item.id}`)
 					}
 					audio.loot?.()
 					if (lvRes?.leveledUp) scene.__playLevelUpVfx?.()
-					scene.showNotice?.(`${iconPrefix}Thu thập ${b.label}: +${rw.coins || 0} 💎${names.length ? ` · ${names.join(', ')}` : ''}`)
+					scene.showNotice?.(`${iconPrefix}${isNight ? '🌙 ' : ''}Thu thập ${b.label}: +${grantCoins} 💎 · +${grantXp} KN${isNight ? ' (Đêm +50%!)' : ''}${names.length ? ` · ${names.join(', ')}` : ''}`)
 					scene.refreshHud?.()
 				} else if (b.kind === 'stele') {
 					const dToday = new Date().toISOString().slice(0, 10)
@@ -185,11 +224,18 @@ export function spawnMapBlocks(scene, zoneKey, keepClearPoints = []) {
 						cur[b.id] = { readDate: dToday }
 						saveMapBlockState(cur)
 						it.labelObj?.setText(`${b.label} (Đã đọc)`).setColor('#94a3b8')
-						const lvRes = progress.reward(b.reward?.xp || 20, b.reward?.coins || 15)
+						const petXpMult = 1 + (pets.getActivePetDef?.()?.xpBonusPct || 0)
+						const grantXp = Math.round((b.reward?.xp || 20) * petXpMult)
+						const lvRes = progress.reward(grantXp, b.reward?.coins || 15)
+						storyProgress.markRuneSolved?.(b.id)
+						const zp = ZONE_QUEST_PREFIX[zoneKey] || 'sm'
+						quests.recordEvent(`${zp}_rune_solved`)
+						quests.recordEvent('sm_puz_stele')
+						leitner.record(sw, true)
 						playWorldOneShotVfx(scene, 'collect_burst', b.x, b.y - 24, { scale: 1.0, depth: b.y + 40 })
 						audio.correct?.(3)
 						if (lvRes?.leveledUp) scene.__playLevelUpVfx?.()
-						scene.showNotice?.(`📜 Cổ Ngữ “${sw.en}” (${sw.vi}) · +${b.reward?.coins || 15} 💎 +${b.reward?.xp || 20} KN!`)
+						scene.showNotice?.(`📜 Cổ Ngữ “${sw.en}” (${sw.vi}) · +${b.reward?.coins || 15} 💎 +${grantXp} KN!`)
 					} else {
 						scene.showNotice?.(`📜 ${sw.en} = ${sw.vi} — ${sw.quote}`)
 					}
@@ -197,7 +243,7 @@ export function spawnMapBlocks(scene, zoneKey, keepClearPoints = []) {
 				}
 			},
 		})
-		registerCullable(scene, { getX: () => b.x, objs: [spr, sh, it.labelObj, it.ringObj, decoVfx].filter(Boolean) })
+		registerCullable(scene, { getX: () => b.x, getY: () => b.y, padX: 160, padY: 160, objs: [spr, sh, it.labelObj, it.ringObj, decoVfx].filter(Boolean) })
 	}
 }
 import progress from '../progress.js'
@@ -254,14 +300,31 @@ export function preloadScenicCommons(
 			scene.load.atlas(cfg.key, cfg.png, cfg.json)
 		}
 	}
-	// Preload toàn bộ texture Khối 2.5D của vùng hiện tại
+	// Preload toàn bộ texture Khối 2.5D của vùng hiện tại (mapBlocks + ZoneBlueprints 4800x2880)
 	if (v3Entry) {
 		const [zoneId] = v3Entry
-		const blocks = getZoneMapBlocks(zoneId)
+		const bpZoneId = zoneId === 'ho_nguyet' ? 'tang_kinh_cac' : zoneId
+		const blocks = getZoneMapBlocks(bpZoneId)
 		for (const blk of blocks) {
 			const texPath = MAP_BLOCK_TEXTURES[blk.tex]
 			if (texPath && !scene.textures.exists(blk.tex)) {
 				scene.load.image(blk.tex, texPath)
+			}
+		}
+		const layout = buildZoneLayout(bpZoneId)
+		if (layout) {
+			for (const list of [layout.blocks || [], layout.skillShrines || []]) {
+				for (const blk of list) {
+					const texPath = MAP_BLOCK_TEXTURES[blk.tex]
+					if (texPath && !scene.textures.exists(blk.tex)) {
+						scene.load.image(blk.tex, texPath)
+					}
+				}
+			}
+		}
+		for (const pTex of ['tl_sec_pillar_off', 'tl_sec_pillar_on']) {
+			if (MAP_BLOCK_TEXTURES[pTex] && !scene.textures.exists(pTex)) {
+				scene.load.image(pTex, MAP_BLOCK_TEXTURES[pTex])
 			}
 		}
 	}
@@ -359,29 +422,43 @@ export function createScenicWorld(scene, cfg) {
 	if (uiEl) uiEl.style.display = 'none'
 
 	scene.cameras.main.fadeIn(260, fadeColor[0], fadeColor[1], fadeColor[2])
-	scene.worldW = worldW
-	scene.worldH = worldH
+	const layout = buildZoneLayout(zoneKey)
+	const resolvedW = layout?.worldW ?? worldW
+	const resolvedH = layout?.worldH ?? worldH
+	scene.worldW = resolvedW
+	scene.worldH = resolvedH
+	scene.__zoneLayout = layout
 	scene.interactables = []
 	scene.cullables = []
 	scene.colliders = []
 	scene.__livingNpcRoster = []
+	scene.__canopyBlocks = []
+	scene.__blockSolidRects = []
 	scene.__cullingStats = { total: 0, visible: 0, culled: 0 }
 	scene.__scenicOwnsCulling = true
 	scene.__cullAccum = 999
 	scene.__lastCullCamX = -99999
+	scene.__lastCullCamY = -99999
 	scene.__patrolReactors = []
 	scene.cameras.main.roundPixels = true
 	scene.isTransitioning = false
 	scene.inBattle = false
 	scene.__scenicWaypoints = waypoints
 	scene.__scenicSolidRects = solidRects
-	scene.__scenicWaterRects = waterRects
-	scene.__scenicBridgeRects = bridgeRects
+	scene.__scenicWaterRects = layout?.waterRects || waterRects
+	scene.__scenicBridgeRects = layout?.bridgeRects || bridgeRects
 	scene.__ambientParticles = []
 	scene.__pixelfxLoops = []
 
-	// 1. Nền bản đồ cảnh quan liền mạch 4 tiểu khu (1 draw call duy nhất → 60 FPS tuyệt đối!)
-	scene.add.image(0, 0, mapKey).setOrigin(0, 0).setDisplaySize(worldW, worldH).setDepth(0)
+	// 1. Địa hình: bản đồ tranh vẽ liền mạch (Painted Scenic Master) HOẶC Tilemap Chunk 512x512 RenderTexture
+	scene.__paintedScenic = layout?.renderMode === 'painted_scenic'
+	if (layout?.renderMode === 'painted_scenic' && scene.textures.exists(mapKey)) {
+		renderPaintedWorld(scene, layout, mapKey, registerCullable)
+	} else if (layout) {
+		renderTileWorld(scene, layout, registerCullable)
+	} else {
+		scene.add.image(0, 0, mapKey).setOrigin(0, 0).setDisplaySize(resolvedW, resolvedH).setDepth(0)
+	}
 
 	// 2. Quầng sáng radial mượt nhấp nháy nhẹ cho đèn lồng / lửa trại / cổ ngữ (M8)
 	for (const gl of glows) {
@@ -430,16 +507,45 @@ export function createScenicWorld(scene, cfg) {
 		}
 	}
 
-	// 5. Walkable Mask (M8) + Nhân vật chính + bóng tiếp xúc đậm + nhãn + camera
+	// 5. Walkable Mask 16px tự nướng từ ZoneBlueprints (khớp địa hình + chân công trình lớn) + Nhân vật chính
 	const maskZoneKey = zoneKey === 'tang_kinh_cac' ? 'ho_nguyet' : zoneKey
 	const cacheMaskKey = `walkmask_${maskZoneKey}`
-	const rawMask = loadWalkMaskOverride(maskZoneKey) || scene.cache.json.get(cacheMaskKey)
-	scene.walkMask = rawMask ? parseWalkMask(rawMask) : null
+	const rawMask = loadWalkMaskOverride(maskZoneKey) || (layout ? null : scene.cache.json.get(cacheMaskKey))
+	const keepClearAll = [
+		{ x: spawnX, y: spawnY },
+		...portals.map((p) => ({ x: p.x, y: p.y })),
+		...waypoints.map((w) => ({ x: w.x, y: w.y })),
+		...(layout?.skillShrines || []).map((s) => ({ x: s.doorX ?? s.x, y: s.doorY ?? (s.y + 72) })),
+		...(layout?.signposts || []).map((s) => ({ x: s.x, y: s.y })),
+		...(layout?.interiorDoors || []).map((d) => ({ x: d.x, y: d.y })),
+		...(layout?.fishingSpots || []).map((f) => ({ x: f.x, y: f.y })),
+		...(layout?.puzzleNodes || []).map((p) => ({ x: p.x, y: p.y })),
+		...getZoneMapBlocks(zoneKey).filter((b) => b.kind !== 'scenery').map((b) => ({ x: b.x, y: b.y })),
+	]
+	scene.walkMask = layout
+		? bakeWalkMaskFromLayout(layout, keepClearAll)
+		: (rawMask ? parseWalkMask(rawMask) : null)
 	const safeStart = scene.walkMask ? findNearestWalkable(scene.walkMask, spawnX, spawnY, 24, 8, 6) : { x: spawnX, y: spawnY }
 
 	const avatar = resolveHeroAvatar(scene)
 	scene.avatarCfg = avatar
 	const activeHero = HEROES.find((h) => h.id === getActiveHeroId(scene)) || HEROES[0]
+	const curRealm = cultivation.getCurrentRealm()
+	scene.__realmAura = scene.add
+		.ellipse(safeStart.x, safeStart.y + 3, 46 + curRealm.idx * 5, 16 + curRealm.idx * 2, curRealm.aura, curRealm.auraAlpha)
+		.setStrokeStyle(1.8, curRealm.aura, Math.min(0.95, curRealm.auraAlpha + 0.35))
+		.setDepth(Math.max(3, safeStart.y - 3))
+	const onRealmAuraChanged = () => {
+		const rm = cultivation.getCurrentRealm()
+		if (!scene.__realmAura?.active) return
+		scene.__realmAura.setFillStyle(rm.aura, rm.auraAlpha)
+		scene.__realmAura.setStrokeStyle(1.8, rm.aura, Math.min(0.95, rm.auraAlpha + 0.35))
+		scene.__realmAura.setSize(46 + rm.idx * 5, 16 + rm.idx * 2)
+	}
+	if (typeof window !== 'undefined') window.addEventListener('kktv:realm-changed', onRealmAuraChanged)
+	scene.events.once('shutdown', () => {
+		if (typeof window !== 'undefined') window.removeEventListener('kktv:realm-changed', onRealmAuraChanged)
+	})
 	scene.playerShadow = addContactShadow(scene, safeStart.x + 3, safeStart.y + 2, 32, 11, Math.max(4, safeStart.y - 2))
 	scene.playerShadow.setAlpha(0.72)
 	scene.player = scene.add.sprite(safeStart.x, safeStart.y, avatar.key, 0).setOrigin(0.5, 1).setScale(HERO_SCENIC_SCALE).setDepth(safeStart.y)
@@ -517,26 +623,36 @@ export function createScenicWorld(scene, cfg) {
 		}
 	}
 
-	scene.cameras.main.setBounds(0, 0, worldW, worldH).startFollow(scene.player, true, 0.14, 0.14)
+	scene.cameras.main.setBounds(0, 0, resolvedW, resolvedH).startFollow(scene.player, true, 0.14, 0.14)
 	scene.cameras.main.centerOn(safeStart.x, safeStart.y)
 	scene.worldPostFX = attachWorldPostFX(scene, zoneKey)
 	scene.worldCamJuice = new WorldCameraController(scene)
 	scene.__scenicZoneKey = zoneKey
 	scene.__footstepDist = 0
 
-	// 6. Va chạm cứng bằng Walkable Mask (hộp chân gọn 8×6, tự do bay khi Ngự Kiếm [F] hoặc thú bay) + trượt mép mượt
+	// 6. Va chạm cứng bằng Walkable Mask (hộp chân gọn 8×6, tự do bay khi Ngự Kiếm [F] hoặc thú bay) + va chạm block 2.5D
+	scene.activePatrolEntries = []
 	const pad = { hw: 8, hh: 6 }
+	scene.overlapsBlockRects = (x, y, hw = pad.hw, hh = pad.hh) => {
+		const rects = scene.__blockSolidRects
+		if (!rects || !rects.length) return false
+		for (let i = 0; i < rects.length; i++) {
+			const r = rects[i]
+			if (x + hw > r.x && x - hw < r.x + r.w && y + hh > r.y && y - hh < r.y + r.h) return true
+		}
+		return false
+	}
+	const blockExtraCheck = (nx, ny, hw, hh) => scene.overlapsBlockRects(nx, ny, hw, hh)
+
 	scene.overlapsCollider = (x, y) => {
 		if (scene.walkMask) {
-			return !isPointWalkable(scene.walkMask, x, y, pad.hw, pad.hh)
+			return !isPointWalkable(scene.walkMask, x, y, pad.hw, pad.hh, blockExtraCheck)
 		}
 		if (x < 32 || x > worldW - 32 || y < 56 || y > worldH - 22) return true
 		for (const r of solidRects) {
 			if (x + pad.hw > r.x && x - pad.hw < r.x + r.w && y + pad.hh > r.y && y - pad.hh < r.y + r.h) return true
 		}
-		for (const r of scene.__blockSolidRects || []) {
-			if (x + pad.hw > r.x && x - pad.hw < r.x + r.w && y + pad.hh > r.y && y - pad.hh < r.y + r.h) return true
-		}
+		if (scene.overlapsBlockRects(x, y, pad.hw, pad.hh)) return true
 		const onBridge = bridgeRects.some((b) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h)
 		if (!onBridge) {
 			for (const w of waterRects) {
@@ -553,7 +669,8 @@ export function createScenicWorld(scene, cfg) {
 			return
 		}
 		if (scene.walkMask) {
-			const res = slideMoveWithMask(scene.walkMask, scene.player.x, scene.player.y, dx, dy, pad.hw, pad.hh)
+			const curInBlock = scene.overlapsBlockRects(scene.player.x, scene.player.y, pad.hw, pad.hh)
+			const res = slideMoveWithMask(scene.walkMask, scene.player.x, scene.player.y, dx, dy, pad.hw, pad.hh, curInBlock ? null : blockExtraCheck)
 			scene.player.x = res.x
 			scene.player.y = res.y
 			return
@@ -562,7 +679,13 @@ export function createScenicWorld(scene, cfg) {
 		if (dy !== 0 && !scene.overlapsCollider(scene.player.x, scene.player.y + dy)) scene.player.y += dy
 	}
 
-	attachWalkMaskEditor(scene, maskZoneKey, cacheMaskKey)
+	if (import.meta.env?.DEV) attachWalkMaskEditor(scene, maskZoneKey, cacheMaskKey)
+	scene.__showHints = loadGameSettings?.().showHints !== false
+	const onHintSettingsChanged = (ev) => {
+		const st = ev?.detail || loadGameSettings?.()
+		scene.__showHints = st?.showHints !== false
+	}
+	if (typeof window !== 'undefined') window.addEventListener('kktv:settings-changed', onHintSettingsChanged)
 
 	// 7. Helper đăng ký tương tác gọn nhẹ
 	scene.addInteractable = (it) => {
@@ -586,11 +709,13 @@ export function createScenicWorld(scene, cfg) {
 				.setOrigin(0.5, 1)
 				.setDepth(Math.max(40, it.y + 26))
 				.setInteractive({ useHandCursor: true })
+			if (scene.__paintedScenic && !it.alwaysBadge) tag.setAlpha(0)
 			tag.on('pointerdown', () => {
 				if (!isAnyDomModalOpen() && !wasModalClosedRecently()) it.onTrigger?.()
 			})
 			it.labelObj = tag
 		}
+		if (it.ringObj && scene.__paintedScenic && !it.alwaysBadge) it.ringObj.setAlpha(0.32)
 		if (it.sprite) {
 			it.sprite.setInteractive({ useHandCursor: true })
 			it.sprite.on('pointerdown', () => {
@@ -737,6 +862,251 @@ export function createScenicWorld(scene, cfg) {
 		}
 	}
 
+	// Hệ thống Khối 2.5D quy mô thực từ ZoneBlueprints (nhà lớn, cổng, cây cổ thụ, 4 Học Xá 4 Kỹ Năng)
+	if (layout) {
+		for (const b of layout.blocks || []) {
+			if (!scene.textures.exists(b.tex)) continue
+			const sc = b.scale ?? 1.35
+			const sh = b.shadow
+				? addContactShadow(scene, b.x, b.y + 4, b.shadow.w, b.shadow.h, Math.max(4, b.y - 2))
+				: null
+			const spr = scene.add.image(b.x, b.y, b.tex).setOrigin(0.5, 1).setScale(sc).setDepth(b.y)
+			registerCullable(scene, { getX: () => b.x, getY: () => b.y, padX: 300, padY: 300, objs: [spr, sh].filter(Boolean) })
+			if (b.canopy) {
+				scene.__canopyBlocks.push({
+					id: b.id,
+					x: b.x,
+					y: b.y,
+					canopy: b.canopy,
+					minAlpha: b.canopy.minAlpha ?? 0.56,
+					spr,
+				})
+			}
+			if (b.footprint) {
+				const tooClose = keepClearAll.some((pt) => Math.hypot(b.x - pt.x, b.y - pt.y) < 92)
+				if (!tooClose) {
+					const { hw, hh, offsetY = 0 } = b.footprint
+					scene.__blockSolidRects.push({ id: b.id, x: b.x - hw, y: b.y + offsetY - hh, w: hw * 2, h: hh * 2 })
+				}
+			}
+		}
+		for (const shr of layout.skillShrines || []) {
+			const meta = SKILL_SHRINE_META[shr.skill] || SKILL_SHRINE_META.listen
+			const sc = shr.scale ?? 1.44
+			const doorX = shr.doorX ?? shr.x
+			const doorY = shr.doorY ?? (shr.y + 74)
+			const skipSprite = Boolean(layout.paintedShrines)
+			const sh = !skipSprite && shr.shadow ? addContactShadow(scene, shr.x, shr.y + 4, shr.shadow.w, shr.shadow.h, Math.max(4, shr.y - 2)) : null
+			const spr = !skipSprite && scene.textures.exists(shr.tex)
+				? scene.add.image(shr.x, shr.y, shr.tex).setOrigin(0.5, 1).setScale(sc).setDepth(shr.y)
+				: null
+			if (spr) {
+				registerCullable(scene, { getX: () => shr.x, getY: () => shr.y, padX: 320, padY: 320, objs: [spr, sh].filter(Boolean) })
+				if (shr.canopy) {
+					scene.__canopyBlocks.push({ id: shr.id, x: shr.x, y: shr.y, canopy: shr.canopy, minAlpha: shr.canopy.minAlpha ?? 0.56, spr })
+				}
+			}
+			if (!skipSprite && shr.footprint) {
+				const { hw, hh, offsetY = 0 } = shr.footprint
+				scene.__blockSolidRects.push({ id: shr.id, x: shr.x - hw, y: shr.y + offsetY - hh, w: hw * 2, h: hh * 2 })
+			}
+			// Helper mở Học Viện Cổ Ngữ Studio ngay trên bản đồ (giữ nguyên vị trí & hiện ngay Buff 10 phút)
+			if (!scene.__openAcademyStudio) {
+				scene.__openAcademyStudio = (tab = 'listen') => {
+					const battle = scene.scene.get('BattleScene')
+					const ui = battle?.game?.ui
+					const uiEl = document.getElementById('ui')
+					if (!ui || !uiEl) return
+					uiEl.style.display = ''
+					const closeFn = () => {
+						uiEl.style.display = 'none'
+						popModal('daily', scene)
+						scene.refreshHud?.()
+						restoreGameFocus(scene)
+					}
+					pushModal('daily', () => ui.closeDaily?.(), () => !ui.daily?.classList?.contains('hidden'))
+					ui.showDaily?.(tab, { onClose: closeFn })
+				}
+			}
+			const openShrine = () => scene.__openAcademyStudio?.(meta.tab)
+			scene.addInteractable({
+				id: shr.id,
+				x: doorX,
+				y: doorY,
+				radius: 96,
+				label: shr.label || `${meta.icon} ${meta.name}`,
+				labelOffset: spr ? Math.round(spr.displayHeight * 0.92) + 46 : 96,
+				labelColor: meta.labelColor,
+				ringColor: shr.color ?? meta.color,
+				ringW: 68,
+				ringH: 24,
+				sprite: spr,
+				prompt: `[E] hoặc Click: Mở Học Viện — ${meta.icon} ${meta.name}`,
+				onTrigger: openShrine,
+			})
+		}
+	}
+
+	// Gói B — Thế Giới Sống: Biển hiệu song ngữ, Cửa vào Nội Thất, Bến Câu Cá & Trụ Giải Đố Môi Trường
+	if (layout) {
+		// 1) Biển hiệu song ngữ ven đường
+		for (const sp of layout.signposts || []) {
+			const post = scene.add.rectangle(sp.x, sp.y, 7, 36, 0x5c3a21).setOrigin(0.5, 1).setDepth(sp.y)
+			const board = scene.add.rectangle(sp.x, sp.y - 28, 52, 22, 0x7a4e2a).setStrokeStyle(1.5, 0xc9a24b, 0.95).setOrigin(0.5, 0.5).setDepth(sp.y + 1)
+			registerCullable(scene, { getX: () => sp.x, getY: () => sp.y, padX: 140, padY: 140, objs: [post, board] })
+			scene.addInteractable({
+				id: sp.id,
+				x: sp.x,
+				y: sp.y,
+				radius: 76,
+				label: `🪧 ${sp.en} · ${sp.vi}`,
+				labelOffset: 52,
+				labelColor: '#fde68a',
+				ringColor: 0xc9a24b,
+				ringW: 44,
+				ringH: 14,
+				prompt: `[E] hoặc Click: Đọc biển song ngữ “${sp.en}”`,
+				onTrigger: () => {
+					speak(sp.en)
+					leitner.record({ en: sp.en.toLowerCase(), vi: sp.vi, ipa: sp.ipa || '' }, true)
+					const isNew = worldLivingState.markSignpostRead(sp.id)
+					if (isNew) {
+						progress.reward(8, 5)
+						audio.correct?.(1)
+						scene.showNotice?.(`🪧 ${sp.en} ${sp.ipa || ''} = ${sp.vi} — “${sp.sentence}” (+8 KN · +5 💎)`)
+					} else {
+						scene.showNotice?.(`🪧 ${sp.en} ${sp.ipa || ''} = ${sp.vi} — “${sp.sentence}”`)
+					}
+					scene.refreshHud?.()
+				},
+			})
+		}
+
+		// 2) Cửa bước VÀO nội thất thực (InteriorScene)
+		for (const dr of layout.interiorDoors || []) {
+			const glow = scene.add.ellipse(dr.x, dr.y, 68, 22, 0xfbbf24, 0.25).setStrokeStyle(2, 0xfef08a, 0.9).setDepth(Math.max(10, dr.y - 1))
+			registerCullable(scene, { getX: () => dr.x, getY: () => dr.y, padX: 160, padY: 160, objs: [glow] })
+			scene.addInteractable({
+				id: dr.id,
+				x: dr.x,
+				y: dr.y,
+				radius: 84,
+				label: dr.label,
+				labelOffset: 38,
+				labelColor: '#fef08a',
+				ring: false,
+				prompt: `[E] hoặc Click: ${dr.label}`,
+				onTrigger: () => {
+					if (scene.isTransitioning) return
+					scene.isTransitioning = true
+					scene.scene.stop(scene.scene.key)
+					scene.scene.start('InteriorScene', {
+						roomId: dr.roomId,
+						returnScene: scene.scene.key,
+						returnPos: { x: dr.x, y: dr.y + 42 },
+					})
+				},
+			})
+		}
+
+		// 3) Bến Câu Cá Cổ Ngữ
+		for (const fs of layout.fishingSpots || []) {
+			const pier = scene.add.ellipse(fs.x, fs.y, 70, 24, 0x38bdf8, 0.24).setStrokeStyle(2, 0x7dd3fc, 0.9).setDepth(Math.max(10, fs.y - 1))
+			registerCullable(scene, { getX: () => fs.x, getY: () => fs.y, padX: 160, padY: 160, objs: [pier] })
+			scene.addInteractable({
+				id: fs.id,
+				x: fs.x,
+				y: fs.y,
+				radius: 86,
+				label: fs.label,
+				labelOffset: 38,
+				labelColor: '#7dd3fc',
+				ring: false,
+				prompt: `[E] hoặc Click: Thả cần Câu Cá Cổ Ngữ`,
+				onTrigger: () => {
+					openFishingModal({
+						zoneKey,
+						onReward: () => scene.refreshHud?.(),
+						onClose: () => restoreGameFocus(scene),
+					})
+				},
+			})
+		}
+
+		// 4) Trụ Đá / Đèn Lồng Giải Đố Môi Trường Cổ Ngữ
+		const puzCfg = ZONE_PUZZLES[zoneKey]
+		if (puzCfg && (layout.puzzleNodes || []).length) {
+			scene.__puzzleProgress = isPuzzleSolved(zoneKey) ? [...puzCfg.answer] : []
+			const nodeSprites = []
+			const solvedInit = isPuzzleSolved(zoneKey)
+			for (const pn of layout.puzzleNodes) {
+				let spr = null
+				let runePad = null
+				if (scene.__paintedScenic) {
+					runePad = scene.add
+						.ellipse(pn.x, pn.y, 44, 18, solvedInit ? 0x22c55e : 0x8b5cf6, 0.24)
+						.setStrokeStyle(2, solvedInit ? 0x86efac : 0xc4b5fd, 0.92)
+						.setDepth(6)
+					registerCullable(scene, { getX: () => pn.x, getY: () => pn.y, padX: 160, padY: 160, objs: [runePad] })
+				} else {
+					const texKey = solvedInit && scene.textures.exists('tl_sec_pillar_on') ? 'tl_sec_pillar_on' : (scene.textures.exists('tl_sec_pillar_off') ? 'tl_sec_pillar_off' : null)
+					spr = texKey ? scene.add.image(pn.x, pn.y, texKey).setOrigin(0.5, 1).setScale(1.22).setDepth(pn.y) : null
+					if (spr) registerCullable(scene, { getX: () => pn.x, getY: () => pn.y, padX: 180, padY: 180, objs: [spr] })
+				}
+				nodeSprites.push({ word: pn.word.toUpperCase(), spr, runePad })
+				scene.addInteractable({
+					id: pn.id,
+					x: pn.x,
+					y: pn.y,
+					radius: 82,
+					label: `${solvedInit ? '✨' : (scene.__paintedScenic ? '◈' : '🪨')} ${pn.word} · ${pn.vi}`,
+					labelOffset: spr ? Math.round(spr.displayHeight * 0.85) + 18 : 34,
+					labelColor: solvedInit ? '#86efac' : '#c4b5fd',
+					ringColor: solvedInit ? 0x4ade80 : 0xa78bfa,
+					ringW: scene.__paintedScenic ? 46 : 54,
+					ringH: scene.__paintedScenic ? 16 : 18,
+					sprite: spr || runePad,
+					prompt: `[E] hoặc Click: Kích hoạt ấn ký “${pn.word}” (${puzCfg.title})`,
+					onTrigger: () => {
+						speak(pn.word.toLowerCase())
+						const res = activatePuzzleNode(zoneKey, pn.word, scene.__puzzleProgress)
+						scene.__puzzleProgress = res.progress
+						for (const ns of nodeSprites) {
+							const lit = res.status === 'solved' || res.status === 'already_solved' || res.progress.includes(ns.word)
+							if (ns.runePad?.active) {
+								ns.runePad.setFillStyle(lit ? 0x22c55e : 0x8b5cf6, lit ? 0.36 : 0.24)
+								ns.runePad.setStrokeStyle(2.2, lit ? 0x86efac : 0xc4b5fd, 0.96)
+							}
+							if (ns.spr?.active && scene.textures.exists(lit ? 'tl_sec_pillar_on' : 'tl_sec_pillar_off')) {
+								ns.spr.setTexture(lit ? 'tl_sec_pillar_on' : 'tl_sec_pillar_off')
+							}
+						}
+						if (res.status === 'solved') {
+							audio.loot?.()
+							playWorldOneShotVfx(scene, 'level_up', pn.x, pn.y + 8, { scale: 1.25, depth: pn.y + 40 })
+							const rw = res.reward || {}
+							progress.reward(rw.xp || 0, rw.coins || 0)
+							for (const item of rw.items || []) equipment.addItem(item.id, item.qty || 1)
+							if (res.questEvent) quests.recordEvent?.(res.questEvent)
+							leitner.record({ en: pn.word.toLowerCase(), vi: pn.vi, ipa: '' }, true)
+							scene.showNotice?.(`${res.message} · +${rw.coins || 0} 💎 · +${rw.xp || 0} KN!`)
+						} else if (res.status === 'progress') {
+							audio.correct?.(2)
+							playWorldOneShotVfx(scene, 'collect_burst', pn.x, pn.y - 24, { scale: 0.95, depth: pn.y + 30 })
+							scene.showNotice?.(res.message)
+						} else if (res.status === 'wrong') {
+							audio.wrong?.()
+							scene.showNotice?.(res.message)
+						} else {
+							scene.showNotice?.(res.message)
+						}
+						scene.refreshHud?.()
+					},
+				})
+			}
+		}
+	}
+
 	// Hệ thống Khối 2.5D nổi (Cảnh quan Y-sort + Canopy Fade + Rương/Khoáng/Thảo/Bia)
 	const keepClearPts = [
 		{ x: safeStart.x, y: safeStart.y },
@@ -750,11 +1120,12 @@ export function createScenicWorld(scene, cfg) {
 
 	attachMapPerformanceAndSprint(scene, { baseSpeed, sprintMult: 1.7, swordMult: 3.1 })
 	attachMinimapAndWorldMap(scene, {
-		worldW,
-		worldH,
+		worldW: resolvedW,
+		worldH: resolvedH,
 		currentKey: scene.scene.key,
-		mapTextureKey: mapKey,
-		viewBounds: { x0: 0, y0: 0, x1: worldW, y1: worldH },
+		mapTextureKey: (!layout || layout.renderMode === 'painted_scenic') ? mapKey : null,
+		layout,
+		viewBounds: { x0: 0, y0: 0, x1: resolvedW, y1: resolvedH },
 		portals: portals.map((p) => ({ x: p.x, y: p.y, color: p.color ?? 0xfbbf24 })),
 	})
 
@@ -764,6 +1135,7 @@ export function createScenicWorld(scene, cfg) {
 	})
 
 	playZoneIntroCutscene(zoneKey)
+	quests.unlockZoneQuests?.(zoneKey)
 	audio.startAmbient?.(zoneKey)
 	achievements.syncAndReward(
 		collectLiveSnapshot({ progress, leitner, academy, storyProgress, quests, currentZone: zoneKey }),
@@ -771,7 +1143,11 @@ export function createScenicWorld(scene, cfg) {
 		true
 	)
 	refreshHeroTitle()
+	scene.__refreshQuestCompass = refreshQuestCompass
 	refreshQuestCompass()
+	scene.time.delayedCall(120, () => {
+		if (scene.sys?.isActive?.()) refreshQuestCompass()
+	})
 	mountOnboardingGuide(scene)
 	mountMobileControls(scene)
 	const onWakeAmbient = () => {
@@ -792,6 +1168,7 @@ export function createScenicWorld(scene, cfg) {
 	scene.events.on('wake', onWakeAmbient)
 	scene.events.once('shutdown', () => {
 		scene.events.off('wake', onWakeAmbient)
+		if (typeof window !== 'undefined') window.removeEventListener('kktv:settings-changed', onHintSettingsChanged)
 		scene.worldPostFX?.detach?.()
 		scene.worldCamJuice?.destroy?.()
 		audio.stopAmbient?.()
@@ -855,7 +1232,7 @@ export function spawnVillagePet(scene, { petKey, x, y, dx = 70, scale = 0.96, du
 	if (fly) {
 		tweens.push(scene.tweens.add({ targets: spr, y: y - 16, duration: 1650, yoyo: true, repeat: -1, ease: 'Sine.inOut' }))
 	}
-	registerCullable(scene, { getX: () => spr.x, objs: [spr, sh], tweens, sprites: [spr] })
+	registerCullable(scene, { getX: () => spr.x, getY: () => spr.y, padX: 120, padY: 120, objs: [spr, sh], tweens, sprites: [spr] })
 	return spr
 }
 
@@ -867,7 +1244,8 @@ export function spawnAmbientSmoke(scene, x, y, { color = 0xe2e8f0, radius = 8, h
 		callback: () => {
 			if (!scene.sys?.isActive?.()) return
 			const cx = (scene.cameras?.main?.scrollX ?? 0) + 640
-			if (Math.abs(cx - x) > 760) return
+			const cy = (scene.cameras?.main?.scrollY ?? 0) + 360
+			if (Math.abs(cx - x) > 760 || Math.abs(cy - y) > 480) return
 			const puff = scene.add.circle(x + (Math.random() - 0.5) * 6, y, radius * (0.7 + Math.random() * 0.4), color, 0.36).setDepth(Math.max(18, y + 36))
 			scene.tweens.add({
 				targets: puff,
@@ -881,7 +1259,7 @@ export function spawnAmbientSmoke(scene, x, y, { color = 0xe2e8f0, radius = 8, h
 			})
 		},
 	})
-	registerCullable(scene, { x, timers: [timer] })
+	registerCullable(scene, { x, y, padX: 120, padY: 120, timers: [timer] })
 	return timer
 }
 
@@ -898,7 +1276,7 @@ export function spawnAmbientBanner(scene, x, y, { color = 0xdc2626, accent = 0xf
 		repeat: -1,
 		ease: 'Sine.inOut',
 	})
-	registerCullable(scene, { x, objs: [pole, flag], tweens: [tw] })
+	registerCullable(scene, { x, y, padX: 120, padY: 120, objs: [pole, flag], tweens: [tw] })
 	return { pole, flag }
 }
 
@@ -1031,24 +1409,64 @@ export function spawnActionNpc(scene, npc) {
 	// Đăng ký tương tác TRƯỚC khi tạo tween di chuyển để ring/label & hit-position đồng bộ cùng NPC tuần tra!
 	let inter = null
 	if (npc.dialog || npc.onTrigger) {
-		const trigger = npc.onTrigger || (() => {
+		const npcTrackId = npc.id || npc.name || `npc_${npc.x}_${npc.y}`
+		if (!scene.__actionNpcIds) scene.__actionNpcIds = []
+		if (!scene.__actionNpcIds.includes(npcTrackId)) scene.__actionNpcIds.push(npcTrackId)
+		const baseTrigger = npc.onTrigger || (() => {
 			const portraitPath = (npc.v3Key && (SAMPLE_ASSETS.v3Npc?.[npc.v3Key] || SAMPLE_ASSETS.v3NpcAnim?.[npc.v3Key]?.path)) || (npc.key && SAMPLE_ASSETS.npcStand?.[npc.key]) || sheetCfg?.path
 			const isV3AnimFallback = Boolean(npc.v3Key && !SAMPLE_ASSETS.v3Npc?.[npc.v3Key] && SAMPLE_ASSETS.v3NpcAnim?.[npc.v3Key]?.path)
-			openNpcDialogue({
-				lines: [{
+			const portraitSpec = portraitPath ? {
+				src: portraitPath,
+				isSheet: Boolean(sheetCfg || isV3AnimFallback),
+				cols: isV3AnimFallback ? (SAMPLE_ASSETS.v3NpcAnim[npc.v3Key].frames || 4) : (sheetCfg?.key === 'su_phu_sheet' ? 4 : 8),
+				rows: isV3AnimFallback || sheetCfg?.key === 'su_phu_sheet' ? 1 : 4,
+				fx: 0,
+				fy: 0,
+			} : undefined
+			const rp = getRoleplayForNpc(npc.id, npc.v3Key)
+			const dlgLines = [{
+				speaker: npc.name || 'Nhân vật',
+				text: npc.dialog,
+				portrait: portraitSpec,
+			}]
+			if (rp) {
+				dlgLines.push({
 					speaker: npc.name || 'Nhân vật',
-					text: npc.dialog,
-					portrait: portraitPath ? {
-						src: portraitPath,
-						isSheet: Boolean(sheetCfg || isV3AnimFallback),
-						cols: isV3AnimFallback ? (SAMPLE_ASSETS.v3NpcAnim[npc.v3Key].frames || 4) : (sheetCfg?.key === 'su_phu_sheet' ? 4 : 8),
-						rows: isV3AnimFallback || sheetCfg?.key === 'su_phu_sheet' ? 1 : 4,
-						fx: 0,
-						fy: 0,
-					} : undefined,
-				}],
-			})
+					text: `“${rp.npcEn}”\n(${rp.npcVi})\n— ${rp.situation}`,
+					portrait: portraitSpec,
+					choices: rp.choices.map((ch) => ({
+						label: ch.en,
+						sub: ch.vi,
+						onSelect: (appendLines) => {
+							speak(ch.en)
+							let bonusNote = ''
+							if (ch.ok) {
+								audio.correct?.(2)
+								leitner.record(rp.enWord, true)
+								const isNew = worldLivingState.markSignpostRead(`rp_${npcTrackId}`)
+								if (isNew && ch.reward) {
+									progress.reward(ch.reward.xp || 0, ch.reward.coins || 0)
+									bonusNote = `\n(+${ch.reward.coins || 0} 💎 · +${ch.reward.xp || 0} KN · Đã lưu từ “${rp.enWord.en}”)`
+									scene.refreshHud?.()
+								}
+							} else {
+								audio.wrong?.()
+							}
+							appendLines([{
+								speaker: npc.name || 'Nhân vật',
+								text: `${ch.ok ? '✓ ' : '✗ '}${ch.reply}${bonusNote}`,
+								portrait: portraitSpec,
+							}])
+						},
+					})),
+				})
+			}
+			openNpcDialogue({ lines: dlgLines })
 		})
+		const trigger = () => {
+			storyProgress.markNpcMet?.(npcTrackId)
+			baseTrigger()
+		}
 		inter = scene.addInteractable({
 			id: npc.id || `npc_${npc.x}_${npc.y}`,
 			x: npc.x,
@@ -1725,7 +2143,7 @@ export function spawnActionNpc(scene, npc) {
 
 	if (!scene.__livingNpcRoster) scene.__livingNpcRoster = []
 	scene.__livingNpcRoster.push({ id: npc.id || `npc_${npc.x}_${npc.y}`, skin: texKey || sheetCfg?.key || animCfg?.key || 'unknown', action: act, x: npc.x, y: npc.y })
-	registerCullable(scene, { getX: () => spr.x, objs: cullObjs, tweens, sprites: [spr], timers })
+	registerCullable(scene, { getX: () => spr.x, getY: () => spr.y, padX: 160, padY: 160, objs: cullObjs, tweens, sprites: [spr], timers })
 	return spr
 }
 
@@ -1856,6 +2274,8 @@ export function spawnScenicPatrol(scene, { zoneKey, monsterId, monsterObj = null
 			spr = scene.add.circle(x, y - 22, bossFlag ? 30 : 18, bossFlag ? 0xef4444 : 0xf97316, 0.9).setDepth(y)
 		}
 		mobSpr = spr
+		if (!scene.activePatrolEntries) scene.activePatrolEntries = []
+		scene.activePatrolEntries.push({ active: true, spr, isBoss: bossFlag })
 		if (bossFlag) {
 			scene.__patrolBosses = scene.__patrolBosses || []
 			scene.__patrolBosses.push(spr)
@@ -1880,7 +2300,8 @@ export function spawnScenicPatrol(scene, { zoneKey, monsterId, monsterObj = null
 			id: `patrol_${mon.id}_${x}`,
 			x,
 			y,
-			radius: bossFlag ? 104 : 82,
+			radius: bossFlag ? 120 : 104,
+			alwaysBadge: bossFlag,
 			prompt: `[E] hoặc Click: Khiêu chiến ${mon.name}`,
 			ringColor: bossFlag ? 0xef4444 : 0xf97316,
 			ringW: bossFlag ? 74 : 48,
@@ -1890,13 +2311,14 @@ export function spawnScenicPatrol(scene, { zoneKey, monsterId, monsterObj = null
 		})
 
 		// Thói quen chờ sẵn riêng từng loài (KHÔNG trượt ngang bằng tween cho quái đi bộ!)
+		const patrolTweens = []
 		const phase = (x * 17 + y * 13) % 1400
 		let perked = false
 		if (behavior === 'boss') {
-			scene.tweens.add({ targets: spr, scaleY: sc * 1.035, duration: 1550, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
+			patrolTweens.push(scene.tweens.add({ targets: spr, scaleY: sc * 1.035, duration: 1550, yoyo: true, repeat: -1, ease: 'Sine.inOut' }))
 		} else if (behavior === 'float') {
 			// Chỉ sinh vật bay/lơ lửng mới được di chuyển nhẹ; bóng dưới đất co giãn ngược nhịp bay
-			scene.tweens.add({
+			patrolTweens.push(scene.tweens.add({
 				targets: spr,
 				y: y - 12,
 				duration: 1350,
@@ -1909,9 +2331,9 @@ export function spawnScenicPatrol(scene, { zoneKey, monsterId, monsterObj = null
 					sh.setScale(Math.max(0.62, 1 - lift * 0.025))
 					sh.setAlpha(Math.max(0.32, 0.72 - lift * 0.024))
 				},
-			})
+			}))
 			if (Math.abs(dx) > 0) {
-				scene.tweens.add({
+				patrolTweens.push(scene.tweens.add({
 					targets: [spr, sh, tag, it.ringObj].filter(Boolean),
 					x: `+=${dx}`,
 					duration: 3200,
@@ -1921,17 +2343,17 @@ export function spawnScenicPatrol(scene, { zoneKey, monsterId, monsterObj = null
 					onUpdate: () => { it.x = spr.x },
 					onYoyo: () => spr.setFlipX?.(true),
 					onRepeat: () => spr.setFlipX?.(false),
-				})
+				}))
 			}
 		} else if (behavior === 'ambush') {
 			spr.setScale(sc * 1.04, sc * 0.84)
-			scene.tweens.add({ targets: spr, scaleY: sc * 0.90, duration: 1450, delay: phase * 0.5, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
+			patrolTweens.push(scene.tweens.add({ targets: spr, scaleY: sc * 0.90, duration: 1450, delay: phase * 0.5, yoyo: true, repeat: -1, ease: 'Sine.inOut' }))
 		} else if (behavior === 'beast') {
-			scene.tweens.add({ targets: spr, scaleY: sc * 0.95, scaleX: sc * 1.03, duration: 1700, delay: phase * 0.5, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
+			patrolTweens.push(scene.tweens.add({ targets: spr, scaleY: sc * 0.95, scaleX: sc * 1.03, duration: 1700, delay: phase * 0.5, yoyo: true, repeat: -1, ease: 'Sine.inOut' }))
 		} else {
 			// 'guard': đứng canh nghiêm trang, thỉnh thoảng quay mặt trái/phải
 			if (!useAnimIdle) {
-				scene.tweens.add({ targets: spr, scaleY: sc * 1.028, duration: 1500, delay: phase * 0.5, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
+				patrolTweens.push(scene.tweens.add({ targets: spr, scaleY: sc * 1.028, duration: 1500, delay: phase * 0.5, yoyo: true, repeat: -1, ease: 'Sine.inOut' }))
 			}
 			const lookTimer = scene.time.addEvent({
 				delay: 3200 + (phase % 900),
@@ -1947,6 +2369,8 @@ export function spawnScenicPatrol(scene, { zoneKey, monsterId, monsterObj = null
 		// Phản ứng khi người chơi tới gần: bật dậy / cảnh giác
 		const reactFn = () => {
 			if (!spr.active || !scene.player || scene.isTransitioning) return
+			it.x = spr.x
+			it.y = spr.y
 			const d = Phaser.Math.Distance.Between(scene.player.x, scene.player.y, spr.x, spr.y)
 			const triggerDist = behavior === 'boss' ? 230 : 185
 			if (d <= triggerDist && !perked) {
@@ -1963,8 +2387,12 @@ export function spawnScenicPatrol(scene, { zoneKey, monsterId, monsterObj = null
 		scene.__patrolReactors.push(reactFn)
 		registerCullable(scene, {
 			getX: () => spr.x,
+			getY: () => spr.y,
+			padX: 160,
+			padY: 160,
 			objs: [spr, sh, tag, it.ringObj].filter(Boolean),
 			sprites: useAnimIdle ? [spr] : [],
+			tweens: patrolTweens,
 		})
 	}
 
@@ -1988,6 +2416,11 @@ export function spawnScenicJumpingKoi(scene, x, y, delay = 400, scale = 0.68) {
 	}
 	const jumpOnce = () => {
 		if (!scene.sys?.isActive?.()) return
+		const vw = scene.cameras?.main?.worldView
+		if (vw && (x < vw.x - 120 || x > vw.right + 120)) {
+			scene.time.delayedCall(2600 + Math.random() * 2000, jumpOnce)
+			return
+		}
 		const dir = Math.random() < 0.5 ? 1 : -1
 		koi.setPosition(x - dir * 16, y + 4).setFlipX(dir < 0).setAngle(-dir * 22).setAlpha(1)
 		splash(x - dir * 16, y)
@@ -2018,19 +2451,27 @@ export function updateScenicScene(scene, delta) {
 		if (p.spr.x < -12) p.spr.x = 1290
 		if (p.spr.x > 1290) p.spr.x = -10
 	}
-	// Camera Culling tiết lưu (chạy khi qua 90ms hoặc camera cuộn >= 28px để giữ ~60 FPS ổn định)
+	// Camera Culling 2 chiều (X + Y, tiết lưu 90ms hoặc cuộn >= 28px — giữ 60 FPS ổn định, 0 GC)
 	scene.__cullAccum = (scene.__cullAccum || 0) + (dt * 1000)
 	const curCamX = Math.round(scene.cameras?.main?.scrollX ?? 0)
-	if (scene.__cullAccum >= 90 || Math.abs(curCamX - (scene.__lastCullCamX ?? -99999)) >= 28) {
+	const curCamY = Math.round(scene.cameras?.main?.scrollY ?? 0)
+	if (
+		scene.__cullAccum >= 90 ||
+		Math.abs(curCamX - (scene.__lastCullCamX ?? -99999)) >= 28 ||
+		Math.abs(curCamY - (scene.__lastCullCamY ?? -99999)) >= 28
+	) {
 		scene.__cullAccum = 0
 		scene.__lastCullCamX = curCamX
-		const cx0 = curCamX - 220
-		const cx1 = cx0 + 1720
+		scene.__lastCullCamY = curCamY
+		const camCx = curCamX + 640
+		const camCy = curCamY + 360
+		const halfW = 860
+		const halfH = 560
 		let cullTotal = 0
 		let cullVis = 0
 		for (const fx of scene.__pixelfxLoops || []) {
 			cullTotal++
-			const vis = fx.x >= cx0 && fx.x <= cx1
+			const vis = Math.abs(fx.x - camCx) <= halfW && Math.abs((fx.y ?? camCy) - camCy) <= halfH
 			if (vis) cullVis++
 			if (fx.sp.visible !== vis) {
 				fx.sp.setVisible(vis)
@@ -2041,7 +2482,10 @@ export function updateScenicScene(scene, delta) {
 		for (const c of scene.cullables || []) {
 			cullTotal++
 			const wx = c.getX ? c.getX() : c.x
-			const vis = wx >= cx0 && wx <= cx1
+			const wy = c.getY ? c.getY() : c.y
+			const px = c.padX ?? 0
+			const py = c.padY ?? 0
+			const vis = Math.abs(wx - camCx) <= halfW + px && (wy === undefined || Math.abs(wy - camCy) <= halfH + py)
 			if (vis) cullVis++
 			if (c.lastVis !== vis) {
 				c.lastVis = vis
@@ -2159,7 +2603,7 @@ export function updateScenicScene(scene, delta) {
 			vx: scene.__moveVx || 0,
 			vy: scene.__moveVy || 0,
 			isFlying: Boolean(scene.isFlyingSword || scene.isMountedPet),
-			focusActive: modalOpen || nearBoss,
+			focusActive: !modalOpen && nearBoss,
 		})
 	}
 
@@ -2171,6 +2615,7 @@ export function updateScenicScene(scene, delta) {
 		scene.player.setOrigin(0.5, 1)
 		scene.player.setDepth(scene.player.y)
 	}
+	scene.__realmAura?.setPosition?.(scene.player.x, scene.player.y + 3).setDepth(Math.max(3, scene.player.y - 3))
 	scene.playerShadow?.setPosition?.(scene.player.x, scene.player.y + 2).setDepth(Math.max(4, scene.player.y - 2))
 	scene.playerLabel?.setPosition?.(scene.player.x, scene.player.y + 6).setDepth(Math.max(12, scene.player.y + 12))
 	scene.__heroTitleText?.setPosition?.(scene.player.x, scene.player.y - 84).setDepth(Math.max(14, scene.player.y + 16))
@@ -2252,6 +2697,30 @@ export function updateScenicScene(scene, delta) {
 		}
 	}
 
+	// Proximity Labels mượt (0-allocation) cho map tranh vẽ: ẩn chữ rườm rà khi ở xa, hiện rõ khi lại gần
+	if (scene.__paintedScenic && scene.interactables?.length) {
+		const fadeStep = Math.min(1, dt * 8)
+		const px = scene.player.x
+		const py = scene.player.y
+		for (let i = 0; i < scene.interactables.length; i++) {
+			const it = scene.interactables[i]
+			if (!it || it.alwaysBadge || !it.labelObj?.active) continue
+			const dx = px - it.x
+			const dy = py - it.y
+			const d2 = dx * dx + dy * dy
+			const targetA = d2 <= 210 * 210 ? 1 : d2 >= 290 * 290 ? 0 : (1 - (Math.sqrt(d2) - 210) / 80)
+			if (Math.abs(it.labelObj.alpha - targetA) > 0.01) {
+				it.labelObj.alpha += (targetA - it.labelObj.alpha) * fadeStep
+			} else {
+				it.labelObj.alpha = targetA
+			}
+			if (it.ringObj?.active) {
+				const rt = 0.28 + targetA * 0.62
+				it.ringObj.alpha += (rt - it.ringObj.alpha) * fadeStep
+			}
+		}
+	}
+
 	// Tương tác gần nhất ([E] / [Space])
 	let best = null, bestD = Infinity
 	for (const it of scene.interactables) {
@@ -2261,7 +2730,7 @@ export function updateScenicScene(scene, delta) {
 	}
 	scene.activeInteractable = best
 	if (best) {
-		scene.promptText.setText(best.prompt || best.label).setVisible(true)
+		scene.promptText.setText(best.prompt || best.label).setVisible(scene.__showHints !== false)
 		if ((Phaser.Input.Keyboard.JustDown(scene.keyE) || Phaser.Input.Keyboard.JustDown(scene.keySpace)) && !isAnyDomModalOpen() && !wasModalClosedRecently()) {
 			window.__kktvOnboardAdvance?.('interact')
 			best.onTrigger?.()
