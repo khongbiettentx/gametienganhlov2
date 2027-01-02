@@ -311,6 +311,55 @@ export default class Fighter {
 		})
 	}
 
+	// Vòng tụ chiêu dưới chân Boss/quái (gợi ý người chơi trả lời nhanh để Đỡ Đòn/Parry)
+	setTelegraphing(active) {
+		if (!active) {
+			if (this.bossChargeTween) {
+				this.bossChargeTween.stop()
+				this.bossChargeTween.remove()
+				this.bossChargeTween = null
+			}
+			if (this.bossChargeRing) this.bossChargeRing.setVisible(false)
+			if (this.bossChargeTag) this.bossChargeTag.setVisible(false)
+			return
+		}
+		if (!this.bossChargeRing) {
+			this.bossChargeRing = this.scene.add
+				.ellipse(this.homeX, this.feetY + 3, 148, 42, 0xf97316, 0.20)
+				.setStrokeStyle(3, 0xef4444, 0.96)
+				.setBlendMode(Phaser.BlendModes.ADD)
+				.setDepth(8.92)
+		}
+		if (!this.bossChargeTag) {
+			this.bossChargeTag = this.scene.add
+				.text(this.homeX, this.feetY - this.charHeight - 40, '⚠️ TỤ CHIÊU', {
+					fontFamily: '"Noto Serif", Georgia, serif',
+					fontSize: '13px',
+					fontStyle: 'bold',
+					color: '#fef08a',
+					backgroundColor: 'rgba(127, 29, 29, 0.90)',
+					padding: { x: 6, y: 2 },
+				})
+				.setOrigin(0.5)
+				.setDepth(65)
+		}
+		this.bossChargeRing.setPosition(this.homeX, this.feetY + 3).setVisible(this.sprite.visible)
+		this.bossChargeTag.setPosition(this.homeX, this.feetY - this.charHeight - 40).setAlpha(1).setVisible(this.sprite.visible)
+		if (!this.bossChargeTween) {
+			this.bossChargeRing.setScale(1).setAlpha(0.95)
+			this.bossChargeTween = this.scene.tweens.add({
+				targets: this.bossChargeRing,
+				scaleX: 1.18,
+				scaleY: 1.22,
+				alpha: 0.42,
+				duration: 420,
+				yoyo: true,
+				repeat: -1,
+				ease: 'Sine.inOut',
+			})
+		}
+	}
+
 	setEquipVisual({ auraColor = null } = {}) {
 		this.equipTint = null
 		this.sprite.clearTint()
@@ -342,6 +391,8 @@ export default class Fighter {
 		if (this.bossAuraInner) this.bossAuraInner.x = x
 		if (this.telegraphRing) this.telegraphRing.x = x
 		if (this.telegraphLabel) this.telegraphLabel.x = x
+		if (this.bossChargeRing) this.bossChargeRing.x = x
+		if (this.bossChargeTag) this.bossChargeTag.x = x
 	}
 
 	// ---------- tiện ích ----------
@@ -759,6 +810,7 @@ export default class Fighter {
 	hit(damage, { crit = false, from = 1, color = 0xfff2a0, knockup = false, guarded = false } = {}) {
 		if (this.state === 'victory' || this.state === 'defeat') return
 		const token = ++this.actionId
+		this.setTelegraphing(false)
 		this.setState('hurt')
 		const s = this.sprite
 		const bs = this.baseScale
@@ -832,6 +884,7 @@ export default class Fighter {
 	async knockdown(damage, { from = -1, color = 0xff5555, guarded = false } = {}) {
 		if (this.state === 'victory' || this.state === 'defeat') return
 		const token = ++this.actionId
+		this.setTelegraphing(false)
 		this.setState('knockdown')
 		const s = this.sprite
 		if (this.v2Prefix && this.scene.anims.exists(`${this.v2Prefix}_trung_don`)) {
@@ -940,6 +993,7 @@ export default class Fighter {
 	async defeat(deathVfx = 'dark_smoke') {
 		const token = ++this.actionId
 		this.setTelegraphDanger(false)
+		this.setTelegraphing(false)
 		this.setState('defeat')
 		const s = this.sprite
 		const bs = this.baseScale
@@ -984,6 +1038,7 @@ export default class Fighter {
 	reset() {
 		this.actionId++
 		this.setTelegraphDanger(false)
+		this.setTelegraphing(false)
 		this.setState('idle')
 	}
 
@@ -1005,6 +1060,7 @@ export default class Fighter {
 			if (this.bossAuraOuter) this.bossAuraOuter.setVisible(false)
 			if (this.bossAuraInner) this.bossAuraInner.setVisible(false)
 			this.setTelegraphDanger(false)
+			this.setTelegraphing(false)
 		} else {
 			if (this.comboAuraRing && this.comboAuraLevel > 0) this.comboAuraRing.setVisible(true)
 			if (this.bossAuraOuter) this.bossAuraOuter.setVisible(Boolean(this.isMoonBoss))

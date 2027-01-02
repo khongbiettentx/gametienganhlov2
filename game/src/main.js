@@ -10,6 +10,7 @@ import TuyetSonScene from './scenes/TuyetSonScene'
 import MaVucScene from './scenes/MaVucScene'
 import ThienGioiScene from './scenes/ThienGioiScene'
 import InteriorScene from './scenes/InteriorScene'
+import WildsScene from './scenes/WildsScene'
 import { GAME_W, GAME_H } from './config'
 import { registerPhaserGame } from './ui/modalManager'
 import { registerGamePostPipelines } from './shaders/PostFXPipelines'
@@ -28,7 +29,7 @@ const config = {
 		mode: Phaser.Scale.FIT,
 		autoCenter: Phaser.Scale.CENTER_BOTH,
 	},
-	scene: [BattleScene, LangKhoiDauScene, SonMonPreviewScene, TrucLamScene, TangKinhCacScene, TuyetSonScene, MaVucScene, ThienGioiScene, InteriorScene],
+	scene: [BattleScene, LangKhoiDauScene, SonMonPreviewScene, TrucLamScene, TangKinhCacScene, TuyetSonScene, MaVucScene, ThienGioiScene, InteriorScene, WildsScene],
 }
 
 const game = new Phaser.Game(config)

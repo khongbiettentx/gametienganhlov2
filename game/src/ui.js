@@ -567,29 +567,62 @@ export default class UI {
 			document.getElementById('relic-picker-ov')?.remove()
 			const ov = h('div', 'relic-overlay')
 			ov.id = 'relic-picker-ov'
+			ov.setAttribute('role', 'dialog')
+			ov.setAttribute('aria-modal', 'true')
+			ov.setAttribute('aria-label', 'Chọn Cổ Vật')
 			const box = h('div', 'relic-box')
 			box.append(h('div', 'relic-title', `🏺 Chọn 1 Cổ Vật Tháp Bí Cảnh (Đã giữ: ${ownedCount})`))
 			const grid = h('div', 'relic-grid')
 			let done = false
+			const cards = []
 			const finish = (id) => {
 				if (done) return
 				done = true
+				window.removeEventListener('keydown', onKey, true)
 				ov.remove()
 				resolve(id)
 			}
-			choices.forEach((r) => {
+			const onKey = (ev) => {
+				if (done) return
+				if (ev.key === '1' || ev.key === '2' || ev.key === '3') {
+					const idx = Number(ev.key) - 1
+					if (choices[idx]) {
+						ev.preventDefault()
+						finish(choices[idx].id)
+					}
+					return
+				}
+				if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') {
+					const cur = cards.indexOf(document.activeElement)
+					const next = ev.key === 'ArrowRight'
+						? (cur + 1 + cards.length) % cards.length
+						: (cur - 1 + cards.length) % cards.length
+					ev.preventDefault()
+					cards[next]?.focus?.()
+				} else if (ev.key === 'Tab' && cards.length) {
+					const first = cards[0]
+					const last = cards[cards.length - 1]
+					if (ev.shiftKey && document.activeElement === first) { ev.preventDefault(); last.focus() }
+					else if (!ev.shiftKey && document.activeElement === last) { ev.preventDefault(); first.focus() }
+				}
+			}
+			choices.forEach((r, idx) => {
 				const c = h('button', 'relic-card')
+				c.type = 'button'
 				c.append(
 					h('div', 'relic-icon', r.icon),
-					h('div', 'relic-name', `${r.name} (${r.rarity})`),
+					h('div', 'relic-name', `[${idx + 1}] ${r.name} (${r.rarity})`),
 					h('div', 'relic-desc', r.desc)
 				)
 				c.addEventListener('click', () => finish(r.id))
+				cards.push(c)
 				grid.append(c)
 			})
 			box.append(grid)
 			ov.append(box)
+			window.addEventListener('keydown', onKey, true)
 			document.body.appendChild(ov)
+			setTimeout(() => cards[0]?.focus?.(), 20)
 		})
 	}
 

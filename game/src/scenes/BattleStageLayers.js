@@ -199,8 +199,10 @@ export default class BattleStageLayers {
 		this.usingHdStage = scene.textures.exists(hdKey)
 		if (this.usingHdStage) {
 			this.hdStageImg.setTexture(hdKey).setDisplaySize(GAME_W * 1.05, GAME_H * 1.05).setPosition(GAME_W / 2, GAME_H / 2).setVisible(this.visible)
+			this.dimScrim.setAlpha(0.13)
 		} else {
 			this.hdStageImg.setVisible(false)
+			this.dimScrim.setAlpha(0.26)
 		}
 
 		// Đổi tint 5 layer parallax gốc có sẵn trong BattleScene

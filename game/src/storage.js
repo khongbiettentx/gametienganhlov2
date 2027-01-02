@@ -12,6 +12,7 @@ const norm = (en) => String(en || '').trim().toLowerCase()
 let lastCorruptWarning = ''
 
 export function safeReadJson(key, fallback) {
+	if (typeof localStorage === 'undefined') return fallback
 	try {
 		const raw = localStorage.getItem(key)
 		if (!raw) return fallback
@@ -33,11 +34,14 @@ export function ensureSaveMeta() {
 	try {
 		const meta = safeReadJson(SAVE_META_KEY, null)
 		if (!meta || meta.saveVersion !== SAVE_VERSION) {
+			const hadLegacySave = Boolean(
+				localStorage.getItem('kktv_rpg_v1') || localStorage.getItem('kktv_progress_v1')
+			)
 			localStorage.setItem(
 				SAVE_META_KEY,
 				JSON.stringify({
 					saveVersion: SAVE_VERSION,
-					previousVersion: meta?.saveVersion ?? 1,
+					previousVersion: meta?.saveVersion ?? (hadLegacySave ? 1 : SAVE_VERSION),
 					updatedAt: new Date().toISOString(),
 				})
 			)
@@ -60,6 +64,10 @@ export const ALL_SAVE_KEYS = [
 	'kktv_skills_v1',
 	'kktv_equip_v1',
 	'kktv_progress_v1',
+	'kktv_tower_v1',
+	'kktv_progression_gates_v1',
+	'kktv_toeic_progress_v1',
+	'kktv_wilds_nodes_v1',
 	SAVE_META_KEY,
 ]
 

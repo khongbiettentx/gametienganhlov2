@@ -18,6 +18,8 @@ import audio from '../audio'
 import UI from '../ui'
 import Game from '../game'
 import { loadCustom } from '../vocab'
+import { unmountOnboardingGuide } from '../ui/onboarding'
+import { unmountMobileControls } from '../ui/mobileControls'
 
 const ALL_CHARS = [...HEROES, ...ENEMIES]
 // Danh sách file PNG có sẵn trong public/images/ do Vite truyền vào (tránh 404 console cho ảnh nền chưa thêm)
@@ -141,6 +143,8 @@ export default class BattleScene extends Phaser.Scene {
 		addSakura(this)
 		applyScenery(this, 0)
 		this.events.on('wake', () => {
+			unmountOnboardingGuide()
+			unmountMobileControls()
 			if (this.cameras?.main) {
 				this.cameras.main.resetFX?.()
 				this.cameras.main.setAlpha?.(1)
@@ -233,6 +237,8 @@ export default class BattleScene extends Phaser.Scene {
 	}
 
 	runWhenAwake(fn) {
+		unmountOnboardingGuide()
+		unmountMobileControls()
 		const uiEl = document.getElementById('ui')
 		if (uiEl) uiEl.style.display = ''
 		this.cameras?.main?.resetFX?.()
@@ -321,7 +327,7 @@ export default class BattleScene extends Phaser.Scene {
 				onLobby: () => this.game.backToLobby(),
 				onSoloMonster: (monster) => {
 					audio.unlock()
-					const worldKeys = ['LangKhoiDauScene', 'SonMonPreviewScene', 'TrucLamScene', 'TangKinhCacScene', 'TuyetSonScene', 'MaVucScene', 'ThienGioiScene']
+					const worldKeys = ['LangKhoiDauScene', 'SonMonPreviewScene', 'TrucLamScene', 'TangKinhCacScene', 'TuyetSonScene', 'MaVucScene', 'ThienGioiScene', 'WildsScene', 'InteriorScene']
 					let activeWorld = null
 					for (const sk of worldKeys) {
 						if (this.scene.isActive(sk)) {
@@ -361,7 +367,7 @@ export default class BattleScene extends Phaser.Scene {
 					const uiEl = document.getElementById('ui')
 					if (uiEl) uiEl.style.display = 'none'
 					this.setFightersVisible(false)
-					for (const sk of ['LangKhoiDauScene', 'SonMonPreviewScene', 'TrucLamScene', 'TangKinhCacScene', 'TuyetSonScene', 'MaVucScene', 'ThienGioiScene']) {
+					for (const sk of ['LangKhoiDauScene', 'SonMonPreviewScene', 'TrucLamScene', 'TangKinhCacScene', 'TuyetSonScene', 'MaVucScene', 'ThienGioiScene', 'WildsScene', 'InteriorScene']) {
 						if (this.scene.isActive(sk) || this.scene.isSleeping(sk)) this.scene.stop(sk)
 					}
 					this.scene.sleep('BattleScene')

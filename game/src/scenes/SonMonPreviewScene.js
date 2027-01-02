@@ -144,6 +144,12 @@ export default class SonMonPreviewScene extends Phaser.Scene {
 		spawnVillagePet(this, { petKey: 'pet_fox', x: 1750, y: 1420, dx: 84, duration: 3800 })
 		spawnAmbientSmoke(this, 1410, 1005, { color: 0x94a3b8, radius: 10, height: 64 })
 
+		this.addInteractable({
+			id: 'sm_tower_gate', x: 1850, y: 1460, radius: 96, alwaysBadge: true, label: '🗼 Tháp Luyện Đạo (50 Tầng + Vô Tận)', labelOffset: 46, labelColor: '#fef08a', ringColor: 0xa855f7,
+			prompt: '[E] hoặc Click: Mở Tháp Luyện Đạo (Chọn Cổ Vật & Boss mỗi 5 tầng)',
+			onTrigger: () => window.__kktvOpenModal?.('tower'),
+		})
+
 		const smWolfPack = [V3_VIDEO_ROSTER.grey_wolf, V3_VIDEO_ROSTER.grey_wolf]
 		const smMonkeyPack = [V3_VIDEO_ROSTER.monkey, V3_VIDEO_ROSTER.monkey]
 		spawnScenicPatrol(this, { zoneKey: 'son_mon', monsterObj: V3_VIDEO_ROSTER.grey_wolf, groupObjs: smWolfPack, x: 2955, y: 1260, dx: 42, scale: 0.60, safePos: { x: 560, y: 1620 } })

@@ -1,5 +1,7 @@
 // Học Viện Cổ Ngữ Studio — Giao diện học 4 kỹ năng chuyên sâu (Nghe · Nói · Đọc · Viết · Bảng CEFR)
 import academy, { ACADEMY_LEVELS, ACADEMY_BANK, ACADEMY_BUFF_META, STREAK_FREEZE_COST, MAX_STREAK_FREEZES, computeCefrDashboard } from '../academy.js'
+import { TOEIC_LEVELS, TOEIC_BANK } from '../toeicData.js'
+import toeicProgress from '../toeicProgress.js'
 import { GRAMMAR_TOPICS, checkGrammarAnswer } from '../grammarData.js'
 import { buildWeakSpotSprint } from '../adaptiveReview.js'
 import progress from '../progress.js'
@@ -56,8 +58,10 @@ export function createAcademyStudio({ onClose, renderQuickWrongDrill }) {
 	root.id = 'daily'
 
 	const state = {
+		track: 'classic', // classic | toeic
 		tab: 'listen',
 		level: 'basic',
+		toeicLevel: 't350',
 		listenMode: 'mcq', // mcq | cloze | dict
 		speakMode: 'shadow', // shadow | dialogue
 		listenRate: 1.0,
@@ -87,8 +91,27 @@ export function createAcademyStudio({ onClose, renderQuickWrongDrill }) {
 	const titleWrap = h('div', 'acad-studio-title-wrap')
 	titleWrap.append(
 		h('div', 'acad-studio-title', '🎓 Học Viện Cổ Ngữ Studio'),
-		h('div', 'acad-studio-sub', 'Tu luyện 4 kỹ năng — hoàn thành nhận Buff 10 phút khi ra bản đồ & chiến đấu')
+		h('div', 'acad-studio-sub', 'Tu luyện 4 kỹ năng Cổ Ngữ & TOEIC (0–850+) — hoàn thành nhận Buff 10 phút, EXP & Linh Thạch')
 	)
+	const trackSwitch = h('div', 'acad-track-switch')
+	const btnTrackClassic = h('button', 'acad-track-btn sel', '🏯 Cổ Ngữ (A1–C1)')
+	btnTrackClassic.type = 'button'
+	const btnTrackToeic = h('button', 'acad-track-btn', '🎯 Luyện Thi TOEIC (0–850+)')
+	btnTrackToeic.type = 'button'
+	const setTrack = (nextTrack) => {
+		if (state.track === nextTrack) return
+		stopMic()
+		closePopover()
+		state.track = nextTrack
+		state.poolCursor = { listen: 0, speak: 0, read: 0, write: 0 }
+		btnTrackClassic.classList.toggle('sel', nextTrack === 'classic')
+		btnTrackToeic.classList.toggle('sel', nextTrack === 'toeic')
+		renderActiveTab()
+	}
+	btnTrackClassic.addEventListener('click', () => setTrack('classic'))
+	btnTrackToeic.addEventListener('click', () => setTrack('toeic'))
+	trackSwitch.append(btnTrackClassic, btnTrackToeic)
+
 	const closeBtn = h('button', 'btn alt acad-close-btn', '✕ Đóng')
 	closeBtn.type = 'button'
 	closeBtn.addEventListener('click', () => {
@@ -96,7 +119,7 @@ export function createAcademyStudio({ onClose, renderQuickWrongDrill }) {
 		closePopover()
 		onClose?.()
 	})
-	header.append(titleWrap, closeBtn)
+	header.append(titleWrap, trackSwitch, closeBtn)
 
 	const metricsBar = h('div', 'acad-metrics-bar')
 	const tabsBar = h('div', 'acad-tabs-bar')
@@ -177,7 +200,10 @@ export function createAcademyStudio({ onClose, renderQuickWrongDrill }) {
 	}
 
 	const getCurrentItem = (skill) => {
-		const pool = ACADEMY_BANK[skill]?.[state.level] || ACADEMY_BANK[skill]?.basic || []
+		const isToeic = state.track === 'toeic'
+		const pool = isToeic
+			? (TOEIC_BANK[skill]?.[state.toeicLevel] || TOEIC_BANK[skill]?.t350 || [])
+			: (ACADEMY_BANK[skill]?.[state.level] || ACADEMY_BANK[skill]?.basic || [])
 		if (!pool.length) return null
 		const idx = state.poolCursor[skill] % pool.length
 		return { item: pool[idx], idx, total: pool.length }
@@ -220,17 +246,32 @@ export function createAcademyStudio({ onClose, renderQuickWrongDrill }) {
 		metricsBar.append(freezePill)
 
 		const lvlWrap = h('div', 'acad-lvl-pills')
-		ACADEMY_LEVELS.forEach((lv) => {
-			const b = h('button', `acad-lvl-btn ${state.level === lv.id ? 'sel' : ''}`, lv.id === 'basic' ? 'A1–A2' : lv.id === 'inter' ? 'B1' : 'B2–C1')
-			b.title = lv.label
-			b.addEventListener('click', () => {
-				stopMic()
-				closePopover()
-				state.level = lv.id
-				renderActiveTab()
+		if (state.track === 'toeic') {
+			TOEIC_LEVELS.forEach((lv) => {
+				const b = h('button', `acad-lvl-btn ${state.toeicLevel === lv.id ? 'sel' : ''}`, lv.short)
+				b.title = lv.label
+				b.addEventListener('click', () => {
+					stopMic()
+					closePopover()
+					state.toeicLevel = lv.id
+					state.poolCursor = { listen: 0, speak: 0, read: 0, write: 0 }
+					renderActiveTab()
+				})
+				lvlWrap.append(b)
 			})
-			lvlWrap.append(b)
-		})
+		} else {
+			ACADEMY_LEVELS.forEach((lv) => {
+				const b = h('button', `acad-lvl-btn ${state.level === lv.id ? 'sel' : ''}`, lv.id === 'basic' ? 'A1–A2' : lv.id === 'inter' ? 'B1' : 'B2–C1')
+				b.title = lv.label
+				b.addEventListener('click', () => {
+					stopMic()
+					closePopover()
+					state.level = lv.id
+					renderActiveTab()
+				})
+				lvlWrap.append(b)
+			})
+		}
 		metricsBar.append(lvlWrap)
 
 		buffBar.replaceChildren()
@@ -282,6 +323,9 @@ export function createAcademyStudio({ onClose, renderQuickWrongDrill }) {
 			audio.wrong?.()
 		}
 		academy.recordAttempt(skill, ok)
+		if (state.track === 'toeic') {
+			toeicProgress.recordToeicAttempt(state.toeicLevel, skill, ok)
+		}
 		box.append(
 			h('div', 'acad-res-title', `${ok ? '✓ Chính xác!' : '✗ Chưa đúng rồi — thử lại hoặc xem giải thích'}${rewardLine}`),
 			explainText ? h('div', 'acad-res-explain', explainText) : document.createTextNode('')
@@ -315,6 +359,7 @@ export function createAcademyStudio({ onClose, renderQuickWrongDrill }) {
 			b.addEventListener('click', () => { state.listenMode = m; renderListenTab() })
 			topRow.append(b)
 		})
+		if (item.part) topRow.append(h('span', 'toeic-part-badge', `🎯 TOEIC ${item.part}`))
 		topRow.append(h('span', 'acad-counter', `Bài ${idx + 1}/${total}`))
 
 		// Player với 12 thanh equalizer động
@@ -456,6 +501,7 @@ export function createAcademyStudio({ onClose, renderQuickWrongDrill }) {
 			b.addEventListener('click', () => { stopMic(); state.speakMode = m; renderSpeakTab() })
 			topRow.append(b)
 		})
+		if (item.part) topRow.append(h('span', 'toeic-part-badge', `🎯 TOEIC ${item.part}`))
 		topRow.append(h('span', 'acad-counter', `Bài ${idx + 1}/${total}`))
 
 		const resultHost = h('div')
@@ -557,7 +603,9 @@ export function createAcademyStudio({ onClose, renderQuickWrongDrill }) {
 
 		const wrap = h('div', 'acad-card-body')
 		const topRow = h('div', 'acad-submode-row')
-		topRow.append(h('span', 'acad-pill-btn sel', '📜 Cuộn Kinh Tương Tác'), h('span', 'acad-counter', `Bài ${idx + 1}/${total}`))
+		topRow.append(h('span', 'acad-pill-btn sel', '📜 Cuộn Kinh Tương Tác'))
+		if (item.part) topRow.append(h('span', 'toeic-part-badge', `🎯 TOEIC ${item.part}`))
+		topRow.append(h('span', 'acad-counter', `Bài ${idx + 1}/${total}`))
 
 		const ctrlRow = h('div', 'acad-action-row')
 		const bReadAll = h('button', 'quiz-spk-btn', '🔊 Đọc cả đoạn (1.0x)')
@@ -604,7 +652,9 @@ export function createAcademyStudio({ onClose, renderQuickWrongDrill }) {
 		const wrap = h('div', 'acad-card-body')
 		const modeLbl = item.mode === 'order' ? '🧩 Ghép Câu Thẻ Từ' : item.mode === 'fill' ? '🔤 Điền Khuyết Khớp Từng Chữ' : '✍️ Viết Tự Do Từ Khóa'
 		const topRow = h('div', 'acad-submode-row')
-		topRow.append(h('span', 'acad-pill-btn sel', modeLbl), h('span', 'acad-counter', `Bài ${idx + 1}/${total}`))
+		topRow.append(h('span', 'acad-pill-btn sel', modeLbl))
+		if (item.part) topRow.append(h('span', 'toeic-part-badge', `🎯 TOEIC ${item.part}`))
+		topRow.append(h('span', 'acad-counter', `Bài ${idx + 1}/${total}`))
 
 		const promptBox = h('div', 'acad-prompt', item.prompt)
 		const hintBox = h('div', 'acad-vocab-hint', item.hint || '')
@@ -652,7 +702,7 @@ export function createAcademyStudio({ onClose, renderQuickWrongDrill }) {
 				if (answered) return
 				const expWords = wt.answer.split(/\s+/)
 				if (revealCount < expWords.length) {
-					const nextNorm = expWords[revealCount].toLowerCase()
+					const nextNorm = expWords[revealCount].toLowerCase().replace(/[^a-z']/g, '').replace(/^'+|'+$/g, '')
 					const matchTile = wt.tiles.find((t) => t.norm === nextNorm && !selected.some((s) => s.id === t.id))
 					if (matchTile) { selected.push(matchTile); revealCount++; renderOrder() }
 				}
@@ -692,6 +742,7 @@ export function createAcademyStudio({ onClose, renderQuickWrongDrill }) {
 				} else {
 					state.combo = 1
 					academy.recordAttempt('write', false)
+					if (state.track === 'toeic') toeicProgress.recordToeicAttempt(state.toeicLevel, 'write', false)
 					audio.wrong?.()
 					refreshChrome()
 				}
@@ -702,7 +753,10 @@ export function createAcademyStudio({ onClose, renderQuickWrongDrill }) {
 			wrap.append(topRow, promptBox, slotDisp, input, diffRow, hintBox, act, resultHost)
 		} else {
 			const minWords = item.minWords || 4
-			const targets = buildFreeWritingTargets(item, state.level, wordBank)
+			const fallbackLvl = state.track === 'toeic'
+				? (state.toeicLevel === 't350' ? 'basic' : state.toeicLevel === 't550' || state.toeicLevel === 't700' ? 'inter' : 'adv')
+				: state.level
+			const targets = buildFreeWritingTargets(item, fallbackLvl, wordBank)
 			const pillRow = h('div', 'acad-kw-row')
 			const pillEls = targets.map((tg) => {
 				const el = h('span', 'acad-kw-pill', `${tg.en}${tg.vi ? ` (${tg.vi})` : ''}`)
@@ -807,6 +861,23 @@ export function createAcademyStudio({ onClose, renderQuickWrongDrill }) {
 		right.append(wList, drillHost)
 		grid.append(left, right)
 		wrap.append(grid)
+
+		const toeicBox = h('div', 'cefr-box')
+		toeicBox.append(h('div', 'cefr-box-title', '🎯 Tiến độ Luyện Thi TOEIC (0–850+ · 80 bài 4 kỹ năng)'))
+		const toeicSummaryRow = h('div', 'toeic-summary-row')
+		const summaries = toeicProgress.getLevelSummary()
+		TOEIC_LEVELS.forEach((lv) => {
+			const s = summaries.find((x) => x.level === lv.id) || { done: 0, right: 0, accuracy: 0 }
+			const pill = h('div', 'toeic-sum-pill')
+			pill.append(
+				h('span', 'toeic-sum-lv', `TOEIC ${lv.short}`),
+				h('b', null, `${s.done} lượt · ${s.accuracy}% đúng`)
+			)
+			toeicSummaryRow.append(pill)
+		})
+		toeicBox.append(toeicSummaryRow)
+		wrap.append(toeicBox)
+
 		stage.replaceChildren(wrap)
 	}
 

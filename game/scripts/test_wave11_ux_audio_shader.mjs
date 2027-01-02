@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { resolveAtmosphereConfig } from '../src/world/WorldAtmosphereLayer.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const SRC_DIR = path.resolve(__dirname, '../src')
@@ -55,6 +56,42 @@ test('Wave 11: textSpeed typewriter, showHints, F2/F3 gating, culling, and Day/N
 	assert.match(fxSrc, /uniform float uNightFactor/)
 	assert.match(fxSrc, /resolveTimePhaseNightFactor/)
 	assert.match(fxSrc, /setTimePhase\(phaseKey\)/)
+
+	const battleShaderBlock = fxSrc.match(/const BATTLE_FRAG_SHADER = `([\s\S]*?)`/)
+	assert.ok(battleShaderBlock, 'BATTLE_FRAG_SHADER must exist')
+	assert.match(battleShaderBlock[1], /uniform float uNightFactor;/, 'BATTLE_FRAG_SHADER must declare uNightFactor uniform')
+	const battlePipeBlock = fxSrc.match(/class BattlePostFXPipeline[\s\S]*?onPreRender\(\) \{([\s\S]*?)\n\t\}/)
+	assert.ok(battlePipeBlock, 'BattlePostFXPipeline.onPreRender must exist')
+	assert.match(battlePipeBlock[1], /this\.set1f\('uNightFactor',\s*this\._nightFactor\)/, 'BattlePostFXPipeline must upload uNightFactor')
+})
+
+test('Wave 1 (Đợt 1): resolveAtmosphereConfig scales cleanly across high/medium/off and day/sunset/night', () => {
+	const off = resolveAtmosphereConfig('lang_khoi_dau', 'off', 'morning')
+	assert.equal(off.enabled, false)
+	assert.equal(off.sunbeamCount, 0)
+	assert.equal(off.waterGlintCount, 0)
+
+	const med = resolveAtmosphereConfig('lang_khoi_dau', 'medium', 'morning')
+	assert.equal(med.enabled, true)
+	assert.equal(med.sunbeamCount, 0)
+	assert.equal(med.waterGlintCount, 12)
+
+	const highDay = resolveAtmosphereConfig('truc_lam', 'high', 'morning')
+	assert.equal(highDay.enabled, true)
+	assert.equal(highDay.sunbeamCount, 3)
+	assert.equal(highDay.waterGlintCount, 24)
+	assert.equal(highDay.lanternBoost, 1.0)
+
+	const highSunset = resolveAtmosphereConfig('son_mon', 'high', 'sunset')
+	assert.ok(highSunset.lanternBoost > 1.2)
+	assert.equal(highSunset.sunbeamColor, 0xfdba74)
+
+	const highNight = resolveAtmosphereConfig('truc_lam', 'high', 'night')
+	assert.equal(highNight.sunbeamCount, 0)
+	assert.equal(highNight.lanternBoost, 1.75)
+
+	const moonNight = resolveAtmosphereConfig('ho_nguyet', 'high', 'night')
+	assert.ok(moonNight.sunbeamCount > 0, 'Ho Nguyet keeps soft moonlight beams at night')
 })
 
 test('Wave 11: 7-zone canonical names and Bestiary coverage', () => {

@@ -15,6 +15,51 @@ export function stepDampedValue(current, target, lambda, dtSec) {
 	return current + (target - current) * factor
 }
 
+// Pure-JS 2D Camera Follow solver (camera-systems skill): deadzone + eased look-ahead + exponential smoothing + zoom-aware view bounds clamp
+export function stepFollowCamera2D(state, target, dtSec, cfg = {}) {
+	const dt = Math.max(0, Math.min(0.05, Number(dtSec) || 0))
+	const rate = Number(cfg.rate ?? 8.0)
+	const leadRate = Number(cfg.leadRate ?? 9.0)
+	const dzX = Math.max(0, Number(cfg.deadzoneX ?? 36))
+	const dzY = Math.max(0, Number(cfg.deadzoneY ?? 24))
+	const lookDistX = Number(cfg.lookAheadX ?? 64)
+	const lookDistY = Number(cfg.lookAheadY ?? 20)
+	const zoom = Math.max(0.5, Number(cfg.zoom ?? 1))
+	const viewW = Number(cfg.viewW ?? 1280) / zoom
+	const viewH = Number(cfg.viewH ?? 720) / zoom
+	const worldW = Number(cfg.worldW ?? 3840)
+	const worldH = Number(cfg.worldH ?? 2160)
+
+	let focusX = Number.isFinite(state.focusX) ? state.focusX : target.x
+	let focusY = Number.isFinite(state.focusY) ? state.focusY : target.y
+	const dx = target.x - focusX
+	const dy = target.y - focusY
+	if (Math.abs(dx) > dzX) focusX += (Math.abs(dx) - dzX) * Math.sign(dx)
+	if (Math.abs(dy) > dzY) focusY += (Math.abs(dy) - dzY) * Math.sign(dy)
+
+	const vx = Number(target.vx || 0)
+	const vy = Number(target.vy || 0)
+	const spd = Math.hypot(vx, vy)
+	const goalLeadX = spd > 12 ? (vx / spd) * lookDistX : 0
+	const goalLeadY = spd > 12 ? (vy / spd) * lookDistY : 0
+
+	const leadX = stepDampedValue(Number(state.leadX || 0), goalLeadX, leadRate, dt)
+	const leadY = stepDampedValue(Number(state.leadY || 0), goalLeadY, leadRate, dt)
+
+	const desiredX = focusX + leadX
+	const desiredY = focusY + leadY
+	let camX = stepDampedValue(Number.isFinite(state.camX) ? state.camX : desiredX, desiredX, rate, dt)
+	let camY = stepDampedValue(Number.isFinite(state.camY) ? state.camY : desiredY, desiredY, rate, dt)
+
+	// Clamp the visible viewport (not the centre) to the level rectangle, centering if level < view
+	const halfW = viewW * 0.5
+	const halfH = viewH * 0.5
+	camX = worldW <= viewW ? worldW * 0.5 : Math.max(halfW, Math.min(worldW - halfW, camX))
+	camY = worldH <= viewH ? worldH * 0.5 : Math.max(halfH, Math.min(worldH - halfH, camY))
+
+	return { focusX, focusY, leadX, leadY, camX, camY }
+}
+
 export function computeTraumaOffset(trauma, timeSec, { reduceShake = false, maxOffsetPx = 16, maxTiltRad = 0.015 } = {}) {
 	const clamped = Math.max(0, Math.min(1, Number(trauma) || 0))
 	const scaled = reduceShake ? clamped * 0.2 : clamped
@@ -194,6 +239,9 @@ export class WorldCameraController {
 		this.offsetY = 0
 		this.zoom = 1
 		this.targetZoom = 1
+		this.followTarget = null
+		this.followCfg = null
+		this.followState = { focusX: NaN, focusY: NaN, leadX: 0, leadY: 0, camX: NaN, camY: NaN }
 		this._reduceShake = readReduceShake()
 
 		this._onSettings = (ev) => {
@@ -207,6 +255,17 @@ export class WorldCameraController {
 		scene?.events?.once('shutdown', () => this.destroy())
 	}
 
+	// Gắn bộ bám mục tiêu 2D độc lập FPS (1 - exp(-rate * dt), deadzone, look-ahead, clamp theo khung nhìn)
+	attachFollow(target, { worldW = 3840, worldH = 2160, viewW = 1280, viewH = 720, deadzoneX = 32, deadzoneY = 22, rate = 8.5, leadRate = 7.2 } = {}) {
+		this.followTarget = target || null
+		this.followCfg = { worldW, worldH, viewW, viewH, deadzoneX, deadzoneY, rate, leadRate }
+		const cam = this.scene?.cameras?.main
+		cam?.stopFollow?.()
+		if (target && Number.isFinite(target.x) && Number.isFinite(target.y)) {
+			this.snapToTarget(target.x, target.y)
+		}
+	}
+
 	setFocusZoom(zoom = 1) {
 		if (this._reduceShake) {
 			this.targetZoom = 1
@@ -215,27 +274,79 @@ export class WorldCameraController {
 		this.targetZoom = Math.max(1.0, Math.min(1.06, Number(zoom) || 1))
 	}
 
+	// Hard-cut sau khi teleport / dịch chuyển để không bị hiệu ứng "bắn ná" (slingshot)
+	snapToTarget(x, y) {
+		this.offsetX = 0
+		this.offsetY = 0
+		const cam = this.scene?.cameras?.main
+		const sx = Number.isFinite(x) ? x : this.followTarget?.x
+		const sy = Number.isFinite(y) ? y : this.followTarget?.y
+		if (Number.isFinite(sx) && Number.isFinite(sy)) {
+			if (this.followCfg) {
+				const st = stepFollowCamera2D(
+					{ focusX: sx, focusY: sy, leadX: 0, leadY: 0, camX: sx, camY: sy },
+					{ x: sx, y: sy, vx: 0, vy: 0 },
+					0,
+					{ ...this.followCfg, zoom: this.zoom, lookAheadX: 0, lookAheadY: 0 }
+				)
+				this.followState = st
+				cam?.centerOn?.(st.camX, st.camY)
+			} else {
+				this.followState = { focusX: sx, focusY: sy, leadX: 0, leadY: 0, camX: sx, camY: sy }
+				cam?.setFollowOffset?.(0, 0)
+				cam?.centerOn?.(sx, sy)
+			}
+		} else {
+			cam?.setFollowOffset?.(0, 0)
+		}
+	}
+
 	update(dtSec = 0.016, { vx = 0, vy = 0, isFlying = false, focusActive = false } = {}) {
 		const cam = this.scene?.cameras?.main
 		if (!cam) return
 		const dt = Math.max(0, Math.min(0.05, dtSec))
 
-		const maxX = isFlying ? 95 : 68
-		const maxY = isFlying ? 28 : 18
-		const speedRef = isFlying ? 420 : 255
-		const targetOx = Math.max(-maxX, Math.min(maxX, (vx / speedRef) * maxX))
-		const targetOy = Math.max(-maxY, Math.min(maxY, (vy / speedRef) * maxY))
-
-		this.offsetX = stepDampedValue(this.offsetX, targetOx, 5.2, dt)
-		this.offsetY = stepDampedValue(this.offsetY, targetOy, 5.2, dt)
-		cam.setFollowOffset?.(-this.offsetX, -this.offsetY)
-
-		const desiredZ = this._reduceShake ? 1 : (focusActive ? 1.045 : this.targetZoom)
+		const desiredZ = this._reduceShake ? 1 : (focusActive ? 1.042 : this.targetZoom)
 		this.zoom = stepDampedValue(this.zoom, desiredZ, 5.8, dt)
 		if (Math.abs(this.zoom - 1) < 0.0006 && desiredZ === 1) {
 			this.zoom = 1
 		}
 		cam.setZoom(this.zoom)
+
+		// Tắt look-ahead nếu bật Giảm rung để chống say màn hình
+		const maxX = this._reduceShake ? 0 : (isFlying ? 92 : 64)
+		const maxY = this._reduceShake ? 0 : (isFlying ? 26 : 18)
+
+		if (this.followTarget && this.followCfg && Number.isFinite(this.followTarget.x) && Number.isFinite(this.followTarget.y)) {
+			const next = stepFollowCamera2D(
+				this.followState,
+				{ x: this.followTarget.x, y: this.followTarget.y, vx, vy },
+				dt,
+				{
+					...this.followCfg,
+					viewW: cam.width || this.followCfg.viewW || 1280,
+					viewH: cam.height || this.followCfg.viewH || 720,
+					zoom: this.zoom,
+					lookAheadX: maxX,
+					lookAheadY: maxY,
+				}
+			)
+			this.followState = next
+			this.offsetX = next.leadX
+			this.offsetY = next.leadY
+			cam.centerOn?.(next.camX, next.camY)
+			return
+		}
+
+		// Fallback nếu scene vẫn dùng Phaser startFollow
+		const speedRef = isFlying ? 420 : 255
+		const deadSpeed = 16
+		const targetOx = Math.abs(vx) > deadSpeed ? Math.max(-maxX, Math.min(maxX, (vx / speedRef) * maxX)) : 0
+		const targetOy = Math.abs(vy) > deadSpeed ? Math.max(-maxY, Math.min(maxY, (vy / speedRef) * maxY)) : 0
+
+		this.offsetX = stepDampedValue(this.offsetX, targetOx, 6.2, dt)
+		this.offsetY = stepDampedValue(this.offsetY, targetOy, 6.2, dt)
+		cam.setFollowOffset?.(-this.offsetX, -this.offsetY)
 	}
 
 	reset() {
@@ -249,10 +360,15 @@ export class WorldCameraController {
 			cam.setZoom(1)
 			cam.rotation = 0
 		}
+		if (this.followTarget && Number.isFinite(this.followTarget.x) && Number.isFinite(this.followTarget.y)) {
+			this.snapToTarget(this.followTarget.x, this.followTarget.y)
+		}
 	}
 
 	destroy() {
 		if (typeof window !== 'undefined') window.removeEventListener('kktv:settings-changed', this._onSettings)
+		this.followTarget = null
+		this.followCfg = null
 		this.reset()
 	}
 }

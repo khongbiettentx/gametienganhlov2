@@ -26,7 +26,7 @@ export function getQualityIntensity(quality = 'high') {
 }
 
 const BATTLE_FRAG_SHADER = `
-precision mediump float;
+precision highp float;
 
 uniform sampler2D uMainSampler;
 uniform float uTime;
@@ -38,6 +38,7 @@ uniform vec2 uShockCenter;
 uniform float uLowHp;
 uniform float uRageGlow;
 uniform float uBossCharge;
+uniform float uNightFactor;
 
 varying vec2 outTexCoord;
 
@@ -105,7 +106,7 @@ void main() {
 `
 
 const WORLD_FRAG_SHADER = `
-precision mediump float;
+precision highp float;
 
 uniform sampler2D uMainSampler;
 uniform float uTime;
@@ -162,9 +163,16 @@ void main() {
 		col += vec3(1.0, 0.93, 0.72) * cloudAura * breathe * 0.095 * uIntensity;
 	}
 
-	// Dong bo sac dem xanh mat khi nguoi choi doi pha [L]
+	// Dong bo sac dem xanh mat + giu am vung sang (khong xam duc) khi doi pha [L]
 	float nf = clamp(uNightFactor, 0.0, 1.0);
-	col = mix(col, col * vec3(0.84, 0.90, 1.06), nf * 0.35 * uIntensity);
+	if (nf > 0.001) {
+		float luma = dot(col, vec3(0.299, 0.587, 0.114));
+		float warmth = clamp((col.r - col.b) * 1.35 + max(0.0, luma - 0.62) * 0.9, 0.0, 1.0);
+		vec3 moonTint = vec3(0.76, 0.87, 1.08);
+		vec3 warmGlow = vec3(1.06, 0.98, 0.88);
+		vec3 nightGrade = mix(col * moonTint, col * warmGlow, warmth * 0.72);
+		col = mix(col, nightGrade, nf * 0.58 * uIntensity);
+	}
 
 	gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
 }
@@ -196,10 +204,15 @@ function createPostFXClasses() {
 			this._lowHp = 0
 			this._rageGlow = 0
 			this._bossCharge = 0
+			this._nightFactor = 0.0
 		}
 
 		setIntensity(v) {
 			this._intensity = Phaser.Math.Clamp(Number(v) || 0, 0, 1)
+		}
+
+		setNightFactor(v) {
+			this._nightFactor = Phaser.Math.Clamp(Number(v) || 0, 0, 1)
 		}
 
 		triggerImpact({ chroma = 0.5, shockAmp = 0.01, cx = 0.5, cy = 0.5 } = {}) {
@@ -231,7 +244,7 @@ function createPostFXClasses() {
 			const now = (typeof performance !== 'undefined' ? performance.now() : Date.now())
 			const dt = this._lastNow ? Math.min(0.05, Math.max(0.001, (now - this._lastNow) / 1000)) : 0.016
 			this._lastNow = now
-			this._time += dt
+			this._time = (this._time + dt) % 3600.0
 
 			if (this._chroma > 0) {
 				this._chroma = Math.max(0, this._chroma - dt * 3.8)
@@ -253,6 +266,7 @@ function createPostFXClasses() {
 			this.set1f('uLowHp', this._lowHp)
 			this.set1f('uRageGlow', this._rageGlow)
 			this.set1f('uBossCharge', this._bossCharge)
+			this.set1f('uNightFactor', this._nightFactor)
 		}
 	}
 
@@ -291,7 +305,7 @@ function createPostFXClasses() {
 			const now = (typeof performance !== 'undefined' ? performance.now() : Date.now())
 			const dt = this._lastNow ? Math.min(0.05, Math.max(0.001, (now - this._lastNow) / 1000)) : 0.016
 			this._lastNow = now
-			this._time += dt
+			this._time = (this._time + dt) % 3600.0
 
 			this.set1f('uTime', this._time)
 			this.set1f('uIntensity', this._intensity)
@@ -350,6 +364,7 @@ export function attachBattlePostFX(scene) {
 		active: false,
 		triggerImpact() {},
 		setMoodState() {},
+		setTimePhase() {},
 		syncQuality() {},
 		reset() {},
 		detach() {},
@@ -414,6 +429,10 @@ export function attachBattlePostFX(scene) {
 		setMoodState(mood) {
 			if (!pipeline) return
 			pipeline.setMoodState(mood)
+		},
+		setTimePhase(phaseKey) {
+			if (!pipeline) return
+			pipeline.setNightFactor?.(resolveTimePhaseNightFactor(phaseKey))
 		},
 		syncQuality,
 		reset() {

@@ -197,6 +197,11 @@ export default class LangKhoiDauScene extends Phaser.Scene {
 			prompt: '[E] hoặc Click: Mở Flashcard Từ Vựng',
 			onTrigger: () => this.exitPreview('practice'),
 		})
+		this.addInteractable({
+			id: 'lkd_to_wilds', x: 3060, y: 1255, radius: 92, alwaysBadge: true, label: '🌲 Hậu Sơn Hoang Dã (5120×3072)', labelOffset: 44, labelColor: '#86efac', ringColor: 0x34d399,
+			prompt: '[E] hoặc Click: Tiến vào Hậu Sơn Khởi Đầu – Trúc Lâm Ngoại Vi',
+			onTrigger: () => this.__enterRegionWilds?.(),
+		})
 
 		// Quái trận (Lợn Rừng ruộng Nam + Sơn Tặc Rừng Trúc Đông) & BOSS Thủ Lĩnh Sơn Tặc!
 		const lkdBoarPack = [V3_VIDEO_ROSTER.wild_boar, V3_VIDEO_ROSTER.wild_boar]
@@ -234,6 +239,7 @@ export default class LangKhoiDauScene extends Phaser.Scene {
 		box.id = 'sm-mode-menu'
 		box.style.cssText = 'position:fixed;inset:0;z-index:9900;background:rgba(11,14,22,0.72);display:flex;align-items:center;justify-content:center;font-family:"Noto Serif",Georgia,serif;'
 		const btns = [
+			['🗼 Tháp Luyện Đạo (50 Tầng + Vô Tận)', () => window.__kktvOpenModal?.('tower')],
 			['⚔ Vượt Ải (3 Ải)', () => this.exitPreview('menu')],
 			['👹 Đấu Boss Mẫu', () => { const b = this.scene.get('BattleScene'); this.exitPreview('lobby'); b?.runWhenAwake?.(() => b.game?.start('boss_trial')) }],
 			['🔥 Phục Thù Từ Sai', () => { if (!storage.getWrongList().length) return this.showNotice('Chưa có từ sai — hãy đấu 1 trận trước!'); const b = this.scene.get('BattleScene'); this.exitPreview('lobby'); b?.runWhenAwake?.(() => b.game?.start('revenge')) }],

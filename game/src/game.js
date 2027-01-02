@@ -47,6 +47,8 @@ import { best } from './modes'
 import academy, { ACADEMY_BANK } from './academy'
 import { findAvailableSynergy, computeBoostMultiplier, buildQuickParryPrompt } from './combatSynergy.js'
 import { rollRelicChoices, aggregateRelicEffects } from './roguelikeRelics.js'
+import towerState, { getTowerFloorConfig, TOWER_MILESTONE_FLOORS } from './towerState.js'
+import progressionGates, { SECRET_KEYS } from './world/progressionGates.js'
 import { BOSS_INTRO_DIALOGUES, BOSS_OUTRO_DIALOGUES } from './storyData'
 import { storyProgress, playEndingCutscene } from './ui/cutscenes'
 import leitner from './leitner'
@@ -105,7 +107,16 @@ export default class Game {
 			const now = storage.getWrongList()
 			return now.length ? now : this.revengeWords
 		}
-		if (this.level === 'endless' || this.level === 'boss_trial' || this.level === 'solo_monster') {
+		if (this.level === 'endless' || this.level === 'boss_trial' || this.level === 'solo_monster' || this.level === 'tower') {
+			if (this.level === 'tower' && this.towerFloorCfg?.cefr) {
+				const cefr = this.towerFloorCfg.cefr
+				const cefrPool = cefr === 'A1' ? VOCAB.easy
+					: cefr === 'A2' ? [...VOCAB.easy, ...VOCAB.medium]
+					: cefr === 'B1' ? VOCAB.medium
+					: cefr === 'B2' ? [...VOCAB.medium, ...VOCAB.hard]
+					: VOCAB.hard
+				if (cefrPool?.length >= 4) return cefrPool
+			}
 			const all = allWords()
 			if (this.topic && this.topic !== 'Tất cả') {
 				const filtered = all.filter((w) => (w.topic || 'Giao tiếp') === this.topic)
@@ -135,11 +146,28 @@ export default class Game {
 		this.returnPos = opts.returnPos || null
 		this.safePos = opts.safePos || null
 		this.patrolId = opts.patrolId || null
+		this.interiorData = opts.interiorData || null
+		this.returnWildsKey = opts.wildsKey || null
 		this.soloGroup = Array.isArray(opts.group) && opts.group.length ? opts.group.map((m) => this.toBattleMonster(m, m.zone || 'truc_lam')) : null
 		this.soloMonster = this.toBattleMonster(monster, monster.zone || 'truc_lam')
+		if (monster?.wildsSubBossId) this.soloMonster.wildsSubBossId = monster.wildsSubBossId
+		if (monster?.rewardSecretKey) this.soloMonster.rewardSecretKey = monster.rewardSecretKey
+		if (monster?.secretRealmId) this.soloMonster.secretRealmId = monster.secretRealmId
 		const heroId = this.ui.heroId || this.heroData.id
 		const topic = this.ui.topic || 'Tất cả'
 		this.start('solo_monster', heroId, topic)
+	}
+
+	startTowerFloor(floorCfg, activeRun = null, returnSceneKey = null, opts = {}) {
+		this.returnSceneKey = returnSceneKey
+		this.returnPos = opts.returnPos || null
+		this.safePos = opts.safePos || opts.returnPos || null
+		this.interiorData = null
+		this.returnWildsKey = opts.wildsKey || null
+		this.towerFloorCfg = floorCfg || getTowerFloorConfig(activeRun?.floor || 1)
+		this.towerInitialRelics = Array.isArray(activeRun?.ownedRelics) ? [...activeRun.ownedRelics] : []
+		const heroId = this.ui.heroId || this.heroData.id
+		this.start('tower', heroId, 'Tất cả')
 	}
 
 	selectHero(heroId) {
@@ -167,10 +195,11 @@ export default class Game {
 	updateStageBadge() {
 		if (this.level === 'boss_trial') this.ui.setStageLabel('👹 Boss Mẫu · Thử Nghiệm')
 		else if (this.level === 'solo_monster') this.ui.setStageLabel(`⚔ Solo: ${this.enemyData.name} [${this.enemyData.element || 'Kiếm'}]`)
+		else if (this.level === 'tower' && this.towerFloorCfg) this.ui.setStageLabel(`🗼 ${this.towerFloorCfg.title} [${this.towerFloorCfg.cefr}]`)
 		else if (this.level === 'endless') this.ui.setStageLabel(`♾ Vô Tận · Đợt ${this.waveNum}`)
 		else if (this.level === 'revenge') this.ui.setStageLabel('🔥 Phục Thù')
 		else this.ui.setStage(this.stageIndex + 1, ENEMIES.length)
-		this.ui.setMatchup(this.heroData.name, this.enemyData.name)
+		this.ui.setMatchup(this.heroData.name, this.enemies?.[0]?.data?.name || this.enemyData.name)
 	}
 
 	// ----- bắt đầu / chơi lại -----
@@ -223,6 +252,8 @@ export default class Game {
 		const zone =
 			this.level === 'solo_monster'
 				? this.soloMonster?.zone || 'truc_lam'
+				: this.level === 'tower'
+				? this.towerFloorCfg?.zoneKey || 'truc_lam'
 				: this.level === 'boss_trial'
 				? 'ma_vuc'
 				: ARENA_ZONES[(this.level === 'endless' ? this.waveNum - 1 : this.stageIndex) % ARENA_ZONES.length]
@@ -237,11 +268,18 @@ export default class Game {
 		this.ui.setTurnOrder?.([])
 
 		this.boostLevel = 0
-		this.activeRelics = []
+		if (this.level === 'tower') {
+			const liveRun = towerState.getActiveRun()
+			this.activeRelics = liveRun?.ownedRelics?.length ? [...liveRun.ownedRelics] : [...(this.towerInitialRelics || [])]
+		} else {
+			this.activeRelics = []
+		}
+		if (this.level === 'tower' && this.towerFloorCfg) this.waveNum = this.towerFloorCfg.floor
 		this.gear = progress.bonus()
 		this.buildSquads(chosen)
 
-		const startBonusSpirit = (skillTree.getHeroBonus(chosen.id).startSpirit || 0) + (pets.getActivePetDef?.()?.startSpiritBonus || 0)
+		const towerStartSpirit = this.level === 'tower' ? (aggregateRelicEffects(this.activeRelics).startSpiritBonus || 0) : 0
+		const startBonusSpirit = (skillTree.getHeroBonus(chosen.id).startSpirit || 0) + (pets.getActivePetDef?.()?.startSpiritBonus || 0) + towerStartSpirit
 		this.teamSpirit = Math.min(SPIRIT_CONFIG.max, SPIRIT_CONFIG.start + startBonusSpirit)
 		this.maxTeamSpirit = SPIRIT_CONFIG.max
 		this.ui.setBoostLevel?.(0)
@@ -266,8 +304,8 @@ export default class Game {
 		this.ui.setCombatCue('')
 		this.ui.setQuizPromptVisible?.(false)
 		this.ui.showBattle()
-		audio.playBgm(this.stageIndex === 2 ? 'boss' : 'battle')
 		const hasBoss = (this.enemies || []).some((e) => e.data?.isBoss)
+		audio.playBgm((this.level === 'tower' ? Boolean(this.towerFloorCfg?.isBoss) : (this.stageIndex === 2 || hasBoss)) ? 'boss' : 'battle')
 		const bossKey = this.level === 'boss_trial' ? 'boss_trial' : this.currentZone
 		const introLines = hasBoss ? BOSS_INTRO_DIALOGUES[bossKey] : null
 		if (introLines?.length && this.ui.showStoryDialogue) {
@@ -346,6 +384,35 @@ export default class Game {
 		} else if (this.level === 'boss_trial') {
 			const adds = (MONSTERS_BY_ZONE.ma_vuc || []).filter((m) => !m.isBoss).slice(0, 2).map((m) => this.toBattleMonster(m, 'ma_vuc'))
 			enemyList = [{ ...TRIAL_BOSS, isBoss: true, element: 'Hỏa', speed: 105 }, ...adds]
+		} else if (this.level === 'tower') {
+			const cfg = this.towerFloorCfg || getTowerFloorConfig(this.waveNum)
+			const zoneKey = cfg.zoneKey || 'truc_lam'
+			const zPool = MONSTERS_BY_ZONE[zoneKey] || MONSTERS_BY_ZONE.truc_lam || []
+			const normals = zPool.filter((m) => !m.isBoss)
+			const sc = cfg.enemyScale || 1
+			if (cfg.isBoss) {
+				const bossRaw = zPool.find((m) => m.isBoss) || ENEMIES[2]
+				const bossObj = bossRaw.zone ? this.toBattleMonster(bossRaw, zoneKey) : { ...bossRaw, isBoss: true }
+				enemyList = [
+					{
+						...bossObj,
+						isBoss: true,
+						hp: Math.round(bossObj.hp * 0.9 * sc),
+						attack: Math.round((bossObj.attack ?? bossObj.atk ?? 18) * sc),
+						hasHalfHpShield: true,
+					},
+					...normals.slice(0, 2).map((m) => {
+						const bm = this.toBattleMonster(m, zoneKey)
+						return { ...bm, hp: Math.round(bm.hp * 0.85 * sc), attack: Math.round((bm.attack ?? 12) * sc) }
+					}),
+				]
+			} else {
+				const count = Math.max(2, Math.min(4, cfg.enemyCount || 3))
+				for (let i = 0; i < count; i++) {
+					const bm = this.toBattleMonster(normals[(cfg.floor + i * 3) % normals.length], zoneKey)
+					enemyList.push({ ...bm, hp: Math.round(bm.hp * sc), attack: Math.round((bm.attack ?? 12) * sc) })
+				}
+			}
 		} else if (this.level === 'endless') {
 			const zoneKey = ARENA_ZONES[(this.waveNum - 1) % ARENA_ZONES.length]
 			const waveScale = 1 + Math.max(0, this.waveNum - 1) * 0.08
@@ -566,7 +633,7 @@ export default class Game {
 		const aliveEnemies = (this.enemies || []).filter((e) => e.alive)
 		const aliveHeroes = (this.party || []).filter((h) => h.alive)
 		if (!aliveEnemies.length) {
-			if (this.level !== 'boss_trial' && this.level !== 'solo_monster' && (this.level === 'endless' || this.stageIndex < ENEMIES.length - 1)) {
+			if (this.level !== 'boss_trial' && this.level !== 'solo_monster' && (this.level === 'endless' || this.level === 'tower' || this.stageIndex < ENEMIES.length - 1)) {
 				return this.nextStage()
 			}
 			return this.end(true)
@@ -965,8 +1032,11 @@ export default class Game {
 		const ratio = totalMax > 0 ? totalHp / totalMax : 1
 		const lowHp = ratio < 0.25 ? Math.min(1, (0.25 - ratio) / 0.25) : 0
 		const rageGlow = (this.rage || 0) >= 100 ? 0.95 : (this.combo || 0) >= 5 ? 0.55 : 0
-		const bossCharge = (this.enemies || []).some((e) => e.alive && e.data?.isBoss && (e.shieldActive || e.enraged)) ? 0.65 : 0
+		const bossCharge = (this.enemies || []).some((e) => e.alive && e.data?.isBoss && (e.shieldActive || e.enraged || e.telegraphing)) ? 0.65 : 0
 		this.scene.battlePostFX?.setMoodState?.({ lowHp, rageGlow, bossCharge })
+		;(this.enemies || []).forEach((e) => {
+			e.fighter?.setTelegraphing?.(Boolean(e.alive && e.data?.isBoss && (e.shieldActive || e.enraged || e.telegraphing)))
+		})
 		audio.setLowHpTension?.(lowHp > 0.05 && this.state !== 'menu' && this.state !== 'lobby' && this.state !== 'ended')
 		;(this.party || []).forEach((u) => u.fighter?.setComboAura?.(u.alive ? (this.combo || 0) : 0))
 	}
@@ -1009,11 +1079,17 @@ export default class Game {
 		if (this.run !== run) return
 
 		if (this.deck.length === 0) {
-			const zonePool = getZoneVocab(this.currentZone)
-			const basePool = getAllWords(this.custom)
-			this.deck = leitner.buildDeck(zonePool, basePool, 24)
-			if (this.deck.length === 0) {
-				this.deck = shuffle([...basePool])
+			if (this.level === 'tower' || this.level === 'revenge' || this.level === 'custom') {
+				const primaryPool = this.words
+				this.deck = leitner.buildDeck(primaryPool, primaryPool, 24)
+				if (this.deck.length === 0) this.deck = shuffle([...primaryPool])
+			} else {
+				const zonePool = getZoneVocab(this.currentZone)
+				const basePool = getAllWords(this.custom)
+				this.deck = leitner.buildDeck(zonePool, basePool, 24)
+				if (this.deck.length === 0) {
+					this.deck = shuffle([...basePool])
+				}
 			}
 			if (this.deck.length === 0) {
 				console.error('[Combat] Ngân hàng từ vựng rỗng! Không thể sinh câu hỏi.')
@@ -1397,7 +1473,9 @@ export default class Game {
 		if (this.state !== 'question' || this.pendingBasic || this.pendingShieldBreak || this.actionLock) return
 		const target = this.enemies?.[this.selectedEnemyIdx]?.alive ? this.enemies[this.selectedEnemyIdx] : (this.enemies || []).find((e) => e.shieldActive)
 		if (!target?.shieldActive) return
-		const cefr = getZoneCefrLevel(this.currentZone, target?.data?.zoneName)
+		const cefr = this.level === 'tower' && this.towerFloorCfg?.cefr
+			? this.towerFloorCfg.cefr
+			: getZoneCefrLevel(this.currentZone, target?.data?.zoneName)
 		const acadTier = cefr === 'A1' || cefr === 'A2' ? 'basic' : cefr === 'B1' ? 'inter' : 'adv'
 		this.pendingShieldBreak = true
 		this.ui.showShieldModes?.({ activeMode: mode, onSwitch: (m) => this.switchShieldMode(m) })
@@ -1539,14 +1617,36 @@ export default class Game {
 		this.ui.setCombatCue('')
 		const { vfx } = this.scene
 		const run = this.run
-		const clearedStage = this.waveNum
-		const isEndlessBossClear = this.level === 'endless' && clearedStage % 5 === 0
-		const lvRes = progress.reward(isEndlessBossClear ? 50 : 20, isEndlessBossClear ? 80 : 30)
-		if (lvRes?.leveledUp) this.handleLevelUp(lvRes)
+		const clearedStage = this.level === 'tower' ? (this.towerFloorCfg?.floor || this.waveNum) : this.waveNum
+		const isEndlessBossClear = (this.level === 'endless' || this.level === 'tower') && clearedStage % 5 === 0
+		let towerRes = null
+		let grantedFloor5Key = false
+		if (this.level === 'tower') {
+			towerRes = towerState.completeFloor(clearedStage, {
+				onReward: (xpG, coinG) => {
+					const lvRes = progress.reward(xpG, coinG)
+					if (lvRes?.leveledUp) this.handleLevelUp(lvRes)
+				},
+				onAddItem: (id, qty) => equipment.addItem(id, qty),
+			})
+			if (clearedStage === 5) {
+				grantedFloor5Key = progressionGates.grantSecretKey('key_mo_co_thanh_truc')
+			}
+		} else {
+			const lvRes = progress.reward(isEndlessBossClear ? 50 : 20, isEndlessBossClear ? 80 : 30)
+			if (lvRes?.leveledUp) this.handleLevelUp(lvRes)
+		}
 
 		this.ui.hideToast()
 		const relicFxStage = aggregateRelicEffects(this.activeRelics)
-		this.ui.showBanner(isEndlessBossClear ? `👑 Hạ Mini-Boss Đợt ${clearedStage}! +50 💎 thưởng & Hồi HP đội!` : `✨ Vượt Ải ${clearedStage}! Hồi HP đội hình…`)
+		const floor5KeyTag = grantedFloor5Key ? ' · 🗝️ Nhận Chìa Khóa Mộ Cổ Thanh Trúc!' : ''
+		this.ui.showBanner(
+			this.level === 'tower'
+				? `🗼 Vượt Tầng ${clearedStage}! +${towerRes?.coins || 0} 💎 · +${towerRes?.xp || 0} KN${floor5KeyTag} · Chọn Cổ Vật!`
+				: isEndlessBossClear
+				? `👑 Hạ Mini-Boss Đợt ${clearedStage}! +50 💎 thưởng & Hồi HP đội!`
+				: `✨ Vượt Ải ${clearedStage}! Hồi HP đội hình…`
+		)
 		;(this.party || []).forEach((u) => {
 			if (!u.alive) return
 			const healAmt = Math.round(u.maxHp * (0.25 + (relicFxStage.stageHealBonus || 0)))
@@ -1555,13 +1655,14 @@ export default class Game {
 			if (healAmt > 0) vfx.heal(u.fighter.sprite.x, u.fighter.feetY, healAmt)
 		})
 
-		if (this.level === 'endless' && typeof this.ui.showRelicPicker === 'function') {
-			const choices = rollRelicChoices(this.activeRelics, 3)
+		if ((this.level === 'endless' || this.level === 'tower') && typeof this.ui.showRelicPicker === 'function') {
+			const choices = this.level === 'tower' && towerRes?.relicChoices?.length ? towerRes.relicChoices : rollRelicChoices(this.activeRelics, 3)
 			if (choices.length) {
 				const pickedId = await this.ui.showRelicPicker(choices, this.activeRelics.length)
 				if (this.run !== run) return
 				if (pickedId) {
 					this.activeRelics.push(pickedId)
+					if (this.level === 'tower') towerState.pickRelic(pickedId)
 					const rObj = choices.find((x) => x.id === pickedId)
 					if (rObj) this.ui.showBanner(`🏺 Nhận Cổ Vật: ${rObj.icon} ${rObj.name} (${rObj.desc})`)
 				}
@@ -1569,15 +1670,24 @@ export default class Game {
 		}
 
 		this.waveNum++
-		if (relicFxStage.startSpiritBonus > 0) {
-			this.teamSpirit = Math.min(this.maxTeamSpirit, this.teamSpirit + relicFxStage.startSpiritBonus)
+		if (this.level === 'tower') {
+			const nextFloor = towerRes?.nextFloor || this.waveNum
+			this.waveNum = nextFloor
+			this.towerFloorCfg = getTowerFloorConfig(nextFloor)
+			this.deck = []
+		}
+		const updatedRelicFx = aggregateRelicEffects(this.activeRelics)
+		if (updatedRelicFx.startSpiritBonus > 0) {
+			this.teamSpirit = Math.min(this.maxTeamSpirit, this.teamSpirit + updatedRelicFx.startSpiritBonus)
 			this.ui.setTeamSpirit?.(this.teamSpirit, this.maxTeamSpirit)
 		}
 		this.stageIndex = (this.stageIndex + 1) % ENEMIES.length
-		const zone = ARENA_ZONES[(this.level === 'endless' ? this.waveNum - 1 : this.stageIndex) % ARENA_ZONES.length]
+		const zone = this.level === 'tower'
+			? this.towerFloorCfg.zoneKey
+			: ARENA_ZONES[(this.level === 'endless' ? this.waveNum - 1 : this.stageIndex) % ARENA_ZONES.length]
 		this.currentZone = zone
 		this.scene.setArenaZone?.(zone)
-		audio.playBgm(this.stageIndex === 2 ? 'boss' : 'battle')
+		audio.playBgm((this.level === 'tower' ? this.towerFloorCfg.isBoss : this.stageIndex === 2) ? 'boss' : 'battle')
 		await this.wait(750)
 		if (this.run !== run) return
 
@@ -1637,11 +1747,15 @@ export default class Game {
 		this.pendingShieldBreak = false
 		this.cancelRun()
 		this.state = 'ended'
-		if (this.level === 'solo_monster' && this.returnSceneKey) {
+		if ((this.level === 'solo_monster' || this.level === 'tower') && this.returnSceneKey) {
 			const ret = this.returnSceneKey
 			const safe = this.safePos
+			const intData = this.interiorData
+			const wk = this.returnWildsKey
 			this.returnSceneKey = null
-			this.ui.h.onReturnMap?.(ret, safe ? { spawn: safe } : {})
+			const opts = intData ? { ...intData } : (safe ? { spawn: safe } : {})
+			if (ret === 'WildsScene' && wk) opts.wildsKey = wk
+			this.ui.h.onReturnMap?.(ret, opts)
 			return
 		}
 		this.backToLobby()
@@ -2059,6 +2173,16 @@ export default class Game {
 				}
 			}
 			const monKey = this.soloMonster?.catalogId || this.soloMonster?.id || ''
+			if (this.soloMonster?.wildsSubBossId) {
+				progressionGates.markSubBossDefeated(this.soloMonster.wildsSubBossId, this.soloMonster.rewardSecretKey || null)
+				if (this.soloMonster.secretRealmId) {
+					progressionGates.markSecretRealmCleared(this.soloMonster.secretRealmId, this.soloMonster.rewardSecretKey || null)
+				}
+				const keyInfo = this.soloMonster.rewardSecretKey ? SECRET_KEYS[this.soloMonster.rewardSecretKey] : null
+				if (keyInfo) {
+					note = note ? `${note} · Nhận ${keyInfo.icon} ${keyInfo.name}!` : `🗝️ Đoạt được ${keyInfo.icon} ${keyInfo.name}!`
+				}
+			}
 			if (this.currentZone === 'truc_lam') {
 				if (monKey === 'boss_thanh_truc_xa_vuong' || monKey === 'v3_boss_white_tiger' || (isBoss && this.level === 'solo_monster')) {
 					trucLamSecret.markSerpentDefeated()
@@ -2117,15 +2241,20 @@ export default class Game {
 				loot,
 				levelUp: this.pendingLevelUp,
 				hero: this.heroData,
-				stage: this.stageIndex + 1,
-				totalStages: ENEMIES.length,
+				stage: this.level === 'tower' ? (this.towerFloorCfg?.floor || this.waveNum) : this.stageIndex + 1,
+				totalStages: this.level === 'tower' ? TOWER_MILESTONE_FLOORS : ENEMIES.length,
 				score: this.score,
 				maxCombo: this.maxCombo,
 				correct: this.correctCount,
 				total: this.total,
 				wrong: this.wrongWords,
-				returnSceneKey: this.level === 'solo_monster' ? this.returnSceneKey : null,
-				returnOpts: targetReturnPos ? { spawn: targetReturnPos } : {},
+				returnSceneKey: (this.level === 'solo_monster' || this.level === 'tower') ? this.returnSceneKey : null,
+				returnOpts: this.interiorData
+					? { ...this.interiorData }
+					: {
+						...(targetReturnPos ? { spawn: targetReturnPos } : {}),
+						...(this.returnSceneKey === 'WildsScene' && this.returnWildsKey ? { wildsKey: this.returnWildsKey } : {}),
+					},
 				onRevive: () => this.reviveAfterReview(),
 			})
 			if (isFinalBossWin) {

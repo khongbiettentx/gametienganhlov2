@@ -1,3 +1,5 @@
+import { getSecretRealmRoom } from './secretRealms.js'
+
 // Dữ liệu 5 phòng Nội Thất đi vào được (960x640, thuần JS — không import Phaser)
 
 export const INTERIOR_ROOMS = {
@@ -279,7 +281,7 @@ export const INTERIOR_ROOMS = {
 }
 
 export function getInteriorRoom(roomId) {
-	return INTERIOR_ROOMS[roomId] || null
+	return INTERIOR_ROOMS[roomId] || getSecretRealmRoom(roomId) || null
 }
 
 export function listInteriorRoomIds() {

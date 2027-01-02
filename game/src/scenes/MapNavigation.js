@@ -11,6 +11,9 @@ import equipment from '../equipment.js';
 import academy from '../academy.js';
 import cultivation from '../cultivation.js';
 import { openCultivatorProfileModal } from '../ui/cultivatorProfileModal.js';
+import { openTowerModal } from '../ui/towerModal.js';
+import { evaluateZoneGate } from '../world/progressionGates.js';
+import { getWildsKeyForHub } from '../world/wildsBlueprints.js';
 import { getZoneMapBlocks } from '../data/mapBlocks.js';
 import pets, { computeMountedSpeed } from '../pets.js';
 import { findNearestWalkable } from './walkMask.js';
@@ -1304,9 +1307,9 @@ function ensureSoftMistTexture(scene) {
 	return key;
 }
 
-export function attachAmbientLighting(scene) {
+export function attachAmbientLighting(scene, zoneKeyOverride = null) {
 	registerPhaserGame(scene?.game);
-	const zoneKey = SCENE_TO_ZONE[scene.scene?.key] || 'son_mon';
+	const zoneKey = zoneKeyOverride || scene.__scenicZoneKey || SCENE_TO_ZONE[scene.scene?.key] || 'son_mon';
 	const atm = ZONE_ATMOSPHERE[zoneKey] || ZONE_ATMOSPHERE.son_mon;
 	const overlay = scene.add.rectangle(640, 360, 1300, 740, atm.wash, atm.washA).setScrollFactor(0).setDepth(8950);
 
@@ -1441,7 +1444,12 @@ export function attachAmbientLighting(scene) {
 		const wm = WEATHER_META[wKey] || WEATHER_META.sunny;
 		scene.__worldPhase = m.key;
 		scene.__worldWeather = wKey;
-		overlay.setFillStyle(m.key === 'morning' ? atm.wash : m.wash, m.key === 'morning' ? atm.washA : m.alpha);
+		const postFxActive = Boolean(scene.worldPostFX?.active);
+		const rawAlpha = m.key === 'morning' ? atm.washA : m.alpha;
+		const tunedAlpha = postFxActive && (m.key === 'sunset' || m.key === 'afternoon' || m.key === 'dusk' || m.key === 'night')
+			? rawAlpha * 0.55
+			: rawAlpha;
+		overlay.setFillStyle(m.key === 'morning' ? atm.wash : m.wash, tunedAlpha);
 		scene.worldPostFX?.setTimePhase?.(m.key);
 		btn.setText(m.label);
 		weatherBtn.setText(wm.label);
@@ -1537,7 +1545,7 @@ export function resolveHeroAvatar(scene) {
 export const WORLD_MAPS = [
 	{ key: 'LangKhoiDauScene', zone: 'lang_khoi_dau', icon: '🏡', name: 'Làng Khởi Đầu', recLevel: 'Cấp 1–5', resources: 'Thảo dược, Lúa gạo, Gỗ trúc', teaser: 'Ngôi làng yên bình đầu tiên trên hành trình.', unlockText: 'Đã mở sẵn', x: 146, y: 468, color: 0xfbbf24 },
 	{ key: 'SonMonPreviewScene', zone: 'son_mon', icon: '⛩', name: 'Sơn Môn', recLevel: 'Cấp 5–10', resources: 'Đá mài, Tùng lộ', teaser: 'Võ đường & cầu treo trên đỉnh núi mây.', unlockText: 'Đã mở sẵn', x: 268, y: 248, color: 0xf59e0b },
-	{ key: 'TrucLamScene', zone: 'truc_lam', icon: '🎋', name: 'Trúc Lâm', recLevel: 'Cấp 10–18', resources: 'Linh thảo, Gỗ linh', teaser: 'Rừng trúc sương mờ — ẩn giấu Bạch Hổ Linh Vương.', unlockText: 'Đã mở sẵn', x: 432, y: 492, color: 0x34d399 },
+	{ key: 'TrucLamScene', zone: 'truc_lam', icon: '🎋', name: 'Trúc Lâm', recLevel: 'Cấp 10–18', resources: 'Linh thảo, Gỗ linh', teaser: 'Rừng trúc sương mờ — ẩn giấu Bạch Hổ Linh Vương.', unlockText: 'Trúc Cơ (A2) / Chìa Khóa Bí Cảnh', x: 432, y: 492, color: 0x34d399 },
 	{ key: 'TangKinhCacScene', zone: 'tang_kinh_cac', icon: '🌙', name: 'Hồ Nguyệt', recLevel: 'Cấp 18–26', resources: 'Thủy tinh, Ngọc nguyệt', teaser: 'Hồ trăng & Thủy Cung chìm dưới mặt nước.', unlockText: 'Hạ Boss Trúc Lâm', x: 598, y: 288, color: 0x38bdf8 },
 	{ key: 'TuyetSonScene', zone: 'tuyet_son', icon: '❄️', name: 'Tuyết Sơn', recLevel: 'Cấp 26–36', resources: 'Hàn thiết, Băng tinh', teaser: 'Mỏ pha lê băng & hang Tuyết Quái Vương.', unlockText: 'Hạ Boss Hồ Nguyệt', x: 758, y: 178, color: 0x7dd3fc },
 	{ key: 'MaVucScene', zone: 'ma_vuc', icon: '🔥', name: 'Ma Vực', recLevel: 'Cấp 36–48', resources: 'Ma tinh, Hồn thạch', teaser: 'Kết giới xanh giữa biển lửa dung nham.', unlockText: 'Hạ Boss Tuyết Sơn', x: 912, y: 496, color: 0xef4444 },
@@ -1545,19 +1553,40 @@ export const WORLD_MAPS = [
 ];
 
 export function isZoneUnlocked(zoneKey) {
-	if (zoneKey === 'lang_khoi_dau' || zoneKey === 'son_mon' || zoneKey === 'truc_lam') return true;
+	if (zoneKey === 'lang_khoi_dau' || zoneKey === 'son_mon') return true;
 	try {
-		if (localStorage.getItem('kktv_unlock_all_dev') === '1') return true;
-		// Giữ mở toàn bộ cho người chơi cũ (save trước khi có progressive unlock)
+		const devUnlockAll = localStorage.getItem('kktv_unlock_all_dev') === '1';
 		const meta = JSON.parse(localStorage.getItem('kktv_save_meta_v1') || '{}');
-		if (meta.previousVersion === 1 && !localStorage.getItem('kktv_strict_fog_v1')) return true;
+		const legacyUnlocked = meta.previousVersion === 1 && !localStorage.getItem('kktv_strict_fog_v1');
 		const qRaw = localStorage.getItem('kktv_quests_v1') || '';
-		if (zoneKey === 'tang_kinh_cac') return qRaw.includes('boss_truc_lam_win') || progress.level() >= 6;
-		if (zoneKey === 'tuyet_son') return qRaw.includes('boss_tang_kinh_cac_win') || progress.level() >= 11;
-		if (zoneKey === 'ma_vuc') return qRaw.includes('boss_tuyet_son_win') || progress.level() >= 17;
-		if (zoneKey === 'thien_gioi') return qRaw.includes('boss_ma_vuc_win') || progress.level() >= 23;
+		const res = evaluateZoneGate(zoneKey, {
+			realmIdx: cultivation.getCurrentRealm()?.idx || 0,
+			level: progress.level(),
+			questRaw: qRaw,
+			devUnlockAll,
+			legacyUnlocked,
+		});
+		if (res.unlocked) return true;
 	} catch { /* ignore */ }
 	return false;
+}
+
+export function getZoneGateStatus(zoneKey) {
+	try {
+		const devUnlockAll = localStorage.getItem('kktv_unlock_all_dev') === '1';
+		const meta = JSON.parse(localStorage.getItem('kktv_save_meta_v1') || '{}');
+		const legacyUnlocked = meta.previousVersion === 1 && !localStorage.getItem('kktv_strict_fog_v1');
+		const qRaw = localStorage.getItem('kktv_quests_v1') || '';
+		return evaluateZoneGate(zoneKey, {
+			realmIdx: cultivation.getCurrentRealm()?.idx || 0,
+			level: progress.level(),
+			questRaw: qRaw,
+			devUnlockAll,
+			legacyUnlocked,
+		});
+	} catch {
+		return { unlocked: true, shortText: 'Đã mở khóa' };
+	}
 }
 
 export const ZONE_SAFE_SPAWN = {
@@ -1748,7 +1777,7 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 	const dockX = mmX;
 	const dockY = mmY + mmH + 6;
 	const dockW = mmW;
-	const dockH = 104;
+	const dockH = 136;
 	scene.add
 		.rectangle(dockX, dockY, dockW, dockH, 0x141824, 0.94)
 		.setOrigin(0, 0)
@@ -1792,7 +1821,10 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 	const quickBag = makeDockBtn(col2X, dockY + 6, halfW, rowH, '🎒 Túi [I]', { color: '#fde68a', border: 0x8e7238, fontSize: '10.5px' });
 	const quickSkill = makeDockBtn(dockX + 5, dockY + 38, halfW, rowH, '🌟 Kỹ năng [K]', { color: '#bae6fd', border: 0x3b6e8f, fontSize: '10.5px' });
 	const quickCraft = makeDockBtn(col2X, dockY + 38, halfW, rowH, '⚒ Chế tạo [C]', { color: '#bbf7d0', border: 0x2d7a50, fontSize: '10.5px' });
-	const quickParty = makeDockBtn(dockX + 5, dockY + 70, dockW - 10, 28, '👥 Đội hình & Nhân vật', { color: '#fef3c7', bgCol: 0x5b3410, border: 0xc9a24b, fontSize: '11px' });
+	const quickParty = makeDockBtn(dockX + 5, dockY + 70, dockW - 10, 27, '👥 Đội hình & Nhân vật', { color: '#fef3c7', bgCol: 0x5b3410, border: 0xc9a24b, fontSize: '10.5px' });
+	const quickTower = makeDockBtn(dockX + 5, dockY + 102, halfW, rowH, '🗼 Tháp [T]', { color: '#fef08a', bgCol: 0x2e1f47, border: 0xa855f7, fontSize: '10.5px' });
+	const wildsBtnLabel = scene.scene?.key === 'WildsScene' ? '🏘 Về Thành' : '🌲 Hoang Dã';
+	const quickWilds = makeDockBtn(col2X, dockY + 102, halfW, rowH, wildsBtnLabel, { color: '#bbf7d0', bgCol: 0x163827, border: 0x34d399, fontSize: '10.5px' });
 
 	const openOverlayModal = (kind) => {
 		if (kind === 'worldmap') { toggleModal(); return; }
@@ -1834,8 +1866,48 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 		if (kind === 'shortcuts') {
 			renderShortcutsModal(ui.root || document.body, { onClose: onDone });
 		}
+		if (kind === 'tower') {
+			openTowerModal({
+				onStartFloor: (floorCfg, activeRun) => {
+					const bScene = scene.scene.get('BattleScene');
+					if (!bScene?.game) return;
+					audio.stopAmbient?.();
+					const retKey = scene.scene.key;
+					const retOpts = {
+						returnPos: scene.player ? { x: Math.round(scene.player.x), y: Math.round(scene.player.y) } : null,
+						wildsKey: scene.wildsKey || null,
+					};
+					scene.scene.sleep(retKey);
+					const launch = () => bScene.game.startTowerFloor(floorCfg, activeRun, retKey, retOpts);
+					if (bScene.runWhenAwake) bScene.runWhenAwake(launch);
+					else {
+						uiEl.style.display = '';
+						scene.scene.wake('BattleScene');
+						scene.scene.bringToTop('BattleScene');
+						setTimeout(launch, 30);
+					}
+				},
+				onClose: onDone,
+			});
+		}
 	};
 	window.__kktvOpenModal = openOverlayModal;
+	const enterRegionWilds = () => {
+		if (scene.isTransitioning) return;
+		if (scene.scene.key === 'WildsScene') {
+			scene.returnToHub?.();
+			return;
+		}
+		const targetWildsKey = getWildsKeyForHub(zKey || 'lang_khoi_dau');
+		scene.isTransitioning = true;
+		scene.scene.stop(scene.scene.key);
+		scene.scene.start('WildsScene', {
+			wildsKey: targetWildsKey,
+			returnScene: scene.scene.key,
+			returnPos: scene.player ? { x: Math.round(scene.player.x), y: Math.round(scene.player.y) } : null,
+		});
+	};
+	scene.__enterRegionWilds = enterRegionWilds;
 	scene.__openCraftingModal = (tab = 'alchemy') => {
 		const battle = scene.scene.get('BattleScene');
 		const ui = battle?.game?.ui;
@@ -1851,6 +1923,8 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 	quickSkill.on('pointerdown', () => { if (isAnyDomModalOpen() || wasModalClosedRecently(300)) return; openOverlayModal('skill'); });
 	quickParty.on('pointerdown', () => { if (isAnyDomModalOpen() || wasModalClosedRecently(300)) return; openOverlayModal('party'); });
 	quickCraft.on('pointerdown', () => { if (isAnyDomModalOpen() || wasModalClosedRecently(300)) return; openOverlayModal('craft'); });
+	quickTower.on('pointerdown', () => { if (isAnyDomModalOpen() || wasModalClosedRecently(300)) return; openOverlayModal('tower'); });
+	quickWilds.on('pointerdown', () => { if (isAnyDomModalOpen() || wasModalClosedRecently(300)) return; enterRegionWilds(); });
 	const guardTextInput = (ev) => {
 		const tag = (ev?.target?.tagName || '').toUpperCase();
 		return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
@@ -1871,10 +1945,15 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 		if (guardTextInput(ev) || isAnyDomModalOpen()) return;
 		openOverlayModal('shortcuts');
 	};
+	const onKeyT = (ev) => {
+		if (guardTextInput(ev) || isAnyDomModalOpen()) return;
+		openOverlayModal('tower');
+	};
 	scene.input.keyboard.on('keydown-I', onKeyI);
 	scene.input.keyboard.on('keydown-K', onKeyK);
 	scene.input.keyboard.on('keydown-C', onKeyC);
 	scene.input.keyboard.on('keydown-H', onKeyH);
+	scene.input.keyboard.on('keydown-T', onKeyT);
 
 	// World Map Overlay bằng HTML/CSS — khung gỗ cổ trang kiểu Stardew Valley (tránh lệch hit-test Phaser Container)
 	let modalOpen = false;
@@ -1978,6 +2057,7 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 					closeDomWorldMap();
 					if (scene.player) {
 						scene.player.setPosition(wp.x, wp.y);
+						scene.worldCamJuice?.snapToTarget?.(wp.x, wp.y);
 						scene.cameras?.main?.centerOn?.(wp.x, wp.y);
 						scene.cameras?.main?.flash?.(160, 255, 244, 214);
 					}
@@ -2024,7 +2104,8 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 		try { pinBlkState = JSON.parse(localStorage.getItem('kktv_map_blocks_v1') || '{}') || {}; } catch { /* ignore */ }
 		WORLD_MAPS.forEach((m) => {
 			const isCurrent = m.key === currentKey;
-			const unlocked = isZoneUnlocked(m.zone);
+			const gateStatus = getZoneGateStatus(m.zone);
+			const unlocked = gateStatus.unlocked;
 			const mInter = (getZoneMapBlocks(m.zone) || []).filter((b) => b.kind !== 'scenery');
 			const doneBlocks = mInter.filter((b) => pinBlkState[b.id]?.opened || pinBlkState[b.id]?.readDate || pinBlkState[b.id]?.respawnAt || storyProgress.isChestOpened(b.id) || storyProgress.isRuneSolved(b.id)).length;
 			const chestLeft = mInter.filter((b) => b.kind === 'chest' && !pinBlkState[b.id]?.opened && !storyProgress.isChestOpened(b.id)).length;
@@ -2041,12 +2122,12 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 
 			const pin = document.createElement('div');
 			pin.className = 'wm-pin';
-			pin.textContent = unlocked ? m.icon : '☁';
+			pin.textContent = unlocked ? m.icon : '🔒';
 
 			const tag = document.createElement('div');
 			tag.className = 'wm-pin-tag';
 			if (!unlocked) {
-				tag.innerHTML = `<div class="wm-tag-name">🔒 ${m.name}</div><div class="wm-tag-meta">${m.recLevel} · ${m.unlockText}</div>`;
+				tag.innerHTML = `<div class="wm-tag-name">🔒 ${m.name}</div><div class="wm-tag-meta">${gateStatus.shortText || m.unlockText}</div>`;
 			} else {
 				const wpTag = storyProgress.isWaypointUnlocked(m.zone) ? '✦' : '🔒';
 				const extra = chestLeft > 0 ? ` · 📦${chestLeft}` : '';
@@ -2054,9 +2135,7 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 			}
 
 			wrap.append(pin, tag);
-			wrap.addEventListener('mouseenter', () => {
-				if (unlocked) updateSign(m);
-			});
+			wrap.addEventListener('mouseenter', () => updateSign(m));
 			wrap.addEventListener('mouseleave', () => updateSign(curZoneObj));
 			if (unlocked) {
 				wrap.onclick = () => {
@@ -2067,6 +2146,27 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 					const uiEl = document.getElementById('ui');
 					if (uiEl) uiEl.style.display = 'none';
 					scene.scene.start(m.key, { from: currentKey });
+				};
+			} else {
+				wrap.onclick = () => {
+					const gt = gateStatus.guideTarget;
+					hangingSign.innerHTML = `<div class="wm-sign-name">🔒 ${m.name} — ${gateStatus.shortText}</div>` +
+						`<div class="wm-sign-sub">${gateStatus.guideHint || m.unlockText} ` +
+						`<button type="button" class="wm-tp-btn" id="wm-gate-guide-btn" style="display:inline-block;width:auto;margin-left:8px;padding:3px 10px;">🧭 ${gt?.label || 'Mở Hồ Sơ Độ Kiếp'}</button></div>`;
+					const gb = document.getElementById('wm-gate-guide-btn');
+					if (gb) {
+						gb.onclick = (ev) => {
+							ev.stopPropagation();
+							closeDomWorldMap();
+							if (gt?.type === 'wilds' && gt.key) {
+								scene.isTransitioning = true;
+								scene.scene.stop(scene.scene.key);
+								scene.scene.start('WildsScene', { wildsKey: gt.key, returnScene: currentKey });
+							} else {
+								openCultivatorProfileModal({ onClose: () => restoreGameFocus(scene) });
+							}
+						};
+					}
 				};
 			}
 			mapPane.appendChild(wrap);
@@ -2131,6 +2231,7 @@ export function attachMinimapAndWorldMap(scene, { worldW, worldH, portals = [], 
 		scene.input.keyboard.off('keydown-K', onKeyK);
 		scene.input.keyboard.off('keydown-C', onKeyC);
 		scene.input.keyboard.off('keydown-H', onKeyH);
+		scene.input.keyboard.off('keydown-T', onKeyT);
 	});
 
 	return { minimapBg: bg, playerDot, toggleModal };

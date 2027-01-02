@@ -10,6 +10,7 @@ import {
 	getActiveHeroId,
 	applyHeroVisualEquipment,
 	addContactShadow,
+	ensureSprintDustTexture,
 	safeQueueLoad,
 } from './MapNavigation.js'
 import { HEROES } from '../characters.js'
@@ -29,6 +30,7 @@ import { buildZoneLayout, SKILL_SHRINE_META } from '../world/ZoneBlueprints.js'
 import { bakeWalkMaskFromLayout } from '../world/WalkMaskBaker.js'
 import { renderTileWorld } from '../world/TileWorldRenderer.js'
 import { renderPaintedWorld } from '../world/PaintedWorldRenderer.js'
+import { attachWorldAtmosphere } from '../world/WorldAtmosphereLayer.js'
 import worldLivingState from '../world/worldLivingState.js'
 import { ZONE_PUZZLES, isPuzzleSolved, activatePuzzleNode } from '../world/WorldPuzzleEngine.js'
 import { openFishingModal } from '../ui/fishingModal.js'
@@ -469,6 +471,9 @@ export function createScenicWorld(scene, cfg) {
 		}
 	}
 
+	// 2b. Lớp khí quyển nhẹ 60 FPS (bóng mây trôi, tia sáng chéo, phản quang nước, quầng đèn đêm)
+	scene.worldAtmosphere = attachWorldAtmosphere(scene, { zoneKey, layout, glows })
+
 	// 3. Vòng bọt nước động tại chân thác nước
 	for (const wf of waterfalls) {
 		const ring = scene.add
@@ -548,6 +553,31 @@ export function createScenicWorld(scene, cfg) {
 	})
 	scene.playerShadow = addContactShadow(scene, safeStart.x + 3, safeStart.y + 2, 32, 11, Math.max(4, safeStart.y - 2))
 	scene.playerShadow.setAlpha(0.72)
+
+	// Pool bụi bước chân cố định 16 sprite (0 GC trong updateScenicScene)
+	const dustTintMap = {
+		lang_khoi_dau: 0xdfd1b2,
+		son_mon: 0xdfd1b2,
+		truc_lam: 0xb7e0a8,
+		ho_nguyet: 0x93c5fd,
+		tang_kinh_cac: 0x93c5fd,
+		tuyet_son: 0xe0f2fe,
+		ma_vuc: 0xfdba74,
+		thien_gioi: 0xfef9c3,
+	}
+	const dustTex = ensureSprintDustTexture(scene)
+	const dustTint = dustTintMap[zoneKey] ?? 0xdfd1b2
+	scene.__stepDustPool = Array.from({ length: 16 }, () => ({
+		spr: scene.add.image(safeStart.x, safeStart.y, dustTex).setTint(dustTint).setDepth(Math.max(5, safeStart.y - 1)).setVisible(false),
+		active: false,
+		x: 0,
+		y: 0,
+		vx: 0,
+		vy: 0,
+		life: 0,
+		maxLife: 0.32,
+	}))
+	scene.__stepDustIdx = 0
 	scene.player = scene.add.sprite(safeStart.x, safeStart.y, avatar.key, 0).setOrigin(0.5, 1).setScale(HERO_SCENIC_SCALE).setDepth(safeStart.y)
 	applyHeroVisualEquipment(scene, scene.player)
 	if (avatar.anims?.idle?.key && scene.anims.exists(avatar.anims.idle.key)) {
@@ -590,6 +620,14 @@ export function createScenicWorld(scene, cfg) {
 		.setStrokeStyle(1.4, 0x92400e, 0.95)
 		.setDepth(920)
 		.setVisible(false)
+	// Linh điệp dẫn đường (Guiding Wisp — zero-GC, tự hiện khi đứng yên > 2.5s hướng về mục tiêu)
+	scene.__idleSec = 0
+	scene.__wisp = {
+		core: scene.add.circle(safeStart.x, safeStart.y - 36, 5.5, 0x6ee7b7, 0.92).setStrokeStyle(1.6, 0xfef08a, 0.95).setBlendMode(Phaser.BlendModes.ADD).setDepth(925).setVisible(false),
+		tail1: scene.add.circle(safeStart.x, safeStart.y - 36, 3.2, 0x34d399, 0.65).setBlendMode(Phaser.BlendModes.ADD).setDepth(924).setVisible(false),
+		tail2: scene.add.circle(safeStart.x, safeStart.y - 36, 2.0, 0xa7f3d0, 0.42).setBlendMode(Phaser.BlendModes.ADD).setDepth(923).setVisible(false),
+		phase: 0,
+	}
 	scene.__questTarget = null
 	scene.__compassLastCheck = 0
 	scene.__onboardMovedDist = 0
@@ -623,10 +661,10 @@ export function createScenicWorld(scene, cfg) {
 		}
 	}
 
-	scene.cameras.main.setBounds(0, 0, resolvedW, resolvedH).startFollow(scene.player, true, 0.14, 0.14)
-	scene.cameras.main.centerOn(safeStart.x, safeStart.y)
+	scene.cameras.main.setBounds(0, 0, resolvedW, resolvedH)
 	scene.worldPostFX = attachWorldPostFX(scene, zoneKey)
 	scene.worldCamJuice = new WorldCameraController(scene)
+	scene.worldCamJuice.attachFollow(scene.player, { worldW: resolvedW, worldH: resolvedH })
 	scene.__scenicZoneKey = zoneKey
 	scene.__footstepDist = 0
 
@@ -1154,6 +1192,7 @@ export function createScenicWorld(scene, cfg) {
 		audio.startAmbient?.(zoneKey)
 		scene.worldPostFX?.syncQuality?.()
 		scene.worldPostFX?.setZone?.(zoneKey)
+		scene.worldAtmosphere?.syncQuality?.()
 		scene.worldCamJuice?.reset?.()
 		achievements.syncAndReward(
 			collectLiveSnapshot({ progress, leitner, academy, storyProgress, quests, currentZone: zoneKey }),
@@ -1165,12 +1204,23 @@ export function createScenicWorld(scene, cfg) {
 		mountOnboardingGuide(scene)
 		mountMobileControls(scene)
 	}
+	const onSleepUiCleanup = () => {
+		unmountOnboardingGuide()
+		unmountMobileControls()
+	}
 	scene.events.on('wake', onWakeAmbient)
+	scene.events.on('sleep', onSleepUiCleanup)
 	scene.events.once('shutdown', () => {
 		scene.events.off('wake', onWakeAmbient)
+		scene.events.off('sleep', onSleepUiCleanup)
 		if (typeof window !== 'undefined') window.removeEventListener('kktv:settings-changed', onHintSettingsChanged)
 		scene.worldPostFX?.detach?.()
+		scene.worldAtmosphere?.destroy?.()
 		scene.worldCamJuice?.destroy?.()
+		if (scene.__stepDustPool) {
+			scene.__stepDustPool.forEach((d) => d.spr?.destroy?.())
+			scene.__stepDustPool = null
+		}
 		audio.stopAmbient?.()
 		unmountOnboardingGuide()
 		unmountMobileControls()
@@ -1187,6 +1237,10 @@ export function createScenicWorld(scene, cfg) {
 		scene.__ambientBubble?.bg?.destroy?.()
 		scene.__ambientBubble?.txt?.destroy?.()
 		scene.__ambientBubble = null
+		scene.__wisp?.core?.destroy?.()
+		scene.__wisp?.tail1?.destroy?.()
+		scene.__wisp?.tail2?.destroy?.()
+		scene.__wisp = null
 		exitFrame?.destroy?.()
 	})
 }
@@ -2196,6 +2250,7 @@ export function spawnScenicPatrol(scene, { zoneKey, monsterId, monsterObj = null
 					group,
 					returnPos: { x: scene.player.x, y: scene.player.y },
 					safePos: safePos || { x: scene.player.x, y: scene.player.y },
+					wildsKey: scene.wildsKey || null,
 				})
 			} catch (err) {
 				console.error('[ScenicMap] launchBattle error', err)
@@ -2548,6 +2603,7 @@ export function updateScenicScene(scene, delta) {
 
 	const curSpd = Math.hypot(scene.__moveVx, scene.__moveVy)
 	if (curSpd > 8) {
+		scene.__idleSec = 0
 		scene.moveWithCollision(scene.__moveVx * dt, scene.__moveVy * dt)
 		if (Math.abs(scene.__moveVx) > 6) scene.player.setFlipX(scene.__moveVx < 0)
 		scene.heroDirAngle = Math.atan2(scene.__moveVy, scene.__moveVx)
@@ -2561,7 +2617,7 @@ export function updateScenicScene(scene, delta) {
 			if (wk && scene.player.anims?.currentAnim?.key !== wk && scene.anims.exists(wk)) scene.player.play(wk)
 			if (scene.player.anims) scene.player.anims.timeScale = Phaser.Math.Clamp(curSpd / baseSpd, 0.75, 1.85)
 		}
-		// Tiếng bước chân theo địa hình 7 vùng khi đi bộ hoặc cưỡi thú chạy đất (tắt khi bay)
+		// Tiếng bước chân + bụi bước chân theo địa hình 7 vùng khi đi bộ hoặc cưỡi thú chạy đất (tắt khi bay)
 		const isAirborne = Boolean(scene.isFlyingSword || scene.__isFlyingMount)
 		if (!isAirborne && curSpd > 22) {
 			const stride = scene.isMountedPet ? 44 : 56
@@ -2569,13 +2625,47 @@ export function updateScenicScene(scene, delta) {
 			if (scene.__footstepDist >= stride) {
 				scene.__footstepDist = 0
 				audio.footstep?.(resolveZoneFootstepSurface(scene.__scenicZoneKey))
+				const pool = scene.__stepDustPool
+				if (pool && pool.length) {
+					const d = pool[scene.__stepDustIdx % pool.length]
+					scene.__stepDustIdx = (scene.__stepDustIdx + 1) % pool.length
+					const inv = 1 / Math.max(1, curSpd)
+					d.active = true
+					d.life = 0
+					d.maxLife = scene.isMountedPet ? 0.36 : 0.32
+					d.x = scene.player.x - scene.__moveVx * inv * 6
+					d.y = scene.player.y - 2
+					d.vx = -scene.__moveVx * 0.14
+					d.vy = -14 - (scene.__stepDustIdx % 3) * 4
+					d.spr.setPosition(d.x, d.y).setScale(scene.isMountedPet ? 0.95 : 0.72).setAlpha(0.58).setDepth(Math.max(4, scene.player.y - 1)).setVisible(true)
+				}
 			}
 		}
 	} else {
+		scene.__idleSec = (scene.__idleSec || 0) + dt
 		const ik = scene.avatarCfg?.anims?.idle?.key
 		if (ik && scene.player.anims?.currentAnim?.key !== ik && scene.anims.exists(ik)) scene.player.play(ik)
 		if (scene.player.anims) scene.player.anims.timeScale = 1
 		scene.__footstepDist = 36
+	}
+
+	// Cập nhật pool bụi bước chân (0 GC)
+	if (scene.__stepDustPool) {
+		const pool = scene.__stepDustPool
+		for (let i = 0; i < pool.length; i++) {
+			const d = pool[i]
+			if (!d.active) continue
+			d.life += dt
+			if (d.life >= d.maxLife) {
+				d.active = false
+				d.spr.setVisible(false)
+				continue
+			}
+			const k = d.life / d.maxLife
+			d.x += d.vx * dt
+			d.y += d.vy * dt
+			d.spr.setPosition(d.x, d.y).setScale(0.72 + k * 0.65).setAlpha((1 - k) * 0.56)
+		}
 	}
 
 	// Làm mờ tán cây / mái nhà 2.5D mượt mà khi nhân vật đi ra phía sau khối (0 GC)
@@ -2616,7 +2706,15 @@ export function updateScenicScene(scene, delta) {
 		scene.player.setDepth(scene.player.y)
 	}
 	scene.__realmAura?.setPosition?.(scene.player.x, scene.player.y + 3).setDepth(Math.max(3, scene.player.y - 3))
-	scene.playerShadow?.setPosition?.(scene.player.x, scene.player.y + 2).setDepth(Math.max(4, scene.player.y - 2))
+	if (scene.playerShadow) {
+		const phase = scene.__worldPhase || 'morning'
+		const shOffX = phase === 'sunset' || phase === 'afternoon' ? 6 : phase === 'night' ? 1 : 3
+		const isAir = Boolean(scene.isFlyingSword || scene.__isFlyingMount)
+		const walkPulse = !isAir && curSpd > 12 ? Math.sin((scene.__footstepDist || 0) * 0.11) * 0.05 : 0
+		const shScaleX = (isAir ? 0.62 : 1.0) + walkPulse
+		const shScaleY = isAir ? 0.56 : 1.0
+		scene.playerShadow.setPosition(scene.player.x + shOffX, scene.player.y + 2).setScale(shScaleX, shScaleY).setAlpha(isAir ? 0.36 : (phase === 'night' ? 0.58 : 0.72)).setDepth(Math.max(4, scene.player.y - 2))
+	}
 	scene.playerLabel?.setPosition?.(scene.player.x, scene.player.y + 6).setDepth(Math.max(12, scene.player.y + 12))
 	scene.__heroTitleText?.setPosition?.(scene.player.x, scene.player.y - 84).setDepth(Math.max(14, scene.player.y + 16))
 	if (!scene.__onboardMoveDone) {
@@ -2655,6 +2753,39 @@ export function updateScenicScene(scene, delta) {
 		}
 	} else if (qc) {
 		qc.setVisible(false)
+	}
+
+	// Linh điệp dẫn đường (Guiding Wisp — zero-GC, kích hoạt khi đứng yên > 2.5s và còn mục tiêu)
+	const wisp = scene.__wisp
+	if (wisp && wisp.core?.active) {
+		const showWisp = (scene.__idleSec || 0) > 2.5 && qt && qt.mode === 'point' && !isAnyDomModalOpen()
+		if (showWisp) {
+			const wdx = qt.x - scene.player.x
+			const wdy = qt.y - scene.player.y
+			const wDist = Math.hypot(wdx, wdy)
+			if (wDist > 120) {
+				wisp.phase = (wisp.phase + dt * 3.4) % (Math.PI * 2)
+				const ang = Math.atan2(wdy, wdx)
+				const reach = 42 + ((wisp.phase / (Math.PI * 2)) * 54)
+				const sway = Math.sin(wisp.phase * 2) * 10
+				const perpX = -Math.sin(ang) * sway
+				const perpY = Math.cos(ang) * sway
+				const cx = scene.player.x + Math.cos(ang) * reach + perpX
+				const cy = scene.player.y - 38 + Math.sin(ang) * reach + perpY
+				const alphaW = Math.min(1, ((scene.__idleSec - 2.5) / 0.6)) * (0.72 + 0.25 * Math.sin(wisp.phase * 2))
+				wisp.core.setPosition(cx, cy).setAlpha(alphaW).setVisible(true)
+				wisp.tail1.setPosition(cx - Math.cos(ang) * 12, cy - Math.sin(ang) * 12).setAlpha(alphaW * 0.65).setVisible(true)
+				wisp.tail2.setPosition(cx - Math.cos(ang) * 23, cy - Math.sin(ang) * 23).setAlpha(alphaW * 0.38).setVisible(true)
+			} else {
+				wisp.core.setVisible(false)
+				wisp.tail1.setVisible(false)
+				wisp.tail2.setVisible(false)
+			}
+		} else if (wisp.core.visible) {
+			wisp.core.setVisible(false)
+			wisp.tail1.setVisible(false)
+			wisp.tail2.setVisible(false)
+		}
 	}
 
 	// Bong bóng chào hỏi tự động (Proximity Greeting Bubble — 0 GC, cooldown 12s/NPC)
@@ -2717,6 +2848,8 @@ export function updateScenicScene(scene, delta) {
 			if (it.ringObj?.active) {
 				const rt = 0.28 + targetA * 0.62
 				it.ringObj.alpha += (rt - it.ringObj.alpha) * fadeStep
+				const nearPulse = d2 <= 220 * 220 ? (1.03 + 0.06 * Math.sin(((scene.time?.now || 0) * 0.0055) + i)) : 1
+				it.ringObj.setScale(nearPulse)
 			}
 		}
 	}
