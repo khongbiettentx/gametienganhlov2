@@ -53,6 +53,7 @@ import { BOSS_INTRO_DIALOGUES, BOSS_OUTRO_DIALOGUES } from './storyData'
 import { storyProgress, playEndingCutscene } from './ui/cutscenes'
 import leitner from './leitner'
 import { getZoneVocab, pickSmartDistractors } from './zoneVocab'
+import { shuffleInPlace, maskWordInSentence } from './utils/algo.js'
 import applyScenery from './scenery'
 import { setupExtras, SENTENCES } from './extras'
 
@@ -70,13 +71,7 @@ const ELEM_FROM_SKILL = (el) => {
 	return 'Kiếm'
 }
 
-const shuffle = (a) => {
-	for (let i = a.length - 1; i > 0; i--) {
-		const j = Math.floor(Math.random() * (i + 1))
-		;[a[i], a[j]] = [a[j], a[i]]
-	}
-	return a
-}
+const shuffle = shuffleInPlace
 
 export default class Game {
 	constructor(scene, ui) {
@@ -1117,7 +1112,7 @@ export default class Game {
 			const others = this.distractors(word, field)
 			const choices = shuffle([word, ...shuffle(others).slice(0, 3)])
 			this.q = { word, options: choices.map((w) => w[field]), correct: choices.indexOf(word), audioText: sentence || word.en }
-			text = sentence ? `🎧 ${sentence.replace(new RegExp(word.en, 'i'), '_____')}` : '🎧 Từ bạn vừa nghe nghĩa là gì?'
+			text = sentence ? `🎧 ${maskWordInSentence(sentence, word.en)}` : '🎧 Từ bạn vừa nghe nghĩa là gì?'
 			hint = ''
 		}
 		this.q.listen = listen
@@ -1587,7 +1582,7 @@ export default class Game {
 			explainText: `Cổ Ngữ “${word.en}” = “${word.vi}”`,
 		}
 		const sentence = getExampleSentence(word, SENTENCES)
-		const prompt = sentence ? `📜 [Phá Khiên · CEFR ${cefr}] ${sentence.replace(new RegExp(word.en, 'i'), '_____')} (“${word.en}”?)` : `📜 [Phá Khiên · CEFR ${cefr}] “${word.en}” nghĩa là gì?`
+		const prompt = sentence ? `📜 [Phá Khiên · CEFR ${cefr}] ${maskWordInSentence(sentence, word.en)} (“${word.en}”?)` : `📜 [Phá Khiên · CEFR ${cefr}] “${word.en}” nghĩa là gì?`
 		this.ui.setQuestion(prompt, word.ipa || '', this.q.options, word.en)
 		this.extras.showReplay(false)
 		this.limit = 16

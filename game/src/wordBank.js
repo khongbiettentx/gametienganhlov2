@@ -2,8 +2,9 @@
 // Hợp nhất: vocab.js (80 từ nền) + zoneVocab.js (408 từ theo 5 vùng) + từ tùy chỉnh
 import { VOCAB, LEVELS, loadCustom } from './vocab.js'
 import { ALL_ZONE_WORDS, getZoneVocab, pickSmartDistractors } from './zoneVocab.js'
+import { normEn, escapeRegExp } from './utils/algo.js'
 
-export const normWord = (s) => String(s || '').trim().toLowerCase()
+export const normWord = normEn
 
 function mergeWordMeta(target, src) {
 	if (!target.ipa && src.ipa) target.ipa = src.ipa
@@ -15,7 +16,13 @@ function mergeWordMeta(target, src) {
 	return target
 }
 
-export function getAllWords(extraCustom = null) {
+let BASE_WORD_MAP = null
+let BASE_WORDS_CACHE = null
+let cachedCustomRaw = null
+let cachedMergedAll = null
+
+function ensureBaseCache() {
+	if (BASE_WORDS_CACHE) return
 	const map = new Map()
 	for (const L of LEVELS) {
 		for (const w of VOCAB[L.id] || []) {
@@ -33,20 +40,43 @@ export function getAllWords(extraCustom = null) {
 			map.set(k, { ...w, group: w.zone || 'truc_lam' })
 		}
 	}
-	const customList = Array.isArray(extraCustom)
-		? extraCustom
-		: (typeof localStorage !== 'undefined' ? loadCustom() : [])
-	for (const w of customList || []) {
+	BASE_WORD_MAP = map
+	BASE_WORDS_CACHE = [...map.values()]
+}
+
+function mergeWithCustom(customList) {
+	ensureBaseCache()
+	if (!customList || !customList.length) return BASE_WORDS_CACHE.slice()
+	const map = new Map()
+	for (const [k, v] of BASE_WORD_MAP.entries()) map.set(k, v)
+	for (const w of customList) {
 		const k = normWord(w?.en)
 		if (!k) continue
 		if (map.has(k)) {
-			const existing = map.get(k)
-			map.set(k, { ...existing, ...w, group: 'custom' })
+			map.set(k, { ...map.get(k), ...w, group: 'custom' })
 		} else {
 			map.set(k, { ...w, group: 'custom' })
 		}
 	}
 	return [...map.values()]
+}
+
+export function findWordByEn(en) {
+	ensureBaseCache()
+	return BASE_WORD_MAP.get(normWord(en)) || null
+}
+
+export function getAllWords(extraCustom = null) {
+	ensureBaseCache()
+	if (Array.isArray(extraCustom)) return mergeWithCustom(extraCustom)
+	if (typeof localStorage === 'undefined') return BASE_WORDS_CACHE.slice()
+	let rawStr = ''
+	try { rawStr = localStorage.getItem('kktv_custom_vocab') || '' } catch { rawStr = '' }
+	if (cachedMergedAll && rawStr === cachedCustomRaw) return cachedMergedAll.slice()
+	const customList = loadCustom()
+	cachedCustomRaw = rawStr
+	cachedMergedAll = mergeWithCustom(customList)
+	return cachedMergedAll.slice()
 }
 
 export function getZoneWords(zoneKey) {
@@ -101,8 +131,11 @@ export function validateFreeWriting(rawText, item = {}) {
 	}
 
 	if (Array.isArray(item?.keywords) && item.keywords.length > 0) {
-		const lower = text.toLowerCase()
-		const hasKw = item.keywords.some((kw) => kw && lower.includes(String(kw).toLowerCase()))
+		const hasKw = item.keywords.some((kw) => {
+			const clean = String(kw || '').trim()
+			if (!clean) return false
+			return new RegExp(`\\b${escapeRegExp(clean)}\\b`, 'i').test(text)
+		})
 		if (!hasKw) {
 			return { ok: false, reason: `Câu nên chứa ít nhất một từ khóa: ${item.keywords.slice(0, 3).join(', ')}.` }
 		}

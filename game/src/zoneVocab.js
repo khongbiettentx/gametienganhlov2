@@ -1,5 +1,6 @@
 // Ngân hàng từ vựng chuẩn theo 5 vùng (M7 / Mục 6.4–6.5)
 // Mỗi vùng có >= 80 từ đã rà nghĩa tiếng Việt, không trùng nghĩa, kèm loại từ (pos) để sinh đáp án nhiễu cùng loại từ.
+import { normEn, shuffleInPlace } from './utils/algo.js'
 
 const parseRows = (zone, topic, rows) =>
 	rows.map((line, i) => {
@@ -453,22 +454,33 @@ export function getZoneVocab(zoneKey) {
 	return ZONE_VOCAB[zoneKey] || ZONE_VOCAB.truc_lam
 }
 
-// Sinh 3 đáp án nhiễu cùng loại từ (pos), KHÔNG trùng nghĩa tiếng Việt (Mục 6.5)
+// Sinh 3 đáp án nhiễu cùng loại từ (pos), KHÔNG trùng nghĩa tiếng Việt (Mục 6.5 — Fisher-Yates chuẩn không thiên lệch)
 export function pickSmartDistractors(word, pool = ALL_ZONE_WORDS, count = 3, rand = Math.random) {
-	const normVi = (s) => String(s || '').trim().toLowerCase()
-	const targetVi = normVi(word?.vi)
-	const samePos = pool.filter((w) => w.pos === word?.pos && normVi(w.vi) !== targetVi && w.en !== word?.en)
-	const fallback = pool.filter((w) => normVi(w.vi) !== targetVi && w.en !== word?.en)
-	const source = samePos.length >= count ? samePos : [...samePos, ...fallback]
+	const targetVi = normEn(word?.vi)
+	const targetEn = normEn(word?.en)
+	const samePos = []
+	const fallback = []
+	for (let i = 0; i < pool.length; i++) {
+		const w = pool[i]
+		if (normEn(w?.en) === targetEn || normEn(w?.vi) === targetVi) continue
+		if (w.pos === word?.pos) samePos.push(w)
+		else fallback.push(w)
+	}
 	const out = []
 	const usedVi = new Set([targetVi])
-	const shuffled = [...source].sort(() => rand() - 0.5)
-	for (const cand of shuffled) {
-		const v = normVi(cand.vi)
-		if (usedVi.has(v)) continue
-		usedVi.add(v)
-		out.push(cand)
-		if (out.length >= count) break
+	const takeFrom = (list) => {
+		if (!list.length || out.length >= count) return
+		shuffleInPlace(list, rand)
+		for (let i = 0; i < list.length; i++) {
+			const cand = list[i]
+			const v = normEn(cand.vi)
+			if (usedVi.has(v)) continue
+			usedVi.add(v)
+			out.push(cand)
+			if (out.length >= count) return
+		}
 	}
+	takeFrom(samePos)
+	if (out.length < count) takeFrom(fallback)
 	return out
 }

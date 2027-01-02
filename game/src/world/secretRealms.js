@@ -1,5 +1,6 @@
 // 3 Bí Cảnh Ẩn Nhiều Phòng (Mộ Cổ Thanh Trúc · Thủy Cung Hồ Nguyệt · Huyễn Cảnh Ma Hỏa)
 // Thuần JS — không import Phaser để kiểm thử trực tiếp bằng node --test.
+import { stepWordPuzzle } from '../utils/algo.js'
 
 export const SECRET_REALMS_META = {
 	mo_co_thanh_truc: {
@@ -555,32 +556,14 @@ export function isTrapActiveAt(trap, timeMs) {
 }
 
 export function evaluateSecretPuzzleStep(puzzle, rawWord, progressList = [], alreadySolved = false) {
-	if (!puzzle) return { status: 'invalid', progress: [], message: 'Không có câu đố.' }
-	if (alreadySolved) {
-		return { status: 'already_solved', progress: [...puzzle.answer], message: `✓ ${puzzle.title} đã được mở khóa!` }
-	}
-	const word = String(rawWord || '').trim().toUpperCase()
-	if (progressList.includes(word)) {
-		return { status: 'progress', progress: [...progressList], message: `Ấn ký ${word} đã phát sáng.` }
-	}
-	if (puzzle.type === 'sequence') {
-		const expected = puzzle.answer[progressList.length]
-		if (word === expected) {
-			const next = [...progressList, word]
-			if (next.length >= puzzle.answer.length) {
-				return { status: 'solved', progress: next, message: `🎉 Mở khóa ${puzzle.title} (${puzzle.answer.join(' → ')})!` }
-			}
-			return { status: 'progress', progress: next, message: `✨ Đúng bước ${next.length}/${puzzle.answer.length}: ${next.join(' → ')}` }
-		}
-		return { status: 'wrong', progress: [], message: `✗ Sai thứ tự (${word})! ${puzzle.hint}` }
-	}
-	// antonym
-	if (!puzzle.answer.includes(word)) {
-		return { status: 'wrong', progress: [], message: `✗ “${word}” chưa phải đáp án! ${puzzle.hint}` }
-	}
-	const next = [...progressList, word]
-	if (next.length >= puzzle.answer.length) {
-		return { status: 'solved', progress: next, message: `🎉 Giải mở ${puzzle.title} (${puzzle.answer[0]} ↔ ${puzzle.answer[1]})!` }
-	}
-	return { status: 'progress', progress: next, message: `✨ Đã thắp ${word}! Hãy chọn từ đối lập còn lại.` }
+	return stepWordPuzzle(puzzle, rawWord, progressList, alreadySolved, {
+		invalid: 'Không có câu đố.',
+		alreadySolved: puzzle ? `✓ ${puzzle.title} đã được mở khóa!` : 'Không có câu đố.',
+		duplicate: (word) => `Ấn ký ${word} đã phát sáng.`,
+		solvedSeq: (cfg) => `🎉 Mở khóa ${cfg.title} (${cfg.answer.join(' → ')})!`,
+		wrongSeq: (word, cfg) => `✗ Sai thứ tự (${word})! ${cfg.hint}`,
+		wrongAnt: (word, cfg) => `✗ “${word}” chưa phải đáp án! ${cfg.hint}`,
+		solvedAnt: (cfg) => `🎉 Giải mở ${cfg.title} (${cfg.answer[0]} ↔ ${cfg.answer[1]})!`,
+		progressAnt: (word) => `✨ Đã thắp ${word}! Hãy chọn từ đối lập còn lại.`,
+	})
 }

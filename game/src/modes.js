@@ -4,8 +4,9 @@ import storage from './storage'
 import leitner from './leitner.js'
 import progress from './progress'
 import { speak } from './speech'
+import { shuffleInPlace } from './utils/algo.js'
 
-const mix = (a) => a.map((v) => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map((x) => x[1])
+const mix = (a) => shuffleInPlace(a.slice())
 const make = (tag, css, text, parent) => {
 	const el = document.createElement(tag)
 	el.style.cssText = css
@@ -20,7 +21,7 @@ export const best = (key, value) => {
 	try {
 		old = Number(localStorage.getItem(k)) || 0
 		if (value > old) localStorage.setItem(k, value)
-	} catch {}
+	} catch { /* ignore */ }
 	return Math.max(old, value || 0)
 }
 
@@ -96,7 +97,8 @@ export function createModes(parent, onEndless, onExit, barParent = parent) {
 				foes.push({ word, el, x: 1080, y: LANES[laneIdx] })
 				wait = Math.max(48, 96 - score * 2)
 			}
-			for (const f of [...foes]) {
+			for (let i = foes.length - 1; i >= 0; i--) {
+				const f = foes[i]
 				f.x -= 1.2 + score * 0.045
 				f.el.style.left = `${f.x}px`
 				if (f.x > 190) continue
@@ -105,7 +107,7 @@ export function createModes(parent, onEndless, onExit, barParent = parent) {
 				leitner.record(f.word, false)
 				speak(f.word.en)
 				f.el.remove()
-				foes.splice(foes.indexOf(f), 1)
+				foes.splice(i, 1)
 				// hiện đáp án của từ vừa để lọt
 				info.dataset.miss = `Lọt: ${f.word.en} · `
 			}
@@ -118,8 +120,9 @@ export function createModes(parent, onEndless, onExit, barParent = parent) {
 		input.onkeydown = (e) => {
 			if (e.key !== 'Enter') return
 			const typed = input.value.trim().toLowerCase()
-			const hit = foes.find((f) => f.word.en.toLowerCase() === typed)
-			if (!hit) return (input.style.borderColor = '#ff6666')
+			const hitIdx = foes.findIndex((f) => f.word.en.toLowerCase() === typed)
+			if (hitIdx < 0) return (input.style.borderColor = '#ff6666')
+			const hit = foes[hitIdx]
 			input.style.borderColor = '#cfa346'
 			input.value = ''
 			score++
@@ -127,7 +130,7 @@ export function createModes(parent, onEndless, onExit, barParent = parent) {
 			storage.recordAnswer(hit.word, true)
 			leitner.record(hit.word, true)
 			speak(hit.word.en)
-			foes.splice(foes.indexOf(hit), 1)
+			foes.splice(hitIdx, 1)
 			const boom = make('div', '', '', box)
 			boom.className = 'def-boom'
 			boom.style.left = `${hit.x + 58}px`

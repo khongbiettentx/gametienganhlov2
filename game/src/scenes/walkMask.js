@@ -62,6 +62,8 @@ export function isPointWalkable(mask, x, y, padHw = 8, padHh = 6, extraBlockedFn
 }
 
 // Sub-step sliding collision: ngăn xuyên mép cầu/lan can ngay cả khi chạy Shift hoặc Ngự Kiếm [F] tốc độ cao
+const NUDGE_OFFSETS = [6, -6, 12, -12, 18, -18]
+
 export function slideMoveWithMask(mask, x, y, dx, dy, padHw = 8, padHh = 6, extraBlockedFn = null) {
 	if (!mask) return { x: x + dx, y: y + dy, blockedX: false, blockedY: false }
 	const maxDist = Math.max(Math.abs(dx), Math.abs(dy))
@@ -97,26 +99,23 @@ export function slideMoveWithMask(mask, x, y, dx, dy, padHw = 8, padHh = 6, extr
 		}
 		// Trượt nhẹ khi chạm mép góc/cầu hẹp để đi chéo mượt không bị khựng chết
 		if (!moved) {
-			if (Math.abs(sx) >= Math.abs(sy) && Math.abs(sx) > 0.1) {
-				for (const nudge of [6, -6, 12, -12, 18, -18]) {
-					if (isPointWalkable(mask, cx + sx, cy + nudge, padHw, padHh, extraBlockedFn)) {
-						const ny = cy + Math.sign(nudge) * Math.min(3, Math.abs(sx))
-						if (isPointWalkable(mask, cx, ny, padHw, padHh, extraBlockedFn)) {
-							cy = ny
-							blockedY = false
-							break
-						}
-					}
-				}
-			} else if (Math.abs(sy) > 0.1) {
-				for (const nudge of [6, -6, 12, -12, 18, -18]) {
-					if (isPointWalkable(mask, cx + nudge, cy + sy, padHw, padHh, extraBlockedFn)) {
-						const nx = cx + Math.sign(nudge) * Math.min(3, Math.abs(sy))
-						if (isPointWalkable(mask, nx, cy, padHw, padHh, extraBlockedFn)) {
-							cx = nx
-							blockedX = false
-							break
-						}
+			const horiz = Math.abs(sx) >= Math.abs(sy)
+			const primary = horiz ? sx : sy
+			if (Math.abs(primary) > 0.1) {
+				const stepAmt = Math.min(3, Math.abs(primary))
+				for (let ni = 0; ni < NUDGE_OFFSETS.length; ni++) {
+					const nudge = NUDGE_OFFSETS[ni]
+					const tx = horiz ? cx + sx : cx + nudge
+					const ty = horiz ? cy + nudge : cy + sy
+					if (!isPointWalkable(mask, tx, ty, padHw, padHh, extraBlockedFn)) continue
+					const nx = horiz ? cx : cx + Math.sign(nudge) * stepAmt
+					const ny = horiz ? cy + Math.sign(nudge) * stepAmt : cy
+					if (isPointWalkable(mask, nx, ny, padHw, padHh, extraBlockedFn)) {
+						cx = nx
+						cy = ny
+						if (horiz) blockedY = false
+						else blockedX = false
+						break
 					}
 				}
 			}
@@ -165,25 +164,60 @@ export function serializeWalkMask(mask) {
 
 export function checkPathConnected(mask, x0, y0, x1, y1) {
 	if (!mask) return true
+	const cols = mask.cols
+	const rows = mask.rows
 	const s = worldToCell(mask, x0, y0)
 	const g = worldToCell(mask, x1, y1)
 	if (!isCellWalkable(mask, s.col, s.row) || !isCellWalkable(mask, g.col, g.row)) return false
-	const visited = new Uint8Array(mask.cols * mask.rows)
-	const q = [[s.col, s.row]]
-	visited[s.row * mask.cols + s.col] = 1
-	let qi = 0
-	const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]]
-	while (qi < q.length) {
-		const [c, r] = q[qi++]
-		if (c === g.col && r === g.row) return true
-		for (const [dc, dr] of dirs) {
-			const nc = c + dc
-			const nr = r + dr
-			if (!isCellWalkable(mask, nc, nr)) continue
-			const idx = nr * mask.cols + nc
-			if (visited[idx]) continue
-			visited[idx] = 1
-			q.push([nc, nr])
+	const startIdx = s.row * cols + s.col
+	const goalIdx = g.row * cols + g.col
+	if (startIdx === goalIdx) return true
+
+	const cells = mask.cells
+	const total = cols * rows
+	const visited = new Uint8Array(total)
+	const queue = new Int32Array(total)
+	let head = 0
+	let tail = 0
+	visited[startIdx] = 1
+	queue[tail++] = startIdx
+
+	while (head < tail) {
+		const idx = queue[head++]
+		const c = idx % cols
+		const r = (idx - c) / cols
+
+		if (c + 1 < cols) {
+			const ni = idx + 1
+			if (cells[ni] === 1 && !visited[ni]) {
+				if (ni === goalIdx) return true
+				visited[ni] = 1
+				queue[tail++] = ni
+			}
+		}
+		if (c > 0) {
+			const ni = idx - 1
+			if (cells[ni] === 1 && !visited[ni]) {
+				if (ni === goalIdx) return true
+				visited[ni] = 1
+				queue[tail++] = ni
+			}
+		}
+		if (r + 1 < rows) {
+			const ni = idx + cols
+			if (cells[ni] === 1 && !visited[ni]) {
+				if (ni === goalIdx) return true
+				visited[ni] = 1
+				queue[tail++] = ni
+			}
+		}
+		if (r > 0) {
+			const ni = idx - cols
+			if (cells[ni] === 1 && !visited[ni]) {
+				if (ni === goalIdx) return true
+				visited[ni] = 1
+				queue[tail++] = ni
+			}
 		}
 	}
 	return false

@@ -155,23 +155,28 @@ export function parseReadingStudy(item, wordBank = null) {
 		ipa: lookupWord(en, wordBank)?.ipa || '',
 	}))
 
-	// Tìm câu dẫn chứng trong passage dựa trên cụm trích dẫn tiếng Anh trong explain
+	// Tìm câu dẫn chứng trong passage (hỗ trợ đầy đủ dấu ., ?, !) dựa trên cụm trích dẫn tiếng Anh trong explain
 	const explain = String(item?.explain || '')
 	const quoteMatch = explain.match(/[“"]([^”"]+)[”"]/)
 	const needle = quoteMatch ? quoteMatch[1].replace(/\.\.\./g, '').trim() : ''
+	const sentences = (passage.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || []).map((s) => s.trim()).filter(Boolean)
 	let evidence = ''
-	if (needle) {
-		const lowerP = passage.toLowerCase()
-		const idx = lowerP.indexOf(needle.toLowerCase().slice(0, Math.min(needle.length, 24)))
-		if (idx >= 0) {
-			const sentStart = Math.max(0, passage.lastIndexOf('.', idx - 1) + 1)
-			const nextDot = passage.indexOf('.', idx)
-			const sentEnd = nextDot >= 0 ? nextDot + 1 : passage.length
-			evidence = passage.slice(sentStart, sentEnd).trim()
+	if (needle && sentences.length) {
+		const needleLow = needle.toLowerCase()
+		const prefixNeedle = needleLow.slice(0, Math.min(needleLow.length, 24))
+		evidence = sentences.find((s) => s.toLowerCase().includes(prefixNeedle)) || ''
+		if (!evidence) {
+			const needleWords = needleLow.split(/\s+/).filter((w) => w.length >= 4 && !STOPWORDS.has(w))
+			let bestScore = 0
+			for (const s of sentences) {
+				const sLow = s.toLowerCase()
+				let sc = 0
+				for (const kw of needleWords) if (sLow.includes(kw)) sc++
+				if (sc > bestScore) { bestScore = sc; evidence = s }
+			}
 		}
 	}
 	if (!evidence) {
-		const sentences = passage.split(/(?<=[.!?])\s+/).filter(Boolean)
 		evidence = sentences[0] || passage
 	}
 

@@ -2687,7 +2687,14 @@ export function updateScenicScene(scene, delta) {
 		const modalOpen = isAnyDomModalOpen()
 		let nearBoss = false
 		if (!modalOpen && scene.__patrolBosses?.length) {
-			nearBoss = scene.__patrolBosses.some((b) => b?.active && Phaser.Math.Distance.Between(scene.player.x, scene.player.y, b.x, b.y) < 260)
+			const px = scene.player.x
+			const py = scene.player.y
+			nearBoss = scene.__patrolBosses.some((b) => {
+				if (!b?.active) return false
+				const dx = px - b.x
+				const dy = py - b.y
+				return dx * dx + dy * dy < 260 * 260
+			})
 		}
 		scene.worldCamJuice.update(dt, {
 			vx: scene.__moveVx || 0,
@@ -2805,12 +2812,16 @@ export function updateScenicScene(scene, delta) {
 			bub.txt.setPosition(bx, by - 5)
 		} else if (!isAnyDomModalOpen()) {
 			let near = null
-			let nearD = 132
+			let nearD2 = 132 * 132
+			const px = scene.player.x
+			const py = scene.player.y
 			for (let i = 0; i < scene.__greetNpcs.length; i++) {
 				const gn = scene.__greetNpcs[i]
 				if (nowMs < gn.nextAllowed) continue
-				const d = Phaser.Math.Distance.Between(scene.player.x, scene.player.y, gn.getX(), gn.getY())
-				if (d < nearD) { nearD = d; near = gn }
+				const dx = px - gn.getX()
+				const dy = py - gn.getY()
+				const d2 = dx * dx + dy * dy
+				if (d2 < nearD2) { nearD2 = d2; near = gn }
 			}
 			if (near) {
 				near.nextAllowed = nowMs + 12000
@@ -2854,12 +2865,18 @@ export function updateScenicScene(scene, delta) {
 		}
 	}
 
-	// Tương tác gần nhất ([E] / [Space])
-	let best = null, bestD = Infinity
-	for (const it of scene.interactables) {
+	// Tương tác gần nhất ([E] / [Space]) — dùng bình phương khoảng cách để tránh sqrt mỗi frame
+	let best = null, bestD2 = Infinity
+	const pIx = scene.player.x
+	const pIy = scene.player.y
+	for (let i = 0; i < scene.interactables.length; i++) {
+		const it = scene.interactables[i]
 		if (it.collected) continue
-		const d = Phaser.Math.Distance.Between(scene.player.x, scene.player.y, it.x, it.y)
-		if (d <= (it.radius ?? 86) && d < bestD) { bestD = d; best = it }
+		const r = it.radius ?? 86
+		const dx = pIx - it.x
+		const dy = pIy - it.y
+		const d2 = dx * dx + dy * dy
+		if (d2 <= r * r && d2 < bestD2) { bestD2 = d2; best = it }
 	}
 	scene.activeInteractable = best
 	if (best) {

@@ -70,8 +70,9 @@ export function buildTribulationExam(nextRealmIdx = state.realmIdx + 1) {
 	const makeWriteOptions = (ans) => {
 		const distr = ['temple', 'shadow', 'spirit', 'mountain', 'bridge', 'lantern'].filter((d) => d !== String(ans || '').toLowerCase())
 		const raw = [ans, distr[0], distr[1], distr[2]]
-		const correct = 0
-		return { options: raw, correct }
+		const shift = (nextRealmIdx + String(ans || '').length) % raw.length
+		const options = raw.map((_, i) => raw[(i + raw.length - shift) % raw.length])
+		return { options, correct: shift }
 	}
 	const wOpts = makeWriteOptions(wItem.answer || 'wisdom')
 

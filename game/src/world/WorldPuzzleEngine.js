@@ -1,5 +1,6 @@
 // Engine Giải Đố Môi Trường Cổ Ngữ trên bản đồ (thuần JS — không import Phaser)
 import worldLivingState from './worldLivingState.js'
+import { stepWordPuzzle } from '../utils/algo.js'
 
 export const ZONE_PUZZLES = {
 	lang_khoi_dau: {
@@ -70,64 +71,10 @@ export function markPuzzleSolved(zoneKey) {
 
 export function activatePuzzleNode(zoneKey, rawWord, progressList = []) {
 	const cfg = ZONE_PUZZLES[zoneKey]
-	if (!cfg) return { status: 'invalid', progress: [], message: 'Không tìm thấy câu đố vùng này.' }
-	if (isPuzzleSolved(zoneKey)) {
-		return { status: 'already_solved', progress: [...cfg.answer], message: `✓ ${cfg.title} đã được giải mở trước đó!` }
-	}
-	const word = String(rawWord || '').trim().toUpperCase()
-	if (progressList.includes(word)) {
-		return { status: 'progress', progress: [...progressList], message: `Trụ ${word} đã sáng sẵn rồi.` }
-	}
-
-	if (cfg.type === 'sequence') {
-		const expected = cfg.answer[progressList.length]
-		if (word === expected) {
-			const next = [...progressList, word]
-			if (next.length >= cfg.answer.length) {
-				markPuzzleSolved(zoneKey)
-				return {
-					status: 'solved',
-					progress: next,
-					reward: cfg.reward,
-					questEvent: cfg.questEvent,
-					message: `🎉 Giải thành công ${cfg.title} (${cfg.answer.join(' → ')})!`,
-				}
-			}
-			return {
-				status: 'progress',
-				progress: next,
-				message: `✨ Đúng bước ${next.length}/${cfg.answer.length}: ${next.join(' → ')}`,
-			}
-		}
-		return {
-			status: 'wrong',
-			progress: [],
-			message: `✗ Sai thứ tự (${word})! Gợi ý: ${cfg.hint}`,
-		}
-	}
-
-	// antonym: phải chọn đúng 2 từ nằm trong cfg.answer
-	if (!cfg.answer.includes(word)) {
-		return {
-			status: 'wrong',
-			progress: [],
-			message: `✗ “${word}” không thuộc cặp trái nghĩa! Gợi ý: ${cfg.hint}`,
-		}
-	}
-	const next = [...progressList, word]
-	if (next.length >= cfg.answer.length) {
+	const res = stepWordPuzzle(cfg, rawWord, progressList, Boolean(cfg && isPuzzleSolved(zoneKey)))
+	if (res.status === 'solved' && cfg) {
 		markPuzzleSolved(zoneKey)
-		return {
-			status: 'solved',
-			progress: next,
-			reward: cfg.reward,
-			questEvent: cfg.questEvent,
-			message: `🎉 Đúng cặp trái nghĩa ${cfg.answer[0]} ↔ ${cfg.answer[1]}!`,
-		}
+		return { ...res, reward: cfg.reward, questEvent: cfg.questEvent }
 	}
-	return {
-		status: 'progress',
-		progress: next,
-		message: `✨ Đã thắp ${word}! Hãy tìm từ trái nghĩa với nó.`,
-	}
+	return res
 }

@@ -26,13 +26,11 @@ export function computeSpiritGain(prevStreak = 0, correct = false) {
 	return { streak, gain, bonus }
 }
 
+const COMBO_MULTS = [1.0, 1.0, 1.1, 1.2, 1.3, 1.4]
+
 export function computeComboMultiplier(combo = 0) {
 	const c = Math.max(0, Math.floor(Number(combo || 0)))
-	if (c >= 5) return 1.4
-	if (c === 4) return 1.3
-	if (c === 3) return 1.2
-	if (c === 2) return 1.1
-	return 1.0
+	return COMBO_MULTS[Math.min(5, c)]
 }
 
 export function computeDamage({
@@ -67,11 +65,14 @@ export function computeDamage({
 	}
 }
 
+const SKILL_COSTS = {
+	skill_1: SPIRIT_CONFIG.costSkill1,
+	skill_2: SPIRIT_CONFIG.costSkill2,
+	skill_3: SPIRIT_CONFIG.costSkill3,
+}
+
 export function getSkillCost(actionId) {
-	if (actionId === 'skill_1') return SPIRIT_CONFIG.costSkill1
-	if (actionId === 'skill_2') return SPIRIT_CONFIG.costSkill2
-	if (actionId === 'skill_3') return SPIRIT_CONFIG.costSkill3
-	return 0
+	return SKILL_COSTS[actionId] || 0
 }
 
 export function getActionTu(actionId) {
@@ -149,19 +150,35 @@ export function chooseEnemyAction(enemy, allies = [], heroes = [], rand = Math.r
 		return { action: 'telegraph', target: aliveHeroes[0], telegraph: true }
 	}
 	if (role === 'Đánh nhanh') {
-		const tgt = [...aliveHeroes].sort((a, b) => (a.def || 0) - (b.def || 0))[0]
+		let tgt = aliveHeroes[0]
+		let minDef = tgt.def || 0
+		for (let i = 1; i < aliveHeroes.length; i++) {
+			const d = aliveHeroes[i].def || 0
+			if (d < minDef) { minDef = d; tgt = aliveHeroes[i] }
+		}
 		return { action: 'attack', target: tgt, telegraph: false }
 	}
 	if (role === 'Đơn mục tiêu') {
-		const sorted = [...aliveHeroes].sort((a, b) => a.hp - b.hp)
-		let tgt = sorted[0]
-		if (enemy.lastTargetId === tgt.id && (enemy.targetStreak || 0) >= 2 && sorted[1]) {
-			tgt = sorted[1]
+		let first = aliveHeroes[0]
+		let second = null
+		for (let i = 1; i < aliveHeroes.length; i++) {
+			const h = aliveHeroes[i]
+			if (h.hp < first.hp) {
+				second = first
+				first = h
+			} else if (!second || h.hp < second.hp) {
+				second = h
+			}
+		}
+		const targetKey = (u) => u?.id ?? u?.idx
+		let tgt = first
+		if (enemy.lastTargetId != null && enemy.lastTargetId === targetKey(tgt) && (enemy.targetStreak || 0) >= 2 && second) {
+			tgt = second
 			enemy.targetStreak = 1
 		} else {
-			enemy.targetStreak = enemy.lastTargetId === tgt.id ? (enemy.targetStreak || 0) + 1 : 1
+			enemy.targetStreak = enemy.lastTargetId === targetKey(tgt) ? (enemy.targetStreak || 0) + 1 : 1
 		}
-		enemy.lastTargetId = tgt.id
+		enemy.lastTargetId = targetKey(tgt)
 		return { action: 'attack', target: tgt, telegraph: false }
 	}
 	const front = aliveHeroes.slice(0, Math.max(1, Math.min(2, aliveHeroes.length)))

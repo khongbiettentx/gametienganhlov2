@@ -7,6 +7,7 @@ import { getAllWords } from '../wordBank.js'
 import leitner from '../leitner.js'
 import storage from '../storage.js'
 import { pushModal, popModal } from './modalManager'
+import { sampleWithoutReplacement, shuffleInPlace } from '../utils/algo.js'
 
 function getAllWordsLocal() {
 	return getAllWords()
@@ -314,11 +315,11 @@ export function openReviveReviewModal(root, wrongWords = [], onSuccess) {
 			return
 		}
 		const w = pool[idx]
-		const distractors = getAllWordsLocal()
-			.filter((x) => x.en.toLowerCase() !== w.en.toLowerCase() && x.vi !== w.vi)
-			.sort(() => Math.random() - 0.5)
-			.slice(0, 3)
-		const choices = [w, ...distractors].sort(() => Math.random() - 0.5)
+		const distractors = sampleWithoutReplacement(
+			getAllWordsLocal().filter((x) => x.en.toLowerCase() !== w.en.toLowerCase() && x.vi !== w.vi),
+			3
+		)
+		const choices = shuffleInPlace([w, ...distractors])
 		body.replaceChildren(
 			h('div', 'rev-step', `Câu ${idx + 1}/${pool.length}`),
 			h('div', 'rev-word', `“${w.en}” nghĩa là gì?`),

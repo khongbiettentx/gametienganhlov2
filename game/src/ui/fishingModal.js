@@ -11,6 +11,7 @@ import { speak } from '../speech.js'
 import leitner from '../leitner.js'
 import progress from '../progress.js'
 import audio from '../audio.js'
+import { sampleWithoutReplacement, shuffleInPlace } from '../utils/algo.js'
 
 const h = (tag, cls, text) => {
 	const el = document.createElement(tag)
@@ -85,8 +86,8 @@ export function openFishingModal({ zoneKey = 'lang_khoi_dau', onClose = null, on
 		)
 
 		const bonusHost = h('div', 'fish-bonus-box')
-		const distractors = FISH_CATALOG.filter((f) => f.id !== caughtItem.id).sort(() => Math.random() - 0.5).slice(0, 2)
-		const choices = [caughtItem, ...distractors].sort(() => Math.random() - 0.5)
+		const distractors = sampleWithoutReplacement(FISH_CATALOG.filter((f) => f.id !== caughtItem.id), 2)
+		const choices = shuffleInPlace([caughtItem, ...distractors])
 		bonusHost.append(h('div', 'fish-bonus-q', `⚡ Thưởng ×2: “${caughtItem.en}” có nghĩa là gì?`))
 		const chRow = h('div', 'fish-bonus-row')
 		let answered = false

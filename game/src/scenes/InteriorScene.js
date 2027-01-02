@@ -550,17 +550,21 @@ export default class InteriorScene extends Phaser.Scene {
 		}
 		let nearTeleport = null
 		for (const tp of this.room.teleportPads || []) {
-			if (Math.hypot(lx - tp.x, ly - tp.y) <= 44) {
+			const tdx = lx - tp.x
+			const tdy = ly - tp.y
+			if (tdx * tdx + tdy * tdy <= 44 * 44) {
 				nearTeleport = tp
 				break
 			}
 		}
 
 		let best = null
-		let bestD = Infinity
+		let bestD2 = Infinity
 		for (const it of this.interactables) {
-			const dist = Math.hypot(this.player.x - it.wx, this.player.y - it.wy)
-			if (dist <= 84 && dist < bestD) { bestD = dist; best = it }
+			const idx = this.player.x - it.wx
+			const idy = this.player.y - it.wy
+			const d2 = idx * idx + idy * idy
+			if (d2 <= 84 * 84 && d2 < bestD2) { bestD2 = d2; best = it }
 		}
 
 		if (best) {
